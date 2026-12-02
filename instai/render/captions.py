@@ -1,4 +1,6 @@
-"""Word-by-word captions for an episode: seven presets (big and punchy, dark box, karaoke marker, clean, neon, typewriter, quiet lower band) plus the plain
+"""کپشنِ کلمه‌به‌کلمهٔ قسمت: هفت پریست (درشت و کوبنده، جعبهٔ تیره، نشانگرِ کارائوکه، تمیز، نئون، ماشین‌تحریر، نوارِ آرامِ پایین) + «classic» همیشگیِ InstAI، به‌صورتِ اسکریپتِ ASS برای libassِ ffmpeg و فایلِ نرمِ SRT. شامل نرمال‌سازیِ تنظیم، انتخابِ رنگِ پررنگ با کنتراستِ کافی، دسته‌بندیِ کلمه‌ها به خط‌ها و برازش در قاب. برگرفته از NMarketing. فراخوان: production/captions.py.
+
+Word-by-word captions for an episode: seven presets (big and punchy, dark box, karaoke marker, clean, neon, typewriter, quiet lower band) plus the plain
 look InstAI always had ("classic"), as an ASS script for ffmpeg's libass, and the same words as an .srt file.
 
 SOURCE: ported from NMarketing:backend/services/editing/captions.py (group_words, caption_clips, soft_cues, write_soft_srt) and
@@ -106,10 +108,12 @@ def merge_config(*layers) -> dict:
 
 
 def is_default(cfg: dict) -> bool:
+    """True اگر تنظیمِ کپشن همان پیش‌فرض (classic) است."""
     return normalize_config(cfg) == DEFAULT_CONFIG
 
 
 def catalogue() -> dict:
+    """فهرستِ پریست‌ها با نام و راهنمای فارسی/انگلیسی برای رابط."""
     return {"presets": [{"key": k, "fa": v["fa"], "en": v["en"], "hint_fa": v["hint_fa"], "hint_en": v["hint_en"], "legacy": bool(v.get("legacy"))}
                         for k, v in PRESETS.items()],
             "modes": [{"key": k, "fa": v[0], "en": v[1], "hint_fa": v[2], "hint_en": v[3]} for k, v in MODES.items()],
@@ -231,10 +235,12 @@ _MARKS = re.compile("[ً-ٰٟـۖ-ۭ]")        # short vowels, tashdid, hamza ab
 
 
 def tokens_of(text: str) -> list[str]:
+    """متن را به کلمه‌ها تقسیم می‌کند."""
     return [t for t in re.split(r"\s+", str(text or "").replace("\r", " ").replace("\n", " ").strip()) if t]
 
 
 def _fold(word: str) -> str:
+    """کلمه را برای تطبیق ساده می‌کند (حرکات، نشانه‌گذاری و ارقام برداشته می‌شود)."""
     return _PUNCT.sub("", _MARKS.sub("", str(word)).translate(_FOLD).translate(_DIGITS)).lower()
 
 
@@ -366,6 +372,7 @@ def group_words(words: list[dict], *, max_words: int = 7, max_chars: int = 40, m
     current: list[dict] = []
 
     def flush():
+        """خطِ در حالِ ساخت را به فهرستِ خط‌ها اضافه می‌کند."""
         if current:
             groups.append({"text": " ".join(w["w"] for w in current), "s": current[0]["s"], "e": current[-1]["e"], "words": [dict(w) for w in current]})
             current.clear()
@@ -434,6 +441,7 @@ def _line_fit(style: dict, width: int, height: int, zone: str):
     wrap = max(20.0, (1 - m["left"] - m["right"]) * width - 2 * pad)
 
     def fits(text: str) -> bool:
+        """آیا این متن در عرضِ مجاز در همین تعداد خط جا می‌شود؟"""
         return titles_ass.estimate_lines(text, em, titles_ass.wrap_budget(wrap, em, style["stroke"], style["hl_mode"], True), style["font"], style["bold"]) <= style["lines"]
 
     return fits

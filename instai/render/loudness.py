@@ -1,4 +1,6 @@
-"""Loudness of a finished episode file: measure it the way the platforms do, bring it to the page's target, hold the true-peak ceiling.
+"""بلندیِ فایلِ نهاییِ قسمت: مثلِ پلتفرم‌ها اندازه می‌گیرد، به هدفِ صفحه می‌رساند و سقفِ true-peak را نگه می‌دارد (چند دور اندازه‌گیری/تنظیم). برگرفته از NMarketing. فراخوان: production/deliveryqc.py.
+
+Loudness of a finished episode file: measure it the way the platforms do, bring it to the page's target, hold the true-peak ceiling.
 
 SOURCE: ported from NMarketing:backend/services/editing/audioqc.py (loudness_stats, settle_loudness, _encode_audio, _badness) @ v3.02 (c23f861),
 adapted for episode renders: the ffmpeg is the one InstAI located (`render/ffmpeg.py`), the targets are named per family of networks (`PROFILES`),
@@ -52,6 +54,7 @@ def profile_for(lufs: float | None) -> str:
 
 
 def catalogue() -> list[dict]:
+    """پروفایل‌های بلندی (هدفِ LUFS هر پلتفرم) برای رابط."""
     return [{"key": k, **v} for k, v in PROFILES.items()]
 
 
@@ -59,10 +62,12 @@ _NUM = r"(-?[0-9]+(?:\.[0-9]+)?|-inf)"
 
 
 def _flags() -> int:
+    """پرچمِ ویندوز برای باز نشدنِ پنجرهٔ کنسول."""
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _run(cmd: list[str], timeout: float):
+    """فرمانی را با مهلت اجرا می‌کند؛ خروجی متنیِ UTF-8."""
     # text output decoded as UTF-8 with replacement: never a code-page error from a Windows console
     return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, stdin=subprocess.DEVNULL, creationflags=_flags(), encoding="utf-8", errors="replace")
 

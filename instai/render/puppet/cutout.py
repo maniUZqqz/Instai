@@ -44,6 +44,7 @@ def remove_background(img: Image.Image, tolerance: int = 38, feather: float = 1.
 
 
 def birefnet_available() -> tuple[bool, str]:
+    """(آماده است؟، توضیح) برای بریدنِ هوشمند با onnxruntime و مدلِ BiRefNet-lite."""
     from instai.core import runtime
 
     model = runtime.models_root() / "birefnet" / "birefnet-lite.onnx"
@@ -90,6 +91,7 @@ def cut_part(img: Image.Image, method: str = "auto") -> Image.Image:
 
 
 def save_png(img: Image.Image, path: Path) -> Path:
+    """تصویر را در PNG می‌نویسد (پوشه ساخته می‌شود)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
     return path

@@ -1,4 +1,6 @@
-"""FFmpeg/ffprobe helpers: locate, probe (explicit metadata for every asset), loudness, cancellable runs with progress."""
+"""کمک‌های ffmpeg/ffprobe: پیدا کردن، کاوش (فراداده‌ی صریح برای هر دارایی)، بلندی و اجرای قابل‌لغو با پیشرفت. فراخوان: همهٔ ماژول‌های render و production.
+
+FFmpeg/ffprobe helpers: locate, probe (explicit metadata for every asset), loudness, cancellable runs with progress."""
 from __future__ import annotations
 
 import json
@@ -11,6 +13,8 @@ from instai.core import runtime
 
 
 class FFmpegError(Exception):
+    """خطای اجرای ffmpeg (با آخرِ خروجی)."""
+
     pass
 
 
@@ -23,10 +27,12 @@ def binaries() -> tuple[str, str | None]:
 
 
 def _flags() -> int:
+    """پرچمِ ویندوز برای باز نشدنِ پنجرهٔ کنسول."""
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _frac(s: str | None) -> float | None:
+    """کسرِ «30000/1001» را به عدد تبدیل می‌کند."""
     if not s or "/" not in s:
         return None
     n, d = s.split("/")
@@ -85,6 +91,7 @@ def measure_loudness(path: str | Path) -> float | None:
 
 
 def filter_complex_args(script_path: Path) -> list[str]:
+    """آرگومان‌های ffmpeg برای خواندنِ `filter_complex` از فایل (نامِ گزینه بسته به نسخه)."""
     ver = runtime.ffmpeg_info().get("version") or ""
     major = re.match(r"(\d+)", ver)
     if major and int(major.group(1)) >= 7:
@@ -99,6 +106,7 @@ def run(args: list[str], *, ctx=None, cwd: str | Path | None = None, expected_se
     cmd = [ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error", "-progress", "pipe:1", "-nostats", *args]
 
     def on_line(line: str) -> None:
+        """خطِ پیشرفتِ `out_time_us=` را به پیشرفتِ کار تبدیل می‌کند."""
         if on_progress and expected_sec and line.startswith("out_time_us="):
             try:
                 on_progress(min(1.0, int(line.split("=")[1]) / 1e6 / expected_sec))

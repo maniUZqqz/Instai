@@ -1,4 +1,6 @@
-"""A real check of the caption engine, used by the PC self-test (`instai/ops/pcselftest.py`, row `captions`) and by tests/test_captions_render.py.
+"""بررسیِ واقعیِ موتورِ کپشن برای خودآزمونِ رایانه (`pcselftest` ردیفِ `captions`) و آزمونِ رندر: هر پریست یک ثانیه از کلیپِ تیره را با ffmpeg + libassِ واقعی می‌سازد و جعبهٔ جوهر را می‌سنجد (در قاب، ایمن، بدونِ تزریقِ دستور از متن‌های خصمانه).
+
+A real check of the caption engine, used by the PC self-test (`instai/ops/pcselftest.py`, row `captions`) and by tests/test_captions_render.py.
 
 Each preset renders one second of a flat dark clip through the REAL ffmpeg + libass, and the frame is judged:
   * there is caption ink at all (the font loaded, the shaper worked, libass drew it),

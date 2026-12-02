@@ -42,12 +42,14 @@ def classify(name: str) -> tuple[str, str | None, str | None]:
 
 
 def _pivot(name: str, size: tuple[int, int]) -> tuple[float, float]:
+    """نقطهٔ لولا (pivot) پیش‌فرضِ یک قطعه بر پایهٔ نامش (بازو از شانه، ...)."""
     key = name.split("_")[0]
     fx, fy = PIVOT_FRAC.get(key, (0.5, 0.5))
     return round(size[0] * fx, 1), round(size[1] * fy, 1)
 
 
 def _parent(name: str, group: str | None, have: set[str]) -> str | None:
+    """والدِ یک قطعه در سلسله‌مراتب (دهان/چشم/ابرو و مو/کلاه/عینک به سر)."""
     if group in ("mouth", "eyes", "brows") or name.startswith(("hair", "hat", "glasses")):
         return "head" if "head" in have else ("body" if "body" in have else None)
     if name in ROLE_PARENT:
@@ -109,6 +111,7 @@ def rig_from_layers(layers: dict[str, Image.Image], out_dir: Path, media_root: P
 
 
 def layers_from_zip(data: bytes) -> tuple[dict[str, Image.Image], dict]:
+    """لایه‌های PNG را از یک zip می‌خواند؛ (تصویرها، فراداده)."""
     layers: dict[str, Image.Image] = {}
     extra: dict = {}
     try:

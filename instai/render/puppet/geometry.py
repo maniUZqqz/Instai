@@ -16,25 +16,30 @@ def mul(m: Matrix, n: Matrix) -> Matrix:
 
 
 def translate(tx: float, ty: float) -> Matrix:
+    """ماتریسِ انتقال."""
     return (1.0, 0.0, 0.0, 1.0, tx, ty)
 
 
 def scale(sx: float, sy: float | None = None) -> Matrix:
+    """ماتریسِ مقیاس (یکنواخت یا جدا)."""
     return (sx, 0.0, 0.0, sx if sy is None else sy, 0.0, 0.0)
 
 
 def rotate(deg: float) -> Matrix:
+    """ماتریسِ چرخش (درجه، ساعت‌گرد روی صفحه)."""
     r = math.radians(deg)
     c, s = math.cos(r), math.sin(r)
     return (c, s, -s, c, 0.0, 0.0)
 
 
 def apply(m: Matrix, x: float, y: float) -> tuple[float, float]:
+    """ماتریس را روی یک نقطه اعمال می‌کند."""
     a, b, c, d, e, f = m
     return a * x + c * y + e, b * x + d * y + f
 
 
 def invert(m: Matrix) -> Matrix:
+    """وارونِ ماتریسِ آفین."""
     a, b, c, d, e, f = m
     det = a * d - b * c
     if abs(det) < 1e-12:
@@ -50,6 +55,7 @@ def pil_inverse(m: Matrix) -> tuple[float, float, float, float, float, float]:
 
 
 def bbox(m: Matrix, w: float, h: float) -> tuple[float, float, float, float]:
+    """جعبهٔ دربرگیرندهٔ یک مستطیلِ تبدیل‌شده."""
     pts = [apply(m, x, y) for x, y in ((0, 0), (w, 0), (w, h), (0, h))]
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     return min(xs), min(ys), max(xs), max(ys)
@@ -58,6 +64,7 @@ def bbox(m: Matrix, w: float, h: float) -> tuple[float, float, float, float]:
 # ------------------------------------------------------------------ easing
 
 def _smooth(u: float) -> float:
+    """منحنیِ smoothstep (۰ تا ۱)."""
     return u * u * (3 - 2 * u)
 
 
@@ -72,6 +79,7 @@ EASINGS = {
 
 
 def ease(name: str, u: float) -> float:
+    """مقدارِ منحنیِ آسانی با نام برای u در ۰ تا ۱."""
     return EASINGS.get(name, EASINGS["linear"])(max(0.0, min(1.0, u)))
 
 

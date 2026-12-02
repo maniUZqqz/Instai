@@ -11,6 +11,7 @@ PALETTES = [((32, 44, 90), (200, 90, 120)), ((20, 70, 80), (240, 190, 90)), ((60
 
 
 def _font(size: int):
+    """فونتِ ساده برای نوشتنِ برچسب روی تصویر جایگزین."""
     try:
         return ImageFont.truetype(str(Path(__file__).parent / "fonts" / "Vazirmatn-Bold.ttf"), size)
     except OSError:
@@ -18,6 +19,7 @@ def _font(size: int):
 
 
 def make_placeholder(path: str | Path, width: int, height: int, label: str, seed: str = "") -> Path:
+    """تصویرِ جایگزینِ تولیدشده (گرادیانِ پایدار از seed + برچسبِ «این چه چیزی را نشان می‌دهد») می‌سازد؛ هنر نیست."""
     h = int(hashlib.sha256(f"{seed}|{label}".encode()).hexdigest()[:8], 16)
     c1, c2 = PALETTES[h % len(PALETTES)]
     img = ImageOps.colorize(Image.linear_gradient("L").resize((width, height)), c1, c2)  # vertical gradient

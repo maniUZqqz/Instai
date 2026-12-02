@@ -1,4 +1,6 @@
-"""Delivery: the nine networks an episode is posted to, what each one wants, and how one finished episode becomes the file for each.
+"""تحویل: ۹ شبکه‌ای که قسمت در آن‌ها پست می‌شود، خواستهٔ هر کدام (نسبت، مدت، حجم، ناحیهٔ امن) و اینکه یک قسمتِ تمام‌شده چطور به فایلِ هر شبکه تبدیل می‌شود (رندرِ دوباره اگر نسبت فرق کند). برگرفته از NMarketing (`social_sizes`). فراخوان: publishing/delivery_package.py.
+
+Delivery: the nine networks an episode is posted to, what each one wants, and how one finished episode becomes the file for each.
 
 SOURCE: ported from NMarketing:backend/services/editing/social_sizes.py (SIZES) and backend/services/editing/export.py (PRESETS, QUALITY, nvenc_args) @ v3.02
 (c23f861), renamed to InstAI's network keys and adapted for episode/series producers: titles in Persian AND English, the loudness target per network, and NO
@@ -84,6 +86,7 @@ def aspect_of(width: int | None, height: int | None) -> str | None:
 
 
 def _ratio(a: str) -> float:
+    """نسبتِ «۹:۱۶» را به عدد تبدیل می‌کند."""
     w, h = a.split(":")
     return int(w) / int(h)
 
@@ -100,11 +103,13 @@ def network_for(platform: str, aspect: str | None = None) -> str | None:
 
 
 def group_of(platform: str) -> str:
+    """گروهِ یک پلتفرم (مثلاً reels، youtube)."""
     key = network_for(platform)
     return NETWORKS[key]["group"] if key else (platform or "other")
 
 
 def catalogue() -> list[dict]:
+    """فهرستِ شبکه‌ها با ویژگی‌هایشان برای رابط."""
     out = []
     for k, n in NETWORKS.items():
         w, h = canvas(k)
@@ -115,6 +120,7 @@ def catalogue() -> list[dict]:
 
 
 def _even(v: float) -> int:
+    """عددی زوج (حداقل ۲) برای ابعادِ H.264."""
     return max(2, int(round(v / 2.0)) * 2)
 
 
@@ -130,6 +136,7 @@ def canvas(key: str) -> tuple[int, int]:
 # ---------------------------------------------------------------------------------------------------------------------------- the plan
 
 def _msg(fa: str, en: str, **extra) -> dict:
+    """پیامِ دو زبانه `{fa, en, ...}`."""
     return {"fa": fa, "en": en, **extra}
 
 
@@ -189,6 +196,7 @@ def output_size(key: str, info: dict, mode: str) -> tuple[int, int]:
 
 
 def plan(info: dict, networks: list[str], *, fit: dict[str, str] | None = None) -> list[dict]:
+    """برای هر شبکهٔ انتخابی طرحِ تحویل (اندازه، رندر دوباره یا کوتاه‌کردن/پد، هشدارها) را از روی اطلاعاتِ ویدئو می‌سازد."""
     fit = fit or {}
     return [plan_network(k, info, fit=fit.get(k, "")) for k in networks if k in NETWORKS]
 
@@ -202,6 +210,7 @@ _GPU_FAILED_AT = [0.0]
 
 @lru_cache(maxsize=4)
 def _encoder_names(ff: str) -> frozenset:
+    """نامِ رمزگذارهای ffmpeg (کش‌شده)."""
     try:
         out = subprocess.run([ff, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace",
                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout

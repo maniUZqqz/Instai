@@ -27,6 +27,7 @@ Cue = tuple[float, float, str]
 # ------------------------------------------------------------------ lookup
 
 def shape_at(cues: list[Cue], t: float, starts: list[float] | None = None) -> str:
+    """شکلِ دهان در زمانِ t از فهرستِ cueها (دودویی‌جستجو)."""
     if not cues:
         return "X"
     starts = starts if starts is not None else [c[0] for c in cues]
@@ -37,6 +38,7 @@ def shape_at(cues: list[Cue], t: float, starts: list[float] | None = None) -> st
 
 
 def merge(cues: list[Cue]) -> list[Cue]:
+    """cueهای هم‌شکلِ پشتِ هم را یکی می‌کند."""
     out: list[Cue] = []
     for s, e, v in cues:
         if e <= s:
@@ -69,11 +71,13 @@ def read_mono(path: str | Path, max_seconds: float = 600.0) -> tuple[list[float]
 
 
 def envelope(samples: list[float], rate: int, window: float = 0.02) -> list[float]:
+    """پوشهٔ دامنهٔ صدا (بیشینهٔ هر پنجره)."""
     n = max(1, int(rate * window))
     return [math.sqrt(sum(x * x for x in samples[i:i + n]) / max(1, len(samples[i:i + n]))) for i in range(0, len(samples), n)]
 
 
 def amplitude_cues(path: str | Path, window: float = 0.02) -> list[Cue]:
+    """cue ساده از دامنه (دهان باز/بسته) وقتی Rhubarb نیست."""
     samples, rate = read_mono(path)
     env = envelope(samples, rate, window)
     if not env:
@@ -159,6 +163,7 @@ def mask_silence(cues: list[Cue], silent: list[tuple[float, float]]) -> list[Cue
 # ------------------------------------------------------------------ Rhubarb
 
 def rhubarb_exe() -> str | None:
+    """مسیرِ rhubarb (یا None)."""
     return runtime.find_tool("rhubarb")
 
 
@@ -216,5 +221,6 @@ def visemes(path: str | Path, *, language: str = "fa", text: str = "", engine: s
 
 
 def cache_key(path: str | Path, language: str, engine: str) -> str:
+    """کلیدِ کشِ cue بر پایهٔ هشِ صدا، زبان و موتور."""
     h = hashlib.sha256(Path(path).read_bytes()).hexdigest()[:16]
     return f"{h}-{language[:2]}-{engine}"

@@ -1,4 +1,6 @@
-"""Synthetic test sound that behaves like speech where the audio checks care: syllable bursts of noise shaped by moving formants, with pauses between
+"""صدای ساختگی برای آزمون که مثلِ گفتار رفتار می‌کند (انفجارِ نویزِ مقطع‌مانند با فرمنت‌های متحرک و مکث بین جمله‌ها): قطعی (seed)، بدونِ مدل و بدونِ صدای ضبط‌شده. در آزمون‌ها و خودآزمونِ تحویل به کار می‌رود.
+
+Synthetic test sound that behaves like speech where the audio checks care: syllable bursts of noise shaped by moving formants, with pauses between
 sentences. Deterministic (seeded), no model, no recorded voice. Used by the tests, by the benchmark script and by the PC self-test rows.
 
 Why not the fake narration engine: `FakeTTS` makes sine bursts, which are strictly periodic. A periodic signal correlates with itself at many lags and is
