@@ -1,0 +1,202 @@
+# معماری InstAI (راهنمای توسعه‌دهنده)
+
+این سند برای کسی است که می‌خواهد بدونِ هیچ ابزارِ هوش مصنوعی روی InstAI کار کند. نام‌های فنی (پوشه، تابع، متغیر) به انگلیسی مانده‌اند.
+فهرستِ تک‌تکِ فایل‌ها در [`FILES-fa.md`](FILES-fa.md) است؛ هر برنامه/پوشهٔ بزرگ هم یک `README-fa.md` کوتاه دارد؛ و در خودِ هر فایل بالای فایل و بالای هر تابع توضیحِ فارسی هست.
+پیشرفتِ مستندسازی: [`DOCS-PROGRESS.md`](DOCS-PROGRESS.md).
+
+## ۱. InstAI چیست
+
+یک برنامهٔ **محلی و تک‌کاربره** برای ساختِ **سریال‌های ویدئوییِ انیمیشنی برای یک صفحهٔ محتوایی** (اول اینستاگرام): استراتژی، سریال، قسمت، فیلم‌نامه و استوری‌بورد را با LLM می‌نویسد،
+قسمت‌های ۹:۱۶ را می‌سازد (تصویر + حرکتِ دوربینِ ۲٫۵بعدی + روایتِ فارسی + زیرنویسِ فارسی؛ ویدئوی Wan، عروسکِ دوبعدی و همگام‌سازیِ لب)، همه‌چیز را برای تأییدِ مالک نشان می‌دهد و در پایان
+یک بستهٔ تحویل برای **بارگذاریِ دستی** می‌دهد. چیزی خودکار منتشر نمی‌شود (`publishing/adapters.can_auto_publish`). هرگز روی سرور نمی‌رود: روی رایانهٔ GPUدارِ مالک اجرا می‌شود.
+محصولی جداست از NMarketing (مخزن Qasem): هیچ‌وقت آن را import یا تغییر نمی‌دهیم؛ کدِ برگرفته با یک خط `Adapted from Qasem: <path>` علامت خورده است.
+
+اصل‌های ثابت: (۱) همه‌چیز با ارائه‌دهندهٔ جعلی (fake) و بدونِ GPU قابلِ آزمون است؛ (۲) هر متنِ رابط هم فارسی و هم انگلیسی دارد؛ (۳) انتظار شکست نیست (کار به صف برمی‌گردد)؛
+(۴) فایلِ کاربر هرگز پاک نمی‌شود، کنار گذاشته می‌شود؛ (۵) هیچ کلیدی در کد یا لاگ نیست (`.env`).
+
+## ۲. تصویرِ کلی
+
+```
+ مرورگر (React/Vite، frontend/ ⇒ ساخته‌شده در instai/static/app)
+      │  fetch /api/...  (JSON)           فایل‌های ساخته‌شده: /media/...
+      ▼
+ ┌───────────────────────────── سرورِ Django + DRF (waitress، python -m instai.serve) ─────────────────────────────┐
+ │ instai/urls.py ─▶ instai/api.py ─▶ هر برنامه: api.py  (نمایش‌ها = فقط اعتبارسنجی)                                │
+ │        │                                   │                                                                     │
+ │        ▼                                   ▼                                                                     │
+ │   services.py (تنها جای نوشتن در دیتابیس)  agents/ (نقش‌های LLM با خروجیِ JSON اعتبارسنجی‌شده)                    │
+ └────────┬────────────────────────────────────┬───────────────────────────────────────────────────────────────────┘
+          ▼                                    ▼ enqueue(kind, payload)
+   data/db.sqlite3 (WAL)  ◀───────────  صفِ کارِ بادوام: Job (instai/jobs/queue.py)
+          ▲                                    │ claim (برداشتنِ اتمیک) + اجاره + ضربان
+          │                                    ▼
+          │                        کارگر (python manage.py run_worker) ── WorkerRunner: خط‌های cpu/net و یک خطِ gpu
+          │                                    │  handlerِ نوعِ کار (instai/jobs/handlers/*)
+          │                                    ▼
+          │                  GPU: gpu/arbiter (یک کارِ سنگین در لحظه) ─ gpu/compute.run_task ──┬─▶ همین رایانه: ComfyUI، Ollama، صدا، ffmpeg
+          └───────────────────────────────────────────────────────────────────────────────────┴─▶ رایانهٔ دوم PC B (remote/agent.py ⇄ /api/worker/*)
+```
+
+سه پردازشِ جدا روی رایانهٔ مالک: **سرور** (API و رابط)، **کارگر** (کارهای سنگین) و سرویس‌های بیرونی (Ollama، ComfyUI، سرورهای صدا) که یا مالک روشن کرده یا InstAI در لحظهٔ نیاز روشن می‌کند.
+`START.bat` سرور و کارگر را هر دو بالا می‌آورد (هر کدام اگر بمیرد خودش دوباره بالا می‌آید: `scripts/run-server.bat`، `scripts/run-worker.bat`).
+
+## ۳. پوشه‌های سطحِ بالا
+
+| پوشه / فایل | چیست |
+|---|---|
+| `instai/` | کدِ Django (برنامه‌ها، پایین‌تر) |
+| `frontend/` | منبعِ React + TypeScript + Vite؛ خروجیِ ساخت در `instai/static/app` (در git هست تا رایانهٔ GPUدار به Node نیاز نداشته باشد) |
+| `remotion/` | پروژهٔ «ویدئو با کد» (ترکیب‌ها و کتابخانهٔ مؤلفه‌های صحنه)؛ بخشی از آن در پیش‌نمایشِ زندهٔ فرانت هم کامپایل می‌شود |
+| `scripts/` | اسکریپت‌های راه‌اندازی و نگهداری (نصب، به‌روزرسانی خودکار، دانلودِ مدل، ساخت UI، ابزارهای مستندسازی) و `.bat`های کمکی |
+| `manifests/` | فهرستِ بسته‌های مدل و ابزار (`curated.json` تولیدشده است: `scripts/gen_curated_manifest.py`) |
+| `tests/` | آزمون‌های pytest (ارائه‌دهندهٔ جعلی، بدونِ GPU) |
+| `tests_ui/` | آزمون‌های Playwright روی صفحه‌های اصلی |
+| `docs/` | سندها: `BRIEF.md` (کارفرما)، `DECISIONS.md` (تصمیم‌ها)، `STUDIO_PIPELINE.md`، `MODELS.md` (تولیدشده از `core/licences.py`) و همین مستندات |
+| `START.bat`، `START-WORKER.bat`، `STOP.bat`، `Test-GPU.bat`، `Download-Models.bat`، `Autostart-On/Off.bat` | تنها فایل‌هایی که مالک اجرا می‌کند (دوبار کلیک) |
+| `VERSION`، `CHANGELOG.json` | نسخه (یک خط) و تغییراتِ هر نسخه به فارسی و انگلیسی |
+| `data/` (در git نیست) | دیتابیس، رسانه، لاگ، گزارش‌ها: بخش ۹ |
+
+### برنامه‌های Django (`instai/`)
+
+| برنامه | نقش |
+|---|---|
+| `core` | زیرساخت: خطای یکسان، تنظیمات رابط، کشفِ سخت‌افزار/مدل‌ها، بنچمارک، لاگ بی‌راز |
+| `jobs` | صفِ کارِ بادوام، کارگر، handlerها، رایانهٔ دوم (جفت‌سازی و API کارگر)، توضیحِ فارسیِ هر کار |
+| `gpu` | داورِ GPU، مسیردهیِ کار به این رایانه/رایانهٔ دوم، اجراکننده‌ها، همزیستی با NMarketing، تنظیمِ Ollama |
+| `providers` | آداپتورها: Ollama، OpenAI‌سازگار، جعلی؛ ComfyUI (client، launcher، workflows)؛ صدا (TTS، افکت، موسیقی) |
+| `agents` | نقش‌های LLM (استراتژیست، فیلم‌نامه‌نویس، استوری‌بوردر، ...) با `call_json` که JSON را اعتبارسنجی/تعمیر/تکرار می‌کند؛ انتخابِ مدلِ متن برای هر صفحه |
+| `pages` | صفحهٔ محتوایی (`ContentPage`)، پروفایل‌ها، قالب‌ها (`formats`)، شخصیت‌ها |
+| `styles` | کتابخانهٔ سبک و تم (ساخته‌شده‌ها در کد + کاربر در دیتابیس)، نمونه‌تصویر |
+| `ideabank` | بانکِ ایده (داخلی + مالک)، جست‌وجو، «از این ایده پروژه شروع کن» |
+| `story` | سریال، قسمت، فیلم‌نامه، استوری‌بورد، نماها، ماشینِ وضعیتِ قسمت (`states.py`)، برآوردِ هزینه، پیوستگی |
+| `studio` | «اتاقِ توسعه» و پیش‌تولید: قالب‌ها، تخته‌ها، پژوهش، بایبل، برگه‌های طراحی، انیماتیک، «نردبان» مرحله‌ها (ladder) و دروازه‌های تأیید |
+| `identity` | هویتِ شخصیت (ثابت ماندن در همهٔ تصویرها): قفل، استراتژی‌های ثبات، شخصیت‌های چوبی، بررسیِ ثبات |
+| `choice` | داستان‌های انتخابی (گراف شاخه‌ای، رندرِ پست‌ها، بستهٔ انتشار) |
+| `channel` | حالتِ «کانالِ مینی‌سریال» (فصل، بازیگرانِ ثابت، قلاب و کلیف‌هنگر، زمان‌بندیِ ارسال) |
+| `production` | خطِ تولیدِ قسمت (`pipeline.py`): کیفریم، گفتار، کلیپ، مونتاژ؛ قهرمان‌شات‌ها، LoRA، بازگرفت، میکس صدا، ریگ، خودکارسازی و بودجه |
+| `render` | ساختِ فایل: مونتاژ با ffmpeg، دوربینِ ۲٫۵بعدی، زیرنویس/کپشن (ASS/SRT)، عروسکِ دوبعدی (`puppet/`)، کیت چوبی (`stick/`)، کنترلِ کیفیت، بلندیِ صدا، تحویل برای ۹ شبکه |
+| `covers` | سازندهٔ کاور (موتورِ Pillow در `engine/`، پس‌زمینهٔ هوشمند با ComfyUI، ایده‌پردازی) |
+| `motion_plan` | موتورِ «برنامهٔ صحنه» برای نماهای موشن‌گرافیک (کتابخانهٔ مؤلفه + JSON + بازرسیِ قاعده + نقدِ بصری)؛ رندر با Remotion |
+| `remotion` | صفحهٔ «ویدئو با کد»: کیتِ سبک، وضعیتِ زنجیرهٔ ابزار (Node/npm/مرورگر)، API |
+| `publishing` | مرکزِ انتشار: کپشن، هشتگ، بستهٔ تحویل، اعلان‌ها، آداپتورها (دستی پیش‌فرض) |
+| `assets` | ثبتِ فایل‌ها با فراداده و منشأ، ذخیره‌سازیِ امن |
+| `ops` | نسخه، به‌روزرسانی، صف و گزارشِ رایانه‌ها، دانلودهای زمان‌بندی‌شده، خودآزمونِ همین رایانه |
+| `remote` | عاملِ رایانهٔ دوم (PC B): `python -m instai.remote.agent` |
+| `voice_servers` | سرورهای کوچکِ صدای محلی (MOSS-TTS، MOSS-SFX، ACE-Step) که `providers/audio/services.py` در لحظهٔ نیاز راه می‌اندازد |
+
+فایل‌های تکی در `instai/`: `settings.py`، `urls.py`/`api.py` (مسیریابی)، `wsgi.py`، `serve.py`، `lan.py` (دروازهٔ شبکهٔ محلی: فقط `/api/worker/*`)، `version.py`، `envfile.py`، `research*.py` (جست‌وجوی منبع و سریالِ واقعی).
+
+## ۴. جریانِ یک درخواست
+
+1. مرورگر `fetch('/api/...')` می‌زند (`frontend/src/api/client.ts`). آدرس‌های غیرِ `/api` و `/media` همیشه `index.html` را می‌دهند تا مسیرهای React بعد از reload هم کار کنند (`core.views.spa`).
+2. `instai/urls.py` ⇒ `instai/api.py` ⇒ `api.py` ی همان برنامه. نمایش‌ها (`@api_view`) فقط ورودی را اعتبارسنجی می‌کنند.
+3. نوشتن در دیتابیس **فقط** در `services.py` ی برنامه (قاعدهٔ پروژه: عامل‌ها دیکشنریِ اعتبارسنجی‌شده برمی‌گردانند؛ هرگز مستقیم ردیف نمی‌نویسند).
+4. کارِ سنگین یا طولانی «کار» (`Job`) می‌شود: `queue.enqueue(kind, payload, ...)` و پاسخِ ۲۰۲ با `{"job": ...}` (`jobs.api.job_response`)؛ رابط وضعیتِ کار را می‌پرسد (`hooks.useJobPoll`).
+5. خطا همیشه به یک شکل است: `{"error": {"code", "message", "details"}}` با پیامِ فارسی/انگلیسی (`core/errors.py`).
+
+## ۵. صفِ کار و کارگر
+
+- **ساختن:** `jobs/queue.enqueue` ردیفِ `Job` می‌سازد (نوع مثل `story.script`، `resource` = cpu/gpu/net، `payload` JSON، اولویت، `idempotency_key` برای جلوگیری از تکرار).
+- **برداشتن:** `queue.claim` با یک `UPDATE` شرطی (SQLite قفلِ ردیفی ندارد) کارِ آماده را برمی‌دارد و اجاره (`lease`) می‌دهد؛ کارگر مرتب ضربان می‌زند (`heartbeat`).
+- **اجرا:** `jobs/worker.execute` handlerِ ثبت‌شده برای آن نوع را (در `jobs/handlers/*.py` با `@handler(kind, resource=..., timeout=...)`) با یک `JobContext` اجرا می‌کند: `ctx.progress`، `ctx.log`، `ctx.check()` (لغو/مهلت)، `ctx.live(...)` (آنچه الان می‌شود).
+- **انتظار شکست نیست:** اگر سرویسی نیست (`ProviderError(wait=...)` یا کدهای `worker_offline`، `ollama_down`، `comfy_down`، `gpu_busy`، ...) کار با دلیلِ فارسی به صف برمی‌گردد، تلاشی از آن کم نمی‌شود و خودش ادامه می‌یابد (`queue.defer`). کارگری که وسطِ کار بمیرد هم کارش را از دست نمی‌دهد (`reap_expired`).
+- **تیک‌های نگهداری** (هر چند ثانیه در کارگر، `worker.tick_steps`): بازگرداندنِ کارهای مرده، خودکارسازیِ تولید (`production/automation.tick`)، سلامتِ کارگرها، نگهداریِ گزارش، آزاد کردنِ VRAM، نمونه‌تصویرِ سبک‌ها، ترمیمِ قسمتِ گیرکرده، بررسیِ نسخهٔ تازه.
+- **نوعِ کارِ تازه:** (۱) handler در `jobs/handlers/` (یا ماژولی که `registry.load_handlers` بار می‌کند)، (۲) عنوانِ فارسی/انگلیسی در `jobs/describe.KIND_TEXT`، (۳) اگر GPU می‌خواهد از `gpu/compute.run_task` رد شود.
+
+### GPU و رایانهٔ دوم
+- `gpu/arbiter.ARBITER`: در هر لحظه یک کارِ سنگین؛ هنگامِ عوض شدنِ ساکن (LLM/ComfyUI/صدا) مدلِ قبلی از VRAM بیرون می‌رود؛ اگر برنامهٔ دیگری کارت را گرفته کار منتظر می‌ماند.
+- `gpu/compute.run_task(kind, payload, ...)`: نامزدها (این رایانه و کارگرهای آنلاین) را بر پایهٔ توان، VRAM، مشغول بودن و سرعتِ اندازه‌گیری‌شده می‌سنجد؛ محلی ⇒ `gpu/executors` ؛ راه‌دور ⇒ یک `RemoteTask`.
+- رایانهٔ دوم `START-WORKER.bat` را می‌زند ⇒ `remote/agent.py` با کدِ جفت‌سازی وصل می‌شود، توان‌هایش را گزارش می‌دهد، کار می‌گیرد، ورودی/خروجی را با HTTP می‌گیرد/می‌فرستد. تنها بخشی از سرور که از LAN دیده می‌شود `/api/worker/*` است (`lan.py`، `jobs/worker_api.py`).
+
+## ۶. از ایده تا تحویل (جریانِ داده)
+
+```
+ایده (ideabank) ─▶ صفحه (pages.ContentPage + پروفایل‌ها) ─▶ سریال (story.Series)
+   ─▶ اتاقِ توسعه (studio: قالب ⇒ گام‌ها ⇒ بایبل ⇒ تأیید)         [کارهای studio.*، story.strategy/plan]
+   ─▶ قسمت (story.Episode) ─▶ پیش‌تولید (studio.preprod): فیلم‌نامه ⇒ استوری‌بورد ⇒ انیماتیک ⇒ برگه‌های طراحی ⇒ انتخابِ صدا ⇒ «دروازهٔ تأیید»
+   ─▶ تولید (production.pipeline): prod.keyframes ⇒ prod.tts ⇒ prod.clips ⇒ prod.assemble ⇒ کنترلِ کیفیت (render/qc، audioqc)
+   ─▶ بازبینی و تأیید ─▶ انتشار (publishing): publish.export ⇒ بستهٔ تحویل برای هر شبکه (آپلودِ دستی)
+```
+- **ماشینِ وضعیتِ قسمت** (`story/states.py`): `draft → planned → scripting → script_review → storyboarding → asset_generation → animation → assembly → quality_review → ready_for_approval → approved → scheduled → published` (+ `failed`/`cancelled`)؛ هر بار یک گام جلو، و بازگشت به حالتِ ویرایش مجاز است.
+- **ایدمپوتنت و قابلِ ادامه:** حالتِ تولید از روی دارایی‌ها استخراج می‌شود نه از حافظه: هر دارایی هشِ ورودی‌هایی را که ساختندش دارد؛ ویرایشِ یک نما فقط همان نما را دوباره می‌سازد (`production/pipeline.py`).
+- **سطحِ خودکار بودنِ صفحه** (دستی/نیمه‌خودکار/خودکار) تعیین می‌کند کدام تأییدها انسانی است (`studio/gates.py`، `production/automation.py`)؛ بودجهٔ هفتگی و پنجرهٔ رندر («فقط شب‌ها») هم همان‌جاست.
+- **فنِ تولیدِ هر نما** (`technique`): `still_kenburns`، `parallax_25d`، `puppet_2d`، `motion_graphics`، `wan_i2v`، `wan_flf`، `talking_video`، `three_d`؛ فنی که نشود ساخت بی‌صدا به تصویرِ ثابت با حرکت دوربین تنزل نمی‌کند: مالک آن را می‌بیند (`production/fallbacks.py`).
+- **هویتِ شخصیت** (`identity`): شخصیتِ «چوبی» با کد کشیده می‌شود (همیشه یکسان، بدونِ GPU)؛ شخصیتِ تصویریِ واقع‌گرا با استراتژی‌های ثبات (چندمرجعی، LoRA، ...) و بررسیِ ثبات (`identity/check.py`).
+- **متن و LLM:** هر صفحه برای هر گروهِ وظیفه (ایده، پژوهش، بایبل، فیلم‌نامه، ترجمه، استراتژی) مدلِ خودش را دارد (`agents/llm.py`)؛ `agents/runner.call_json` خروجی را استخراج، تعمیر، با schema اعتبارسنجی و در صورتِ لزوم با فهرستِ خطا دوباره می‌فرستد. بدونِ مدل، «اسکلتِ قطعی» (`agents/storyboard_builder.py`، `choice/graph.py`، `channel/planner.py`، `motion_plan/fallback.py`) کار را پیش می‌برد.
+
+## ۷. فرانت‌اند (`frontend/`)
+
+- React + TypeScript + Vite؛ مسیریابی در `src/App.tsx`، پوستهٔ صفحه `components/Shell.tsx`، فراخوانیِ API در `api/client.ts` (و نوع‌ها در `api/*Types.ts`)، هوک‌ها در `hooks.ts` (`useQuery`، `useAction`، `useJobPoll`، `useJobRunner`).
+- پوشه‌ها: `pages/` (داشبورد، ویزارد، قسمت، سریال، تنظیمات، مدل‌ها...)، `components/`، `pipeline/` (کانال، داستان انتخابی، هویت، نردبان)، `lab/` («آزمایشگاه تولید» `/lab`: خودکارسازی، مقایسه، صدا، کارگرها... با i18n و CSS جدا)، `ops/` (صف، گزارش، دانلودها، نسخه)، `covers/`، `remotion/`.
+- **i18n:** هر متن در `src/i18n/fa.ts` و `en.ts` و `packs/*.ts` هر دو زبان دارد (`tests/test_i18n.py` اجبار می‌کند). متن‌های سمتِ سرور به‌صورت جفتِ `*_fa`/`*_en` می‌آیند و رابط یکی را برمی‌دارد. در RTL هیچ‌چیز سخت‌کد نشود.
+- **ساختن:** `cd frontend && npm install && npm run build` (یا `python scripts/build_ui.py --force`) ⇒ `instai/static/app` (commit می‌شود). `START.bat` اگر Node باشد و منبع عوض شده باشد خودش می‌سازد؛ وگرنه از ساختِ commitشده استفاده می‌کند. `instai/static/app/.build-hash` هشِ منبع‌ها (فایل‌های ts/tsx/css/json در `frontend/` و `remotion/src`) است و `tests/test_platform_version.py` تطابقش را می‌سنجد. شاخه‌های ویژگی خروجیِ ساخت را commit نمی‌کنند؛ سرپرست یک‌بار در پایان می‌سازد.
+- **پیش‌نمایشِ Remotion** در همین صفحه بدونِ نصبِ چیزی کار می‌کند؛ ساختِ ویدئو با Node و مرورگرِ رایانه است (`remotion/`، `instai/remotion/`، کارِ `remotion.render`).
+
+## ۸. Remotion (`remotion/`)
+
+`src/compositions/*` (TitleCard، KineticText، Explainer، LowerThird)، `src/components/*` (کتابخانهٔ مؤلفه‌های «صحنه»: scenes، comp-text، comp-data، ScenePlan، qa، ...)، `src/kit/*` (تم، حرکت، Stage و Look: همان سبکِ InstAI)، `render.mjs` (رندرِ خط فرمان؛ رویدادها خط‌هایی‌اند که با `INSTAI_REMOTION ` شروع می‌شوند).
+فهرستِ مؤلفه‌ها باید در سه جا یکی باشد: `remotion/src/components/defs.ts`، `instai/motion_plan/components.py` و `instai/remotion/toolchain.SCENE_COMPOSITIONS` (`tests/test_motion_plan.py` مقایسه می‌کند). واژگانِ حرکتِ سبک‌ها (`styles/schema.py`) باید در `remotion/src/kit/motion.ts` هم باشد.
+
+## ۹. داده‌ها و پیکربندی
+
+پوشهٔ `data/` (یا `INSTAI_DATA_DIR`؛ در git نیست و هرگز در به‌روزرسانی دست نمی‌خورد): `db.sqlite3` (SQLite در حالتِ WAL)، `media/` (همهٔ فایل‌های ساخته‌شده؛ `/media/...`)، `logs/` (`instai.log` به‌صورت JSON با پنهان‌سازیِ رازها، `update.log`، `remotion-setup.log`)، `tasks/` (پوشهٔ موقتِ کارهای GPU)، `benchmarks/`، `selftest/pc.json`، `discovery.json` (کشِ کشفِ مدل‌ها)، `update-status.json`، `update/` (پشتیبانِ فایل‌های پیش از به‌روزرسانی، ۳ تای آخر). رایانهٔ دوم `data-worker/` دارد و دیتابیس ندارد.
+پوشه‌های `models/` و `tools/` (Piper، Rhubarb، node قابل‌حمل، ffmpeg) و `.venv` هم از به‌روزرسانی محافظت می‌شوند (`scripts/self_update.PROTECTED`).
+
+- **تنظیمات:** مقدارِ مؤثر = تنظیمِ رابط (جدولِ `AppSetting`، `core/settings_store.py`) ⇐ متغیرِ محیطی/`.env` (`core/envfile.py`) ⇐ پیش‌فرض. کلیدها (مثلاً `INSTAI_OPENAI_API_KEY`) فقط در `.env`. الگو: `.env.example`.
+- **متغیرهای مهم:** `INSTAI_HOST`/`INSTAI_PORT` (پیش‌فرض 127.0.0.1:8765)، `INSTAI_DATA_DIR`، `INSTAI_MODELS_DIR`، `INSTAI_TOOLS_DIR`، `INSTAI_LLM_PROVIDER` (fake/ollama/openai)، `INSTAI_OLLAMA_URL`، `INSTAI_COMFYUI_URL`، `INSTAI_TTS_ENGINE`، `INSTAI_NO_UPDATE`/`INSTAI_AUTO_UPDATE`، `INSTAI_REMOTION_AUTO`، `INSTAI_AUTOSTART`، `INSTAI_NO_BROWSER`، `INSTAI_WORKER_MODE`، `INSTAI_SCAN_DEFAULTS` (آزمون: دیسکِ واقعی خوانده نشود).
+- **کشف، نه پرسش:** مسیرِ ComfyUI، Ollama، Piper و موتورهای صدا را خودِ InstAI پیدا می‌کند (`core/discovery.py`، `core/model_status.py`)؛ هرگز مسیر سخت‌کد نکنید: `core/runtime.py` (`comfyui_dir()`، `find_tool("piper")`، ...).
+- **نسخه:** `VERSION` و `CHANGELOG.json` را با هم عوض کنید (آزمون `test_platform_version` وارسی می‌کند)؛ نشانِ نسخه در `components/VersionBadge.tsx`.
+
+## ۱۰. راه‌اندازی، به‌روزرسانی و استقرار
+
+InstAI **سرور ندارد**؛ روی رایانهٔ مالک است.
+- `START.bat`: Python 3.10–3.13 را پیدا/نصب می‌کند ⇒ `.venv` ⇒ `scripts/self_update.py` (آخرین `main` را از GitHub می‌گیرد؛ با `git` اگر پوشه کلون است وگرنه با ZIP؛ فایلِ کاربر رونویسی نمی‌شود، پشتیبان در `data/update/`) ⇒ `scripts/bootstrap.py` (بسته‌ها، `.env`، ffmpeg، ساختِ UI، دیتابیس، checklist) ⇒ `scripts/setup_remotion.py --background` ⇒ `scripts/autostart.py --ensure` ⇒ سرور و کارگر ⇒ باز کردنِ مرورگر.
+  کدِ خروجیِ ۱۰ از `self_update` یعنی خودِ START.bat عوض شده و باید از نو اجرا شود (آن خط عمداً یک خط است).
+- `START-WORKER.bat`: رایانهٔ دوم؛ بار اول آدرسِ رایانهٔ اصلی و کدِ جفت‌سازی را می‌پرسد.
+- `STOP.bat` پنجره‌ها را با عنوانشان می‌بندد. هر `.bat` نسخه را از `VERSION` می‌خواند و بالای پنجره می‌نویسد. متنِ کنسولِ `.bat`ها فقط انگلیسی/ASCII است (کنسولِ ویندوز فارسی را خراب می‌کند).
+- **انتشارِ تغییرِ شما:** روی شاخهٔ ویژگی کار کنید، آزمون‌ها سبز، `VERSION` و `CHANGELOG.json` به‌روز، commit و push؛ ادغام در `main` ⇒ رایانهٔ مالک با اولین `START.bat` آن را می‌گیرد. مخزنِ GitHub باید **عمومی** بماند (به‌روزرسانی بدونِ ورود).
+
+## ۱۱. آزمون‌ها
+
+`.venv\Scripts\python -m pytest -q` (علامت‌ها: `gpu` فقط روی رایانهٔ GPUدار، `ui` مرورگر Playwright، `slow` رندرِ واقعیِ ffmpeg). `conftest.py` همه‌چیز را جعلی و دیتابیس را موقت می‌کند. آزمون‌های UI: `tests_ui/`. هر سرویسِ تازه: آزمونِ واحد + آزمونِ سرتاسریِ بدونِ GPU. آزمون‌ها بعضی از فایل‌های TypeScript را با regex می‌خوانند (`ideaTags.ts`، `library.ts`، `pipeline/kit.tsx`، `remotion/src/components/*.tsx`)؛ در این فایل‌ها کامنتی که شبیهِ تعریفِ داده باشد ننویسید.
+
+## ۱۲. اگر خواستید X را عوض کنید ⇐ این فایل‌ها
+
+| می‌خواهم ... | بروید سراغ |
+|---|---|
+| یک **API تازه** اضافه کنم | `instai/<app>/api.py` (نمایش + `urlpatterns`) و اگر برنامهٔ تازه است یک خط در `instai/api.py` و `INSTALLED_APPS` در `settings.py`؛ منطقِ نوشتن در `services.py`؛ نوعِ پاسخ در `frontend/src/api/types.ts` |
+| یک **جدولِ دیتابیس** تازه یا ستونِ تازه | `instai/<app>/models.py` ⇒ `python manage.py makemigrations` (فایلِ migration را commit کنید) |
+| یک **نوعِ کارِ پس‌زمینه** تازه | `instai/jobs/handlers/<نام>.py` (`@handler`)، عنوان در `jobs/describe.KIND_TEXT` (هر دو زبان)، صدا زدن با `jobs.queue.enqueue` |
+| یک **تنظیمِ رابط** تازه | کلید و پیش‌فرض در `core/settings_store.py` (`PUBLIC_KEYS`/`DEFAULTS`)، اعتبارسنجی در `core/api.py:settings_view`، فرم در `frontend/src/pages/Settings.tsx` |
+| **متنِ رابط** را عوض کنم | `frontend/src/i18n/fa.ts` + `en.ts` (یا `packs/*.ts`) هر دو زبان؛ `lab/` کلیدهای خودش را دارد (`lab/i18n*.ts`) |
+| یک **صفحهٔ تازه** در رابط | کامپوننت در `frontend/src/pages/` (یا `pipeline/`، `ops/`)، مسیر در `App.tsx`، پیوند در `components/Shell.tsx`، سپس ساختِ UI |
+| یک **مدلِ متنیِ تازه** / ارائه‌دهنده | `providers/` (پیاده‌سازیِ `TextProvider`)، ثبت در `providers/registry.py`، گزینه در `core/api.ENUMS` |
+| یک **نقشِ عاملِ LLM** تازه | `agents/roles.py` (یا `studio_roles.py`/`pipeline_roles.py`)، schema در `agents/*schemas.py`، خروجیِ جعلی در `providers/fake.py`/`agents/*_fake.py` |
+| یک **گردش‌کارِ ComfyUI** تازه | ردیف در `providers/comfy/workflows.py` + الگوی JSON در `providers/comfy/templates/`، مدل‌های لازم در `manifests/*.json`، مجوز در `core/licences.py` (سپس `python scripts/gen_docs.py`) |
+| یک **موتورِ گفتار/صدا** تازه | `providers/tts/__init__.py` (کلاسِ `TTSProvider`) یا `providers/audio/`، سرور در `voice_servers/` اگر لازم است |
+| یک **سبکِ هنری** یا **تم** تازه | `styles/styles_more.py` / `builtin_styles.py` / `builtin_themes.py` (بدونِ نامِ استودیو/هنرمند)؛ اگر واژگانِ حرکت عوض شد `remotion/src/kit/motion.ts` هم |
+| یک **فنِ تولیدِ نما** تازه | `pages/formats.py`، `production/pipeline.py` (گام)، `production/fallbacks.py` (تنزلِ آشکار) |
+| یک **قالبِ محتوا** (format) تازه | `pages/formats.py` (پیش‌فرض‌های ویزارد، فن‌ها، سیاستِ محتوا) |
+| **زیرنویس/کپشن** | `render/captions.py` (پریست‌ها)، `render/subtitles.py`، `production/captions.py` |
+| **کیفیتِ صدا / بلندی** | `render/loudness.py`، `render/audioqc.py`، `production/deliveryqc.py` |
+| **کاور** (اندازه، چیدمان، رنگ) | `covers/engine/formats.py`، `styles.py`، `palette.py`، `render.py`؛ ایده: `covers/ideation.py` |
+| **موشن‌گرافیک** (مؤلفهٔ تازه) | `remotion/src/components/` + `defs.ts` + `instai/motion_plan/components.py` (و آزمونِ تطابق) |
+| **انتشار / بستهٔ تحویل** | `publishing/` و `render/delivery.py` (اندازهٔ ۹ شبکه) |
+| **زمان‌بندیِ دانلودها** | `jobs/schedule.py`، `ops/downloads.py` |
+| **به‌روزرسانیِ خودکار** | `scripts/self_update.py` و `ops/update.py`؛ پوشهٔ تازه‌ای که مالِ رایانهٔ مالک است باید به `PROTECTED` برود |
+| **گزارشِ رایانه‌ها** | `ops/report.py`، `ops/queue_view.py` |
+| **راه‌اندازی / .bat** | `START.bat`، `scripts/bootstrap.py`، `scripts/run-*.bat` (متنِ کنسول ASCII) |
+| **پیامِ خطای فارسی** | `core/errors.MESSAGES_FA/EN`، و برای خطای ارائه‌دهنده `ProviderError(fa=...)` |
+| **توضیحِ فارسیِ خطای کار** | `ops/report.EXPLAIN_RULES` (فارسی + انگلیسی) |
+
+## ۱۳. قاعده‌های کار (خلاصهٔ `CLAUDE.md`)
+
+متنِ رابط و گزارش به مالک فارسیِ ساده است؛ کد و commit انگلیسی. چیزی که مالک باید اجرا کند یک `.bat` یا یک دکمه است. پایتون ۳٫۱۰ تا ۳٫۱۳ (بدونِ `datetime.UTC`، `tomllib`، `StrEnum`، `Self`). هیچ کلید/مدل/دادهٔ کاربر در git نباشد.
+هر کارِ GPUدار از `gpu/compute.run_task` برود؛ هر نوعِ کارِ تازه عنوانِ دو زبانه بگیرد؛ هر خطای API با متنِ انگلیسیِ خاص `message_en` بدهد. تصمیم‌های مهندسی در `docs/DECISIONS.md` یک‌خطی با دلیل ثبت می‌شود.
+
+## ۱۴. مستندسازیِ کد (و اثباتِ «فقط کامنت»)
+
+- هر فایلِ کد بالا یک توضیحِ فارسی (چه می‌کند، اجزای اصلی، چه کسی صدایش می‌زند) و هر کلاس/تابع/متد یک docstring (پایتون) یا کامنتِ `/** */` (TypeScript) دارد. `.bat`ها کامنتِ `REM` انگلیسیِ ASCII دارند (کنسولِ ویندوز فارسی را خراب می‌کند)؛ توضیحِ فارسیِ آن‌ها در `FILES-fa.md` است.
+- فهرستِ ناقص‌ها: `python scripts/docs_tool.py missing`؛ نمای فشرده برای نوشتنِ مستند: `python scripts/docs_tool.py skeleton <مسیر>`؛ درجِ متن‌ها از فایلِ نقشه: `python scripts/docs_tool.py apply <map>`؛ برای TypeScript `node scripts/docs_ts.mjs keys|skeleton|apply`.
+- **اثبات:** `python scripts/check_comments_only.py --base <rev>` هر فایلِ تغییرکرده را با نسخهٔ پایه می‌سنجد: پایتون با `ast.dump` پس از حذفِ docstringها، TS/JS با خروجیِ `esbuild --minify`، `.bat` با حذفِ خط‌های `REM`. فایلِ ناموفق با `--revert` برگردانده می‌شود. اگر روزی فقط کامنت عوض کردید همین را اجرا کنید.
+- دو ماژول `__doc__` شان را در زمانِ اجرا می‌خوانند (`scripts/gen_cover_fonts.py`، `instai/motion_plan/selftest.py`): docstringِ آن‌ها را عوض نکنید، توضیحِ تازه با `#` زیرِ آن می‌رود.
