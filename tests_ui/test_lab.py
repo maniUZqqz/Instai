@@ -1,4 +1,6 @@
-"""Lab screens (hub, workers, voices, rigs, comparison, retake, mix, automation, notifications, consistency) in Persian and English at desktop and phone width: texts and direction, real flows against the
+"""صفحه‌های آزمایشگاه تولید.
+
+Lab screens (hub, workers, voices, rigs, comparison, retake, mix, automation, notifications, consistency) in Persian and English at desktop and phone width: texts and direction, real flows against the
 running server (pairing code, LAN switch, voice casting with licence warnings, consent-gated references, rig create/edit/approve/preview),
 no console errors, no failed requests, no horizontal page scroll. Seeds through the API of the running server (see conftest.Api)."""
 from __future__ import annotations
@@ -22,6 +24,7 @@ DEMO_TEXT = {  # a few words that must come out in the right language
 
 @pytest.fixture(scope="module")
 def api(server) -> Api:
+    """فیکسچرِ pytest «api»."""
     return Api(server)
 
 
@@ -35,6 +38,7 @@ def char(api):
 
 
 def finish(ctx, problems, name):
+    """تابعِ کمکیِ آزمون: finish."""
     try:
         assert not problems, f"{name}: " + "; ".join(problems)
     finally:
@@ -45,6 +49,7 @@ def finish(ctx, problems, name):
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_hub_renders_links_and_direction(browser, server, lang, size):
+    """آزمون: hub renders links and direction."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     ctx, page, problems = open_lab(browser, server, size, "/lab", lang)
     try:
@@ -94,6 +99,7 @@ def lan_port(api):
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_workers_page_pairing_and_lan_switch(browser, server, api, lan_port, lang, size):
+    """آزمون: workers page pairing and lan switch."""
     ctx, page, problems = open_lab(browser, server, size, "/lab/workers", lang)
     try:
         local = page.locator("[data-testid=device-local]")
@@ -157,6 +163,7 @@ def paired_worker(api, server, lan_port):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_workers_page_shows_a_paired_worker_and_its_controls(browser, server, api, paired_worker, lang):
+    """آزمون: workers page shows a paired worker and its controls."""
     name = paired_worker["name"]
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/workers", lang)
     try:
@@ -204,6 +211,7 @@ def test_workers_page_shows_a_paired_worker_and_its_controls(browser, server, ap
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_voices_engines_badges_and_warnings(browser, server, char, lang, size):
+    """آزمون: voices engines badges and warnings."""
     ctx, page, problems = open_lab(browser, server, size, "/lab/voices" + char["query"], lang)
     try:
         page.locator("[data-testid^=engine-]").first.wait_for(timeout=20000)
@@ -226,6 +234,7 @@ def test_voices_engines_badges_and_warnings(browser, server, char, lang, size):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_casting_edge_for_english_shows_the_warning_and_persists(browser, server, api, char, lang):
+    """آزمون: casting edge for english shows the warning and persists."""
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/voices" + char["query"], lang)
     try:
         cast_en = page.locator("[data-testid=cast-en]")
@@ -261,6 +270,7 @@ def test_casting_edge_for_english_shows_the_warning_and_persists(browser, server
 
 
 def test_a_reference_without_consent_is_blocked_and_with_consent_is_saved(browser, server, api, char, tmp_path):
+    """آزمون: a reference without consent is blocked and with consent is saved."""
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/voices" + char["query"], "en")
     try:
         form = page.locator("[data-testid=ref-form]")
@@ -312,6 +322,7 @@ def test_a_reference_without_consent_is_blocked_and_with_consent_is_saved(browse
 
 
 def test_voice_preview_shows_the_audio_and_licence(browser, server, char):
+    """آزمون: voice preview shows the audio and licence."""
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/voices" + char["query"], "en")
     try:
         card = page.locator("[data-testid=cast-en]")
@@ -327,11 +338,13 @@ def test_voice_preview_shows_the_audio_and_licence(browser, server, char):
 
 # ------------------------------------------------------------------ rigs
 def ffmpeg_ok(api) -> bool:
+    """تابعِ کمکیِ آزمون: ffmpeg ok."""
     return bool(api.get("/api/health").get("ffmpeg"))
 
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_rig_create_edit_approve_preview(browser, server, api, char, lang):
+    """آزمون: rig create edit approve preview."""
     if not ffmpeg_ok(api):
         pytest.skip("ffmpeg is not available here: the preview video cannot be made")
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/rigs" + char["query"], lang)
@@ -373,6 +386,7 @@ def test_rig_create_edit_approve_preview(browser, server, api, char, lang):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_phone_width_has_no_horizontal_scroll_on_every_lab_screen(browser, server, api, char, lang):
+    """آزمون: phone width has no horizontal scroll on every lab screen."""
     api.post(f"/api/characters/{char['character']}/rigs", {"source": "demo"})
     shots = {"hub": "/lab", "workers": "/lab/workers", "voices": "/lab/voices" + char["query"], "rigs": "/lab/rigs" + char["query"]}
     SHOTS.mkdir(parents=True, exist_ok=True)
@@ -418,10 +432,12 @@ def fresh_page(api):
 
 
 def has_video(api, episode) -> bool:
+    """تابعِ کمکیِ آزمون: has video."""
     return bool(api.get("/api/health").get("ffmpeg")) and bool(api.get(f"/api/episodes/{episode}")["videos"])
 
 
 def phone_ok(page, name):
+    """تابعِ کمکیِ آزمون: phone ok."""
     sw, iw = hscroll(page)
     assert sw <= iw + 1, f"{name}: horizontal scroll {sw} > {iw}"
 
@@ -462,6 +478,7 @@ def number(text: str) -> float:
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_compare_page_lists_candidates_with_licences_and_estimates(browser, server, anime, lang, size):
+    """آزمون: compare page lists candidates with licences and estimates."""
     ctx, page, problems = open_lab(browser, server, size, "/lab/compare" + anime["query"], lang)
     try:
         page.locator("[data-testid=candidate-wan22]").wait_for(timeout=20000)
@@ -483,6 +500,7 @@ def test_compare_page_lists_candidates_with_licences_and_estimates(browser, serv
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_compare_without_key_images_says_so_and_does_not_start(browser, server, api, seeded, lang):
+    """آزمون: compare without key images says so and does not start."""
     plain = seeded["concept_explainer"]                     # planned episodes only: no storyboard, no key images
     ctx, page, problems = open_lab(browser, server, "desktop", f"/lab/compare?page={plain['page']}", lang)
     try:
@@ -497,6 +515,7 @@ def test_compare_without_key_images_says_so_and_does_not_start(browser, server, 
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_compare_creates_a_comparison_skips_missing_models_and_sets_the_page_default(browser, server, api, anime, lang):
+    """آزمون: compare creates a comparison skips missing models and sets the page default."""
     if not api.get(f"/api/assets?episode={anime['episode']}&role=keyframe&kind=image&current=1"):
         pytest.skip("the seeded episode has no key images here (no preview was produced: ffmpeg is missing)")
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/compare" + anime["query"], lang)
@@ -542,6 +561,7 @@ def test_compare_creates_a_comparison_skips_missing_models_and_sets_the_page_def
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_retake_page_renders_with_range_modes_and_validation(browser, server, api, anime, lang, size):
+    """آزمون: retake page renders with range modes and validation."""
     if not has_video(api, anime["episode"]):
         pytest.skip("ffmpeg is not available here: no rendered video to retake")
     ctx, page, problems = open_lab(browser, server, size, "/lab/retake" + anime["query"], lang)
@@ -570,6 +590,7 @@ def test_retake_page_renders_with_range_modes_and_validation(browser, server, ap
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_retake_cut_produces_a_result_with_sync_numbers_and_revert_restores_the_video(browser, server, api, anime, lang):
+    """آزمون: retake cut produces a result with sync numbers and revert restores the video."""
     if not has_video(api, anime["episode"]):
         pytest.skip("ffmpeg is not available here: no rendered video to retake")
     before = api.get(f"/api/episodes/{anime['episode']}")["videos"][0]
@@ -613,6 +634,7 @@ def test_retake_cut_produces_a_result_with_sync_numbers_and_revert_restores_the_
 
 # ------------------------------------------------------------------ mix
 def clear_mix(api, episode):
+    """تابعِ کمکیِ آزمون: clear mix."""
     for t in api.get(f"/api/episodes/{episode}/mix")["tracks"]:
         api.call("DELETE", f"/api/mix-tracks/{t['id']}")
 
@@ -620,6 +642,7 @@ def clear_mix(api, episode):
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_mix_page_empty_state_and_explanations(browser, server, api, anime, lang, size):
+    """آزمون: mix page empty state and explanations."""
     clear_mix(api, anime["episode"])
     ctx, page, problems = open_lab(browser, server, size, "/lab/mix" + anime["query"], lang)
     try:
@@ -637,6 +660,7 @@ def test_mix_page_empty_state_and_explanations(browser, server, api, anime, lang
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_mix_plan_add_edit_generate_with_fake_engines(browser, server, api, anime, lang):
+    """آزمون: mix plan add edit generate with fake engines."""
     ep_id = anime["episode"]
     clear_mix(api, ep_id)
     shot = api.get(f"/api/episodes/{ep_id}")["scenes"][0]["shots"][0]
@@ -694,6 +718,7 @@ def test_mix_plan_add_edit_generate_with_fake_engines(browser, server, api, anim
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_automation_page_renders_every_section(browser, server, fresh_page, lang, size):
+    """آزمون: automation page renders every section."""
     ctx, page, problems = open_lab(browser, server, size, "/lab/automation" + fresh_page["query"], lang)
     try:
         page.locator("[data-testid=au-levels]").wait_for(timeout=20000)
@@ -714,6 +739,7 @@ def test_automation_page_renders_every_section(browser, server, fresh_page, lang
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_automation_level_budget_windows_persist_and_auto_publish_needs_the_sentence(browser, server, api, fresh_page, lang):
+    """آزمون: automation level budget windows persist and auto publish needs the sentence."""
     pid = fresh_page["page"]
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/automation" + fresh_page["query"], lang)
     try:
@@ -767,6 +793,7 @@ def test_automation_level_budget_windows_persist_and_auto_publish_needs_the_sent
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_publishing_target_requirements_and_no_token_field(browser, server, api, fresh_page, lang):
+    """آزمون: publishing target requirements and no token field."""
     pid = fresh_page["page"]
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/automation" + fresh_page["query"], lang)
     try:
@@ -801,6 +828,7 @@ def test_publishing_target_requirements_and_no_token_field(browser, server, api,
 
 
 def test_publications_export_package_and_publish_needs_confirmation(browser, server, api, anime):
+    """آزمون: publications export package and publish needs confirmation."""
     if api.get(f"/api/episodes/{anime['episode']}")["state"] not in ("ready_for_approval", "approved", "scheduled", "published"):
         pytest.skip("the seeded episode did not reach ready_for_approval here")
     pub = api.post(f"/api/pages/{anime['page']}/publications", {"episode": anime["episode"], "caption": "نمونه"})
@@ -864,6 +892,7 @@ def notification(api, ready_page):
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_notification_bell_shows_the_count_lists_and_marks_read(browser, server, api, notification, lang):
+    """آزمون: notification bell shows the count lists and marks read."""
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab", lang)
     try:
         page.wait_for_function("() => /[0-9۰-۹]/.test(document.querySelector('[data-testid=bell-count]')?.innerText || '')", timeout=20000)
@@ -884,6 +913,7 @@ def test_notification_bell_shows_the_count_lists_and_marks_read(browser, server,
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_notifications_page_lists_filters_and_marks_read(browser, server, api, notification, lang, size):
+    """آزمون: notifications page lists filters and marks read."""
     ctx, page, problems = open_lab(browser, server, size, "/lab/notifications", lang)
     try:
         lst = page.locator("[data-testid=notes-list]")
@@ -905,6 +935,7 @@ def test_notifications_page_lists_filters_and_marks_read(browser, server, api, n
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("lang", LANGS)
 def test_consistency_page_honest_lora_note_and_failed_training_without_references(browser, server, api, char, lang, size):
+    """آزمون: consistency page honest lora note and failed training without references."""
     ctx, page, problems = open_lab(browser, server, size, "/lab/consistency" + char["query"], lang)
     try:
         panel = page.locator("[data-testid=lora-panel]")
@@ -928,6 +959,7 @@ def test_consistency_page_honest_lora_note_and_failed_training_without_reference
 
 @pytest.mark.parametrize("lang", LANGS)
 def test_consistency_shot_render_quality_panel(browser, server, api, anime, lang):
+    """آزمون: consistency shot render quality panel."""
     ch = api.post(f"/api/pages/{anime['page']}/characters", {"name": "ثبات " + uuid.uuid4().hex[:4], "role": "x"})
     ctx, page, problems = open_lab(browser, server, "desktop", "/lab/consistency" + anime["query"] + f"&character={ch['id']}", lang)
     try:
@@ -946,6 +978,7 @@ def test_consistency_shot_render_quality_panel(browser, server, api, anime, lang
 # ------------------------------------------------------------------ phone width, every round-2 screen
 @pytest.mark.parametrize("lang", LANGS)
 def test_phone_width_has_no_horizontal_scroll_on_the_round2_screens(browser, server, anime, char, lang):
+    """آزمون: phone width has no horizontal scroll on the round2 screens."""
     routes = {"compare": "/lab/compare" + anime["query"], "retake": "/lab/retake" + anime["query"], "mix": "/lab/mix" + anime["query"],
               "automation": "/lab/automation?page=" + str(anime["page"]), "notifications": "/lab/notifications", "consistency": "/lab/consistency" + char["query"]}
     for name, path in routes.items():

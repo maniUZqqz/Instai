@@ -1,4 +1,6 @@
-"""Audit batch "ia_core", second pass: the short progress line of a running job («shot clip 3/5», «encoding») on the home page and the queue was English
+"""بازرسیِ متنِ پیشرفتِ کارها.
+
+Audit batch "ia_core", second pass: the short progress line of a running job («shot clip 3/5», «encoding») on the home page and the queue was English
 for an owner who reads Persian only. `jobs/progress_text.persian` is its Persian twin and `describe.activity` carries both (`note_fa` / `note_en`)."""
 from __future__ import annotations
 
@@ -29,11 +31,13 @@ USER_LABELS = {"instai/jobs/handlers/phase3.py"}
     ("speaking with piper", "ساختِ صدا با piper"),
 ])
 def test_known_progress_lines_in_persian_with_persian_digits(text, expected):
+    """آزمون: known progress lines in persian with persian digits."""
     assert pt.persian(text) == expected
 
 
 @pytest.mark.parametrize("text", ["", "   ", "chrome-headless-shell.zip 45%", "downloading 3 files", "فیلم‌نامه"])
 def test_anything_else_is_returned_unchanged(text):
+    """آزمون: anything else is returned unchanged."""
     assert pt.persian(text) == (text if text.strip() else "")
 
 
@@ -60,6 +64,7 @@ def _literal_progress_texts() -> list[tuple[str, int, str]]:
 
 
 def test_every_progress_text_the_program_writes_has_a_persian_twin():
+    """آزمون: every progress text the program writes has a persian twin."""
     rows = _literal_progress_texts()
     assert len(rows) > 50, "the scan found too few calls; did the code move?"
     bad = [f"{rel}:{line}  {text!r}" for rel, line, text in rows if pt.persian(text) == text]
@@ -67,6 +72,7 @@ def test_every_progress_text_the_program_writes_has_a_persian_twin():
 
 
 def test_the_persian_progress_lines_have_no_latin_digit_and_no_command():
+    """آزمون: the persian progress lines have no latin digit and no command."""
     from instai.core import fa_catalog as fc
 
     for rel, line, text in _literal_progress_texts():
@@ -79,6 +85,7 @@ def test_the_persian_progress_lines_have_no_latin_digit_and_no_command():
 
 @pytest.mark.django_db
 def test_the_activity_of_a_running_job_carries_the_progress_text_in_both_languages():
+    """آزمون: the activity of a running job carries the progress text in both languages."""
     from instai.jobs import describe
     from instai.jobs.models import Job
 
@@ -94,6 +101,7 @@ def test_the_activity_of_a_running_job_carries_the_progress_text_in_both_languag
 
 @pytest.mark.django_db(transaction=True)
 def test_the_dashboard_answer_has_the_persian_note_of_a_running_job(api):
+    """آزمون: the dashboard answer has the persian note of a running job."""
     from instai.jobs.models import Job
 
     Job.objects.create(kind="prod.final", status=Job.RUNNING, payload={}, progress=0.3, progress_text="narration 2/6", title="x")

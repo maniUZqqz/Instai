@@ -1,5 +1,7 @@
-"""Windows path handling (0.8.0): the folder of InstAI and its data folder may contain spaces, parentheses and Persian letters
-(`C:\\Users\\QQz\\Desktop\\Instai-main (نسخهٔ ۲)\\data`). Everything that runs in another process (the start scripts' helpers, the downloader, the setup) is
+r"""مسیرهای پوشه‌ها و محافظتِ آن‌ها.
+
+Windows path handling (0.8.0): the folder of InstAI and its data folder may contain spaces, parentheses and Persian letters
+(`C:\Users\QQz\Desktop\Instai-main (نسخهٔ ۲)\data`). Everything that runs in another process (the start scripts' helpers, the downloader, the setup) is
 started here from such a folder, and the media folder is written and read back."""
 from __future__ import annotations
 
@@ -31,12 +33,14 @@ def odd_root(tmp_path):
 
 
 def run(base: Path, *args: str, **env) -> subprocess.CompletedProcess:
+    """تابعِ کمکیِ آزمون: run."""
     e = {**os.environ, "PYTHONIOENCODING": "utf-8", "INSTAI_DATA_DIR": str(base / "data"), "INSTAI_TOOLS_DIR": str(base / "tools"), "INSTAI_MODELS_DIR": str(base / "models"),
          "INSTAI_SCAN_DEFAULTS": "0", **env}
     return subprocess.run([sys.executable, *args], cwd=str(base.parent), env=e, capture_output=True, text=True, encoding="utf-8", timeout=120)
 
 
 def test_the_downloader_lists_the_curated_library_from_an_awkward_folder(odd_root):
+    """آزمون: the downloader lists the curated library from an awkward folder."""
     p = run(odd_root, str(odd_root / "scripts" / "download_models.py"), "--status", "--detail")
     assert p.returncode == 0, p.stderr
     st = json.loads(p.stdout)
@@ -45,6 +49,7 @@ def test_the_downloader_lists_the_curated_library_from_an_awkward_folder(odd_roo
 
 
 def test_the_remotion_setup_check_runs_from_an_awkward_folder(odd_root):
+    """آزمون: the remotion setup check runs from an awkward folder."""
     p = run(odd_root, str(odd_root / "scripts" / "setup_remotion.py"), "--check", INSTAI_NODE_EXE=str(odd_root / "nope.exe"))
     assert p.returncode in (0, 1) and json.loads(p.stdout)["ready"] in (True, False), p.stdout + p.stderr
     p = run(odd_root, str(odd_root / "scripts" / "setup_remotion.py"), "--background", INSTAI_REMOTION_AUTO="0")
@@ -53,6 +58,7 @@ def test_the_remotion_setup_check_runs_from_an_awkward_folder(odd_root):
 
 
 def test_the_update_check_runs_from_an_awkward_folder(odd_root):
+    """آزمون: the update check runs from an awkward folder."""
     p = run(odd_root, str(odd_root / "scripts" / "self_update.py"), "--check", INSTAI_UPDATE_ZIP="http://127.0.0.1:9/x.zip", INSTAI_UPDATE_API="http://127.0.0.1:9", INSTAI_UPDATE_FAST="1")
     assert p.returncode == 1 and "continuing with v0.8.0" in p.stdout, p.stdout + p.stderr
 

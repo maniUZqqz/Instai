@@ -1,4 +1,6 @@
-"""Word-by-word captions on screen (0.17), in Persian (RTL) and English (LTR), desktop and phone: the picker in the page settings (eight presets drawn by the render engine as real pictures, the
+"""صفحه‌های کپشن.
+
+Word-by-word captions on screen (0.17), in Persian (RTL) and English (LTR), desktop and phone: the picker in the page settings (eight presets drawn by the render engine as real pictures, the
 frame shape, the safe-zone guides, saving) and the card of one episode (the page's choice shows through, an override, going back, the SRT file). The server of these tests has fake services and
 no GPU; the previews need an ffmpeg with the `ass` filter (the tests skip without it - the picker itself must still render, which the first test checks)."""
 from __future__ import annotations
@@ -15,11 +17,13 @@ PRESETS = ["classic", "pop", "box", "karaoke", "clean", "neon", "typewriter", "l
 
 
 def no_scroll(page):
+    """تابعِ کمکیِ آزمون: no scroll."""
     sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
     assert sw <= iw + 1, f"horizontal scroll {sw} > {iw}"
 
 
 def catalogue(seeded) -> dict:
+    """تابعِ کمکیِ آزمون: catalogue."""
     return seeded["api"].get("/api/captions")
 
 
@@ -35,12 +39,14 @@ def wait_pictures(page, scope, count: int):
 
 
 def names(seeded, lang) -> dict:
+    """تابعِ کمکیِ آزمون: names."""
     return {p["key"]: p[lang] for p in catalogue(seeded)["presets"]}
 
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_page_settings_show_all_eight_presets_as_real_pictures(browser, server, seeded, lang, size):
+    """آزمون: the page settings show all eight presets as real pictures."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     page_id = seeded["anime_whatif"]["page"]
     cat = catalogue(seeded)
@@ -79,6 +85,7 @@ def test_the_page_settings_show_all_eight_presets_as_real_pictures(browser, serv
 
 
 def test_picking_a_preset_in_the_page_settings_is_saved_on_the_page(browser, server, seeded):
+    """آزمون: picking a preset in the page settings is saved on the page."""
     api = seeded["api"]
     page_id = seeded["anime_whatif"]["page"]
     ctx, page, problems = open_page(browser, server, "desktop", f"/pages/{page_id}/settings", "fa")
@@ -100,6 +107,7 @@ def test_picking_a_preset_in_the_page_settings_is_saved_on_the_page(browser, ser
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_episode_card_shows_the_pages_choice_an_override_and_the_srt(browser, server, seeded, lang, size):
+    """آزمون: the episode card shows the pages choice an override and the srt."""
     api = seeded["api"]
     a = seeded["anime_whatif"]
     ep = a["episodes"][0]

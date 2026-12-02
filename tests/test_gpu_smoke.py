@@ -1,4 +1,6 @@
-"""GPU smoke test: runs ONLY on the real machine (Computer A) against the real Ollama / ComfyUI / voice engines.
+"""دودِ GPU: آزمون روی رایانهٔ واقعی (علامتِ gpu).
+
+GPU smoke test: runs ONLY on the real machine (Computer A) against the real Ollama / ComfyUI / voice engines.
 Everything skips cleanly where a service is missing.  Run with Test-GPU.bat  (or:  pytest -m gpu -s).
 This file is deliberately NOT part of the default run (conftest points the services at dead ports); it clears that override."""
 from __future__ import annotations
@@ -26,6 +28,7 @@ def real_services(monkeypatch):
 
 
 def test_gpu_is_visible_and_reports_vram():
+    """آزمون: gpu is visible and reports vram."""
     from instai.core import hardware
 
     g = hardware.gpu_status()
@@ -36,6 +39,7 @@ def test_gpu_is_visible_and_reports_vram():
 
 
 def test_real_ollama_writes_a_valid_persian_script():
+    """آزمون: real ollama writes a valid persian script."""
     from instai.agents import roles
     from instai.core import runtime
     from instai.providers.ollama import OllamaProvider
@@ -54,6 +58,7 @@ def test_real_ollama_writes_a_valid_persian_script():
 
 
 def test_real_comfyui_makes_one_image():
+    """آزمون: real comfyui makes one image."""
     import tempfile
     from pathlib import Path
 
@@ -77,6 +82,7 @@ def test_real_comfyui_makes_one_image():
 
 
 def test_a_real_speech_engine_speaks_ten_seconds_of_persian():
+    """آزمون: a real speech engine speaks ten seconds of persian."""
     import tempfile
     from pathlib import Path
 
@@ -95,6 +101,7 @@ def test_a_real_speech_engine_speaks_ten_seconds_of_persian():
 
 
 def test_arbiter_unloads_the_llm_before_comfyui_runs():
+    """آزمون: arbiter unloads the llm before comfyui runs."""
     from instai.core import runtime
     from instai.gpu.arbiter import ARBITER
     from instai.providers.ollama import OllamaProvider
@@ -131,6 +138,7 @@ def test_real_comfyui_makes_a_sample_image_of_a_style(api, worker):
 
 
 def test_real_ollama_writes_new_bank_ideas_in_both_languages():
+    """آزمون: real ollama writes new bank ideas in both languages."""
     import re
 
     from instai.core import runtime

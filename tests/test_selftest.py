@@ -1,4 +1,6 @@
-"""The automatic self-test of the studio pipeline: CPU checks always, GPU checks only when the machine can do them (skipped with a reason otherwise), the report is kept,
+"""خودآزمونِ استودیو.
+
+The automatic self-test of the studio pipeline: CPU checks always, GPU checks only when the machine can do them (skipped with a reason otherwise), the report is kept,
 the API shows and starts it, and it queues itself once per new version / content and again when the GPU side becomes ready."""
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture(autouse=True)
 def _clean_report():
+    """فیکسچرِ pytest «clean report»."""
     import shutil
 
     shutil.rmtree(selftest.report_path().parent, ignore_errors=True)         # the report is a file in the data dir: every test starts without one
@@ -26,10 +29,12 @@ CPU_KEYS = ("stick_kit", "identity_colour_key", "choice_stories", "mini_series",
 
 
 def ctx():
+    """تابعِ کمکیِ آزمون: ctx."""
     return SimpleNamespace(check=lambda: None, progress=lambda *a, **k: None, live=lambda *a, **k: None)
 
 
 def by_key(rep):
+    """تابعِ کمکیِ آزمون: by key."""
     return {r["key"]: r for r in rep["checks"]}
 
 
@@ -45,10 +50,12 @@ def _age_report(seconds: int):
 
 
 def done(job):
+    """تابعِ کمکیِ آزمون: done."""
     return SimpleNamespace(status_code=202, json=lambda: {"job": {"id": job.pk}})
 
 
 def test_cpu_checks_pass_and_gpu_checks_wait_with_a_reason():
+    """آزمون: cpu checks pass and gpu checks wait with a reason."""
     rep = selftest.run(None, gpu=False)
     rows = by_key(rep)
     assert [k for k, r in rows.items() if r["group"] == "cpu"] == list(CPU_KEYS)
@@ -73,6 +80,7 @@ def test_the_persian_reasons_write_their_numbers_in_persian_digits():
 
 
 def test_gpu_checks_skip_cleanly_when_nothing_is_installed_and_pass_with_the_fake_model():
+    """آزمون: gpu checks skip cleanly when nothing is installed and pass with the fake model."""
     rep = selftest.run(ctx(), gpu=True)
     rows = by_key(rep)
     assert rows["text_model"]["verdict"] == "ok" and "نمودار" in rows["text_model"]["reason_fa"]            # the fake provider answers with a valid plan
@@ -85,6 +93,7 @@ def test_gpu_checks_skip_cleanly_when_nothing_is_installed_and_pass_with_the_fak
 
 
 def test_the_multi_reference_check_judges_the_real_picture(monkeypatch, tmp_path):
+    """آزمون: the multi reference check judges the real picture."""
     from PIL import Image
 
     from instai.gpu import compute
@@ -93,6 +102,7 @@ def test_the_multi_reference_check_judges_the_real_picture(monkeypatch, tmp_path
     made = {}
 
     def fake_run_task(c, kind, payload, inputs=None):
+        """تابعِ کمکیِ آزمون: fake run task."""
         a, b = selftest._sample_spec("رامین"), selftest._sample_spec("ناصر")
         out = tmp_path / "gen.png"
         scene = {"width": 832, "height": 1472, "background": "corridor", "actors": [{"spec": a, "x": 0.3, "y": 0.9, "height": 0.5}, {"spec": b, "x": 0.7, "y": 0.9, "height": 0.5, "flip": True}]}
@@ -116,6 +126,7 @@ def test_the_multi_reference_check_judges_the_real_picture(monkeypatch, tmp_path
 
 
 def test_the_vision_check_compares_the_same_and_another_character(monkeypatch):
+    """آزمون: the vision check compares the same and another character."""
     from instai.gpu.arbiter import ARBITER
     from instai.identity import check
 
@@ -131,7 +142,9 @@ def test_the_vision_check_compares_the_same_and_another_character(monkeypatch):
 
 
 def test_a_broken_check_is_a_result_not_a_crash(monkeypatch):
+    """آزمون: a broken check is a result not a crash."""
     def boom(work):
+        """تابعِ کمکیِ آزمون: boom."""
         raise RuntimeError("kaput")
 
     monkeypatch.setitem(selftest.CHECKS[0], "fn", boom)
@@ -141,6 +154,7 @@ def test_a_broken_check_is_a_result_not_a_crash(monkeypatch):
 
 
 def test_api_shows_the_report_and_runs_the_checks_as_a_job(api, worker):
+    """آزمون: api shows the report and runs the checks as a job."""
     d = api.get("/api/studio/selftest").json()
     assert d["report"] is None and {c["key"] for c in d["checks"]} >= {"stick_kit", "multiref_identity", "vision", "text_model"} and d["running"] is False
     j = finish(api, worker, api.post("/api/studio/selftest", {"gpu": False}, format="json"))
@@ -150,6 +164,7 @@ def test_api_shows_the_report_and_runs_the_checks_as_a_job(api, worker):
 
 
 def test_it_queues_itself_once_per_version_and_again_when_the_gpu_side_is_ready(api, worker, monkeypatch):
+    """آزمون: it queues itself once per version and again when the gpu side is ready."""
     from instai.choice import story_templates
     from instai.jobs.models import Job
 
@@ -207,12 +222,14 @@ def test_a_skipped_gpu_check_runs_by_itself_when_its_own_requirement_appears(api
 
 
 def test_gpu_due_rules_per_check():
+    """آزمون: gpu due rules per check."""
     from datetime import datetime, timedelta, timezone
 
     cur = selftest.stamp()
     now = datetime.now(timezone.utc)
 
     def at(s):
+        """تابعِ کمکیِ آزمون: at."""
         return (now - timedelta(seconds=s)).isoformat(timespec="seconds")
 
     row = lambda key, verdict, age, **kw: {"key": key, "group": "gpu", "verdict": verdict, "at": at(age), "stamp": kw.pop("stamp", cur), **kw}

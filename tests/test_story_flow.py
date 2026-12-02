@@ -1,4 +1,6 @@
-"""Phase 1 acceptance, through the real HTTP API with the fake provider: for each launch format create a page, get a reviewed
+"""جریانِ داستان: سریال، قسمت، ماشینِ وضعیت.
+
+Phase 1 acceptance, through the real HTTP API with the fake provider: for each launch format create a page, get a reviewed
 5-episode plan, then one full script and storyboard, continuity and (explainers) sourced research."""
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ CASES = [
 
 
 def make_page(api, worker, fmt, idea):
+    """تابعِ کمکیِ آزمون: make page."""
     j = finish(api, worker, api.post("/api/strategy", {"page_name": "صفحه‌ی آزمایشی", "format": fmt, "language": "fa", "idea": idea}, format="json"))
     strat = j["result"]["strategy"]
     assert strat["content_pillars"] and strat["series_ideas"]
@@ -27,6 +30,7 @@ def make_page(api, worker, fmt, idea):
 
 @pytest.mark.parametrize("fmt,idea", CASES)
 def test_format_acceptance(api, worker, fmt, idea):
+    """آزمون: format acceptance."""
     page = make_page(api, worker, fmt, idea)
     assert set(page["profiles"]) == {"identity", "strategy", "visual", "audio", "production", "publishing"}
     series = api.get(f"/api/pages/{page['id']}/series").json()
@@ -83,6 +87,7 @@ def test_format_acceptance(api, worker, fmt, idea):
 
 
 def test_fan_content_notice_and_originals_default(api, worker):
+    """آزمون: fan content notice and originals default."""
     page = make_page(api, worker, "anime_whatif", "ایده")
     assert any(n["key"] == "fan" for n in page["notices"])
     series = api.get(f"/api/pages/{page['id']}/series").json()[0]
@@ -93,6 +98,7 @@ def test_fan_content_notice_and_originals_default(api, worker):
 
 
 def test_invalid_state_transition_is_rejected_in_persian(api, worker):
+    """آزمون: invalid state transition is rejected in persian."""
     page = make_page(api, worker, "recurring_character", "ایده")
     sid = api.get(f"/api/pages/{page['id']}/series").json()[0]["id"]
     api.post(f"/api/series/{sid}/apply-plan", {"plan": finish(api, worker, api.post(f"/api/series/{sid}/plan", {}, format="json"))["result"]["plan"]}, format="json")
@@ -114,6 +120,7 @@ def test_llm_repair_and_retry_with_broken_provider(api, worker):
 
 
 def test_llm_gives_up_with_persian_error(api, worker):
+    """آزمون: llm gives up with persian error."""
     from instai.providers.fake import FakeProvider
     from instai.providers.registry import use_provider
 

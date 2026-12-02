@@ -1,4 +1,6 @@
-"""Browser checks (Playwright). Separate from the Django suite: it starts the real server + worker as subprocesses in demo mode and
+"""فیکسچرهای Playwright: سرورِ آزمایشی و صفحهٔ مرورگر.
+
+Browser checks (Playwright). Separate from the Django suite: it starts the real server + worker as subprocesses in demo mode and
 drives chromium. Run:  python -m pytest tests_ui -q   (any Python that has pytest + playwright; the project's venv does not need them).
 Set INSTAI_UI_BASE=http://host:port to drive an app that is already running instead of starting one.
 Playwright's chromium must be installed already (this uses launch(channel="chromium"), falling back to the default)."""
@@ -25,16 +27,21 @@ if not PY.exists():
 
 
 def _free_port() -> int:
+    """تابعِ کمکیِ آزمون: free port."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
 class Api:
+    """کلاسِ کمکیِ آزمون: Api."""
+
     def __init__(self, base: str):
+        """تابعِ کمکیِ آزمون: init."""
         self.base = base
 
     def call(self, method: str, path: str, body=None):
+        """تابعِ کمکیِ آزمون: call."""
         req = urllib.request.Request(self.base + path, method=method, data=json.dumps(body).encode() if body is not None else None,
                                      headers={"Content-Type": "application/json"})
         try:
@@ -43,12 +50,21 @@ class Api:
         except urllib.error.HTTPError as e:
             raise AssertionError(f"{method} {path} -> {e.code} {e.read()[:300]!r}")
 
-    def get(self, p): return self.call("GET", p)
-    def post(self, p, b=None): return self.call("POST", p, b or {})
-    def put(self, p, b): return self.call("PUT", p, b)
-    def patch(self, p, b): return self.call("PATCH", p, b)
+    def get(self, p):
+        """تابعِ کمکیِ آزمون: get."""
+        return self.call("GET", p)
+    def post(self, p, b=None):
+        """تابعِ کمکیِ آزمون: post."""
+        return self.call("POST", p, b or {})
+    def put(self, p, b):
+        """تابعِ کمکیِ آزمون: put."""
+        return self.call("PUT", p, b)
+    def patch(self, p, b):
+        """تابعِ کمکیِ آزمون: patch."""
+        return self.call("PATCH", p, b)
 
     def wait_job(self, resp, timeout=180):
+        """تابعِ کمکیِ آزمون: wait job."""
         job = resp["job"] if "job" in resp else resp
         end = time.time() + timeout
         while time.time() < end:
@@ -62,6 +78,7 @@ class Api:
 
 @pytest.fixture(scope="session")
 def server():
+    """فیکسچرِ pytest «server»."""
     external = os.environ.get("INSTAI_UI_BASE", "").rstrip("/")      # an app that is already running (e.g. on another machine, reached through a tunnel)
     if external:
         yield external
@@ -129,6 +146,7 @@ def seeded(server):
 
 @pytest.fixture(scope="session")
 def browser():
+    """فیکسچرِ pytest «browser»."""
     pw = pytest.importorskip("playwright.sync_api")
     with pw.sync_playwright() as p:
         b = None

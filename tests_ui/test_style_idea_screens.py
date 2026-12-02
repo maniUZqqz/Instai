@@ -1,4 +1,6 @@
-"""The art/animation style library (groups, suitability, search by the names people use, preview pictures, the «تمِ رنگی» tab) and the idea bank
+"""صفحه‌های سبک و بانکِ ایده.
+
+The art/animation style library (groups, suitability, search by the names people use, preview pictures, the «تمِ رنگی» tab) and the idea bank
 (search, filters, favourites, «شروعِ پروژه از این ایده») in Persian (RTL) AND English (LTR), at desktop and phone width."""
 from __future__ import annotations
 
@@ -16,6 +18,7 @@ from tests_ui.test_studio_screens import check_shell, exact, stray_persian, tx  
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_style_library_groups_suitability_search_and_color_theme_tab(browser, server, size, lang):
+    """آزمون: style library groups suitability search and color theme tab."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     ctx, page, problems = open_page(browser, server, size, "/library", lang)
     failures: list[str] = []
@@ -69,6 +72,7 @@ def test_style_library_groups_suitability_search_and_color_theme_tab(browser, se
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_idea_bank_search_filters_and_start_a_project(browser, server, size, lang):
+    """آزمون: idea bank search filters and start a project."""
     from tests_ui.conftest import Api
 
     SHOTS.mkdir(parents=True, exist_ok=True)

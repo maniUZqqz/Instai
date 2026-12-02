@@ -1,4 +1,6 @@
-"""Main screens in Persian at desktop and phone width: renders, RTL, no console errors, no failed requests, no horizontal page scroll,
+"""صفحه‌های اصلی.
+
+Main screens in Persian at desktop and phone width: renders, RTL, no console errors, no failed requests, no horizontal page scroll,
 bundled font loaded, touch targets reachable, language/theme toggles, and the real flows (wizard strategy, episode video)."""
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ PERSIAN = re.compile(r"[؀-ۿ]")
 
 
 def open_page(browser, base, size, path, lang="fa"):
+    """تابعِ کمکیِ آزمون: open page."""
     ctx = browser.new_context(viewport=VIEWPORTS[size], locale="fa-IR", has_touch=(size == "phone"))
     ctx.add_init_script(f"try {{ localStorage.setItem('instai.lang', '{lang}'); }} catch (e) {{}}")
     page = ctx.new_page()
@@ -28,6 +31,7 @@ def open_page(browser, base, size, path, lang="fa"):
 
 
 def routes(seeded):
+    """تابعِ کمکیِ آزمون: routes."""
     a = seeded["anime_whatif"]
     return {
         "dashboard": "/", "pages": "/pages", "wizard": "/pages/new", "workspace": f"/pages/{a['page']}", "characters": f"/pages/{a['page']}/characters",
@@ -38,6 +42,7 @@ def routes(seeded):
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_every_main_screen_renders_in_persian_rtl(browser, server, seeded, size):
+    """آزمون: every main screen renders in persian rtl."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     failures = []
     for name, path in routes(seeded).items():
@@ -66,6 +71,7 @@ def test_every_main_screen_renders_in_persian_rtl(browser, server, seeded, size)
 
 
 def test_language_and_theme_toggles(browser, server):
+    """آزمون: language and theme toggles."""
     ctx, page, problems = open_page(browser, server, "desktop", "/")
     try:
         page.get_by_role("button", name=re.compile("تغییر زبان")).click()
@@ -85,6 +91,7 @@ def test_language_and_theme_toggles(browser, server):
 
 
 def test_phone_menu_opens_and_navigates(browser, server):
+    """آزمون: phone menu opens and navigates."""
     ctx, page, problems = open_page(browser, server, "phone", "/")
     try:
         page.get_by_role("button", name="منو").click()
@@ -98,6 +105,7 @@ def test_phone_menu_opens_and_navigates(browser, server):
 
 
 def test_dashboard_shows_real_data_and_demo_banner(browser, server, seeded):
+    """آزمون: dashboard shows real data and demo banner."""
     ctx, page, problems = open_page(browser, server, "desktop", "/")
     try:
         body = page.locator("body").inner_text()
@@ -110,6 +118,7 @@ def test_dashboard_shows_real_data_and_demo_banner(browser, server, seeded):
 
 
 def test_wizard_idea_to_strategy_creates_a_page(browser, server):
+    """آزمون: wizard idea to strategy creates a page."""
     from tests_ui.conftest import Api
 
     ctx, page, problems = open_page(browser, server, "desktop", "/pages/new")
@@ -134,6 +143,7 @@ def test_wizard_idea_to_strategy_creates_a_page(browser, server):
 
 
 def test_episode_page_plays_the_rendered_preview(browser, server, seeded):
+    """آزمون: episode page plays the rendered preview."""
     api = seeded["api"]
     ep = seeded["anime_whatif"]["episodes"][0]
     detail = api.get(f"/api/episodes/{ep}")

@@ -1,4 +1,6 @@
-"""The automatic self-test of this PC on the System screen and as a line on the home screen (0.14.0), in Persian (RTL) and English (LTR), desktop and phone:
+"""کارتِ خودآزمونِ رایانه.
+
+The automatic self-test of this PC on the System screen and as a line on the home screen (0.14.0), in Persian (RTL) and English (LTR), desktop and phone:
 the card is there, the button runs it, every check shows its verdict with a reason in the right language, the ones that wait say so (and nothing says "all sound" while
 something waits), no horizontal scroll, no stray Persian in English. The server of these tests has no GPU and no Ollama: those checks must WAIT, never fail."""
 from __future__ import annotations
@@ -16,6 +18,7 @@ GPU = ["gpu_card", "nvenc", "ollama_run", "comfyui"]
 
 
 def run_and_wait(page):
+    """تابعِ کمکیِ آزمون: run and wait."""
     page.get_by_test_id("pc-selftest-run").click()
     page.wait_for_function("document.querySelector('[data-testid=pc-check-database]') !== null", timeout=180000)
     page.wait_for_function("document.querySelector('[data-testid=pc-selftest-run]') && !document.querySelector('[data-testid=pc-selftest-run]').disabled", timeout=180000)
@@ -24,6 +27,7 @@ def run_and_wait(page):
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_system_screen_shows_the_pc_selftest_and_runs_it(browser, server, lang, size):
+    """آزمون: the system screen shows the pc selftest and runs it."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     ctx, page, problems = open_page(browser, server, size, "/system", lang)
     try:
@@ -60,6 +64,7 @@ def test_the_system_screen_shows_the_pc_selftest_and_runs_it(browser, server, la
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_the_home_screen_has_one_line_that_leads_to_the_details(browser, server, lang):
+    """آزمون: the home screen has one line that leads to the details."""
     ctx, page, problems = open_page(browser, server, "desktop", "/", lang)
     try:
         strip = page.get_by_test_id("pc-selftest-strip")
@@ -75,11 +80,13 @@ def test_the_home_screen_has_one_line_that_leads_to_the_details(browser, server,
 
 
 def test_the_api_report_matches_what_the_screen_shows(server):
+    """آزمون: the api report matches what the screen shows."""
     import json
     import time
     import urllib.request
 
     def call(method, path, body=None):
+        """تابعِ کمکیِ آزمون: call."""
         req = urllib.request.Request(server + path, method=method, data=json.dumps(body).encode() if body is not None else None, headers={"Content-Type": "application/json"})
         return json.loads(urllib.request.urlopen(req, timeout=60).read())
 

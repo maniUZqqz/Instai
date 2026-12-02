@@ -1,4 +1,6 @@
-"""0.6.0 report of the processing computers: online sessions and gaps, resource samples, jobs per kind with durations and queue wait,
+"""گزارشِ رایانه‌های پردازش.
+
+0.6.0 report of the processing computers: online sessions and gaps, resource samples, jobs per kind with durations and queue wait,
 errors explained in Persian, log search, date filter, CSV, the queue page numbers and what PC B sends in its hello."""
 from __future__ import annotations
 
@@ -20,10 +22,12 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture(autouse=True)
 def _fresh():
+    """فیکسچرِ pytest «fresh»."""
     report.reset_state()
 
 
 def add_job(kind="prod.keyframes", status="succeeded", node="", created=None, wait=5.0, dur=60.0, error="", code="", gpu=30.0, devices=None):
+    """تابعِ کمکیِ آزمون: add job."""
     now = created or timezone.now()
     j = Job.objects.create(kind=kind, title=kind, status=status, payload={}, resource="gpu", node=node, error=error, error_code=code)
     first = now + timedelta(seconds=wait)
@@ -37,6 +41,7 @@ def add_job(kind="prod.keyframes", status="succeeded", node="", created=None, wa
 # ------------------------------------------------------------------ sessions: online timeline
 
 def test_sessions_open_extend_and_split_on_a_gap_and_uptime_is_measured():
+    """آزمون: sessions open extend and split on a gap and uptime is measured."""
     t0 = timezone.now() - timedelta(hours=10)
     assert report.record_heartbeat("pcb", version="0.6.0", now=t0, force=True) is True        # came online
     assert report.record_heartbeat("pcb", now=t0 + timedelta(seconds=30), force=True) is False
@@ -54,6 +59,7 @@ def test_sessions_open_extend_and_split_on_a_gap_and_uptime_is_measured():
 
 
 def test_a_silent_session_is_closed_by_maintenance_and_shown_offline():
+    """آزمون: a silent session is closed by maintenance and shown offline."""
     t0 = timezone.now() - timedelta(minutes=30)
     report.record_heartbeat("local", now=t0, force=True)
     assert NodeSession.objects.get().ended_at is None
@@ -66,6 +72,7 @@ def test_a_silent_session_is_closed_by_maintenance_and_shown_offline():
 
 
 def test_samples_are_throttled_to_one_a_minute_and_distrust_what_a_pc_sends():
+    """آزمون: samples are throttled to one a minute and distrust what a pc sends."""
     t0 = timezone.now()
     stats = {"gpu_util": 88, "gpu_temp": 71, "vram_used_mb": 9000, "vram_total_mb": 12288, "ram_used_mb": 14000, "ram_total_mb": 24000, "disk_free_gb": 120.5, "disk_total_gb": 500}
     report.record_heartbeat("pcb", stats=stats, now=t0)
@@ -77,6 +84,7 @@ def test_samples_are_throttled_to_one_a_minute_and_distrust_what_a_pc_sends():
 
 
 def test_upkeep_thins_old_samples_and_deletes_beyond_retention():
+    """آزمون: upkeep thins old samples and deletes beyond retention."""
     now = timezone.now()
     for m in range(0, 120, 1):                                       # one sample per minute, 3 days ago: raw rows older than 48 h are thinned to one per 15 min
         NodeSample.objects.create(node="pcb", at=now - timedelta(days=3) + timedelta(minutes=m), gpu_util=50)
@@ -93,6 +101,7 @@ def test_upkeep_thins_old_samples_and_deletes_beyond_retention():
 # ------------------------------------------------------------------ jobs, durations, queue wait, errors
 
 def test_report_numbers_per_computer_per_kind_with_wait_and_the_date_filter():
+    """آزمون: report numbers per computer per kind with wait and the date filter."""
     now = timezone.now()
     report.record_heartbeat("pcb", now=now, force=True)
     WorkerNode.objects.create(name="pcb", token_hash="x", enabled=True)
@@ -117,6 +126,7 @@ def test_report_numbers_per_computer_per_kind_with_wait_and_the_date_filter():
 
 
 def test_errors_are_explained_in_plain_persian_with_advice():
+    """آزمون: errors are explained in plain persian with advice."""
     now = timezone.now()
     add_job(status="failed", error="Ollama is not reachable at http://x", code="ollama_down")
     add_job(status="failed", error="CUDA out of memory. Tried to allocate 2 GiB", code="gpu_oom")
@@ -134,6 +144,7 @@ def test_errors_are_explained_in_plain_persian_with_advice():
 
 
 def test_remote_task_statistics_of_the_worker_pc():
+    """آزمون: remote task statistics of the worker pc."""
     now = timezone.now()
     w = WorkerNode.objects.create(name="pcb", token_hash="x", enabled=True)
     RemoteTask.objects.create(kind="comfy.graph", status="succeeded", worker=w, seconds=120)
@@ -150,6 +161,7 @@ def test_remote_task_statistics_of_the_worker_pc():
 # ------------------------------------------------------------------ logs with search, CSV
 
 def test_log_search_by_text_level_computer_and_date():
+    """آزمون: log search by text level computer and date."""
     now = timezone.now()
     j = add_job("prod.clips", "failed", node="pcb", error="x")
     JobLog.objects.create(job=j, level="info", message="started (attempt 1/3) by w")
@@ -172,6 +184,7 @@ def test_log_search_by_text_level_computer_and_date():
 
 
 def test_csv_export_is_excel_friendly_and_has_the_numbers(api):
+    """آزمون: csv export is excel friendly and has the numbers."""
     now = timezone.now()
     add_job("prod.keyframes", "failed", error="CUDA out of memory", code="gpu_oom", wait=7, dur=11)
     add_job("prod.clips", "succeeded", node="pcb")
@@ -189,6 +202,7 @@ def test_csv_export_is_excel_friendly_and_has_the_numbers(api):
 
 
 def test_csv_cells_that_look_like_formulas_are_neutralised(api):
+    """آزمون: csv cells that look like formulas are neutralised."""
     add_job("prod.keyframes", "failed", error='=HYPERLINK("http://evil","x")', code="x")
     add_job("prod.clips", "failed", error="+cmd|' /C calc'!A0", code="y")
     rows = list(csv.DictReader(io.StringIO(api.get("/api/reports/export.csv?section=jobs&days=1").content.decode("utf-8").lstrip("﻿"))))
@@ -197,6 +211,7 @@ def test_csv_cells_that_look_like_formulas_are_neutralised(api):
 
 
 def test_report_api_date_filter_and_shapes(api):
+    """آزمون: report api date filter and shapes."""
     now = timezone.now()
     add_job()
     add_job(created=now - timedelta(days=10))
@@ -212,6 +227,7 @@ def test_report_api_date_filter_and_shapes(api):
 # ------------------------------------------------------------------ queue page numbers
 
 def test_queue_page_states_waiting_for_a_computer_scheduled_and_in_line(api):
+    """آزمون: queue page states waiting for a computer scheduled and in line."""
     now = timezone.now()
     w = WorkerNode.objects.create(name="pcb", token_hash="x", enabled=True, last_seen=now - timedelta(hours=1))
     waiting = queue.enqueue("prod.clips", {}, resource="gpu")
@@ -244,6 +260,7 @@ def test_queue_page_states_waiting_for_a_computer_scheduled_and_in_line(api):
 # ------------------------------------------------------------------ what PC B sends
 
 def test_hello_of_pc_b_records_the_session_sample_version_and_its_log_lines():
+    """آزمون: hello of pc b records the session sample version and its log lines."""
     c = Client()
     code, _ = workers.new_pairing_code()
     token = c.post("/api/worker/pair", data={"code": code, "name": "pc-b", "info": {}}, content_type="application/json").json()["token"]

@@ -1,4 +1,6 @@
-"""The scene-plan block on the storyboard card of a motion-graphics shot (0.18.0): the scenes, the live preview in the series' look, a request in plain words, undo, in Persian and in English,
+"""کارتِ برنامهٔ صحنه.
+
+The scene-plan block on the storyboard card of a motion-graphics shot (0.18.0): the scenes, the live preview in the series' look, a request in plain words, undo, in Persian and in English,
 on a desktop and on a phone. Needs the built UI (python scripts/build_ui.py --force) like every test in this folder."""
 from __future__ import annotations
 
@@ -9,6 +11,7 @@ from tests_ui.test_qa_sweep import SHOTS, visit
 
 
 def make_motion_shot(seeded) -> tuple[int, int]:
+    """تابعِ کمکیِ آزمون: make motion shot."""
     api: Api = seeded["api"]
     ep = seeded["anime_whatif"]["episodes"][0]
     shot = api.get(f"/api/episodes/{ep}")["scenes"][0]["shots"][0]
@@ -19,6 +22,7 @@ def make_motion_shot(seeded) -> tuple[int, int]:
 
 @pytest.mark.parametrize("lang,size,ask", [("fa", "desktop", "تیتر بزرگ‌تر شود"), ("en", "desktop", "make the title bigger"), ("fa", "phone", "صحنهٔ اول ۱ ثانیه بیشتر")])
 def test_the_plan_of_a_motion_shot_is_shown_and_edited_by_words(browser, server, seeded, lang, size, ask):
+    """آزمون: the plan of a motion shot is shown and edited by words."""
     ep, shot_id = make_motion_shot(seeded)
     SHOTS.mkdir(parents=True, exist_ok=True)
     ctx, page, problems = visit(browser, server, f"/episodes/{ep}#storyboard", size, lang)

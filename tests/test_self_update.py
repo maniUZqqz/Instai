@@ -1,4 +1,6 @@
-"""Self-update (version 0.8.0): START.bat / START-WORKER.bat bring the latest InstAI from GitHub's main. The owner's folder is a GitHub ZIP download (not a
+"""به‌روزرسانیِ خودکار از GitHub (git و zip).
+
+Self-update (version 0.8.0): START.bat / START-WORKER.bat bring the latest InstAI from GitHub's main. The owner's folder is a GitHub ZIP download (not a
 git clone), so the ZIP route is the main one; a real clone is updated by fast-forward. Every problem ends with "continuing" (exit 1): an
 update must never stop InstAI from starting. GitHub is replaced by a local HTTP server that serves a ZIP laid out like codeload's."""
 from __future__ import annotations
@@ -26,6 +28,7 @@ SHA_B = "b" * 40
 
 
 def make_zip(files: dict[str, str | bytes], top: str = "Instai-main", comment: str = "") -> bytes:
+    """تابعِ کمکیِ آزمون: make zip."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in files.items():
@@ -35,6 +38,7 @@ def make_zip(files: dict[str, str | bytes], top: str = "Instai-main", comment: s
 
 
 def release(version: str, **extra) -> dict[str, str]:
+    """تابعِ کمکیِ آزمون: release."""
     base = {"VERSION": version + "\n", "manage.py": "# manage\n", "instai/__init__.py": "", "scripts/self_update.py": SU.read_text(encoding="utf-8"),
             "START.bat": f"@echo off\r\nrem start {version}\r\n", "README.md": f"readme {version}\n", "instai/core.py": f"V = '{version}'\n"}
     base.update(extra)
@@ -45,13 +49,17 @@ class Upstream:
     """A fake GitHub: serves /main.zip and the commit sha (like api.github.com/repos/<repo>/commits/main)."""
 
     def __init__(self):
+        """تابعِ کمکیِ آزمون: init."""
         self.zip = b""
         self.sha = SHA_A
         self.hits: list[str] = []
         outer = self
 
         class H(http.server.BaseHTTPRequestHandler):
+            """کلاسِ کمکیِ آزمون: H."""
+
             def do_GET(self):
+                """تابعِ کمکیِ آزمون: do GET."""
                 outer.hits.append(self.path)
                 if self.path.endswith("/main.zip"):
                     body, ctype = outer.zip, "application/zip"
@@ -68,6 +76,7 @@ class Upstream:
                 self.wfile.write(body)
 
             def log_message(self, *a):
+                """تابعِ کمکیِ آزمون: log message."""
                 pass
 
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
@@ -75,15 +84,18 @@ class Upstream:
         self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
 
     def publish(self, files: dict, sha: str):
+        """تابعِ کمکیِ آزمون: publish."""
         self.zip, self.sha = make_zip(files), sha
 
     def close(self):
+        """تابعِ کمکیِ آزمون: close."""
         self.httpd.shutdown()
         self.httpd.server_close()
 
 
 @pytest.fixture
 def up():
+    """فیکسچرِ pytest «up»."""
     u = Upstream()
     yield u
     u.close()
@@ -116,15 +128,18 @@ MINE = {".env": "INSTAI_PORT=8765\nSECRET=mine\n", "data/db.sqlite3": "my episod
 
 
 def mine_untouched(h: Path):
+    """تابعِ کمکیِ آزمون: mine untouched."""
     for rel, data in MINE.items():
         assert (h / rel).read_text(encoding="utf-8") == data, f"{rel} is the owner's and must not change"
 
 
 def log_text(h: Path) -> str:
+    """تابعِ کمکیِ آزمون: log text."""
     return (h / "data" / "logs" / "update.log").read_text(encoding="utf-8")
 
 
 def test_a_newer_release_replaces_the_code_and_keeps_everything_that_is_his(home, up):
+    """آزمون: a newer release replaces the code and keeps everything that is his."""
     up.publish(release("0.7.0", **{"docs/NEW.md": "new file", "instai/core.py": "V = 'new'\n", ".env": "SECRET=the-repo-must-never-write-this", "data/evil": "x",
                                    "models/evil.bin": "x"}), SHA_B)
     assert su.main([]) == 10, "START.bat changed: exit code 10 = start again from the top"
@@ -142,6 +157,7 @@ def test_a_newer_release_replaces_the_code_and_keeps_everything_that_is_his(home
 
 
 def test_nothing_is_downloaded_twice_for_the_same_commit(home, up):
+    """آزمون: nothing is downloaded twice for the same commit."""
     up.publish(release("0.7.0"), SHA_B)
     assert su.main([]) == 10
     up.hits.clear()
@@ -151,6 +167,7 @@ def test_nothing_is_downloaded_twice_for_the_same_commit(home, up):
 
 
 def test_scripts_unchanged_means_exit_zero_and_a_deleted_upstream_file_goes_away_after_a_backup(home, up):
+    """آزمون: scripts unchanged means exit zero and a deleted upstream file goes away after a backup."""
     up.publish(release("0.7.0", **{"instai/old_module.py": "x = 1\n"}), SHA_A)
     (home / "START.bat").write_text("@echo off\r\nrem start 0.7.0\r\n", encoding="utf-8", newline="")
     assert su.main([]) == 0, "START.bat itself did not change: no restart"
@@ -164,6 +181,7 @@ def test_scripts_unchanged_means_exit_zero_and_a_deleted_upstream_file_goes_away
 
 
 def test_no_downgrade_unless_forced(home, up):
+    """آزمون: no downgrade unless forced."""
     up.publish(release("0.5.0"), SHA_B)
     assert su.main([]) == 0
     assert (home / "VERSION").read_text().strip() == "0.6.0" and "not going back" in log_text(home)
@@ -172,6 +190,7 @@ def test_no_downgrade_unless_forced(home, up):
 
 
 def test_a_broken_archive_is_refused_and_the_folder_is_untouched(home, up):
+    """آزمون: a broken archive is refused and the folder is untouched."""
     before = {p.relative_to(home): p.read_bytes() for p in home.rglob("*") if p.is_file()}
     up.publish(release("0.7.0", **{"instai/core.py": "def broken(:\n"}), SHA_B)
     assert su.main([]) == 1
@@ -185,6 +204,7 @@ def test_a_broken_archive_is_refused_and_the_folder_is_untouched(home, up):
 
 
 def test_offline_or_blocked_github_never_stops_the_start(home, monkeypatch):
+    """آزمون: offline or blocked github never stops the start."""
     monkeypatch.setenv("INSTAI_UPDATE_ZIP", "http://127.0.0.1:9/main.zip")
     monkeypatch.setenv("INSTAI_UPDATE_API", "http://127.0.0.1:9")
     assert su.main([]) == 1
@@ -193,14 +213,19 @@ def test_offline_or_blocked_github_never_stops_the_start(home, monkeypatch):
 
 
 def test_a_running_server_is_not_updated_under_its_feet(home, up, monkeypatch):
+    """آزمون: a running server is not updated under its feet."""
     class Health(http.server.BaseHTTPRequestHandler):
+        """کلاسِ کمکیِ آزمون: Health."""
+
         def do_GET(self):
+            """تابعِ کمکیِ آزمون: do GET."""
             self.send_response(200)
             self.send_header("Content-Length", "2")
             self.end_headers()
             self.wfile.write(b"{}")
 
         def log_message(self, *a):
+            """تابعِ کمکیِ آزمون: log message."""
             pass
 
     hs = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Health)
@@ -216,6 +241,7 @@ def test_a_running_server_is_not_updated_under_its_feet(home, up, monkeypatch):
 
 
 def test_switches_turn_the_update_off(home, up, monkeypatch):
+    """آزمون: switches turn the update off."""
     up.publish(release("0.7.0"), SHA_B)
     monkeypatch.setenv("INSTAI_NO_UPDATE", "1")
     assert su.main([]) == 0 and (home / "VERSION").read_text().strip() == "0.6.0"
@@ -225,16 +251,19 @@ def test_switches_turn_the_update_off(home, up, monkeypatch):
 
 
 def test_check_only_does_not_touch_anything(home, up):
+    """آزمون: check only does not touch anything."""
     up.publish(release("0.7.0"), SHA_B)
     assert su.main(["--check"]) == 0
     assert "an update is available: v0.6.0 -> v0.7.0" in log_text(home) and (home / "VERSION").read_text().strip() == "0.6.0"
 
 
 def test_copy_failing_half_way_puts_the_old_files_back(home, up, monkeypatch):
+    """آزمون: copy failing half way puts the old files back."""
     up.publish(release("0.7.0", **{"instai/core.py": "V = 'new'\n", "docs/NEW.md": "new"}), SHA_B)
     real, calls = os.replace, {"n": 0}
 
     def flaky(src, dst, *a, **k):
+        """تابعِ کمکیِ آزمون: flaky."""
         if str(dst).endswith((".py", ".md", ".bat", "VERSION")) and ".upd-new" in str(src):
             calls["n"] += 1
             if calls["n"] == 3:
@@ -250,6 +279,7 @@ def test_copy_failing_half_way_puts_the_old_files_back(home, up, monkeypatch):
 
 
 def test_archive_paths_cannot_escape_the_folder():
+    """آزمون: archive paths cannot escape the folder."""
     z = zipfile.ZipFile(io.BytesIO(make_zip({"ok.txt": "1", "../evil.txt": "2", "a/../../evil2.txt": "3", "C:/evil3.txt": "4"})))
     assert list(su.archive_files(z)) == ["ok.txt"]
     with pytest.raises(ValueError):
@@ -257,6 +287,7 @@ def test_archive_paths_cannot_escape_the_folder():
 
 
 def test_a_batch_file_without_windows_line_endings_gets_them():
+    """آزمون: a batch file without windows line endings gets them."""
     z = zipfile.ZipFile(io.BytesIO(make_zip({"START.bat": "@echo off\nrem x\n", "OTHER.bat": "@echo off\r\nrem y\r\n", "a.py": "x = 1\n"})))
     files = su.archive_files(z)
     assert files["START.bat"] == b"@echo off\r\nrem x\r\n", "cmd.exe needs CRLF"
@@ -265,6 +296,7 @@ def test_a_batch_file_without_windows_line_endings_gets_them():
 
 
 def _two_tops() -> bytes:
+    """تابعِ کمکیِ آزمون: two tops."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr("one/a", "1")
@@ -273,6 +305,7 @@ def _two_tops() -> bytes:
 
 
 def test_the_command_line_entry_point_works_from_a_path_with_spaces_and_persian(home, up, tmp_path):
+    """آزمون: the command line entry point works from a path with spaces and persian."""
     up.publish(release("0.7.0"), SHA_B)
     env = {**os.environ, "INSTAI_PORT": "1", "PYTHONIOENCODING": "cp1252"}
     p = subprocess.run([sys.executable, str(home / "scripts" / "self_update.py")], capture_output=True, text=True, env=env, cwd=str(tmp_path), timeout=60)
@@ -282,7 +315,9 @@ def test_the_command_line_entry_point_works_from_a_path_with_spaces_and_persian(
 
 @pytest.mark.skipif(not shutil.which("git"), reason="git is not installed")
 def test_a_real_git_clone_is_updated_by_fast_forward_and_local_edits_stop_it(tmp_path, monkeypatch):
+    """آزمون: a real git clone is updated by fast forward and local edits stop it."""
     def git(cwd, *a):
+        """تابعِ کمکیِ آزمون: git."""
         return subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", *a], cwd=str(cwd), capture_output=True, text=True, check=True)
 
     origin = tmp_path / "origin"
@@ -312,6 +347,7 @@ def test_a_real_git_clone_is_updated_by_fast_forward_and_local_edits_stop_it(tmp
 
 
 def test_the_start_scripts_call_the_updater_before_anything_else_and_never_loop():
+    """آزمون: the start scripts call the updater before anything else and never loop."""
     for name, flag in (("START.bat", ""), ("START-WORKER.bat", " --worker")):
         text = (ROOT / name).read_text(encoding="utf-8")
         call = f'".venv\\Scripts\\python.exe" scripts\\self_update.py{flag} & if errorlevel 10 (goto) 2>nul & set "INSTAI_NO_UPDATE=1" & call "%~dp0{name}" & exit /b'

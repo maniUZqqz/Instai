@@ -1,4 +1,6 @@
-"""Word-by-word captions in the product: the page profile and the episode override, the catalogue and the real preview pictures of the API, the episode render with
+"""اتصالِ کپشن به خطِ تولید، API و رابط.
+
+Word-by-word captions in the product: the page profile and the episode override, the catalogue and the real preview pictures of the API, the episode render with
 fake providers (a real mp4 with captions burned in by libass, the soft .srt next to it, the publishing package), the staleness hash, and the plain look that nothing
 changes for a page that never picks a preset."""
 from __future__ import annotations
@@ -20,6 +22,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 # ------------------------------------------------------------------ the profile
 
 def test_the_visual_profile_has_the_caption_style_and_the_default_is_the_plain_look():
+    """آزمون: the visual profile has the caption style and the default is the plain look."""
     d = profiles.default_data("visual")
     assert d["caption_style"] == {"preset": "classic", "mode": "burned", "zone": "auto"} and d["subtitle"]["font"], "the old subtitle settings are untouched"
     assert profiles.normalize("visual", None)["caption_style"] == captions.DEFAULT_CONFIG
@@ -32,6 +35,7 @@ def test_the_visual_profile_has_the_caption_style_and_the_default_is_the_plain_l
 
 
 def test_the_profile_api_keeps_the_choice_and_an_old_page_reads_the_default(api):
+    """آزمون: the profile api keeps the choice and an old page reads the default."""
     page = api.post("/api/pages", {"name": "پیج", "format": "anime_whatif", "languages": ["fa"], "idea": "x"}, format="json").json()
     assert api.get(f"/api/pages/{page['id']}").json()["profiles"]["visual"]["caption_style"] == captions.DEFAULT_CONFIG
     r = api.put(f"/api/pages/{page['id']}/profiles/visual", {"caption_style": {"preset": "neon", "mode": "burned", "zone": "auto"}}, format="json")
@@ -42,6 +46,7 @@ def test_the_profile_api_keeps_the_choice_and_an_old_page_reads_the_default(api)
 # ------------------------------------------------------------------ the catalogue and the previews
 
 def test_the_catalogue_lists_all_presets_modes_zones_and_fonts(api, ffmpeg_available):
+    """آزمون: the catalogue lists all presets modes zones and fonts."""
     j = api.get("/api/captions").json()
     assert [p["key"] for p in j["presets"]] == ["classic", "pop", "box", "karaoke", "clean", "neon", "typewriter", "lower"]
     assert all(p["fa"] and p["en"] and p["hint_fa"] and p["hint_en"] for p in j["presets"])
@@ -52,10 +57,12 @@ def test_the_catalogue_lists_all_presets_modes_zones_and_fonts(api, ffmpeg_avail
 
 @pytest.fixture
 def page(api):
+    """فیکسچرِ pytest «page»."""
     return api.post("/api/pages", {"name": "پیج", "format": "anime_whatif", "languages": ["fa"], "idea": "x"}, format="json").json()
 
 
 def png(api, url) -> Image.Image:
+    """تابعِ کمکیِ آزمون: png."""
     r = api.get(url)
     assert r.status_code == 200
     data = b"".join(r.streaming_content) if hasattr(r, "streaming_content") else r.content
@@ -64,6 +71,7 @@ def png(api, url) -> Image.Image:
 
 @pytest.mark.slow
 def test_the_previews_are_real_pictures_drawn_by_the_engine_and_cached(api, page, ffmpeg_available):
+    """آزمون: the previews are real pictures drawn by the engine and cached."""
     if not (ffmpeg_available.get("features") or {}).get("ass"):
         pytest.skip("no ass filter")
     j = api.get(f"/api/captions/previews?page={page['id']}").json()
@@ -86,6 +94,7 @@ def test_the_previews_are_real_pictures_drawn_by_the_engine_and_cached(api, page
 
 @pytest.mark.slow
 def test_a_series_look_changes_the_preview_colours(api, page, ffmpeg_available):
+    """آزمون: a series look changes the preview colours."""
     if not (ffmpeg_available.get("features") or {}).get("ass"):
         pytest.skip("no ass filter")
     from instai.remotion import kit
@@ -102,6 +111,7 @@ def test_a_series_look_changes_the_preview_colours(api, page, ffmpeg_available):
 
 
 def test_the_previews_need_a_page_or_an_episode(api):
+    """آزمون: the previews need a page or an episode."""
     r = api.get("/api/captions/previews")
     assert r.status_code == 400
     assert api.get("/api/captions/previews?page=99999").status_code == 404
@@ -110,6 +120,7 @@ def test_the_previews_need_a_page_or_an_episode(api):
 # ------------------------------------------------------------------ the episode override
 
 def test_an_episode_overrides_the_page_key_by_key_and_can_go_back(api, worker):
+    """آزمون: an episode overrides the page key by key and can go back."""
     page, sid, ep_id = build_episode(api, worker)
     api.put(f"/api/pages/{page['id']}/profiles/visual", {"caption_style": {"preset": "pop", "mode": "burned", "zone": "auto"}}, format="json")
     j = api.get(f"/api/episodes/{ep_id}/captions").json()
@@ -126,6 +137,7 @@ def test_an_episode_overrides_the_page_key_by_key_and_can_go_back(api, worker):
 
 
 def test_the_hash_part_and_the_default_check_follow_the_choice(api, worker):
+    """آزمون: the hash part and the default check follow the choice."""
     from instai.production import captions as ep_captions
     from instai.production import pipeline
     from instai.story.models import Episode
@@ -149,12 +161,14 @@ def test_the_hash_part_and_the_default_check_follow_the_choice(api, worker):
 # ------------------------------------------------------------------ the real render
 
 def _assets(ep_id, suffix):
+    """تابعِ کمکیِ آزمون: assets."""
     from instai.assets.models import Asset
 
     return list(Asset.objects.filter(episode_id=ep_id, role="subtitles", path__endswith=suffix).order_by("id"))
 
 
 def _text(asset) -> str:
+    """تابعِ کمکیِ آزمون: text."""
     from instai.assets.storage import storage
 
     return storage.path_for(asset.path).read_text(encoding="utf-8-sig")
@@ -162,6 +176,7 @@ def _text(asset) -> str:
 
 @pytest.mark.slow
 def test_a_page_that_never_picked_a_preset_renders_exactly_as_before_and_gets_an_srt(api, worker, ffmpeg_available):
+    """آزمون: a page that never picked a preset renders exactly as before and gets an srt."""
     if not (ffmpeg_available.get("features") or {}).get("ass"):
         pytest.skip("no ass filter")
     page, sid, ep_id = build_episode(api, worker)
@@ -179,6 +194,7 @@ def test_a_page_that_never_picked_a_preset_renders_exactly_as_before_and_gets_an
 
 @pytest.mark.slow
 def test_a_preset_is_burned_in_with_the_series_colours_and_only_the_join_is_redone(api, worker, ffmpeg_available):
+    """آزمون: a preset is burned in with the series colours and only the join is redone."""
     from instai.assets.models import Asset
 
     if not (ffmpeg_available.get("features") or {}).get("ass"):
@@ -206,6 +222,7 @@ def test_a_preset_is_burned_in_with_the_series_colours_and_only_the_join_is_redo
 
 @pytest.mark.slow
 def test_soft_and_none_modes_and_the_publishing_package(api, worker, ffmpeg_available):
+    """آزمون: soft and none modes and the publishing package."""
     from instai.assets.models import Asset
     from instai.assets.storage import storage
     from instai.story.models import Episode
@@ -241,6 +258,7 @@ def test_soft_and_none_modes_and_the_publishing_package(api, worker, ffmpeg_avai
 
 @pytest.mark.slow
 def test_an_english_page_gets_left_to_right_captions(api, worker, ffmpeg_available):
+    """آزمون: an english page gets left to right captions."""
     if not (ffmpeg_available.get("features") or {}).get("ass"):
         pytest.skip("no ass filter")
     from instai.production import captions as ep_captions

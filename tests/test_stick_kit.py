@@ -1,4 +1,6 @@
-"""The stick-figure kit and the Persian text drawing: identical characters in every pose and scene, drawn by code; Persian shaping that does not depend on libraqm."""
+"""کیتِ آدمک چوبی: رسم، ژست، صحنه.
+
+The stick-figure kit and the Persian text drawing: identical characters in every pose and scene, drawn by code; Persian shaping that does not depend on libraqm."""
 from __future__ import annotations
 
 import json
@@ -17,6 +19,7 @@ from instai.render.stick import spec as S
 # ------------------------------------------------------------------ Persian text
 
 def test_shaper_joins_letters_and_orders_them_visually():
+    """آزمون: shaper joins letters and orders them visually."""
     shaped = fa_text.shape("سلام")
     assert all(0xFB50 <= ord(c) <= 0xFEFF for c in shaped), "every Persian letter becomes a presentation form"
     assert len(shaped) == 3                       # lam + alef make one ligature glyph
@@ -27,9 +30,11 @@ def test_shaper_joins_letters_and_orders_them_visually():
 
 
 def test_basic_and_raqm_layouts_draw_nearly_the_same_picture():
+    """آزمون: basic and raqm layouts draw nearly the same picture."""
     text = "اگر الف را انتخاب کنی برو به پست ۷"
 
     def draw(force_basic: bool) -> Image.Image:
+        """تابعِ کمکیِ آزمون: draw."""
         im = Image.new("L", (1100, 90), 255)
         fnt = fa_text.font(44, force_basic=force_basic)
         fa_text.draw_text(ImageDraw.Draw(im), (1080, 10), text, fnt, 0, anchor="ra")
@@ -45,6 +50,7 @@ def test_basic_and_raqm_layouts_draw_nearly_the_same_picture():
 
 
 def test_wrap_and_paragraph_stay_inside_the_box():
+    """آزمون: wrap and paragraph stay inside the box."""
     fnt = fa_text.font(40, True)
     text = "این یک جملهٔ بلند است که باید در چند خط بشکند و از کادر بیرون نزند " * 2
     lines = fa_text.wrap(text, fnt, 500)
@@ -55,12 +61,14 @@ def test_wrap_and_paragraph_stay_inside_the_box():
 
 
 def test_digits_fa():
+    """آزمون: digits fa."""
     assert fa_text.digits_fa("پست 12") == "پست ۱۲"
 
 
 # ------------------------------------------------------------------ the spec: identity as data
 
 def test_spec_is_normalised_and_gives_identity_words_and_colour_key():
+    """آزمون: spec is normalised and gives identity words and colour key."""
     s = S.normalize({"limb_colour": "#2F7FD1", "hat": "cap", "hat_colour": "#e8a22b", "neck": "scarf", "neck_colour": "#d94a3d", "bogus": 1, "line_width": 99}, name="رامین")
     assert "bogus" not in s and s["line_width"] == 26 and s["limb_colour"] == "#2f7fd1"
     pal = S.palette(s)
@@ -74,6 +82,7 @@ def test_spec_is_normalised_and_gives_identity_words_and_colour_key():
 
 
 def test_rig_loads_and_every_pose_and_motion_is_registered(tmp_path):
+    """آزمون: rig loads and every pose and motion is registered."""
     root = tmp_path / "media"
     spec = parts.make_rig_spec(S.normalize({}, name="x"), root / "c", root)
     rig = Rig.from_spec(spec, root)
@@ -93,6 +102,7 @@ HERO = {"name": "رامین", "limb_colour": "#2f7fd1", "neck": "scarf", "neck_c
 
 
 def test_still_has_the_right_size_and_is_deterministic(tmp_path):
+    """آزمون: still has the right size and is deterministic."""
     scene = {"aspect": "4:5", "background": "cell", "actors": [{"spec": HERO, "x": 0.4, "pose": "run_a", "expression": "scared"}], "caption": {"text": "پست ۳", "position": "top"},
              "bubbles": [{"actor": 0, "text": "الان چه کار کنم؟", "kind": "think"}]}
     a = compose.compose_still(scene, tmp_path / "a.png", tmp_path / "w")
@@ -103,6 +113,7 @@ def test_still_has_the_right_size_and_is_deterministic(tmp_path):
 
 
 def test_same_character_keeps_the_same_colours_in_every_pose_scene_and_expression(tmp_path):
+    """آزمون: same character keeps the same colours in every pose scene and expression."""
     from instai.identity import check
     from instai.identity.models import CharacterLock
 
@@ -123,6 +134,7 @@ def test_same_character_keeps_the_same_colours_in_every_pose_scene_and_expressio
 
 
 def test_backgrounds_pick_from_persian_and_english_words():
+    """آزمون: backgrounds pick from persian and english words."""
     assert scenes.pick("در حیاط زندان") == "cell" or scenes.pick("در حیاط") == "yard"
     assert scenes.pick("a long dark corridor") == "corridor"
     assert scenes.pick("on the rooftop at night") == "rooftop"
@@ -130,6 +142,7 @@ def test_backgrounds_pick_from_persian_and_english_words():
 
 
 def test_model_sheet_is_drawn(tmp_path):
+    """آزمون: model sheet is drawn."""
     p = compose.model_sheet(S.normalize(HERO), tmp_path / "sheet.png", tmp_path / "w", title="رامین")
     with Image.open(p) as im:
         assert im.size[0] == 2000 and im.size[1] >= 1500
@@ -145,6 +158,7 @@ def test_a_persian_model_sheet_names_its_roles_colours_and_expressions_in_persia
     real = fa_text.draw_text
 
     def spy(d, xy, text, *a, **k):
+        """تابعِ کمکیِ آزمون: spy."""
         seen.append(text)
         return real(d, xy, text, *a, **k)
 
@@ -160,6 +174,7 @@ def test_a_persian_model_sheet_names_its_roles_colours_and_expressions_in_persia
 
 @pytest.mark.slow
 def test_stick_clip_renders_with_the_puppet_pipeline(tmp_path, ffmpeg_available):
+    """آزمون: stick clip renders with the puppet pipeline."""
     scene = {"aspect": "9:16", "width": 270, "height": 480, "background": "corridor",
              "actors": [{"spec": HERO, "x": 0.3, "motions": [{"motion": "run", "start": 0.0, "end": 1.0}], "height": 0.5}]}
     out = tmp_path / "clip.mp4"

@@ -1,4 +1,6 @@
-"""Post-production: time-range video retakes (exact A/V sync, audio keep/mute/replace/cut, seams, revert), music / ambience / SFX mix with
+"""پس‌تولید: بازگرفتِ ویدئو و میکسِ صدا.
+
+Post-production: time-range video retakes (exact A/V sync, audio keep/mute/replace/cut, seams, revert), music / ambience / SFX mix with
 ducking, and a draft rig made from a character sheet."""
 from __future__ import annotations
 
@@ -19,28 +21,33 @@ FPS, W, H, SECONDS = 15, 120, 216, 6
 
 
 def ff():
+    """تابعِ کمکیِ آزمون: ff."""
     from instai.core import runtime
 
     return runtime.ffmpeg_info()["ffmpeg"]
 
 
 def make_source(path: Path, seconds=SECONDS, tone=600, amp=0.4) -> Path:
+    """تابعِ کمکیِ آزمون: make source."""
     subprocess.run([ff(), "-y", "-hide_banner", "-loglevel", "error", "-f", "lavfi", "-i", f"testsrc2=s={W}x{H}:r={FPS}", "-f", "lavfi", "-i", f"sine=f={tone}:r=48000",
                     "-af", f"volume={amp}", "-t", str(seconds), "-ac", "2", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", str(path)], check=True)
     return path
 
 
 def frame_at(video: Path, t: float) -> Image.Image:
+    """تابعِ کمکیِ آزمون: frame at."""
     out = video.parent / f"f_{video.stem}_{int(t * 100)}.png"
     subprocess.run([ff(), "-y", "-hide_banner", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video), "-frames:v", "1", str(out)], check=True)
     return Image.open(out).convert("RGB")
 
 
 def diff(a: Image.Image, b: Image.Image) -> float:
+    """تابعِ کمکیِ آزمون: diff."""
     return sum(ImageStat.Stat(ImageChops.difference(a, b)).mean) / 3
 
 
 def audio_rms_db(path: Path, t0: float, t1: float, pre: str = "") -> float:
+    """تابعِ کمکیِ آزمون: audio rms db."""
     p = subprocess.run([ff(), "-hide_banner", "-nostats", "-ss", f"{t0}", "-t", f"{t1 - t0}", "-i", str(path), "-vn", "-af", (pre + "," if pre else "") + "volumedetect", "-f", "null", "-"],
                        capture_output=True, text=True)
     m = re.search(r"mean_volume: (-?[\d.]+) dB", p.stderr)
@@ -59,6 +66,7 @@ def stream_durations(path: Path) -> tuple[float, float]:
 # ------------------------------------------------------------------ retake: planning and video maths
 
 def test_plan_range_is_exact_on_the_frame_grid_and_validates(tmp_path, ffmpeg_available):
+    """آزمون: plan range is exact on the frame grid and validates."""
     from instai.render import ffmpeg
     from instai.render import retake as rk
 
@@ -101,6 +109,7 @@ def run_stitch(tmp_path, mode, audio_file=None, hue=90):
 
 
 def test_stitch_keep_replaces_only_the_range_and_keeps_sync(tmp_path, ffmpeg_available):
+    """آزمون: stitch keep replaces only the range and keeps sync."""
     src, out, plan, info, ver = run_stitch(tmp_path, "keep")
     assert ver["ok"] and ver["duration_error"] == pytest.approx(0, abs=0.07) and ver["frames"] == ver["expected_frames"] == 90 and ver["size"] == f"{W}x{H}"
     for t in (0.5, 1.5, 4.0, 5.5):                                   # outside the range: the same picture (one re-encode: tiny difference)
@@ -112,6 +121,7 @@ def test_stitch_keep_replaces_only_the_range_and_keeps_sync(tmp_path, ffmpeg_ava
 
 
 def test_stitch_mute_and_replace_and_cut(tmp_path, ffmpeg_available):
+    """آزمون: stitch mute and replace and cut."""
     src, out, plan, info, ver = run_stitch(tmp_path, "mute")
     assert ver["ok"] and audio_rms_db(out, 2.1, 2.9) < -50 and audio_rms_db(out, 0.5, 1.5) > -40 and audio_rms_db(out, 4.0, 5.0) > -40
     loud = tmp_path / "new.wav"
@@ -131,6 +141,7 @@ def test_stitch_mute_and_replace_and_cut(tmp_path, ffmpeg_available):
 
 
 def test_seam_ratio_flags_a_pop_and_accepts_smooth_motion(tmp_path, ffmpeg_available):
+    """آزمون: seam ratio flags a pop and accepts smooth motion."""
     from instai.render import retake as rk
 
     smooth = tmp_path / "smooth.mp4"
@@ -142,6 +153,7 @@ def test_seam_ratio_flags_a_pop_and_accepts_smooth_motion(tmp_path, ffmpeg_avail
 
 
 def test_filter_graph_of_the_mix_tracks():
+    """آزمون: filter graph of the mix tracks."""
     from instai.render import assemble as asm
 
     tracks = [{"file": "m.wav", "kind": "music", "start": 0.0, "end": 12.0, "gain_db": -22, "duck": True, "fade_in": 1.0, "fade_out": 2.0, "loop": True},
@@ -180,6 +192,7 @@ def test_ducking_lowers_the_bed_under_dialogue(tmp_path, ffmpeg_available):
 # ------------------------------------------------------------------ retake through the API on a real episode
 
 def test_retake_api_end_to_end_with_revert(api, worker, ffmpeg_available, comfy_local):  # noqa: F811
+    """آزمون: retake api end to end with revert."""
     from instai.assets.models import Asset
     from instai.production.models import Retake
     from instai.render import ffmpeg
@@ -219,6 +232,7 @@ def test_retake_api_end_to_end_with_revert(api, worker, ffmpeg_available, comfy_
 # ------------------------------------------------------------------ mix: plan, generate (fake engines), assemble
 
 def test_mix_plan_generate_and_assemble_with_ducking_and_hash(api, worker, ffmpeg_available):
+    """آزمون: mix plan generate and assemble with ducking and hash."""
     from instai.assets.models import Asset
     from instai.production import pipeline
     from instai.production.models import MixTrack
@@ -285,6 +299,7 @@ def test_dialogue_uses_one_voice_per_character(api, worker, ffmpeg_available):
 # ------------------------------------------------------------------ rig from a character sheet
 
 def test_rig_from_sheet_job_builds_a_complete_draft_rig(api, worker, ffmpeg_available, comfy_local):  # noqa: F811
+    """آزمون: rig from sheet job builds a complete draft rig."""
     from instai.assets import storage as asset_storage
     from instai.pages.models import Character, CharacterReference
     from instai.production.models import CharacterRig

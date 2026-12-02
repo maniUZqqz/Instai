@@ -1,4 +1,6 @@
-"""2D puppet engine: maths, rig, motion library, lip-sync (amplitude + Rhubarb wrapper), cut-out, rig builder, renderer, API and a
+"""عروسکِ دوبعدی: ریگ، حرکت، همگام‌سازیِ لب، رندر.
+
+2D puppet engine: maths, rig, motion library, lip-sync (amplitude + Rhubarb wrapper), cut-out, rig builder, renderer, API and a
 puppet shot rendered through the real episode pipeline."""
 from __future__ import annotations
 
@@ -26,6 +28,7 @@ from tests.conftest import finish
 # ------------------------------------------------------------------ geometry / easing
 
 def test_matrix_maths_roundtrip():
+    """آزمون: matrix maths roundtrip."""
     m = g.mul(g.translate(10, 20), g.mul(g.rotate(30), g.scale(2, 3)))
     x, y = g.apply(m, 5, 7)
     ix, iy = g.apply(g.invert(m), x, y)
@@ -39,6 +42,7 @@ def test_matrix_maths_roundtrip():
 
 
 def test_track_value_easing_and_clamping():
+    """آزمون: track value easing and clamping."""
     keys = [(0, 0), (1, 10, "linear"), (2, 10, "linear"), (3, 0, "inout")]
     assert g.track_value(keys, -1) == 0 and g.track_value(keys, 9) == 0
     assert g.track_value(keys, 0.5) == pytest.approx(5)
@@ -52,15 +56,18 @@ def test_track_value_easing_and_clamping():
 
 @pytest.fixture(scope="module")
 def media(tmp_path_factory):
+    """فیکسچرِ pytest «media»."""
     return tmp_path_factory.mktemp("media")
 
 
 @pytest.fixture(scope="module")
 def demo_spec(media):
+    """فیکسچرِ pytest «demo spec»."""
     return demo.make_rig_spec("Sara", media / "rig", media)
 
 
 def test_demo_rig_is_a_valid_complete_rig(demo_spec, media):
+    """آزمون: demo rig is a valid complete rig."""
     rig = Rig.from_spec(demo_spec, media)
     assert rig.mouth_shapes() == sorted("ABCDEFGHX")
     info = builder.completeness(demo_spec)
@@ -71,6 +78,7 @@ def test_demo_rig_is_a_valid_complete_rig(demo_spec, media):
 
 
 def test_rig_validation_and_mouth_fallback(media):
+    """آزمون: rig validation and mouth fallback."""
     with pytest.raises(RigError):
         Rig.from_spec({"parts": {}}, media)
     with pytest.raises(RigError, match="unknown parent"):
@@ -87,6 +95,7 @@ def test_rig_validation_and_mouth_fallback(media):
 
 
 def test_world_matrix_follows_parent_and_pivot(demo_spec, media):
+    """آزمون: world matrix follows parent and pivot."""
     rig = Rig.from_spec(demo_spec, media)
     base = g.translate(0, 0)
     rest = rig.world_matrices(base, {})
@@ -103,6 +112,7 @@ def test_world_matrix_follows_parent_and_pivot(demo_spec, media):
 # ------------------------------------------------------------------ motions
 
 def test_motion_library_is_complete_and_loops():
+    """آزمون: motion library is complete and loops."""
     for name in ("idle", "talk", "walk", "wave", "point", "react", "jump", "sit", "nod", "shake"):
         assert name in motions.MOTIONS
     a, b = motions.evaluate("walk", 0.0), motions.evaluate("walk", 0.8)
@@ -115,6 +125,7 @@ def test_motion_library_is_complete_and_loops():
 
 
 def test_timeline_layers_add_and_blend():
+    """آزمون: timeline layers add and blend."""
     tl = motions.Timeline.from_spec(4.0, motions.talk_timeline(4.0, [(0.5, 3.0)], base="walk", gestures=[("wave", 0.2)]))
     solo = motions.Timeline.from_spec(4.0, [{"layer": "base", "clips": [{"motion": "walk", "start": 0, "end": 4, "blend": 0}]}])
     t = 1.3
@@ -129,6 +140,7 @@ def test_timeline_layers_add_and_blend():
 
 
 def test_blinks_are_deterministic_and_short():
+    """آزمون: blinks are deterministic and short."""
     a, b = motions.blink_times(20, 3), motions.blink_times(20, 3)
     assert a == b and a != motions.blink_times(20, 4) and len(a) >= 3
     assert motions.is_blinking(a, a[0] + 0.05) and not motions.is_blinking(a, a[0] + 0.5)
@@ -153,6 +165,7 @@ def speech_like_wav(path, pattern=((0.0, 0.5, 0.0), (0.5, 1.5, 0.5), (1.5, 2.0, 
 
 
 def test_amplitude_mouth_follows_loudness(tmp_path):
+    """آزمون: amplitude mouth follows loudness."""
     wav = speech_like_wav(tmp_path / "s.wav")
     cues = lipsync.amplitude_cues(wav)
     assert abs(cues[-1][1] - 3.0) < 0.05
@@ -188,6 +201,7 @@ def fake_rhubarb(tmp_path: Path, cues: list, fail: bool = False) -> str:
 
 
 def test_rhubarb_wrapper_languages_and_fallback(tmp_path, monkeypatch):
+    """آزمون: rhubarb wrapper languages and fallback."""
     wav = speech_like_wav(tmp_path / "s.wav")
     cues = [{"start": 0.0, "end": 0.4, "value": "X"}, {"start": 0.4, "end": 0.7, "value": "D"}, {"start": 0.7, "end": 1.0, "value": "B"}]
     monkeypatch.setenv("INSTAI_RHUBARB_EXE", fake_rhubarb(tmp_path, cues))
@@ -209,12 +223,14 @@ def test_rhubarb_wrapper_languages_and_fallback(tmp_path, monkeypatch):
 # ------------------------------------------------------------------ cut-out and rig builder
 
 def part_on_white(size=(160, 120), box=(30, 20, 130, 100), color=(200, 60, 60)):
+    """تابعِ کمکیِ آزمون: part on white."""
     im = Image.new("RGB", size, (255, 255, 255))
     ImageDraw.Draw(im).ellipse(box, fill=color)
     return im
 
 
 def test_cutout_removes_background_and_trims():
+    """آزمون: cutout removes background and trims."""
     part = cutout.cut_part(part_on_white(), method="flood")
     assert part.mode == "RGBA" and part.size[0] < 160 and part.size[1] < 120
     assert part.getpixel((part.width // 2, part.height // 2))[3] == 255          # inside stays opaque
@@ -222,13 +238,18 @@ def test_cutout_removes_background_and_trims():
 
 
 def test_birefnet_wrapper_uses_the_model_mask():
+    """آزمون: birefnet wrapper uses the model mask."""
     np = pytest.importorskip("numpy")
 
     class FakeSession:
+        """کلاسِ کمکیِ آزمون: FakeSession."""
+
         def get_inputs(self):
+            """تابعِ کمکیِ آزمون: get inputs."""
             return [type("I", (), {"name": "x"})()]
 
         def run(self, _out, feed):
+            """تابعِ کمکیِ آزمون: run."""
             assert feed["x"].shape == (1, 3, 1024, 1024) and feed["x"].dtype == np.float32
             m = np.full((1, 1, 1024, 1024), -9.0, dtype=np.float32)
             m[:, :, 256:768, 256:768] = 9.0
@@ -239,10 +260,12 @@ def test_birefnet_wrapper_uses_the_model_mask():
 
 
 def full_canvas_layers():
+    """تابعِ کمکیِ آزمون: full canvas layers."""
     W, H = 400, 600
     layers = {}
 
     def layer(name, box, color):
+        """تابعِ کمکیِ آزمون: layer."""
         im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
         ImageDraw.Draw(im).rectangle(box, fill=color)
         layers[name] = im
@@ -260,6 +283,7 @@ def full_canvas_layers():
 
 
 def test_builder_reads_positions_from_a_full_canvas_export(tmp_path):
+    """آزمون: builder reads positions from a full canvas export."""
     media = tmp_path
     spec = builder.rig_from_layers(full_canvas_layers(), media / "rig", media)
     parts = spec["parts"]
@@ -284,6 +308,7 @@ def test_builder_reads_positions_from_a_full_canvas_export(tmp_path):
 
 
 def test_builder_zip_psd_and_errors(tmp_path):
+    """آزمون: builder zip psd and errors."""
     layers = full_canvas_layers()
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
@@ -314,6 +339,7 @@ def test_builder_zip_psd_and_errors(tmp_path):
 # ------------------------------------------------------------------ renderer
 
 def scene_for(demo_spec, media, **kw):
+    """تابعِ کمکیِ آزمون: scene for."""
     spec = json.loads(json.dumps(demo_spec))
     for p in spec["parts"].values():
         p["image"] = str(media / p["image"])
@@ -326,6 +352,7 @@ def scene_for(demo_spec, media, **kw):
 
 
 def test_frames_are_deterministic_and_react_to_mouth_and_camera(demo_spec, media):
+    """آزمون: frames are deterministic and react to mouth and camera."""
     a = renderer.PuppetRenderer(scene_for(demo_spec, media), media).frame(0.3)
     b = renderer.PuppetRenderer(scene_for(demo_spec, media), media).frame(0.3)
     assert a.tobytes() == b.tobytes()
@@ -339,6 +366,7 @@ def test_frames_are_deterministic_and_react_to_mouth_and_camera(demo_spec, media
     r0, r1 = panned.frame(0.0).convert("RGB"), panned.frame(1.0).convert("RGB")
 
     def band_shift(y0, y1):
+        """تابعِ کمکیِ آزمون: band shift."""
         import itertools
 
         best = (1e18, 0)
@@ -353,6 +381,7 @@ def test_frames_are_deterministic_and_react_to_mouth_and_camera(demo_spec, media
 
 
 def test_render_to_video_frame_count_and_cancel(demo_spec, media, ffmpeg_available):
+    """آزمون: render to video frame count and cancel."""
     from instai.render import ffmpeg
 
     out = media / "out" / "clip.mp4"
@@ -363,9 +392,12 @@ def test_render_to_video_frame_count_and_cancel(demo_spec, media, ffmpeg_availab
     assert info["frames"] == 12 and (p["width"], p["height"]) == (180, 320) and p["fps"] == 10 and p["vcodec"] == "h264" and abs(p["duration"] - 1.2) < 0.15
 
     class Ctx:
+        """کلاسِ کمکیِ آزمون: Ctx."""
+
         n = 0
 
         def check(self):
+            """تابعِ کمکیِ آزمون: check."""
             self.n += 1
             if self.n > 1:
                 raise RuntimeError("cancelled")
@@ -375,6 +407,7 @@ def test_render_to_video_frame_count_and_cancel(demo_spec, media, ffmpeg_availab
 
 
 def test_a_rig_without_legs_or_extra_mouths_still_renders(demo_spec, media):
+    """آزمون: a rig without legs or extra mouths still renders."""
     spec = json.loads(json.dumps(demo_spec))
     for n in ("leg_l", "leg_r", "mouth_E", "mouth_F", "mouth_G", "mouth_H", "arm_l"):
         spec["parts"].pop(n)
@@ -392,6 +425,7 @@ pytestmark_db = pytest.mark.django_db(transaction=True)
 
 @pytestmark_db
 def test_rig_api_demo_zip_edit_approve_preview(api, worker, ffmpeg_available):
+    """آزمون: rig api demo zip edit approve preview."""
     from tests.test_voices import mk_character
 
     page, ch = mk_character(api)
@@ -429,6 +463,7 @@ def test_rig_api_demo_zip_edit_approve_preview(api, worker, ffmpeg_available):
 @pytestmark_db
 @pytest.mark.slow
 def test_puppet_shots_render_through_the_episode_pipeline(api, worker, ffmpeg_available):
+    """آزمون: puppet shots render through the episode pipeline."""
     from instai.assets.models import Asset
     from instai.production.models import ShotRender
     from tests.test_pipeline_e2e import build_episode, produce
@@ -464,6 +499,7 @@ def test_puppet_shots_render_through_the_episode_pipeline(api, worker, ffmpeg_av
 
 
 def test_pauses_are_masked_with_a_closed_mouth(tmp_path):
+    """آزمون: pauses are masked with a closed mouth."""
     wav = speech_like_wav(tmp_path / "s.wav")                      # silence 0-0.5, speech, silence 1.5-2.0, speech
     silent = lipsync.silent_intervals(wav)
     assert any(abs(a - 0.0) < 0.05 and abs(b - 0.5) < 0.06 for a, b in silent) and any(abs(a - 1.5) < 0.06 and abs(b - 2.0) < 0.06 for a, b in silent)

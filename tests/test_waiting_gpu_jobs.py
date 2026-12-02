@@ -1,4 +1,6 @@
-"""A GPU job whose service is not there yet WAITS and resumes by itself; it never ends as "failed" (review of 0.9.0: `choice.render` with AI pictures and `identity.sheets`
+"""کارهای GPUِ منتظر: مدل/سرویس نیست ⇒ انتظار نه شکست.
+
+A GPU job whose service is not there yet WAITS and resumes by itself; it never ends as "failed" (review of 0.9.0: `choice.render` with AI pictures and `identity.sheets`
 ended with "ComfyUI is not available" and the owner had to press the button again when the GPU PC came on)."""
 from __future__ import annotations
 
@@ -25,6 +27,7 @@ def no_comfyui(monkeypatch):
 
 
 def waiting(job_id: int) -> Job:
+    """تابعِ کمکیِ آزمون: waiting."""
     j = Job.objects.get(pk=job_id)
     assert j.status == Job.QUEUED and j.wait_code == "comfy_down" and j.attempts == 0, (j.status, j.wait_code, j.attempts, j.error)
     assert "ComfyUI" in j.waiting_reason, j.waiting_reason          # a clear Persian reason, not a stack trace
@@ -32,6 +35,7 @@ def waiting(job_id: int) -> Job:
 
 
 def test_require_workflow_raises_the_waiting_error_and_passes_when_a_pc_can_run_it(monkeypatch):
+    """آزمون: require workflow raises the waiting error and passes when a pc can run it."""
     monkeypatch.setattr(compute, "workflow_available", lambda wid: False)
     with pytest.raises(ProviderError) as e:
         compute.require_workflow("flux_dev_fp8_t2i")
@@ -41,6 +45,7 @@ def test_require_workflow_raises_the_waiting_error_and_passes_when_a_pc_can_run_
 
 
 def test_choice_render_with_ai_pictures_waits_for_the_gpu_pc_and_then_finishes(api, worker, no_comfyui, monkeypatch, tmp_path):
+    """آزمون: choice render with ai pictures waits for the gpu pc and then finishes."""
     page = make_page(api)
     sid = api.post(f"/api/pages/{page['id']}/choice-stories", {"template": "prison_escape", "title": "فرار"}, format="json").json()["id"]
     assert api.patch(f"/api/choice-stories/{sid}", {"renderer": "image"}, format="json").status_code == 200
@@ -59,6 +64,7 @@ def test_choice_render_with_ai_pictures_waits_for_the_gpu_pc_and_then_finishes(a
     from instai.render.placeholders import make_placeholder
 
     def fake_run_task(c, kind, payload, inputs=None):
+        """تابعِ کمکیِ آزمون: fake run task."""
         out = tmp_path / "gen.png"
         make_placeholder(out, 1080, 1350, "fake ComfyUI", seed="x")
         return SimpleNamespace(of_kind=lambda *s: [out], cleanup=lambda: None, device="test-gpu")
@@ -72,6 +78,7 @@ def test_choice_render_with_ai_pictures_waits_for_the_gpu_pc_and_then_finishes(a
 
 
 def test_identity_sheets_wait_for_the_gpu_pc(api, worker, no_comfyui):
+    """آزمون: identity sheets wait for the gpu pc."""
     page, series, ep = make_world()
     c = page.characters.get(name="رامین")
     from instai.identity import service
@@ -85,6 +92,7 @@ def test_identity_sheets_wait_for_the_gpu_pc(api, worker, no_comfyui):
 
 
 def test_design_sheet_pictures_wait_for_the_gpu_pc(api, worker, no_comfyui):
+    """آزمون: design sheet pictures wait for the gpu pc."""
     page, series, ep = make_world()
     r = api.post(f"/api/episodes/{ep.pk}/studio/design-sheets", {"kind": "prop", "subject": "red scarf", "prompt": "a red scarf"}, format="json")
     assert r.status_code in (200, 201), r.content

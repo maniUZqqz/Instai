@@ -1,4 +1,6 @@
-"""Style & theme library: built-ins, duplicate / edit / delete, export / import, prompt composition, and the page's look."""
+"""سبک‌های داخلی و پرامپت‌ها (بدونِ نامِ استودیو/هنرمند).
+
+Style & theme library: built-ins, duplicate / edit / delete, export / import, prompt composition, and the page's look."""
 from __future__ import annotations
 
 import json
@@ -18,6 +20,7 @@ BANNED = ["ghibli", "pixar", "disney", "dreamworks", "toei", "madhouse", "kyoto 
 
 
 def test_library_has_many_built_ins_across_realism_levels():
+    """آزمون: library has many built ins across realism levels."""
     assert len(BUILTIN_STYLES) >= 30 and len(BUILTIN_THEMES) >= 12
     levels = {s["realism"] for s in BUILTIN_STYLES.values()}
     assert levels == set(schema.REALISM), "every realism level has at least one preset"
@@ -33,11 +36,13 @@ def test_library_has_many_built_ins_across_realism_levels():
 
 
 def test_no_studio_or_franchise_names_in_any_prompt():
+    """آزمون: no studio or franchise names in any prompt."""
     blob = json.dumps([BUILTIN_STYLES, BUILTIN_THEMES], ensure_ascii=False).lower()
     assert [w for w in BANNED if w in blob] == []
 
 
 def test_legacy_style_keys_still_resolve():
+    """آزمون: legacy style keys still resolve."""
     for old, new in LEGACY_ALIASES.items():
         assert library.get_style(old)["key"] == new
     from instai.pages import formats
@@ -46,6 +51,7 @@ def test_legacy_style_keys_still_resolve():
 
 
 def test_normalisers_clamp_and_drop_unknown_fields():
+    """آزمون: normalisers clamp and drop unknown fields."""
     st = schema.normalize_style({"name_en": "x", "realism": "nonsense", "palette": ["#fff", "#112233", "red"], "fps_feel": "999", "techniques": ["wan_i2v", "bogus"], "evil": 1})
     assert st["realism"] == "anime" and st["palette"] == ["#112233"] and st["fps_feel"] == 60 and st["techniques"] == ["wan_i2v"] and "evil" not in st
     th = schema.normalize_theme({"name_en": "t", "typography": {"title_weight": "huge", "subtitle_size": 5, "subtitle_color": "blue"}})
@@ -53,6 +59,7 @@ def test_normalisers_clamp_and_drop_unknown_fields():
 
 
 def test_user_presets_duplicate_edit_delete(api):
+    """آزمون: user presets duplicate edit delete."""
     r = api.post("/api/library/style/modern_tv_anime/duplicate", {}, format="json")
     assert r.status_code == 201
     copy = r.json()
@@ -74,6 +81,7 @@ def test_user_presets_duplicate_edit_delete(api):
 
 
 def test_user_style_is_visible_to_production_code_through_formats_styles(api):
+    """آزمون: user style is visible to production code through formats styles."""
     from instai.pages import formats
 
     key = api.post("/api/library/style", {"name_en": "Visible", "image_positive": "unique-visible-fragment"}, format="json").json()["key"]
@@ -82,6 +90,7 @@ def test_user_style_is_visible_to_production_code_through_formats_styles(api):
 
 
 def test_export_import_round_trip(api):
+    """آزمون: export import round trip."""
     key = api.post("/api/library/style", {"name_en": "Round trip", "name_fa": "رفت و برگشت", "image_positive": "rt prompt", "palette": ["#0A0B0C"]}, format="json").json()["key"]
     tkey = api.post("/api/library/theme", {"name_en": "RT theme", "palette": ["#010203"], "prompt_fragment": "rt theme"}, format="json").json()["key"]
     body = api.get("/api/library/export").content
@@ -102,6 +111,7 @@ def test_export_import_round_trip(api):
 
 
 def test_compose_merges_style_theme_and_notes():
+    """آزمون: compose merges style theme and notes."""
     c = library.compose("anime_90s_cel", "persian_turquoise", "my note", "no blur")
     assert "1990s anime cel" in c["positive"] and "turquoise" in c["positive"] and c["positive"].endswith("my note")
     assert "no blur" in c["negative"] and c["video_positive"] and c["palette"] and c["subtitle"]["font"] == "Vazirmatn"
@@ -111,6 +121,7 @@ def test_compose_merges_style_theme_and_notes():
 
 
 def test_apply_look_writes_the_visual_profile(api):
+    """آزمون: apply look writes the visual profile."""
     page = api.post("/api/pages", {"name": "p", "format": "recurring_character", "languages": ["fa"]}, format="json").json()
     r = api.post(f"/api/pages/{page['id']}/apply-look", {"style_key": "noir_bw", "theme_key": "royal_gold", "style_notes": "extra"}, format="json")
     assert r.status_code == 200
@@ -121,4 +132,5 @@ def test_apply_look_writes_the_visual_profile(api):
 
 
 def schema_format() -> str:
+    """تابعِ کمکیِ آزمون: schema format."""
     return library.BUNDLE_FORMAT

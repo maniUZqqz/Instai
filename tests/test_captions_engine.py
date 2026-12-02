@@ -1,4 +1,6 @@
-"""Word-by-word captions, the engine without ffmpeg: the cleaner, the ASS writer (and that typed text can never inject tags), karaoke slices, estimated versus real
+"""موتورِ کپشنِ کلمه‌به‌کلمه: پریست‌ها، ASS، کنتراست و نواحی امن.
+
+Word-by-word captions, the engine without ffmpeg: the cleaner, the ASS writer (and that typed text can never inject tags), karaoke slices, estimated versus real
 word times, grouping into screen lines, the seven presets with the series look and the contrast rule, the safe zones, the soft .srt copy and the config rules.
 
 Ported with their intent from NMarketing's tests_titles / tests_captions / tests_subtitles (v3.02, c23f861) and adapted to InstAI's engine; the real-libass checks are in
@@ -19,16 +21,19 @@ LOOK_CHAGHER = {"palette": {"background": "#0B1F3A", "primary": "#126F85", "seco
 
 
 def words(texts, step=0.4, dur=0.3, t0=0.0):
+    """تابعِ کمکیِ آزمون: words."""
     return [{"w": w, "s": round(t0 + i * step, 3), "e": round(t0 + i * step + dur, 3)} for i, w in enumerate(texts)]
 
 
 def dialogues(ass: str) -> list[str]:
+    """تابعِ کمکیِ آزمون: dialogues."""
     return [ln for ln in ass.splitlines() if ln.startswith("Dialogue:")]
 
 
 # ------------------------------------------------------------------ the cleaner
 
 def test_a_bare_clip_gets_every_key_with_the_default_look():
+    """آزمون: a bare clip gets every key with the default look."""
     d = titles_ass.clean({"text": "سلام", "at": 1, "duration": 2})
     assert (d["color"], d["box"], d["size"], d["font"], d["bold"]) == ("#FFFFFF", False, 6.0, "vazir", True)
     assert (d["x"], d["y"], d["position"], d["align"], d["words"]) == (0.5, 0.86, "bottom", "center", [])
@@ -37,6 +42,7 @@ def test_a_bare_clip_gets_every_key_with_the_default_look():
 
 
 def test_values_are_clamped_and_bad_values_fall_back():
+    """آزمون: values are clamped and bad values fall back."""
     d = titles_ass.clean({"text": "x", "size": 99, "duration": -5, "stroke": 500, "opacity": 0, "scale": 99, "color": "red", "stroke_color": "#abc", "font": "comic",
                           "anim_in": "explode", "align": "diagonal", "hl_mode": "x", "box_opacity": 7, "direction": "up"})
     assert (d["size"], d["duration"], d["stroke"], d["opacity"], d["scale"]) == (30.0, 0.1, 100.0, 0.05, 4.0)
@@ -46,6 +52,7 @@ def test_values_are_clamped_and_bad_values_fall_back():
 
 
 def test_an_empty_text_is_refused_and_the_text_is_sanitised():
+    """آزمون: an empty text is refused and the text is sanitised."""
     for bad in ("   ", "", None):
         with pytest.raises(titles_ass.CaptionError):
             titles_ass.clean({"text": bad})
@@ -56,18 +63,21 @@ def test_an_empty_text_is_refused_and_the_text_is_sanitised():
 
 
 def test_words_are_cleaned_sorted_and_clamped_to_the_clip():
+    """آزمون: words are cleaned sorted and clamped to the clip."""
     d = titles_ass.clean({"text": "a b c", "duration": 2, "words": [{"w": "b", "s": 1.0, "e": 1.4}, {"w": "a", "s": 0.0, "e": 0.9}, {"w": "", "s": 1, "e": 2},
                                                                    {"word": "c", "start": 1.5, "end": 9}, {"w": "bad"}, "junk"]})
     assert [w["w"] for w in d["words"]] == ["a", "b", "c"] and d["words"][2] == {"w": "c", "s": 1.5, "e": 2.0}
 
 
 def test_rtl_detection_follows_the_first_strong_letter():
+    """آزمون: rtl detection follows the first strong letter."""
     assert titles_ass.is_rtl("سلام Hello") and not titles_ass.is_rtl("Hello سلام") and not titles_ass.is_rtl("۱۲۳ 456")
 
 
 # ------------------------------------------------------------------ the ASS writer
 
 def test_document_shape_timing_and_the_play_resolution_is_the_render_size():
+    """آزمون: document shape timing and the play resolution is the render size."""
     ass = titles_ass.build_ass([{"text": "سلام", "at": 2.0, "duration": 3.0}, {"text": "بعدی", "at": 6.0, "duration": 1.0}], 540, 960)
     assert "PlayResX: 540" in ass and "PlayResY: 960" in ass and "ScaledBorderAndShadow: yes" in ass
     d = dialogues(ass)
@@ -75,6 +85,7 @@ def test_document_shape_timing_and_the_play_resolution_is_the_render_size():
 
 
 def test_typed_text_cannot_inject_ass_tags():
+    """آزمون: typed text cannot inject ass tags."""
     ass = titles_ass.build_ass([{"text": "a{\\fs300}B\\Nc{x}\n{\\an9}z", "at": 0, "duration": 2}], 540, 960)
     body = "\n".join(dialogues(ass))
     assert "{\\fs300}" not in body and "{\\an9}" not in body and "\\{" in body and "\\}" in body
@@ -85,7 +96,9 @@ def test_typed_text_cannot_inject_ass_tags():
 
 
 def test_the_same_style_is_the_same_picture_at_any_size():
+    """آزمون: the same style is the same picture at any size."""
     def fontsize(h):
+        """تابعِ کمکیِ آزمون: fontsize."""
         ass = titles_ass.build_ass([{"text": "x", "at": 0, "duration": 1, "size": 6}], h * 9 // 16, h)
         return float(next(ln for ln in ass.splitlines() if ln.startswith("Style: T0")).split(",")[2])
 
@@ -94,6 +107,7 @@ def test_the_same_style_is_the_same_picture_at_any_size():
 
 
 def test_the_ass_filter_uses_relative_names_so_a_windows_path_cannot_break_the_graph():
+    """آزمون: the ass filter uses relative names so a windows path cannot break the graph."""
     f = titles_ass.ass_filter()
     assert f == "ass=sub.ass:fontsdir=fonts" and "/" not in f and "\\" not in f
 
@@ -101,6 +115,7 @@ def test_the_ass_filter_uses_relative_names_so_a_windows_path_cannot_break_the_g
 @pytest.mark.parametrize("anim", titles_ass.ANIMATIONS_IN)
 @pytest.mark.parametrize("hl", titles_ass.HL_MODES)
 def test_every_animation_and_highlight_mode_builds(anim, hl):
+    """آزمون: every animation and highlight mode builds."""
     clip = {"text": "قهوه تازه امروز", "at": 0, "duration": 3, "anim_in": anim, "anim_out": anim, "hl_mode": hl, "box": hl == "box",
             "words": words(["قهوه", "تازه", "امروز"], step=0.9, dur=0.8)}
     ass = titles_ass.build_ass([clip], 360, 640)
@@ -108,6 +123,7 @@ def test_every_animation_and_highlight_mode_builds(anim, hl):
 
 
 def test_karaoke_marks_each_word_once_in_reading_order_and_the_slices_tile_the_clip():
+    """آزمون: karaoke marks each word once in reading order and the slices tile the clip."""
     clip = {"text": "یک دو سه", "at": 0, "duration": 3.0, "hl_color": "#FF0000", "color": "#FFFFFF", "stroke": 0,
             "words": [{"w": "یک", "s": 0.0, "e": 0.8}, {"w": "دو", "s": 1.0, "e": 1.8}, {"w": "سه", "s": 2.0, "e": 2.8}]}
     ass = titles_ass.build_ass([clip], 360, 640)
@@ -122,11 +138,13 @@ def test_karaoke_marks_each_word_once_in_reading_order_and_the_slices_tile_the_c
 
 
 def test_a_clip_that_is_not_word_timed_has_no_highlight_and_one_dialogue():
+    """آزمون: a clip that is not word timed has no highlight and one dialogue."""
     ass = titles_ass.build_ass([{"text": "یک دو سه", "at": 0, "duration": 3.0}], 360, 640)
     assert len(dialogues(ass)) == 1
 
 
 def test_the_box_is_a_layer_under_the_text():
+    """آزمون: the box is a layer under the text."""
     ass = titles_ass.build_ass([{"text": "سلام", "at": 0, "duration": 2, "box": True, "box_color": "#112233", "box_opacity": 1.0}], 360, 640)
     d = dialogues(ass)
     assert len(d) == 2 and d[0].startswith("Dialogue: 0,") and d[1].startswith("Dialogue: 1,") and "&H332211&" in d[0]
@@ -145,6 +163,7 @@ def test_the_box_layer_leaves_out_the_marks_under_the_baseline_but_the_text_keep
 
 
 def test_a_long_text_is_wrapped_inside_the_frame_and_the_block_is_pulled_in():
+    """آزمون: a long text is wrapped inside the frame and the block is pulled in."""
     clip = titles_ass.clean({"text": FA, "size": 7, "y": 0.97, "region": 0.8})
     g = titles_ass.geometry(clip, 1080, 1920)
     assert g["lines"] >= 3 and g["y"] + g["block_h"] / 2 <= 1920 and g["left"] >= 0 and g["right"] <= 1080
@@ -154,6 +173,7 @@ def test_a_long_text_is_wrapped_inside_the_frame_and_the_block_is_pulled_in():
 # ------------------------------------------------------------------ fonts
 
 def _name_table(path) -> dict[int, str]:
+    """تابعِ کمکیِ آزمون: name table."""
     b = path.read_bytes()
     n = struct.unpack(">H", b[4:6])[0]
     tables = {b[12 + 16 * i:16 + 16 * i].decode(): struct.unpack(">II", b[20 + 16 * i:28 + 16 * i]) for i in range(n)}
@@ -168,6 +188,7 @@ def _name_table(path) -> dict[int, str]:
 
 
 def test_the_fonts_are_bundled_with_their_licence_and_libass_finds_them_by_their_family():
+    """آزمون: the fonts are bundled with their licence and libass finds them by their family."""
     fonts = titles_ass.FONTS_DIR
     assert (fonts / "OFL.txt").is_file() and "SIL OPEN FONT LICENSE" in (fonts / "OFL.txt").read_text(encoding="utf-8", errors="replace").upper()
     assert set(titles_ass.FONT_FILES) == {"Vazirmatn-Regular.ttf", "Vazirmatn-Bold.ttf", "Vazirmatn-Black.ttf", "Vazirmatn-Light.ttf"}
@@ -183,6 +204,7 @@ def test_the_fonts_are_bundled_with_their_licence_and_libass_finds_them_by_their
 # ------------------------------------------------------------------ word times: estimated or real
 
 def test_estimated_words_cover_the_narration_in_reading_order_and_breathe_at_full_stops():
+    """آزمون: estimated words cover the narration in reading order and breathe at full stops."""
     text = "این یک جمله است. جملهٔ دوم کمی بلندتر از اولی است، و تمام می‌شود."
     w = captions.estimated_words(text, 2.0, 8.0)
     assert [x["w"] for x in w] == text.split()
@@ -196,11 +218,13 @@ def test_estimated_words_cover_the_narration_in_reading_order_and_breathe_at_ful
 
 
 def test_without_a_recogniser_the_times_are_flagged_as_estimated():
+    """آزمون: without a recogniser the times are flagged as estimated."""
     w, info = captions.shot_words("یک دو سه چهار", 1.0, 4.0)
     assert info == {"estimated": True, "words": 4, "aligned": 0} and len(w) == 4
 
 
 def test_real_word_times_are_laid_on_our_spelling_and_the_flag_clears_when_all_match():
+    """آزمون: real word times are laid on our spelling and the flag clears when all match."""
     text = "سلام به همهٔ شما دوستان"
     heard = [{"w": "سلام", "s": 0.1, "e": 0.5}, {"w": "به", "s": 0.55, "e": 0.7}, {"w": "همه", "s": 0.8, "e": 1.2}, {"w": "شما", "s": 1.3, "e": 1.6},
              {"w": "دوستان", "s": 1.7, "e": 2.3}]
@@ -214,6 +238,7 @@ def test_real_word_times_are_laid_on_our_spelling_and_the_flag_clears_when_all_m
 
 
 def test_recogniser_junk_falls_back_to_estimates():
+    """آزمون: recogniser junk falls back to estimates."""
     for junk in ([{"w": "کاملا", "s": 0, "e": 1}], [{"nope": 1}], ["x"], [], None):
         w, info = captions.shot_words("یک دو سه", 0.0, 3.0, junk)
         assert len(w) == 3 and info["estimated"] is True and w[0]["s"] >= 0
@@ -222,6 +247,7 @@ def test_recogniser_junk_falls_back_to_estimates():
 # ------------------------------------------------------------------ grouping and clips
 
 def test_a_long_gap_a_sentence_end_and_the_limits_start_new_lines():
+    """آزمون: a long gap a sentence end and the limits start new lines."""
     ws = words(["a", "b", "c"]) + words(["d", "e"], t0=5.0)
     assert [g["text"] for g in captions.group_words(ws)] == ["a b c", "d e"]
     assert [g["text"] for g in captions.group_words(words(["سلام.", "دنیا", "خوبی؟", "من"]))] == ["سلام.", "دنیا خوبی؟", "من"]
@@ -234,18 +260,21 @@ def test_a_long_gap_a_sentence_end_and_the_limits_start_new_lines():
 
 
 def test_groups_keep_every_word_with_absolute_times():
+    """آزمون: groups keep every word with absolute times."""
     ws = words([f"w{i}" for i in range(12)], step=0.35, dur=0.3, t0=2.0)
     groups = captions.group_words(ws)
     assert [w["w"] for g in groups for w in g["words"]] == [w["w"] for w in ws] and groups[0]["s"] == 2.0 and groups[-1]["e"] == ws[-1]["e"]
 
 
 def _clips(zone="reels", w=1080, h=1920, preset="pop", **kw):
+    """تابعِ کمکیِ آزمون: clips."""
     style = captions.resolve_style(preset, LOOK_CHAGHER)
     ws = words(["قهوه", "تازه", "امروز"], t0=1.0) + words(["تخفیف", "ویژه"], t0=6.0)
     return captions.caption_clips(captions.group_words(ws), style, w, h, zone=zone, **kw)
 
 
 def test_clips_carry_word_timing_relative_to_the_clip_and_never_overlap():
+    """آزمون: clips carry word timing relative to the clip and never overlap."""
     clips = _clips()
     assert len(clips) == 2 and clips[0]["at"] == 1.0 and clips[0]["text"] == "قهوه تازه امروز" and clips[0]["words"][0]["s"] == 0.0
     assert clips[0]["words"][2]["s"] == pytest.approx(0.8, abs=0.001) and clips[0]["duration"] >= clips[0]["words"][-1]["e"]
@@ -258,6 +287,7 @@ def test_clips_carry_word_timing_relative_to_the_clip_and_never_overlap():
 
 @pytest.mark.parametrize("zone", [z for z in safezones.ZONES])
 def test_a_clip_is_placed_inside_the_safe_zone_of_its_platform(zone):
+    """آزمون: a clip is placed inside the safe zone of its platform."""
     w, h = (1920, 1080) if zone in ("youtube", "telegram", "aparat") else (1080, 1920)
     m = safezones.margins(zone)
     for preset in captions.NEW_PRESETS:
@@ -268,6 +298,7 @@ def test_a_clip_is_placed_inside_the_safe_zone_of_its_platform(zone):
 
 
 def test_the_position_follows_the_page_top_middle_or_bottom():
+    """آزمون: the position follows the page top middle or bottom."""
     y = {pos: _clips(position=pos)[0]["y"] for pos in ("top", "middle", "bottom")}
     assert y["top"] < y["middle"] == 0.5 < y["bottom"]
 
@@ -275,6 +306,7 @@ def test_the_position_follows_the_page_top_middle_or_bottom():
 # ------------------------------------------------------------------ the presets and the look
 
 def test_all_seven_presets_and_the_classic_look_exist_with_both_languages():
+    """آزمون: all seven presets and the classic look exist with both languages."""
     assert captions.NEW_PRESETS == ["pop", "box", "karaoke", "clean", "neon", "typewriter", "lower"] and captions.ORDER[0] == "classic" and len(captions.ORDER) == 8
     for k, p in captions.PRESETS.items():
         assert p["fa"] and p["en"] and p["hint_fa"] and p["hint_en"], k
@@ -287,6 +319,7 @@ def test_all_seven_presets_and_the_classic_look_exist_with_both_languages():
 
 
 def test_sizes_are_fractions_of_the_frame_and_the_presets_keep_their_character():
+    """آزمون: sizes are fractions of the frame and the presets keep their character."""
     p = captions.PRESETS
     assert all(0 < p[k]["size"] <= 9 for k in captions.NEW_PRESETS)
     assert p["pop"]["size"] > p["clean"]["size"] > p["lower"]["size"], "big and punchy > clean > quiet"
@@ -295,6 +328,7 @@ def test_sizes_are_fractions_of_the_frame_and_the_presets_keep_their_character()
 
 
 def _random_look(rng) -> dict:
+    """تابعِ کمکیِ آزمون: random look."""
     h = lambda: "#%02X%02X%02X" % (rng.randrange(256), rng.randrange(256), rng.randrange(256))  # noqa: E731
     return {"palette": {k: h() for k in captions.DEFAULT_PALETTE}, "typography": {"title_weight": rng.choice(["regular", "bold", "black"]), "subtitle_color": h()}}
 
@@ -327,6 +361,7 @@ def test_contrast_always_passes_for_any_series_look(preset):
 
 
 def test_the_look_gives_the_colours_and_the_theme_typography_is_respected():
+    """آزمون: the look gives the colours and the theme typography is respected."""
     st = captions.resolve_style("karaoke", LOOK_CHAGHER)
     assert st["hl_color"].upper() == "#FFB703" and st["color"] == "#FFFFFF"                  # the series' accent colour is the marker
     assert st["font"] == "vazir_black"
@@ -341,6 +376,7 @@ def test_the_look_gives_the_colours_and_the_theme_typography_is_respected():
 
 
 def test_english_captions_are_left_to_right_and_persian_right_to_left():
+    """آزمون: english captions are left to right and persian right to left."""
     assert captions.resolve_style("pop", None, language="en")["direction"] == "ltr" and captions.resolve_style("pop", None)["direction"] == "rtl"
     en = captions.plan([{"text": "This is how it reads", "start": 0.0, "duration": 2.0}], {"preset": "pop", "mode": "burned"}, 1080, 1920, language="en")
     fa = captions.plan([{"text": "این طور خوانده می‌شود", "start": 0.0, "duration": 2.0}], {"preset": "pop", "mode": "burned"}, 1080, 1920)
@@ -351,6 +387,7 @@ def test_english_captions_are_left_to_right_and_persian_right_to_left():
 # ------------------------------------------------------------------ config
 
 def test_the_config_falls_back_to_the_plain_look_and_an_episode_overrides_key_by_key():
+    """آزمون: the config falls back to the plain look and an episode overrides key by key."""
     assert captions.normalize_config(None) == captions.DEFAULT_CONFIG == {"preset": "classic", "mode": "burned", "zone": "auto"}
     assert captions.normalize_config({"preset": "nope", "mode": 3, "zone": "mars"}) == captions.DEFAULT_CONFIG
     assert captions.normalize_config({"preset": "neon", "mode": "soft", "zone": "tiktok"}) == {"preset": "neon", "mode": "soft", "zone": "tiktok"}
@@ -361,6 +398,7 @@ def test_the_config_falls_back_to_the_plain_look_and_an_episode_overrides_key_by
 
 
 def test_the_hash_changes_with_everything_that_changes_the_captions():
+    """آزمون: the hash changes with everything that changes the captions."""
     base = captions.config_hash({"preset": "pop"}, LOOK_CHAGHER, "fa", "instagram", "bottom")
     assert base == captions.config_hash({"preset": "pop", "mode": "burned", "zone": "auto"}, LOOK_CHAGHER, "fa", "instagram", "bottom")
     for other in (captions.config_hash({"preset": "neon"}, LOOK_CHAGHER, "fa", "instagram", "bottom"), captions.config_hash({"preset": "pop"}, None, "fa", "instagram", "bottom"),
@@ -372,6 +410,7 @@ def test_the_hash_changes_with_everything_that_changes_the_captions():
 # ------------------------------------------------------------------ safe zones
 
 def test_the_zone_follows_the_frame_shape_and_the_platform():
+    """آزمون: the zone follows the frame shape and the platform."""
     z = safezones.zone_for
     assert z(1080, 1920, "instagram") == "reels" and z(1080, 1920, "tiktok") == "tiktok" and z(1080, 1920, "youtube") == "shorts"
     assert z(1080, 1920, "telegram") == "feed" and z(1080, 1920, "aparat") == "feed" and z(1080, 1920, "mars") == "reels"
@@ -381,6 +420,7 @@ def test_the_zone_follows_the_frame_shape_and_the_platform():
 
 
 def test_every_zone_has_hints_in_both_languages_and_vertical_zones_keep_the_button_column_clear():
+    """آزمون: every zone has hints in both languages and vertical zones keep the button column clear."""
     for k, v in safezones.ZONES.items():
         assert v["fa"] and v["en"] and v["hint_fa"] and v["hint_en"] and set(v["margins"]) == {"top", "bottom", "left", "right"}, k
         assert all(0 <= x < 0.3 for x in v["margins"].values()), k
@@ -391,6 +431,7 @@ def test_every_zone_has_hints_in_both_languages_and_vertical_zones_keep_the_butt
 # ------------------------------------------------------------------ the soft .srt copy
 
 def test_srt_format_wrapping_and_the_bom():
+    """آزمون: srt format wrapping and the bom."""
     cues = srt.cues_from_groups([{"text": "سلام به همهٔ شما", "s": 1.0, "e": 3.5}, {"text": "این یک جملهٔ بلند است که باید روی دو خط شکسته شود و هیچ کلمه‌ای نصف نشود", "s": 4.0, "e": 8.0}])
     out = srt.to_srt(cues)
     assert out.startswith("1\n00:00:01,000 --> 00:00:04,000\nسلام")        # a gap shorter than a second is closed: the line does not blink between two sentences and "\n\n2\n00:00:04,000 --> 00:00:08,000\n" in out
@@ -399,6 +440,7 @@ def test_srt_format_wrapping_and_the_bom():
 
 
 def test_short_cues_are_merged_and_long_ones_capped_and_a_short_gap_is_closed(tmp_path):
+    """آزمون: short cues are merged and long ones capped and a short gap is closed."""
     cues = srt.cues_from_groups([{"text": "یک", "s": 0.0, "e": 0.3}, {"text": "دو", "s": 0.3, "e": 0.6}, {"text": "سه چهار پنج", "s": 0.6, "e": 3.0},
                                  {"text": "شش", "s": 3.5, "e": 4.5}, {"text": "هفت", "s": 9.0, "e": 20.0}])
     assert cues[0].text.replace("\n", " ").startswith("یک دو") and all(c.seconds >= srt.MIN_CUE for c in cues[:-1]) and all(c.seconds <= srt.MAX_CUE for c in cues)
@@ -408,6 +450,7 @@ def test_short_cues_are_merged_and_long_ones_capped_and_a_short_gap_is_closed(tm
 
 
 def test_a_cue_never_flashes_even_as_the_only_one():
+    """آزمون: a cue never flashes even as the only one."""
     only = srt.cues_from_groups([{"text": "سلام", "s": 2.0, "e": 2.2}])
     assert len(only) == 1 and only[0].seconds >= srt.MIN_CUE - 1e-6
 
@@ -419,6 +462,7 @@ SEGS = [{"text": "این قسمت اول است و کلمه به کلمه نشا
 
 
 def test_the_modes_decide_what_is_made_burned_soft_none_and_classic():
+    """آزمون: the modes decide what is made burned soft none and classic."""
     pop = captions.plan(SEGS, {"preset": "pop", "mode": "burned"}, 1080, 1920, look=LOOK_CHAGHER)
     assert pop["ass"] and pop["srt"] and pop["cues"] == len(pop["clips"]) >= 4 and pop["info"]["zone"] == "reels"
     soft = captions.plan(SEGS, {"preset": "pop", "mode": "soft"}, 1080, 1920, look=LOOK_CHAGHER)
@@ -431,6 +475,7 @@ def test_the_modes_decide_what_is_made_burned_soft_none_and_classic():
 
 
 def test_the_result_says_honestly_that_the_word_times_are_estimates():
+    """آزمون: the result says honestly that the word times are estimates."""
     p = captions.plan(SEGS, {"preset": "karaoke", "mode": "burned"}, 1080, 1920, look=LOOK_CHAGHER)
     assert p["info"]["estimated"] is True and p["info"]["words"] == sum(len(s["text"].split()) for s in SEGS) and p["info"]["aligned"] == 0 and p["info"]["segments"] == 2
     assert p["info"]["contrast"]["text"] >= 4.5 and p["info"]["colors"]["highlight"].upper() == "#FFB703"
@@ -440,6 +485,7 @@ def test_the_result_says_honestly_that_the_word_times_are_estimates():
 
 
 def test_a_preset_follows_the_frame_shape_not_the_pixels():
+    """آزمون: a preset follows the frame shape not the pixels."""
     v = captions.plan(SEGS, {"preset": "pop", "mode": "burned"}, 1080, 1920)
     land = captions.plan(SEGS, {"preset": "pop", "mode": "burned"}, 1920, 1080)
     assert "PlayResX: 1080" in v["ass"] and "PlayResX: 1920" in land["ass"] and land["info"]["zone"] == "youtube" and len(land["clips"]) <= len(v["clips"]), "a wide frame fits more words per line"
@@ -450,6 +496,7 @@ def test_a_preset_follows_the_frame_shape_not_the_pixels():
 
 
 def test_no_clip_has_more_lines_than_the_preset_allows():
+    """آزمون: no clip has more lines than the preset allows."""
     long = [{"text": FA + " " + FA + " " + FA, "start": 0.0, "duration": 12.0}]
     for preset in captions.NEW_PRESETS:
         for w, h in ((1080, 1920), (1920, 1080), (1080, 1080)):
@@ -484,6 +531,7 @@ def _wav(path, parts, rate=16000, channels=1, width=2):
 
 
 def test_the_audible_span_skips_the_breath_before_and_the_tail_after(tmp_path):
+    """آزمون: the audible span skips the breath before and the tail after."""
     a, b = captions.speech_span(_wav(tmp_path / "a.wav", [(0.5, 0), (1.0, 0.4), (0.3, 0)]))
     assert 0.44 <= a <= 0.5 and 1.5 <= b <= 1.56, (a, b)
     a, b = captions.speech_span(_wav(tmp_path / "quiet.wav", [(0.25, 0), (0.8, 0.02), (0.2, 0)]))              # a quiet recording: the threshold is relative to its own loudest part
@@ -495,6 +543,7 @@ def test_the_audible_span_skips_the_breath_before_and_the_tail_after(tmp_path):
 
 
 def test_a_file_that_cannot_be_trimmed_gives_none(tmp_path):
+    """آزمون: a file that cannot be trimmed gives none."""
     assert captions.speech_span(_wav(tmp_path / "s.wav", [(1.0, 0)])) is None, "all silence"
     assert captions.speech_span(_wav(tmp_path / "u8.wav", [(1.0, 0.5)], width=1)) is None, "8-bit is not read"
     (tmp_path / "x.mp3").write_bytes(b"ID3" + b"\0" * 50)
@@ -502,6 +551,7 @@ def test_a_file_that_cannot_be_trimmed_gives_none(tmp_path):
 
 
 def test_the_estimate_is_spread_over_the_audible_part_and_the_result_says_so(tmp_path):
+    """آزمون: the estimate is spread over the audible part and the result says so."""
     from instai.render import assemble as asm
 
     wav = _wav(tmp_path / "n.wav", [(0.6, 0), (2.0, 0.4), (0.4, 0)])
@@ -545,6 +595,7 @@ BRAND_LOOK = {"palette": {"background": "#163F75", "primary": "#126F85", "second
 
 
 def _hue(c: str) -> float:
+    """تابعِ کمکیِ آزمون: hue."""
     import colorsys
 
     r, g, b = (v / 255 for v in contrast.channels(c))
@@ -564,12 +615,14 @@ def test_a_pale_accent_is_not_the_highlight_the_brand_teal_is_brightened_instead
 
 
 def test_a_look_with_only_greys_gets_a_signal_colour():
+    """آزمون: a look with only greys gets a signal colour."""
     grey = {"palette": {k: g for k, g in zip(captions.DEFAULT_PALETTE, ["#202020", "#606060", "#808080", "#B0B0B0", "#101010", "#E0E0E0"])}}
     st = captions.resolve_style("pop", grey)
     assert st["hl_color"] in captions.FALLBACK_HIGHLIGHTS
 
 
 def test_vivid_on_keeps_the_hue_and_only_gives_what_reads():
+    """آزمون: vivid on keeps the hue and only gives what reads."""
     teal = contrast.vivid_on("#163F75", "#126F85")
     assert teal and contrast.contrast(teal, "#163F75") >= 4.5 and abs(_hue(teal) - _hue("#126F85")) < 5 and contrast.chroma(teal) > 0.3
     dark = contrast.vivid_on("#FFF8E1", "#FFB703")                        # on a light surface it goes darker, not lighter
@@ -579,6 +632,7 @@ def test_vivid_on_keeps_the_hue_and_only_gives_what_reads():
 
 
 def test_the_wrap_budget_shrinks_with_the_outline_the_marker_and_the_swelling():
+    """آزمون: the wrap budget shrinks with the outline the marker and the swelling."""
     base = titles_ass.wrap_budget(900, 100, 0.0, "color", True)
     assert base == pytest.approx(900 * titles_ass.WRAP_SAFETY)
     assert titles_ass.wrap_budget(900, 100, 14.0, "color", True) == pytest.approx(base - 28.0)
@@ -588,6 +642,7 @@ def test_the_wrap_budget_shrinks_with_the_outline_the_marker_and_the_swelling():
 
 
 def test_the_preview_cache_never_grows_without_bound(tmp_path):
+    """آزمون: the preview cache never grows without bound."""
     import os
 
     from instai.render import caption_previews
@@ -604,6 +659,7 @@ def test_the_preview_cache_never_grows_without_bound(tmp_path):
 
 
 def test_neon_is_lit_the_look_colour_at_8_to_1_while_the_others_stay_at_the_minimum():
+    """آزمون: neon is lit the look colour at 8 to 1 while the others stay at the minimum."""
     neon = captions.resolve_style("neon", BRAND_LOOK)
     assert neon["contrast"]["highlight"] >= 8.0 and abs(_hue(neon["hl_color"]) - _hue("#126F85")) < 12, "a bright teal, not a dull one"
     assert captions.resolve_style("neon", LOOK_CHAGHER)["hl_color"].upper() == "#FFB703", "an accent that already glows is kept exactly"

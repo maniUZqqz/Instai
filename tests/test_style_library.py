@@ -1,4 +1,6 @@
-"""The art/animation style library (v2): 100+ looks, browse groups, suitability, generation hints, search by the names people use (without ever putting
+"""کتابخانهٔ سبک و تم.
+
+The art/animation style library (v2): 100+ looks, browse groups, suitability, generation hints, search by the names people use (without ever putting
 those names into a prompt), built-in preview pictures, real sample images made by the GPU, and the wiring of the chosen look into every generation path
 (keyframes, video clips, design sheets, the storyboard prompt) with the series' own pick winning over the page's."""
 from __future__ import annotations
@@ -30,16 +32,19 @@ OWNER_LIST = ["Pixel Art", "ChalkBoard", "Glow Sketch", "PS2 style", "Comic Art"
 
 @pytest.fixture(autouse=True)
 def _fresh_library():
+    """فیکسچرِ pytest «fresh library»."""
     library.clear_cache()          # user presets are cached for a moment; the previous test's rows must not leak into this one
     yield
     library.clear_cache()
 
 
 def rows() -> list[dict]:
+    """تابعِ کمکیِ آزمون: rows."""
     return library.list_presets("style")
 
 
 def test_library_has_a_hundred_looks_and_every_group_is_filled():
+    """آزمون: library has a hundred looks and every group is filled."""
     assert len(BUILTIN_STYLES) >= 100 and len(BUILTIN_THEMES) >= 24
     by_group: dict[str, int] = {}
     for s in BUILTIN_STYLES.values():
@@ -49,6 +54,7 @@ def test_library_has_a_hundred_looks_and_every_group_is_filled():
 
 
 def test_every_look_is_complete_and_has_valid_generation_hints():
+    """آزمون: every look is complete and has valid generation hints."""
     for key, s in BUILTIN_STYLES.items():
         assert s["name_fa"] and s["name_en"] and s["description_fa"] and s["description_en"], key
         assert s["image_positive"] and s["image_negative"] and s["video_positive"] and s["video_negative"] and s["sample_prompt"], key
@@ -65,6 +71,7 @@ def test_every_look_is_complete_and_has_valid_generation_hints():
 
 
 def test_no_studio_brand_or_creator_name_is_in_the_style_data_or_any_composed_prompt():
+    """آزمون: no studio brand or creator name is in the style data or any composed prompt."""
     blob = json.dumps([BUILTIN_STYLES, BUILTIN_THEMES], ensure_ascii=False).lower()
     assert [w for w in BANNED if w in blob] == []
     for key in BUILTIN_STYLES:
@@ -74,6 +81,7 @@ def test_no_studio_brand_or_creator_name_is_in_the_style_data_or_any_composed_pr
 
 
 def test_the_owners_whole_list_is_searchable_by_the_names_he_uses():
+    """آزمون: the owners whole list is searchable by the names he uses."""
     lib = rows()
     for name in OWNER_LIST:
         assert library.filter_styles(lib, q=name), f"nothing found for {name!r}"
@@ -152,6 +160,7 @@ def test_every_name_on_the_owners_list_is_a_visible_label_of_a_style():
 
 
 def test_aliases_only_name_real_styles_and_never_reach_a_prompt():
+    """آزمون: aliases only name real styles and never reach a prompt."""
     assert [k for k in aliases.ALIASES if k not in BUILTIN_STYLES] == []
     for row in rows():
         if row["builtin"]:
@@ -161,6 +170,7 @@ def test_aliases_only_name_real_styles_and_never_reach_a_prompt():
 
 
 def test_filters_by_group_suitability_and_realism_through_the_api(api):
+    """آزمون: filters by group suitability and realism through the api."""
     lib = api.get("/api/library").json()
     assert {g["key"] for g in lib["groups"]} == set(schema.GROUPS) and {s["key"] for s in lib["suitability"]} == set(schema.SUITABILITY)
     assert len(lib["styles"]) >= 100 and all("preview_url" in s for s in lib["styles"])
@@ -179,6 +189,7 @@ def test_filters_by_group_suitability_and_realism_through_the_api(api):
 
 
 def test_every_style_has_a_valid_preview_picture(api):
+    """آزمون: every style has a valid preview picture."""
     for key, s in BUILTIN_STYLES.items():
         svg = preview_svg.render({**s, "key": key})
         root = ET.fromstring(svg)                      # well-formed XML
@@ -193,6 +204,7 @@ def test_every_style_has_a_valid_preview_picture(api):
 
 
 def test_gradient_ids_of_two_previews_do_not_collide():
+    """آزمون: gradient ids of two previews do not collide."""
     ids = []
     for key in ("cg_family_3d", "claymation_stopmotion"):
         svg = preview_svg.render({**BUILTIN_STYLES[key], "key": key})
@@ -201,6 +213,7 @@ def test_gradient_ids_of_two_previews_do_not_collide():
 
 
 def test_old_user_styles_and_bundles_still_work_with_the_new_fields(api):
+    """آزمون: old user styles and bundles still work with the new fields."""
     st = schema.normalize_style({"name_en": "old", "image_positive": "x"})
     assert st["group"] == "" and st["suitability"] == ["image", "video", "character"] and st["gen"]["steps"] == 24 and st["motif"] == ""
     st = schema.normalize_style({"name_en": "n", "gen": {"steps": 999, "model": "weird", "aspect": "7:3", "lora": ["a" * 300], "cfg": "x"}, "group": "nope",
@@ -220,6 +233,7 @@ def test_old_user_styles_and_bundles_still_work_with_the_new_fields(api):
 # ------------------------------------------------------------------ wiring: the look in force reaches every generation path
 
 def make_project(api, series_look=None, page_style="modern_tv_anime"):
+    """تابعِ کمکیِ آزمون: make project."""
     from instai.story.models import Episode, Series
 
     page = api.post("/api/pages", {"name": "p", "format": "recurring_character", "languages": ["fa"]}, format="json").json()
@@ -231,6 +245,7 @@ def make_project(api, series_look=None, page_style="modern_tv_anime"):
 
 
 def test_the_series_own_pick_wins_over_the_pages_look_and_defaults_its_theme(api):
+    """آزمون: the series own pick wins over the pages look and defaults its theme."""
     from instai.production import pipeline
 
     page, series, ep = make_project(api)
@@ -271,6 +286,7 @@ def test_a_series_look_with_an_unknown_style_is_refused_not_stored(api):
 
 
 def test_changing_the_look_makes_the_keyframes_and_clips_out_of_date(api):
+    """آزمون: changing the look makes the keyframes and clips out of date."""
     from instai.production import pipeline
     from instai.story.models import Scene, Shot
 
@@ -298,6 +314,7 @@ def test_video_clip_prompts_carry_the_looks_motion_fragments(monkeypatch):
     seen = {}
 
     def fake_run_task(ctx, kind, payload, inputs=None, **kw):
+        """تابعِ کمکیِ آزمون: fake run task."""
         g = payload["graph"]
         seen["texts"] = [n["inputs"].get("text") for n in g.values() if n.get("class_type") == "CLIPTextEncode"]
         raise ProviderError("stop here", retryable=False, code="test_stop")
@@ -306,7 +323,10 @@ def test_video_clip_prompts_carry_the_looks_motion_fragments(monkeypatch):
     monkeypatch.setattr(hero, "i2v_workflow", lambda page: ("wan22_i2v_a14b_fp8", None))
 
     class Ctx:
+        """کلاسِ کمکیِ آزمون: Ctx."""
+
         def check(self):
+            """تابعِ کمکیِ آزمون: check."""
             pass
 
     with pytest.raises(ProviderError):
@@ -349,6 +369,7 @@ def test_design_sheet_image_uses_the_series_look(api, monkeypatch):
 
 
 def test_storyboard_prompt_sees_the_series_look(api):
+    """آزمون: storyboard prompt sees the series look."""
     from instai.jobs.handlers import story
 
     page, series, ep = make_project(api, series_look={"style_key": "origami_fold"})
@@ -361,6 +382,7 @@ def test_storyboard_prompt_sees_the_series_look(api):
 # ------------------------------------------------------------------ real sample images from the GPU
 
 def test_sample_images_are_made_by_comfyui_once_and_replace_the_swatch(api, monkeypatch):
+    """آزمون: sample images are made by comfyui once and replace the swatch."""
     from instai.core import hardware, settings_store
     from instai.gpu import compute
     from instai.jobs.worker import WorkerRunner
@@ -408,6 +430,7 @@ def test_sample_images_are_made_by_comfyui_once_and_replace_the_swatch(api, monk
 
 
 def test_a_changed_prompt_makes_the_sample_out_of_date():
+    """آزمون: a changed prompt makes the sample out of date."""
     from instai.assets.models import Asset
     from instai.styles.models import StylePreview
 

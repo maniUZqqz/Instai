@@ -1,4 +1,6 @@
-"""Model discovery against a fake copy of the owner's GPU PC: ComfyUI portable on the Desktop (with a sub-folder and an
+"""کشفِ خودکارِ ComfyUI، Ollama، Piper و موتورهای صدا.
+
+Model discovery against a fake copy of the owner's GPU PC: ComfyUI portable on the Desktop (with a sub-folder and an
 extra_model_paths.yaml), NMarketing's processing server (MOSS-TTS, Piper) and its moved data folder (ACE-Step), Ollama's model store.
 Nothing on the real disk is read (INSTAI_SCAN_DEFAULTS=0 in conftest.py; every folder below lives in tmp_path)."""
 from __future__ import annotations
@@ -25,6 +27,7 @@ ANISORA_HI = "Index-Anisora-V3.2-High-Q4_0.gguf"
 
 
 def touch(p: Path, data: bytes = b"x" * 16, mtime: float | None = None) -> Path:
+    """تابعِ کمکیِ آزمون: touch."""
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_bytes(data)
     if mtime:
@@ -33,6 +36,7 @@ def touch(p: Path, data: bytes = b"x" * 16, mtime: float | None = None) -> Path:
 
 
 def venv(base: Path, name: str, home: Path, marker: bool = True) -> Path:
+    """تابعِ کمکیِ آزمون: venv."""
     py = base / name / ("Scripts/python.exe" if sys.platform.startswith("win") else "bin/python")
     touch(py)
     (base / name / "pyvenv.cfg").write_text(f"home = {home}\ninclude-system-site-packages = false\n", encoding="utf-8")
@@ -106,6 +110,7 @@ def owner_pc(tmp_path):
 
 
 def scan_owner(owner_pc, monkeypatch, **kw):
+    """تابعِ کمکیِ آزمون: scan owner."""
     from instai.core import discovery
 
     monkeypatch.setenv("INSTAI_SCAN_ROOTS", os.pathsep.join([str(owner_pc["desk"]), str(owner_pc["user"] / "NMarketing-data")]))
@@ -115,6 +120,7 @@ def scan_owner(owner_pc, monkeypatch, **kw):
 
 
 def test_scan_finds_everything_on_the_owners_layout(owner_pc, monkeypatch):
+    """آزمون: scan finds everything on the owners layout."""
     from instai.core import discovery
 
     d = scan_owner(owner_pc, monkeypatch, wanted=[WAN_HI.lower()])
@@ -142,6 +148,7 @@ def test_scan_finds_everything_on_the_owners_layout(owner_pc, monkeypatch):
 
 
 def test_newest_complete_copy_wins_and_broken_venv_is_reported(owner_pc, monkeypatch):
+    """آزمون: newest complete copy wins and broken venv is reported."""
     # a second, newer and complete MOSS-TTS in the data folder wins over the processing server's
     nd = owner_pc["nd"] / "models" / "moss-tts"
     for f in ("MOSS-Audio-Tokenizer/model-00001-of-00002.safetensors", "MOSS-Audio-Tokenizer/model-00002-of-00002.safetensors",
@@ -157,6 +164,7 @@ def test_newest_complete_copy_wins_and_broken_venv_is_reported(owner_pc, monkeyp
 
 
 def test_registry_matching_features_and_wiring(owner_pc, monkeypatch, api):
+    """آزمون: registry matching features and wiring."""
     from instai.core import discovery, model_status, runtime, settings_store
     from instai.providers.audio import services
     from instai.providers.tts import PiperTTS
@@ -231,6 +239,7 @@ def test_workflow_names_follow_what_comfyui_lists(owner_pc):
 
 
 def test_sdxl_anime_workflow_keeps_its_negative_and_quality_tags():
+    """آزمون: sdxl anime workflow keeps its negative and quality tags."""
     from instai.providers.comfy.workflows import get_workflow
 
     g = get_workflow("sdxl_anime_t2i").build({"prompt": "a girl in a rainy street", "negative_prompt": "text", "seed": 3})
@@ -240,6 +249,7 @@ def test_sdxl_anime_workflow_keeps_its_negative_and_quality_tags():
 
 
 def test_extra_model_paths_parser_handles_blocks_and_relative_base(tmp_path):
+    """آزمون: extra model paths parser handles blocks and relative base."""
     from instai.core.discovery import parse_extra_model_paths
 
     y = tmp_path / "extra_model_paths.yaml"
@@ -254,6 +264,7 @@ def test_extra_model_paths_parser_handles_blocks_and_relative_base(tmp_path):
 
 
 def test_launcher_runs_the_bat_line_without_a_browser(owner_pc, monkeypatch):
+    """آزمون: launcher runs the bat line without a browser."""
     from instai.core import discovery
     from instai.providers.comfy import launcher
 
@@ -278,6 +289,7 @@ def test_launcher_starts_comfyui_when_a_task_needs_it(monkeypatch):
         monkeypatch.setattr(launcher, "_up", lambda url: state["up"])
 
         def fake_start(install=None):
+            """تابعِ کمکیِ آزمون: fake start."""
             started.append(1)
             state["up"] = True
             return {"started": True, "already_running": False, "cmd": "x", "error": ""}
@@ -297,6 +309,7 @@ def test_launcher_starts_comfyui_when_a_task_needs_it(monkeypatch):
 
 
 def test_downloader_reuses_what_comfyui_and_nmarketing_already_have(owner_pc, monkeypatch):
+    """آزمون: downloader reuses what comfyui and nmarketing already have."""
     sys.path.insert(0, str(ROOT / "scripts"))
     try:
         import download_models as dm
@@ -333,6 +346,7 @@ def test_downloader_reuses_what_comfyui_and_nmarketing_already_have(owner_pc, mo
 
 
 def test_zip_with_one_top_folder_is_unpacked_into_dest(tmp_path, monkeypatch):
+    """آزمون: zip with one top folder is unpacked into dest."""
     import hashlib
     import http.server
     import threading
@@ -347,10 +361,14 @@ def test_zip_with_one_top_folder_is_unpacked_into_dest(tmp_path, monkeypatch):
     payload = buf.getvalue()
 
     class H(http.server.BaseHTTPRequestHandler):
+        """کلاسِ کمکیِ آزمون: H."""
+
         def log_message(self, *a):
+            """تابعِ کمکیِ آزمون: log message."""
             pass
 
         def do_GET(self):
+            """تابعِ کمکیِ آزمون: do GET."""
             self.send_response(200)
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
@@ -375,6 +393,7 @@ def test_zip_with_one_top_folder_is_unpacked_into_dest(tmp_path, monkeypatch):
 
 
 def test_models_api_paths_and_confirmed_downloads(owner_pc, api):
+    """آزمون: models api paths and confirmed downloads."""
     r = api.put("/api/models/paths", {"paths": [str(owner_pc["desk"]), str(owner_pc["desk"] / "missing-folder")]}, format="json")
     assert r.status_code == 400 and r.json()["error"]["details"]["paths"]
     r = api.put("/api/models/paths", {"paths": [str(owner_pc["desk"])]}, format="json", HTTP_X_LANG="en")
@@ -395,6 +414,7 @@ def test_models_api_paths_and_confirmed_downloads(owner_pc, api):
 
 
 def test_hardware_and_checklist_report_found_but_stopped_comfyui(owner_pc, api):
+    """آزمون: hardware and checklist report found but stopped comfyui."""
     from instai.core import hardware, model_status, settings_store
     from instai.core.checklist import _line
 
@@ -410,6 +430,7 @@ def test_hardware_and_checklist_report_found_but_stopped_comfyui(owner_pc, api):
 
 
 def test_default_roots_never_include_network_drives(monkeypatch):
+    """آزمون: default roots never include network drives."""
     from instai.core import discovery
 
     monkeypatch.setattr(discovery, "fixed_drives", lambda: ["C:\\", "D:\\"])

@@ -1,4 +1,6 @@
-"""Audit round ia_ui: the everyday screens at 1366 px (a laptop) and 390 px (a phone), in a real browser against the fake services.
+"""بازرسیِ رابط (دورِ ia_ui): صفحه‌های روزمره.
+
+Audit round ia_ui: the everyday screens at 1366 px (a laptop) and 390 px (a phone), in a real browser against the fake services.
 
 * the idea bank and the style library are searchable by a word typed without the half-space; the idea bank pages its cards and has its Chagher / fitness chip;
 * the episode page: the state stepper shows the CURRENT step, the video is in the first screen, the version pill covers nothing;
@@ -23,6 +25,7 @@ PERSIAN_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
 
 
 def visit(browser, base, path, size="desktop", lang="fa", wait="networkidle"):
+    """تابعِ کمکیِ آزمون: visit."""
     ctx = browser.new_context(viewport=VIEWPORTS[size], locale="fa-IR" if lang == "fa" else "en-US", has_touch=(size == "phone"))
     ctx.add_init_script(f"try {{ localStorage.setItem('instai.lang', '{lang}'); }} catch (e) {{}}")
     page = ctx.new_page()
@@ -36,15 +39,18 @@ def visit(browser, base, path, size="desktop", lang="fa", wait="networkidle"):
 
 
 def num(s: str) -> list[int]:
+    """تابعِ کمکیِ آزمون: num."""
     return [int(x) for x in re.findall(r"\d+", (s or "").translate(PERSIAN_DIGITS))]
 
 
 def shot(page, name: str) -> None:
+    """تابعِ کمکیِ آزمون: shot."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=str(SHOTS / name))
 
 
 def no_hscroll(page, where: str) -> None:
+    """تابعِ کمکیِ آزمون: no hscroll."""
     sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
     assert sw <= iw + 1, f"{where}: horizontal scroll ({sw} > {iw})"
 
@@ -53,6 +59,7 @@ def no_hscroll(page, where: str) -> None:
 
 @pytest.mark.parametrize("size", SIZES)
 def test_idea_search_without_the_half_space_finds_the_category(browser, server, size):
+    """آزمون: idea search without the half space finds the category."""
     ctx, page, problems = visit(browser, server, "/ideas", size)
     try:
         box = page.locator("#idea-q")
@@ -80,6 +87,7 @@ def test_idea_search_without_the_half_space_finds_the_category(browser, server, 
 
 @pytest.mark.parametrize("size", SIZES)
 def test_style_search_without_the_half_space(browser, server, size):
+    """آزمون: style search without the half space."""
     ctx, page, problems = visit(browser, server, "/library", size)
     try:
         page.wait_for_selector("[data-testid=style-gallery] .style-card", timeout=20000)
@@ -100,6 +108,7 @@ def test_style_search_without_the_half_space(browser, server, size):
 
 @pytest.mark.parametrize("size", SIZES)
 def test_idea_bank_shows_a_page_of_cards_and_the_chagher_chip(browser, server, size):
+    """آزمون: idea bank shows a page of cards and the chagher chip."""
     ctx, page, problems = visit(browser, server, "/ideas", size)
     try:
         grid = page.locator("[data-testid=idea-grid] article")
@@ -133,11 +142,13 @@ def test_idea_bank_shows_a_page_of_cards_and_the_chagher_chip(browser, server, s
 # ------------------------------------------------------------------ the episode page
 
 def _episode(seeded, n=0):
+    """تابعِ کمکیِ آزمون: episode."""
     return seeded["anime_whatif"]["episodes"][n]
 
 
 @pytest.mark.parametrize("size", SIZES)
 def test_the_stepper_shows_the_current_step_and_says_where_we_are(browser, server, seeded, size):
+    """آزمون: the stepper shows the current step and says where we are."""
     for n in (0, 1):
         ctx, page, problems = visit(browser, server, f"/episodes/{_episode(seeded, n)}", size)
         try:
@@ -158,6 +169,7 @@ def test_the_stepper_shows_the_current_step_and_says_where_we_are(browser, serve
 
 @pytest.mark.parametrize("size", SIZES)
 def test_the_video_is_in_the_first_screen_with_the_approve_button(browser, server, seeded, size):
+    """آزمون: the video is in the first screen with the approve button."""
     ep = _episode(seeded)
     detail = seeded["api"].get(f"/api/episodes/{ep}")
     if not detail["videos"] or detail["state"] not in ("quality_review", "ready_for_approval"):
@@ -193,6 +205,7 @@ def test_the_video_is_in_the_first_screen_with_the_approve_button(browser, serve
 
 @pytest.mark.parametrize("size", SIZES)
 def test_the_version_pill_covers_nothing_on_any_screen(browser, server, seeded, size):
+    """آزمون: the version pill covers nothing on any screen."""
     paths = ["/", "/pages", "/ideas", "/library", "/settings", f"/episodes/{_episode(seeded)}", "/remotion"]
     for path in paths:
         ctx, page, problems = visit(browser, server, path, size)
@@ -255,6 +268,7 @@ def test_the_review_card_keeps_its_text_next_to_the_loaded_video(browser, server
 # ------------------------------------------------------------------ the style pictures
 
 def _wizard_to_style_step(page):
+    """تابعِ کمکیِ آزمون: wizard to style step."""
     page.get_by_label(re.compile("^نام صفحه")).first.fill("صفحهٔ آزمون")
     for _ in range(2):
         page.get_by_role("button", name="بعدی", exact=True).click()
@@ -264,6 +278,7 @@ def _wizard_to_style_step(page):
 
 @pytest.mark.parametrize("size", SIZES)
 def test_wizard_style_step_is_short_and_loads_few_pictures(browser, server, size):
+    """آزمون: wizard style step is short and loads few pictures."""
     ctx = browser.new_context(viewport=VIEWPORTS[size], locale="fa-IR", has_touch=(size == "phone"))
     ctx.add_init_script("try { localStorage.setItem('instai.lang', 'fa'); } catch (e) {}")
     page = ctx.new_page()
@@ -300,6 +315,7 @@ def test_wizard_style_step_is_short_and_loads_few_pictures(browser, server, size
 
 @pytest.mark.parametrize("size", SIZES)
 def test_library_loads_a_page_of_pictures_not_all(browser, server, size):
+    """آزمون: library loads a page of pictures not all."""
     ctx = browser.new_context(viewport=VIEWPORTS[size], locale="fa-IR", has_touch=(size == "phone"))
     ctx.add_init_script("try { localStorage.setItem('instai.lang', 'fa'); } catch (e) {}")
     page = ctx.new_page()
@@ -326,6 +342,7 @@ def test_library_loads_a_page_of_pictures_not_all(browser, server, size):
 
 @pytest.mark.parametrize("size", SIZES)
 def test_settings_keeps_the_settings_and_links_to_the_catalogue(browser, server, size):
+    """آزمون: settings keeps the settings and links to the catalogue."""
     ctx, page, problems = visit(browser, server, "/settings", size)
     try:
         height = page.evaluate("document.documentElement.scrollHeight")
@@ -342,6 +359,7 @@ def test_settings_keeps_the_settings_and_links_to_the_catalogue(browser, server,
 
 
 def test_models_page_holds_the_licences_and_loads_them_when_opened(browser, server):
+    """آزمون: models page holds the licences and loads them when opened."""
     ctx, page, problems = visit(browser, server, "/models", "desktop")
     asked: list[str] = []
     page.on("request", lambda r: asked.append(r.url) if r.url.rstrip("/").endswith("/api/models") else None)
@@ -361,6 +379,7 @@ def test_models_page_holds_the_licences_and_loads_them_when_opened(browser, serv
 
 
 def test_a_big_download_asks_first_and_one_that_does_not_fit_is_blocked(browser, server):
+    """آزمون: a big download asks first and one that does not fit is blocked."""
     GB = 1024 ** 3
     ctx = browser.new_context(viewport=VIEWPORTS["desktop"], locale="fa-IR")
     ctx.add_init_script("try { localStorage.setItem('instai.lang', 'fa'); } catch (e) {}")
@@ -369,6 +388,7 @@ def test_a_big_download_asks_first_and_one_that_does_not_fit_is_blocked(browser,
     state = {"free": 500 * GB}
 
     def catalog(route):
+        """تابعِ کمکیِ آزمون: catalog."""
         resp = route.fetch()
         body = resp.json()
         body.update(free_bytes=state["free"], free_gb=round(state["free"] / GB, 1), big_bytes=2 * GB, spare_bytes=2 * GB)
@@ -406,6 +426,7 @@ def test_a_big_download_asks_first_and_one_that_does_not_fit_is_blocked(browser,
 
 @pytest.mark.parametrize("size", SIZES)
 def test_remotion_preview_stays_in_view_while_a_style_is_picked(browser, server, size):
+    """آزمون: remotion preview stays in view while a style is picked."""
     ctx = browser.new_context(viewport={"width": VIEWPORTS[size]["width"], "height": 900 if size == "desktop" else 780}, locale="fa-IR", has_touch=(size == "phone"))
     ctx.add_init_script("try { localStorage.setItem('instai.lang', 'fa'); localStorage.removeItem('instai.rm.tab'); } catch (e) {}")
     page = ctx.new_page()

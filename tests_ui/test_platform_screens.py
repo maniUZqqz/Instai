@@ -1,4 +1,6 @@
-"""Platform screens (0.6.0) in a real browser against the real server + worker: the version badge on EVERY screen (studio, /lab, the not-found
+"""صفحه‌های پلتفرم (صف، گزارش، دانلودها).
+
+Platform screens (0.6.0) in a real browser against the real server + worker: the version badge on EVERY screen (studio, /lab, the not-found
 page), the processing queue (a job waiting for the offline second PC), the computers report (timeline, load, errors in plain words, logs,
 date filter, CSV links) and the scheduled downloads - Persian RTL and English LTR, desktop and phone width.
 
@@ -89,6 +91,7 @@ SEED = textwrap.dedent('''
 
 
 def free_port() -> int:
+    """تابعِ کمکیِ آزمون: free port."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
@@ -96,6 +99,7 @@ def free_port() -> int:
 
 @pytest.fixture(scope="module")
 def base():
+    """فیکسچرِ pytest «base»."""
     external = os.environ.get("INSTAI_UI_PLATFORM_BASE", "").rstrip("/")   # a server that already runs with the SEED data below (e.g. on another machine, reached through a tunnel)
     if external:
         yield external
@@ -136,6 +140,7 @@ def base():
 
 
 def open_page(browser, base, size, path, lang="fa", wait="main"):
+    """تابعِ کمکیِ آزمون: open page."""
     ctx = browser.new_context(viewport=VIEWPORTS[size], locale="fa-IR" if lang == "fa" else "en-US", has_touch=(size == "phone"))
     ctx.add_init_script(f"try {{ localStorage.setItem('instai.lang', '{lang}'); sessionStorage.clear(); }} catch (e) {{}}")
     page = ctx.new_page()
@@ -150,6 +155,7 @@ def open_page(browser, base, size, path, lang="fa", wait="main"):
 
 
 def shot(page, name):
+    """تابعِ کمکیِ آزمون: shot."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     page.screenshot(path=str(SHOTS / name), full_page=True)
 
@@ -168,12 +174,14 @@ def overflowers(page) -> list[str]:
 
 
 def digits(s: str) -> str:
+    """تابعِ کمکیِ آزمون: digits."""
     return (s or "").translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789"))
 
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_the_version_badge_is_in_the_corner_of_every_screen(browser, base, size, lang):
+    """آزمون: the version badge is in the corner of every screen."""
     bad = []
     for path in SCREENS:
         ctx, page, problems = open_page(browser, base, size, path, lang)
@@ -196,6 +204,7 @@ def test_the_version_badge_is_in_the_corner_of_every_screen(browser, base, size,
 
 
 def test_clicking_the_badge_opens_whats_new_in_a_new_tab(browser, base):
+    """آزمون: clicking the badge opens whats new in a new tab."""
     ctx, page, _ = open_page(browser, base, "desktop", "/")
     try:
         with ctx.expect_page() as new:
@@ -214,6 +223,7 @@ def test_clicking_the_badge_opens_whats_new_in_a_new_tab(browser, base):
 
 @pytest.mark.parametrize("size", ["phone", "desktop"])      # desktop last: it cancels the waiting job
 def test_queue_page_shows_why_a_job_waits_and_the_header_counter(browser, base, size):
+    """آزمون: queue page shows why a job waits and the header counter."""
     ctx, page, problems = open_page(browser, base, size, "/queue", wait="[data-testid^=job-]")
     try:
         html = page.locator("html")
@@ -246,6 +256,7 @@ def test_queue_page_shows_why_a_job_waits_and_the_header_counter(browser, base, 
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_report_page_numbers_timeline_errors_logs_and_date_filter(browser, base, size):
+    """آزمون: report page numbers timeline errors logs and date filter."""
     ctx, page, problems = open_page(browser, base, size, "/report", wait="[data-testid=report-node-PC-B]")
     try:
         main = page.locator("main").inner_text()
@@ -286,6 +297,7 @@ def test_report_page_numbers_timeline_errors_logs_and_date_filter(browser, base,
 
 
 def test_report_page_in_english_is_ltr_and_has_no_persian_chrome(browser, base):
+    """آزمون: report page in english is ltr and has no persian chrome."""
     ctx, page, problems = open_page(browser, base, "desktop", "/report", lang="en", wait="[data-testid=report-node-PC-B]")
     try:
         assert page.locator("html").get_attribute("dir") == "ltr"
@@ -300,6 +312,7 @@ def test_report_page_in_english_is_ltr_and_has_no_persian_chrome(browser, base):
 
 
 def test_downloads_page_schedules_a_download_for_the_night(browser, base):
+    """آزمون: downloads page schedules a download for the night."""
     ctx, page, problems = open_page(browser, base, "desktop", "/downloads", wait="[data-testid^=dl-]")
     try:
         text = page.locator("main").inner_text()

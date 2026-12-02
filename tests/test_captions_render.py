@@ -1,4 +1,6 @@
-"""Word-by-word captions through the REAL ffmpeg + libass: the pictures are measured, because an ASS file that merely parses proves nothing about shaping, reading
+"""رندرِ واقعیِ کپشن با ffmpeg و libass.
+
+Word-by-word captions through the REAL ffmpeg + libass: the pictures are measured, because an ASS file that merely parses proves nothing about shaping, reading
 order, boxes, animation, the safe zones or the contrast of what the viewer sees.
 
 Ported with their intent from NMarketing's RealRenderTests (tests_titles.py, v3.02 c23f861), measured again on InstAI's own libass and fonts (so the `line` ratios of
@@ -27,11 +29,13 @@ LIGHT_LOOK = {"palette": {"background": "#FFF8E1", "primary": "#FFE082", "second
 
 @pytest.fixture(autouse=True)
 def _libass(ffmpeg_available):
+    """فیکسچرِ pytest «libass»."""
     if not (ffmpeg_available.get("features") or {}).get("ass"):
         pytest.skip("this ffmpeg has no `ass` filter")
 
 
 def hexrgb(c: str) -> tuple[int, int, int]:
+    """تابعِ کمکیِ آزمون: hexrgb."""
     return int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
 
 
@@ -63,23 +67,28 @@ def mask(img: Image.Image, pred) -> Image.Image:
 
 
 def near(color: str, tol=40):
+    """تابعِ کمکیِ آزمون: near."""
     r, g, b = hexrgb(color)
     return lambda p: abs(p[0] - r) < tol and abs(p[1] - g) < tol and abs(p[2] - b) < tol
 
 
 def bright(p) -> bool:
+    """تابعِ کمکیِ آزمون: bright."""
     return min(p) > 200
 
 
 def ink(p) -> bool:
+    """تابعِ کمکیِ آزمون: ink."""
     return max(abs(p[0] - 32), abs(p[1] - 32), abs(p[2] - 32)) > 40
 
 
 def count(img, pred) -> int:
+    """تابعِ کمکیِ آزمون: count."""
     return mask(img, pred).histogram()[255]
 
 
 def centroid(img, pred):
+    """تابعِ کمکیِ آزمون: centroid."""
     m = mask(img, pred)
     w = m.width
     xs = ys = n = 0
@@ -108,6 +117,7 @@ FA = "تخفیف ویژه ۵۰٪ NMarketing 2026"
 # ------------------------------------------------------------------ reading order, timing, highlight
 
 def test_text_shows_only_inside_its_window_and_persian_reads_right_to_left():
+    """آزمون: text shows only inside its window and persian reads right to left."""
     item = {"text": "اول دوم سوم", "at": 1.0, "duration": 2.0, "size": 9, "y": 0.5, "hl_color": "#FF0000", "color": "#FFFFFF",
             "words": [{"w": "اول", "s": 0.0, "e": 0.6}, {"w": "دوم", "s": 0.7, "e": 1.3}, {"w": "سوم", "s": 1.4, "e": 1.9}]}
     assert count(frame([item], 0.5), bright) == 0, "before the clip"
@@ -123,6 +133,7 @@ def test_text_shows_only_inside_its_window_and_persian_reads_right_to_left():
 
 
 def test_english_reads_left_to_right():
+    """آزمون: english reads left to right."""
     item = {"text": "one two three", "at": 0.0, "duration": 2.0, "size": 8, "y": 0.5, "hl_color": "#FF0000", "direction": "ltr",
             "words": [{"w": "one", "s": 0.0, "e": 0.6}, {"w": "two", "s": 0.7, "e": 1.3}, {"w": "three", "s": 1.4, "e": 1.9}]}
     xs = [centroid(frame([item], t), near("#FF0000"))[0] for t in (0.3, 1.0, 1.6)]
@@ -130,6 +141,7 @@ def test_english_reads_left_to_right():
 
 
 def test_a_persian_line_that_starts_with_a_number_keeps_its_right_to_left_order():
+    """آزمون: a persian line that starts with a number keeps its right to left order."""
     words = [{"w": "۱۲۳", "s": 0.0, "e": 0.6}, {"w": "قهوه", "s": 0.7, "e": 1.3}, {"w": "تازه", "s": 1.4, "e": 1.9}]
     item = {"text": "۱۲۳ قهوه تازه", "at": 0.0, "duration": 2.0, "size": 9, "y": 0.5, "hl_color": "#FF0000", "direction": "rtl", "words": words}
     xs = [centroid(frame([item], t), near("#FF0000"))[0] for t in (0.3, 1.0, 1.6)]
@@ -138,6 +150,7 @@ def test_a_persian_line_that_starts_with_a_number_keeps_its_right_to_left_order(
 
 @pytest.mark.parametrize("mode", titles_ass.HL_MODES)
 def test_every_highlight_mode_paints_the_spoken_word(mode):
+    """آزمون: every highlight mode paints the spoken word."""
     words = [{"w": w, "s": i * 0.5, "e": i * 0.5 + 0.45} for i, w in enumerate("قهوه تازه امروز".split())]
     item = {"text": "قهوه تازه امروز", "at": 0.0, "duration": 2.0, "words": words, "hl_color": "#00FF00", "hl_mode": mode, "size": 8, "y": 0.5}
     assert count(frame([item], 0.7), near("#00FF00")) > 80, mode
@@ -145,6 +158,7 @@ def test_every_highlight_mode_paints_the_spoken_word(mode):
 
 
 def test_the_box_the_stroke_and_the_shadow_are_drawn_only_when_asked():
+    """آزمون: the box the stroke and the shadow are drawn only when asked."""
     base = {"text": FA, "at": 0.0, "duration": 2.0, "y": 0.5, "size": 6}
     assert count(frame([base], 1.0), near("#C80000")) == 0
     assert count(frame([{**base, "box": True, "box_color": "#C80000", "box_opacity": 1.0}], 1.0), near("#C80000", 20)) > 800, "a solid red box behind the text"
@@ -167,6 +181,7 @@ def test_the_measured_text_width_is_what_libass_draws(font):
 
 
 def test_size_and_position_follow_the_frame_not_the_pixels():
+    """آزمون: size and position follow the frame not the pixels."""
     item = {"text": "H", "at": 0.0, "duration": 2.0, "size": 10, "x": 0.5, "y": 0.5}
     small, large = frame([item], 1.0, 200, 356), frame([item], 1.0, 400, 712)
     bs, bl = mask(small, bright).getbbox(), mask(large, bright).getbbox()
@@ -178,6 +193,7 @@ def test_size_and_position_follow_the_frame_not_the_pixels():
 
 @pytest.mark.parametrize("size,font,bold", [(5.2, "vazir", True), (7.2, "vazir_black", False), (4.6, "vazir", False)])
 def test_the_estimated_lines_are_never_fewer_than_the_lines_libass_draws(size, font, bold):
+    """آزمون: the estimated lines are never fewer than the lines libass draws."""
     texts = ["این یک آزمون زیرنویسِ کلمه به کلمه", "چغر دستیار تمرین و تغذیه شماست و همیشه کنار شماست", "کلمه به کلمه گفتن مهم است و باید خوب دیده شود امروز",
              "قهوهٔ تازه با تخفیفِ ویژهٔ امروز و ارسالِ رایگان برای همهٔ سفارش‌ها"]
     em = size / 100 * 960
@@ -190,6 +206,7 @@ def test_the_estimated_lines_are_never_fewer_than_the_lines_libass_draws(size, f
 
 
 def test_a_long_text_wraps_inside_the_frame_and_stays_in_it():
+    """آزمون: a long text wraps inside the frame and stays in it."""
     item = {"text": "قهوهٔ تازه با تخفیفِ ویژهٔ امروز و ارسالِ رایگان برای همهٔ سفارش‌ها در تهران و کرج و شیراز", "at": 0.0, "duration": 2.0, "size": 7, "y": 0.9}
     img = frame([item], 1.0)
     bbox = mask(img, bright).getbbox()
@@ -200,10 +217,13 @@ def test_a_long_text_wraps_inside_the_frame_and_stays_in_it():
 # ------------------------------------------------------------------ animation
 
 def test_animations_change_the_picture_over_time():
+    """آزمون: animations change the picture over time."""
     def clip(kind, **kw):
+        """تابعِ کمکیِ آزمون: clip."""
         return {"text": "تخفیف ۵۰٪ NMarketing", "at": 1.0, "duration": 3.0, "size": 7, "x": 0.5, "y": 0.5, "anim_in": kind, "anim_dur": 1.0, **kw}
 
     def inked(item, t):
+        """تابعِ کمکیِ آزمون: inked."""
         return count(frame([item], t), bright)
 
     fade = clip("fade")
@@ -227,12 +247,14 @@ def test_animations_change_the_picture_over_time():
 
 
 def test_hostile_text_renders_as_plain_characters():
+    """آزمون: hostile text renders as plain characters."""
     item = {"text": "x{\\fs300}B \\N {\\an9} ok", "at": 0.0, "duration": 2.0, "size": 6, "y": 0.5}
     bbox = mask(frame([item], 1.0), bright).getbbox()
     assert bbox and (bbox[3] - bbox[1]) < 426 * 0.3, "an injected \\fs300 would fill the frame; literal text stays a couple of lines tall"
 
 
 def test_two_clips_do_not_interfere():
+    """آزمون: two clips do not interfere."""
     a = {"text": "اول", "at": 0.0, "duration": 1.0, "y": 0.2, "size": 8}
     b = {"text": "دوم", "at": 2.0, "duration": 1.0, "y": 0.8, "size": 8}
     assert centroid(frame([a, b], 0.5), bright)[1] < 426 * 0.35 and centroid(frame([a, b], 2.5), bright)[1] > 426 * 0.65
@@ -244,6 +266,7 @@ def test_two_clips_do_not_interfere():
 @pytest.mark.parametrize("shape", ["vertical", "landscape"])
 @pytest.mark.parametrize("preset", captions.NEW_PRESETS)
 def test_each_preset_draws_inside_the_safe_zone_with_no_stray_braces(preset, shape, tmp_path):
+    """آزمون: each preset draws inside the safe zone with no stray braces."""
     r = captions_check.check_preset(preset, tmp_path, shape=shape, look=LOOK_CHAGHER)
     assert r["ok"], r
     assert r["ink"] > 200 and r["inside"] and r["braces"] and r["contrast"]["text"] >= 4.5
@@ -251,11 +274,13 @@ def test_each_preset_draws_inside_the_safe_zone_with_no_stray_braces(preset, sha
 
 @pytest.mark.parametrize("preset", captions.NEW_PRESETS)
 def test_english_captions_draw_too(preset, tmp_path):
+    """آزمون: english captions draw too."""
     assert captions_check.check_preset(preset, tmp_path, language="en", look=LOOK_CHAGHER)["ok"]
 
 
 @pytest.mark.parametrize("zone", list(safezones.ZONES))
 def test_the_captions_stay_inside_every_platforms_zone(zone, tmp_path):
+    """آزمون: the captions stay inside every platforms zone."""
     shape = "landscape" if zone in ("youtube", "telegram", "aparat") else "vertical"
     for preset in ("pop", "box", "lower"):
         r = captions_check.check_preset(preset, tmp_path / preset, shape=shape, zone=zone, look=LOOK_CHAGHER)

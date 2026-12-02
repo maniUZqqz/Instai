@@ -1,4 +1,6 @@
-"""QA sweep (0.8.0): the whole app against fake services, in a real browser. "I ran InstAI, it still has lots of problems" - this is the test that
+"""جاروی QA: همهٔ مسیرها بدونِ خطای کنسول (راهنما در docstring).
+
+QA sweep (0.8.0): the whole app against fake services, in a real browser. "I ran InstAI, it still has lots of problems" - this is the test that
 finds them before the owner does:
 
 * every screen (the sidebar, the page workspace tabs, the series / episode editors, every Production lab screen, the not-found page) in Persian and
@@ -30,6 +32,7 @@ PERSIAN = re.compile(r"[؀-ۿ]")
 
 
 def visit(browser, base: str, path: str, size: str = "desktop", lang: str = "fa", wait: str = "networkidle"):
+    """تابعِ کمکیِ آزمون: visit."""
     ctx = browser.new_context(viewport=VIEWPORTS[size], locale="fa-IR" if lang == "fa" else "en-US", has_touch=(size == "phone"))
     ctx.add_init_script(f"try {{ localStorage.setItem('instai.lang', '{lang}'); }} catch (e) {{}}")
     page = ctx.new_page()
@@ -44,6 +47,7 @@ def visit(browser, base: str, path: str, size: str = "desktop", lang: str = "fa"
 
 
 def routes(seeded) -> dict[str, str]:
+    """تابعِ کمکیِ آزمون: routes."""
     a, e = seeded["anime_whatif"], seeded["concept_explainer"]
     out = {p: p for p in STATIC}
     out.update({
@@ -56,6 +60,7 @@ def routes(seeded) -> dict[str, str]:
 
 
 def check(page, name: str, size: str, lang: str, problems: list[str], expect_not_found: bool = False) -> list[str]:
+    """تابعِ کمکیِ آزمون: check."""
     bad = [f"{name}: {p}" for p in problems]
     try:
         html = page.locator("html")
@@ -89,6 +94,7 @@ def check(page, name: str, size: str, lang: str, problems: list[str], expect_not
 
 @pytest.mark.parametrize("lang,size", [("fa", "desktop"), ("en", "desktop"), ("fa", "phone"), ("en", "phone")])
 def test_every_screen_renders_cleanly(browser, server, seeded, lang, size):
+    """آزمون: every screen renders cleanly."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     failures: list[str] = []
     for name, path in routes(seeded).items():
@@ -103,6 +109,7 @@ def test_every_screen_renders_cleanly(browser, server, seeded, lang, size):
 
 
 def test_every_sidebar_link_leads_to_a_real_screen(browser, server):
+    """آزمون: every sidebar link leads to a real screen."""
     ctx, page, problems = visit(browser, server, "/", "desktop", "en")
     try:
         links = page.evaluate("[...document.querySelectorAll('nav a[href]')].map(a => [a.getAttribute('href'), a.innerText.trim()])")
@@ -123,6 +130,7 @@ def test_every_sidebar_link_leads_to_a_real_screen(browser, server):
 
 
 def test_every_tab_and_toggle_can_be_pressed(browser, server, seeded):
+    """آزمون: every tab and toggle can be pressed."""
     failures: list[str] = []
     for name, path in routes(seeded).items():
         if path == "/no-such-screen":
@@ -158,6 +166,7 @@ def test_every_tab_and_toggle_can_be_pressed(browser, server, seeded):
 # ------------------------------------------------------------------ Remotion
 
 def player_text(page) -> str:
+    """تابعِ کمکیِ آزمون: player text."""
     return page.locator("[data-testid=rm-player]").inner_text()
 
 
@@ -224,6 +233,7 @@ def test_remotion_later_frames_of_every_style_do_not_break(browser, server, comp
 
 
 def test_remotion_code_tab_and_edit_flow(browser, server):
+    """آزمون: remotion code tab and edit flow."""
     ctx, page, problems = visit(browser, server, "/remotion", "desktop", "en")
     try:
         page.wait_for_selector("[data-testid=rm-player]", timeout=20000)
@@ -242,6 +252,7 @@ def test_remotion_code_tab_and_edit_flow(browser, server):
 
 
 def test_remotion_render_is_queued_and_followed(browser, server):
+    """آزمون: remotion render is queued and followed."""
     from tests_ui.conftest import Api
 
     api = Api(server)
@@ -275,6 +286,7 @@ def test_remotion_render_is_queued_and_followed(browser, server):
 # ------------------------------------------------------------------ downloads and models
 
 def test_curated_library_flow(browser, server):
+    """آزمون: curated library flow."""
     from tests_ui.conftest import Api
 
     api = Api(server)
@@ -316,6 +328,7 @@ def test_curated_library_flow(browser, server):
 
 
 def test_models_page_shows_the_coexistence_card_and_the_gpu_panel(browser, server):
+    """آزمون: models page shows the coexistence card and the gpu panel."""
     ctx, page, problems = visit(browser, server, "/models", "desktop", "en")
     try:
         page.wait_for_selector("[data-testid=coexist-card]", timeout=20000)

@@ -1,4 +1,6 @@
-"""The real FLUX path of the cover maker: runs ONLY on the GPU PC against the real ComfyUI (`pytest -m gpu -s tests/test_covers_gpu.py`, or Test-GPU.bat). Skips cleanly everywhere else.
+"""پس‌زمینهٔ هوشمندِ کاور روی GPU (فقط رایانهٔ GPUدار).
+
+The real FLUX path of the cover maker: runs ONLY on the GPU PC against the real ComfyUI (`pytest -m gpu -s tests/test_covers_gpu.py`, or Test-GPU.bat). Skips cleanly everywhere else.
 Not part of the default run (the conftest points the services at dead ports; this file clears that override like tests/test_gpu_smoke.py)."""
 from __future__ import annotations
 
@@ -14,6 +16,7 @@ pytestmark = [pytest.mark.gpu, pytest.mark.django_db(transaction=True)]
 
 @pytest.fixture(autouse=True)
 def real_comfyui():
+    """فیکسچرِ pytest «real comfyui»."""
     from instai.core import settings_store
 
     settings_store.set_setting("comfyui_url", os.environ.get("INSTAI_REAL_COMFYUI_URL", "http://127.0.0.1:8188"))
@@ -25,6 +28,7 @@ def real_comfyui():
 
 
 def test_a_real_background_goes_under_a_real_cover(tmp_path):
+    """آزمون: a real background goes under a real cover."""
     from PIL import Image
 
     from instai.covers import background, selftest

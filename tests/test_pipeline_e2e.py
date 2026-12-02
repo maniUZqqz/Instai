@@ -1,4 +1,6 @@
-"""End-to-end with fake providers: page -> plan -> script -> storyboard -> keyframes + narration -> FFmpeg assembly -> a real mp4
+"""آزمونِ سرتاسریِ خطِ تولید با ارائه‌دهنده‌های جعلی.
+
+End-to-end with fake providers: page -> plan -> script -> storyboard -> keyframes + narration -> FFmpeg assembly -> a real mp4
 that is probed. Needs a local ffmpeg (START.bat fetches one); skipped where there is none."""
 from __future__ import annotations
 
@@ -10,6 +12,7 @@ pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.slow]
 
 
 def build_episode(api, worker, fmt="anime_whatif"):
+    """تابعِ کمکیِ آزمون: build episode."""
     j = finish(api, worker, api.post("/api/strategy", {"page_name": "پیج", "format": fmt, "language": "fa", "idea": "ایده"}, format="json"))
     strat = j["result"]["strategy"]
     page = api.post("/api/pages", {"name": "پیج", "format": fmt, "languages": ["fa"], "idea": "ایده", "strategy": strat,
@@ -27,6 +30,7 @@ def build_episode(api, worker, fmt="anime_whatif"):
 
 
 def produce(api, worker, ep_id, mode):
+    """تابعِ کمکیِ آزمون: produce."""
     r = api.post(f"/api/episodes/{ep_id}/produce", {"mode": mode}, format="json")
     assert r.status_code == 202, r.content
     for _ in range(60):
@@ -38,6 +42,7 @@ def produce(api, worker, ep_id, mode):
 
 
 def test_preview_render_end_to_end(api, worker, ffmpeg_available):
+    """آزمون: preview render end to end."""
     from instai.render import ffmpeg
 
     page, sid, ep_id = build_episode(api, worker)
@@ -73,6 +78,7 @@ def test_preview_render_end_to_end(api, worker, ffmpeg_available):
 
 
 def test_editing_one_shot_regenerates_only_that_shot(api, worker, ffmpeg_available):
+    """آزمون: editing one shot regenerates only that shot."""
     from instai.assets.models import Asset
 
     page, sid, ep_id = build_episode(api, worker)
@@ -99,6 +105,7 @@ def test_editing_one_shot_regenerates_only_that_shot(api, worker, ffmpeg_availab
 
 
 def test_approved_assets_are_reused(api, worker, ffmpeg_available):
+    """آزمون: approved assets are reused."""
     from instai.assets.models import Asset
 
     page, sid, ep_id = build_episode(api, worker)
@@ -118,6 +125,7 @@ def test_approved_assets_are_reused(api, worker, ffmpeg_available):
 
 
 def test_final_mode_is_full_size_and_approval_flow(api, worker, ffmpeg_available):
+    """آزمون: final mode is full size and approval flow."""
     page, sid, ep_id = build_episode(api, worker, fmt="recurring_character")
     ep = api.get(f"/api/episodes/{ep_id}").json()
     # shrink to 3 short shots so a 1080x1920 render stays quick on any PC

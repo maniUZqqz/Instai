@@ -1,4 +1,6 @@
-"""0.6.0 version: ONE `VERSION` file, shown in the corner of every screen (studio and /lab), in every .bat / console window and reported by
+"""نسخه و فهرستِ تغییرات؛ ساختِ UI همگام با منبع.
+
+0.6.0 version: ONE `VERSION` file, shown in the corner of every screen (studio and /lab), in every .bat / console window and reported by
 the worker PC; a plain-language "what is new" in both languages for every version."""
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ PERSIAN = re.compile(r"[؀-ۿ]")
 
 
 def test_one_version_file_feeds_everything(api):
+    """آزمون: one version file feeds everything."""
     v = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
     assert re.fullmatch(r"\d+\.\d+\.\d+", v) and ver.read_version() == v
     from django.conf import settings
@@ -24,6 +27,7 @@ def test_one_version_file_feeds_everything(api):
 
 
 def test_changelog_matches_the_version_and_has_both_languages():
+    """آزمون: changelog matches the version and has both languages."""
     entries = ver.changelog()
     assert entries and entries[0]["version"] == ver.read_version(), "the newest entry is the current version"
     seen = set()
@@ -39,6 +43,7 @@ def test_changelog_matches_the_version_and_has_both_languages():
 
 
 def test_changelog_endpoint_and_a_broken_file_gives_an_empty_list_not_an_error(api, monkeypatch, tmp_path):
+    """آزمون: changelog endpoint and a broken file gives an empty list not an error."""
     j = api.get("/api/version/changelog").json()
     assert j["current"] == ver.read_version() and j["entries"][0]["version"] == ver.read_version()
     bad = tmp_path / "CHANGELOG.json"
@@ -48,6 +53,7 @@ def test_changelog_endpoint_and_a_broken_file_gives_an_empty_list_not_an_error(a
 
 
 def test_every_console_window_shows_the_version():
+    """آزمون: every console window shows the version."""
     for name in ("START.bat", "START-WORKER.bat", "Test-GPU.bat", "Download-Models.bat", "STOP.bat"):
         text = (ROOT / name).read_text(encoding="utf-8", errors="replace")
         assert "VERSION" in text and "IVER" in text, name
@@ -99,5 +105,6 @@ def test_the_built_ui_contains_the_badge_and_the_new_pages():
 
 
 def test_the_worker_agent_reports_its_version_and_logs_to_the_main_pc():
+    """آزمون: the worker agent reports its version and logs to the main pc."""
     text = (ROOT / "instai" / "remote" / "agent.py").read_text(encoding="utf-8")
     assert '"instai": read_version()' in text and "LogShipper" in text and '"stats": hardware.node_stats()' in text

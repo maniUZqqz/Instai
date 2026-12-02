@@ -1,4 +1,6 @@
-"""Interactive choice stories: the graph rules (no dead ends, forward numbering in posting order, reachable, placeholders), the planner, the editor operations,
+"""داستان‌های انتخابی: گراف، اعتبارسنجی، رندر و بسته.
+
+Interactive choice stories: the graph rules (no dead ends, forward numbering in posting order, reachable, placeholders), the planner, the editor operations,
 approval, the pictures with the right numbers and the posting package."""
 from __future__ import annotations
 
@@ -15,6 +17,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def graph_of(posts):
+    """تابعِ کمکیِ آزمون: graph of."""
     return G.renumber(G.normalize({"nodes": [G.new_node(p["id"], choices=p.get("choices", []), kind=p.get("kind", "story"), ending=p.get("ending", ""), text=p.get("text", "x")) for p in posts]}))[0]
 
 
@@ -27,12 +30,14 @@ GOOD = [
 
 
 def codes(v, level="errors"):
+    """تابعِ کمکیِ آزمون: codes."""
     return sorted({e["code"] for e in v[level]})
 
 
 # ------------------------------------------------------------------ the graph rules
 
 def test_valid_graph_is_numbered_in_posting_order_and_every_choice_points_forward():
+    """آزمون: valid graph is numbered in posting order and every choice points forward."""
     g = graph_of(GOOD)
     num = G.numbers(g)
     assert sorted(num.values()) == [1, 2, 3, 4] and num["a"] == 1
@@ -42,6 +47,7 @@ def test_valid_graph_is_numbered_in_posting_order_and_every_choice_points_forwar
 
 
 def test_dead_end_unreachable_unknown_target_and_other_errors_are_found():
+    """آزمون: dead end unreachable unknown target and other errors are found."""
     dead = graph_of([{"id": "a", "kind": "start", "choices": [{"label": "x", "to": "b"}]}, {"id": "b"}])
     assert {"dead_end", "no_ending"} <= set(codes(G.validate(dead)))
     ok_dead = graph_of([{"id": "a", "kind": "start", "choices": [{"label": "x", "to": "b"}]}, {"id": "b", "kind": "ending", "ending": "good"}])
@@ -62,6 +68,7 @@ def test_dead_end_unreachable_unknown_target_and_other_errors_are_found():
 
 
 def test_cycles_and_backward_edges_are_errors_unless_the_loop_is_marked_intended():
+    """آزمون: cycles and backward edges are errors unless the loop is marked intended."""
     cyc = graph_of([{"id": "a", "kind": "start", "choices": [{"label": "x", "to": "b"}, {"label": "y", "to": "e"}]}, {"id": "b", "choices": [{"label": "back", "to": "a"}]},
                     {"id": "e", "kind": "ending", "ending": "good"}])
     assert "cycle" in codes(G.validate(cyc))
@@ -83,6 +90,7 @@ def test_cycles_and_backward_edges_are_errors_unless_the_loop_is_marked_intended
 
 
 def test_placeholders_are_resolved_from_the_current_numbering():
+    """آزمون: placeholders are resolved from the current numbering."""
     g = graph_of(GOOD)
     num = G.numbers(g)
     assert G.resolve("برو به پست {go:b} یا {go:c}", g) == f"برو به پست {num['b']} یا {num['c']}".translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
@@ -99,6 +107,7 @@ def test_placeholders_are_resolved_from_the_current_numbering():
 
 @pytest.mark.parametrize("n", [6, 7, 9, 12, 14, 20, 33, 47, 60])
 def test_the_skeleton_planner_gives_exactly_n_valid_posts(n):
+    """آزمون: the skeleton planner gives exactly n valid posts."""
     for fa in (True, False):
         plan = G.skeleton_plan(n, fa=fa)
         g = graph_of(plan["posts"])
@@ -109,6 +118,7 @@ def test_the_skeleton_planner_gives_exactly_n_valid_posts(n):
 
 
 def test_paths_layout_and_choice_lines():
+    """آزمون: paths layout and choice lines."""
     g = graph_of(G.skeleton_plan(14)["posts"])
     paths = G.enumerate_paths(g)
     assert paths and all(p[0] == G.start_id(g) and G.by_id(g)[p[-1]]["kind"] == "ending" for p in paths)
@@ -123,6 +133,7 @@ def test_paths_layout_and_choice_lines():
 # ------------------------------------------------------------------ the API: plan, edit, approve, pictures, package
 
 def make_page(api, level="manual"):
+    """تابعِ کمکیِ آزمون: make page."""
     r = api.post("/api/pages", {"name": "پیج داستان", "format": "choice_story", "languages": ["fa"], "idea": "فرار از زندان", "automation_level": level,
                                 "characters": [{"name": "رامین", "appearance": "x"}, {"name": "نگهبان", "appearance": "y"}]}, format="json")
     assert r.status_code == 201, r.content
@@ -130,6 +141,7 @@ def make_page(api, level="manual"):
 
 
 def test_story_flow_plan_edit_approve_render_package(api, worker):
+    """آزمون: story flow plan edit approve render package."""
     page = make_page(api)
     r = api.post(f"/api/pages/{page['id']}/choice-stories", {"title": "فرار از زندان", "premise": "زندانی‌ای که می‌خواهد فرار کند", "post_count": 12, "genre": "prison_escape"}, format="json")
     assert r.status_code == 201, r.content
@@ -191,6 +203,7 @@ def test_story_flow_plan_edit_approve_render_package(api, worker):
 
 
 def test_restore_a_version_and_bad_requests(api, worker):
+    """آزمون: restore a version and bad requests."""
     page = make_page(api)
     sid = api.post(f"/api/pages/{page['id']}/choice-stories", {"title": "قصه", "post_count": 8}, format="json").json()["id"]
     finish(api, worker, api.post(f"/api/choice-stories/{sid}/plan", {}, format="json"))
@@ -207,6 +220,7 @@ def test_restore_a_version_and_bad_requests(api, worker):
 
 
 def test_the_picture_of_a_post_shows_the_right_numbers_and_changes_when_the_numbering_changes(api, worker):
+    """آزمون: the picture of a post shows the right numbers and changes when the numbering changes."""
     from instai.choice import render
     from instai.choice.models import ChoiceStory
 

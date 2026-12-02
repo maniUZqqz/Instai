@@ -1,4 +1,6 @@
-"""The cover engine (pure Pillow, no database): every layout in every format with Persian and English text - exact size, not blank, the title really drawn, inside the safe area and
+"""موتورِ کاور (Pillow): چیدمان‌ها، قالب‌ها، متن.
+
+The cover engine (pure Pillow, no database): every layout in every format with Persian and English text - exact size, not blank, the title really drawn, inside the safe area and
 out of the platform's avoid zones - plus the layouts written for this studio (episode card, cliffhanger, A/B choice poster), the formats, the spec and the palette.
 
 Ported from NMarketing's apps/thumbs tests_render.py / tests_fixes.py (adapted: the store layouts and the pinterest format are gone, the layers are named in English, both languages)."""
@@ -21,12 +23,14 @@ INSTAI = ["episode_card", "cliffhanger", "choice_split"]
 
 
 def spec(style, fmt, lang="fa", **over):
+    """تابعِ کمکیِ آزمون: spec."""
     raw = {"format": fmt, "style": style, "lang": lang, "content": dict(FA if lang == "fa" else EN)}
     raw.update(over)
     return R.clean_spec(raw, STYLES)
 
 
 def inputs(subject=True, second=True, bg=False, logo=False):
+    """تابعِ کمکیِ آزمون: inputs."""
     inp = R.Inputs(brand_colors=list(fixtures.CHAGHER_COLORS), channel_name="Chagher")
     if subject:
         inp.subject, inp.subject_is_cutout = fixtures.person(), True
@@ -40,22 +44,26 @@ def inputs(subject=True, second=True, bg=False, logo=False):
 
 
 def stddev(img):
+    """تابعِ کمکیِ آزمون: stddev."""
     return float(np.asarray(img.convert("L"), dtype=np.float32).std())
 
 
 def overlap_frac(box, rect):
+    """تابعِ کمکیِ آزمون: overlap frac."""
     ix = max(0, min(box[2], rect[2]) - max(box[0], rect[0]))
     iy = max(0, min(box[3], rect[3]) - max(box[1], rect[1]))
     return ix * iy / max(1, (box[2] - box[0]) * (box[3] - box[1]))
 
 
 def titles(res):
+    """تابعِ کمکیِ آزمون: titles."""
     return [t for t in res.texts if t["name"].startswith("title")]
 
 
 # ------------------------------------------------------------------ the brief: every layout and every format exists (the owner's "you did not add all of them" lesson)
 
 def test_the_brief_formats_exist_with_the_documented_sizes():
+    """آزمون: the brief formats exist with the documented sizes."""
     want = {"youtube": (1280, 720), "aparat": (1280, 720), "telegram": (1280, 720), "ig_portrait": (1080, 1350), "ig_square": (1080, 1080), "story": (1080, 1920),
             "poster": (1200, 1800), "yt_banner": (2560, 1440), "season_card": (1920, 1080)}
     assert set(F.FORMATS) == set(want), "pinterest is dropped; yt_banner and season_card are added"
@@ -76,12 +84,14 @@ def test_the_brief_formats_exist_with_the_documented_sizes():
 
 
 def re_persian(text: str) -> bool:
+    """تابعِ کمکیِ آزمون: re persian."""
     import re
 
     return bool(re.search("[؀-ۿ]", text))
 
 
 def test_the_layouts_are_the_brief_plus_the_three_studio_layouts():
+    """آزمون: the layouts are the brief plus the three studio layouts."""
     assert set(PORTED) <= set(STYLES) and set(INSTAI) <= set(STYLES)
     assert "product_hero" not in STYLES and "pinterest_collage" not in STYLES, "store vocabulary is not ported"
     assert len(STYLES) >= 15 + 1
@@ -104,6 +114,7 @@ def test_the_layouts_are_the_brief_plus_the_three_studio_layouts():
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_every_layout_on_every_format(lang):
+    """آزمون: every layout on every format."""
     inp = inputs()
     for style in STYLES:
         for fmt in F.FORMATS:
@@ -120,6 +131,7 @@ def test_every_layout_on_every_format(lang):
 
 
 def test_every_format_is_rendered_at_its_exact_size_in_full():
+    """آزمون: every format is rendered at its exact size in full."""
     inp = inputs()
     for fmt, f in F.FORMATS.items():
         res = R.render(spec("episode_card", fmt), inp, scale=1.0)
@@ -129,6 +141,7 @@ def test_every_format_is_rendered_at_its_exact_size_in_full():
 
 
 def test_titles_respect_the_platform_avoid_zones_and_the_safe_area():
+    """آزمون: titles respect the platform avoid zones and the safe area."""
     inp = inputs()
     for style in STYLES:
         for fmt, f in F.FORMATS.items():
@@ -144,6 +157,7 @@ def test_titles_respect_the_platform_avoid_zones_and_the_safe_area():
 
 
 def test_text_is_really_drawn_where_the_report_says():
+    """آزمون: text is really drawn where the report says."""
     inp = inputs()
     for style in STYLES:
         for fmt in ("youtube", "story", "poster"):
@@ -158,6 +172,7 @@ def test_text_is_really_drawn_where_the_report_says():
 # ------------------------------------------------------------------ inputs: no picture, photos, background, logo, scale, determinism, A/B
 
 def test_no_images_at_all_is_never_empty_and_warns_in_both_languages():
+    """آزمون: no images at all is never empty and warns in both languages."""
     for style in STYLES:
         res = R.render(spec(style, "ig_portrait"), R.Inputs(), scale=SCALE)
         assert stddev(res.image) > 18 and titles(res), style
@@ -168,6 +183,7 @@ def test_no_images_at_all_is_never_empty_and_warns_in_both_languages():
 
 
 def test_a_photo_instead_of_a_cutout_a_photo_background_and_a_logo():
+    """آزمون: a photo instead of a cutout a photo background and a logo."""
     photo = R.Inputs(subject=fixtures.scene(), subject_is_cutout=False, subject2=fixtures.scene(seed=2), subject2_is_cutout=False)
     for style in STYLES:
         assert stddev(R.render(spec(style, "youtube"), photo, scale=SCALE).image) > 18, style
@@ -179,6 +195,7 @@ def test_a_photo_instead_of_a_cutout_a_photo_background_and_a_logo():
 
 
 def test_the_logo_never_covers_a_title_or_a_badge_and_the_channel_name_gets_a_free_corner():
+    """آزمون: the logo never covers a title or a badge and the channel name gets a free corner."""
     inp = inputs(logo=True)
     for style in STYLES:
         for fmt in ("youtube", "story", "ig_square", "poster"):
@@ -194,6 +211,7 @@ def test_the_logo_never_covers_a_title_or_a_badge_and_the_channel_name_gets_a_fr
 
 
 def test_long_text_and_mixed_scripts_stay_inside_the_canvas():
+    """آزمون: long text and mixed scripts stay inside the canvas."""
     long_title = "این یک عنوانِ بسیار بسیار بلند است که باید خودش را در جعبه جا بدهد بدونِ بیرون‌زدن از بوم و بدونِ همپوشانی"
     for style in STYLES:
         res = R.render(spec(style, "youtube", content={"title": long_title, "subtitle": long_title, "kicker": long_title, "badge": long_title}), inputs(), scale=SCALE)
@@ -204,6 +222,7 @@ def test_long_text_and_mixed_scripts_stay_inside_the_canvas():
 
 
 def test_scale_changes_the_size_not_the_layout_and_the_render_is_deterministic():
+    """آزمون: scale changes the size not the layout and the render is deterministic."""
     sp = spec("character_face", "youtube")
     a, b = R.render(sp, inputs(), scale=0.3), R.render(sp, inputs(), scale=0.6)
     assert b.size == F.scaled(F.get("youtube"), 0.6)
@@ -216,6 +235,7 @@ def test_scale_changes_the_size_not_the_layout_and_the_render_is_deterministic()
 
 
 def test_ab_versions_differ_and_the_subject_changes_side():
+    """آزمون: ab versions differ and the subject changes side."""
     base = R.render(spec("character_face", "youtube"), inputs(), scale=SCALE).image
     other = R.render(spec("character_face", "youtube", colors={"variation": 1}), inputs(), scale=SCALE).image
     assert float(np.abs(np.asarray(base, dtype=int) - np.asarray(other, dtype=int)).mean()) > 5
@@ -234,6 +254,7 @@ def test_ab_versions_differ_and_the_subject_changes_side():
 
 
 def test_guides_draw_the_safe_area_and_the_layers_can_be_kept():
+    """آزمون: guides draw the safe area and the layers can be kept."""
     plain = R.render(spec("character_face", "story"), inputs(), scale=SCALE)
     guided = R.render(spec("character_face", "story", guides=True), inputs(), scale=SCALE)
     assert plain.image.tobytes() != guided.image.tobytes()
@@ -246,6 +267,7 @@ def test_guides_draw_the_safe_area_and_the_layers_can_be_kept():
 # ------------------------------------------------------------------ the layouts written for this studio
 
 def test_episode_card_draws_the_series_the_big_number_and_the_hook():
+    """آزمون: episode card draws the series the big number and the hook."""
     for fmt in ("youtube", "story", "ig_portrait", "poster"):
         res = R.render(spec("episode_card", fmt), inputs(), scale=SCALE)
         names = {t["name"] for t in res.texts}
@@ -260,6 +282,7 @@ def test_episode_card_draws_the_series_the_big_number_and_the_hook():
 
 
 def test_cliffhanger_is_dark_and_its_headline_fades_at_the_end():
+    """آزمون: cliffhanger is dark and its headline fades at the end."""
     res = R.render(spec("cliffhanger", "youtube"), inputs(), scale=0.5)
     lum = float(np.asarray(res.image.convert("L"), dtype=np.float32).mean())
     assert lum < 70, "an almost black scene"
@@ -276,6 +299,7 @@ def test_cliffhanger_is_dark_and_its_headline_fades_at_the_end():
 
 
 def test_choice_split_has_two_letters_two_plates_and_the_or_disc_in_both_languages():
+    """آزمون: choice split has two letters two plates and the or disc in both languages."""
     for lang, letters, word in (("fa", ("الف", "ب"), "یا"), ("en", ("A", "B"), "OR")):
         for fmt in ("youtube", "story", "ig_square"):
             res = R.render(spec("choice_split", fmt, lang), inputs(), scale=SCALE)
@@ -296,6 +320,7 @@ def test_english_covers_mirror_the_persian_layout():
 # ------------------------------------------------------------------ spec, palette, text
 
 def test_clean_spec_rejects_unknown_and_trims():
+    """آزمون: clean spec rejects unknown and trims."""
     with pytest.raises(R.SpecError) as e:
         R.clean_spec({"format": "pinterest", "style": "neon"}, STYLES)
     assert e.value.fa and e.value.en and not re_persian(e.value.en)
@@ -311,6 +336,7 @@ def test_clean_spec_rejects_unknown_and_trims():
 
 
 def test_the_palette_comes_from_the_series_colours_and_keeps_its_contrast():
+    """آزمون: the palette comes from the series colours and keeps its contrast."""
     for mood in palette.MOODS:
         p = palette.build(mood, list(fixtures.CHAGHER_COLORS))
         assert palette.colorx.contrast(p.text, p.bg1) >= 3.0, mood
@@ -327,6 +353,7 @@ def test_the_palette_comes_from_the_series_colours_and_keeps_its_contrast():
 
 
 def test_persian_digits_markup_and_fitting():
+    """آزمون: persian digits markup and fitting."""
     assert typo.to_fa_digits("۷ روش و 12 نکته، 1,250,000 تومان") == "۷ روش و ۱۲ نکته، ۱٬۲۵۰٬۰۰۰ تومان"
     assert typo.to_fa_digits("iPhone 16") == "iPhone 16"
     assert typo.plain("الف *ب* ج|د") == "الف ب ج د"
@@ -339,6 +366,7 @@ def test_persian_digits_markup_and_fitting():
 
 
 def test_english_digits_stay_latin_on_an_english_cover():
+    """آزمون: english digits stay latin on an english cover."""
     res = R.render(spec("number_list", "youtube", "en", content=dict(EN, number="7")), inputs(), scale=SCALE)
     assert next(t for t in res.texts if t["name"] == "number")["text"] == "7"
     res = R.render(spec("number_list", "youtube", "fa", content=dict(FA, number="7")), inputs(), scale=SCALE)
@@ -346,6 +374,7 @@ def test_english_digits_stay_latin_on_an_english_cover():
 
 
 def test_the_bundled_fonts_are_ofl_and_have_their_licence_next_to_them():
+    """آزمون: the bundled fonts are ofl and have their licence next to them."""
     from pathlib import Path
 
     fonts = Path(typo.FONT_DIR)
@@ -362,6 +391,7 @@ def test_the_bundled_fonts_are_ofl_and_have_their_licence_next_to_them():
 # ------------------------------------------------------------------ the port rules
 
 def test_nothing_imports_nmarketing_and_every_ported_module_names_its_source():
+    """آزمون: nothing imports nmarketing and every ported module names its source."""
     import re
     from pathlib import Path
 

@@ -1,4 +1,6 @@
-"""The `motion_graphics` technique in the production pipeline: a motion shot gets a scene plan from its narration, the plan is checked, a `remotion.render` job per shot draws the clip, the clip
+"""خطِ نماهای موشن‌گرافیک: برنامه، رندر، کلیپ.
+
+The `motion_graphics` technique in the production pipeline: a motion shot gets a scene plan from its narration, the plan is checked, a `remotion.render` job per shot draws the clip, the clip
 is registered as the shot's `shot_clip` and the assembly uses it (no Ken Burns note). The Node side is a Python stand-in that makes REAL mp4 clips with ffmpeg (so the assembly is real);
 the real Remotion render of every component in every size is `test_real_toolchain_every_component_in_three_sizes` (INSTAI_REMOTION_REAL=1, on a PC that has run scripts/setup_remotion.py).
 """
@@ -64,6 +66,7 @@ ev(event="done", out=job["out"], width=W, height=H, fps=30, frames=int(secs * 30
 
 @pytest.fixture
 def toolchain_stub(tmp_path, monkeypatch, ffmpeg_available):
+    """فیکسچرِ pytest «toolchain stub»."""
     from instai.jobs.handlers import remotion as h
     from instai.remotion import toolchain
 
@@ -111,11 +114,13 @@ def why_failed() -> list:
 
 
 def calls(state) -> list:
+    """تابعِ کمکیِ آزمون: calls."""
     p = state["log"]
     return [json.loads(x) for x in p.read_text().splitlines()] if p.exists() else []
 
 
 def test_a_motion_shot_is_drawn_planned_checked_and_assembled_without_a_kenburns_fallback(api, worker, toolchain_stub):
+    """آزمون: a motion shot is drawn planned checked and assembled without a kenburns fallback."""
     from instai.assets.models import Asset
     from instai.motion_plan import shots as motion
     from instai.motion_plan.models import MotionPlan
@@ -148,6 +153,7 @@ def test_a_motion_shot_is_drawn_planned_checked_and_assembled_without_a_kenburns
 
 
 def test_the_clip_waits_for_the_toolchain_and_an_edit_redraws_only_that_shot(api, worker, toolchain_stub):
+    """آزمون: the clip waits for the toolchain and an edit redraws only that shot."""
     from instai.assets.models import Asset
     from instai.jobs.models import Job
     toolchain_stub["ready"] = False
@@ -182,6 +188,7 @@ def test_the_clip_waits_for_the_toolchain_and_an_edit_redraws_only_that_shot(api
 
 
 def test_the_geometry_check_fixes_what_the_frames_show_and_the_plan_keeps_the_versions(api, worker, toolchain_stub, monkeypatch):
+    """آزمون: the geometry check fixes what the frames show and the plan keeps the versions."""
     from instai.motion_plan import plans, shots as motion
     from instai.motion_plan.models import MotionPlan
 
@@ -197,6 +204,7 @@ def test_the_geometry_check_fixes_what_the_frames_show_and_the_plan_keeps_the_ve
 
 
 def test_a_standalone_plan_can_be_checked_by_a_job(api, worker, toolchain_stub):
+    """آزمون: a standalone plan can be checked by a job."""
     from instai.motion_plan import plans
 
     plan = plans.create({"style": "cinematic_realistic", "size": "vertical", "scenes": [{"type": "kinetic_title", "duration": 1.5, "text": " ".join(["کلمه"] * 14)}, {"type": "quote", "duration": 4, "text": "خوب"}]}, origin="page")
@@ -207,6 +215,7 @@ def test_a_standalone_plan_can_be_checked_by_a_job(api, worker, toolchain_stub):
 
 
 def test_the_critique_job_waits_for_ollama_and_runs_by_itself_when_it_is_back(api, worker, toolchain_stub, monkeypatch):
+    """آزمون: the critique job waits for ollama and runs by itself when it is back."""
     from instai.jobs.models import Job
     from instai.motion_plan import plans
     from instai.providers import ollama, registry

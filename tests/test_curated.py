@@ -1,4 +1,6 @@
-"""The curated, verified model library of the Downloads page (0.8.0): every package of the owner's list is there with exact repository /
+"""کتابخانهٔ مدل‌های برگزیده: مانیفست، مجوز، sha256 (به ترتیبِ brief).
+
+The curated, verified model library of the Downloads page (0.8.0): every package of the owner's list is there with exact repository /
 commit / path, size, sha256, licence and ComfyUI folder; non-commercial or unclear licences are never default and need a confirmation;
 files ComfyUI already has (same name, another name, another folder) are not downloaded again; a blocked host falls through to the mirror."""
 from __future__ import annotations
@@ -40,6 +42,7 @@ COMFY_FOLDERS = {"checkpoints", "text_encoders", "vae", "diffusion_models", "con
 
 
 def load_all():
+    """تابعِ کمکیِ آزمون: load all."""
     packages, items = {}, []
     for f in sorted((ROOT / "manifests").glob("*.json")):
         m = json.loads(f.read_text(encoding="utf-8"))
@@ -49,6 +52,7 @@ def load_all():
 
 
 def test_every_item_of_the_brief_is_in_the_library():
+    """آزمون: every item of the brief is in the library."""
     packages, items = load_all()
     missing = [pid for pid in BRIEF if not (packages.get(pid) or {}).get("curated")]
     assert not missing, f"not in the curated library: {missing}"
@@ -61,6 +65,7 @@ def test_every_item_of_the_brief_is_in_the_library():
 
 
 def test_each_file_is_pinned_sized_hashed_and_has_a_mirror():
+    """آزمون: each file is pinned sized hashed and has a mirror."""
     packages, items = load_all()
     for pid in BRIEF:
         its = [i for i in items if i.get("package") == pid]
@@ -83,6 +88,7 @@ def test_each_file_is_pinned_sized_hashed_and_has_a_mirror():
 
 
 def test_licence_policy_nothing_non_commercial_is_default_or_unconfirmed():
+    """آزمون: licence policy nothing non commercial is default or unconfirmed."""
     packages, _ = load_all()
     for pid in BRIEF:
         p = packages[pid]
@@ -98,6 +104,7 @@ def test_licence_policy_nothing_non_commercial_is_default_or_unconfirmed():
 
 
 def test_catalog_lists_the_library_with_groups_licence_flags_and_mirrors(api):
+    """آزمون: catalog lists the library with groups licence flags and mirrors."""
     r = api.get("/api/downloads/catalog")
     assert r.status_code == 200
     cur = {c["id"]: c for c in r.json()["curated"]}
@@ -120,6 +127,7 @@ def test_catalog_lists_the_library_with_groups_licence_flags_and_mirrors(api):
 
 
 def test_a_non_commercial_package_is_queued_only_after_the_licence_confirmation(api):
+    """آزمون: a non commercial package is queued only after the licence confirmation."""
     r = api.post("/api/downloads", {"packages": ["upscale-ultrasharp"]}, format="json")
     assert r.status_code == 400 and r.json()["error"]["details"]["confirm_licence"] == ["upscale-ultrasharp"]
     r = api.post("/api/downloads", {"packages": ["upscale-ultrasharp"], "confirm_licence": True}, format="json")
@@ -129,6 +137,7 @@ def test_a_non_commercial_package_is_queued_only_after_the_licence_confirmation(
 
 
 def test_a_file_comfyui_already_has_is_reused_not_downloaded(owner_pc, monkeypatch, api):  # noqa: F811
+    """آزمون: a file comfyui already has is reused not downloaded."""
     from instai.core import settings_store
 
     scan_owner(owner_pc, monkeypatch)
@@ -145,6 +154,7 @@ def test_a_file_comfyui_already_has_is_reused_not_downloaded(owner_pc, monkeypat
 
 @pytest.fixture
 def dm(owner_pc, monkeypatch, tmp_path):  # noqa: F811
+    """فیکسچرِ pytest «dm»."""
     monkeypatch.setenv("INSTAI_DL_FAST", "1")
     sys.path.insert(0, str(ROOT / "scripts"))
     import download_models
@@ -160,6 +170,7 @@ def dm(owner_pc, monkeypatch, tmp_path):  # noqa: F811
 
 
 def test_same_weights_under_another_name_are_linked_by_content(dm, owner_pc, monkeypatch):  # noqa: F811
+    """آزمون: same weights under another name are linked by content."""
     data = b"weights" * 20000
     other = owner_pc["comfy"] / "models" / "unet" / "someone-elses-name.safetensors"
     touch(other, data)
@@ -177,11 +188,15 @@ def test_same_weights_under_another_name_are_linked_by_content(dm, owner_pc, mon
 
 
 def test_a_blocked_first_host_falls_through_to_the_mirror_at_once(dm, tmp_path):
+    """آزمون: a blocked first host falls through to the mirror at once."""
     body = b"mirror-file" * 5000
     hits = []
 
     class H(http.server.BaseHTTPRequestHandler):
+        """کلاسِ کمکیِ آزمون: H."""
+
         def do_GET(self):
+            """تابعِ کمکیِ آزمون: do GET."""
             hits.append(self.path)
             if self.path.startswith("/blocked"):
                 self.send_response(503)
@@ -193,6 +208,7 @@ def test_a_blocked_first_host_falls_through_to_the_mirror_at_once(dm, tmp_path):
             self.wfile.write(body)
 
         def log_message(self, *a):
+            """تابعِ کمکیِ آزمون: log message."""
             pass
 
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
@@ -210,6 +226,7 @@ def test_a_blocked_first_host_falls_through_to_the_mirror_at_once(dm, tmp_path):
 
 
 def test_status_detail_names_every_file_of_a_package(dm, owner_pc):  # noqa: F811
+    """آزمون: status detail names every file of a package."""
     packages, items = dm.load_manifests()
     st = dm.status_json(packages, items, detail=True)
     assert set(BRIEF) <= set(st)

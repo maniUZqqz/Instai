@@ -1,4 +1,6 @@
-"""The two delivery rows of the PC self-test (0.16): a 3 s synthetic video with speech-like sound is settled to -14 LUFS and measured again; a doubled-narration mix must report the echo
+"""خودآزمونِ تحویل (بلندی و پژواک).
+
+The two delivery rows of the PC self-test (0.16): a 3 s synthetic video with speech-like sound is settled to -14 LUFS and measured again; a doubled-narration mix must report the echo
 and a clean mix nothing. They run on every PC (no GPU), by themselves, per version and daily like the other cheap checks."""
 from __future__ import annotations
 
@@ -15,16 +17,19 @@ KEYS = ["delivery_loudness", "delivery_echo"]
 
 @pytest.fixture(autouse=True)
 def _clean():
+    """فیکسچرِ pytest «clean»."""
     shutil.rmtree(st.report_path().parent, ignore_errors=True)
     yield
     shutil.rmtree(st.report_path().parent, ignore_errors=True)
 
 
 def ctx():
+    """تابعِ کمکیِ آزمون: ctx."""
     return SimpleNamespace(check=lambda: None, progress=lambda *a, **k: None, live=lambda *a, **k: None)
 
 
 def test_the_rows_exist_run_on_every_pc_and_are_due_by_themselves():
+    """آزمون: the rows exist run on every pc and are due by themselves."""
     keys = [c["key"] for c in st.CHECKS]
     assert all(k in keys for k in KEYS)
     for k in KEYS:
@@ -34,6 +39,7 @@ def test_the_rows_exist_run_on_every_pc_and_are_due_by_themselves():
 
 
 def test_the_loudness_row_settles_a_quiet_file_to_minus_14_and_says_so(ffmpeg_available):
+    """آزمون: the loudness row settles a quiet file to minus 14 and says so."""
     pytest.importorskip("numpy")
     rep = st.run(ctx(), gpu=False, only=["delivery_loudness"])
     row = {r["key"]: r for r in rep["checks"]}["delivery_loudness"]
@@ -44,6 +50,7 @@ def test_the_loudness_row_settles_a_quiet_file_to_minus_14_and_says_so(ffmpeg_av
 
 
 def test_the_echo_row_finds_the_doubled_narration_and_not_the_clean_mix(ffmpeg_available):
+    """آزمون: the echo row finds the doubled narration and not the clean mix."""
     pytest.importorskip("numpy")
     rep = st.run(ctx(), gpu=False, only=["delivery_echo"])
     row = {r["key"]: r for r in rep["checks"]}["delivery_echo"]

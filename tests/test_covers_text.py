@@ -1,4 +1,6 @@
-"""Persian on a cover is shaped identically whether libraqm works (Linux) or not (the owner's Windows Pillow has no FriBidi): the engine goes through ``instai.render.fa_text`` for the
+"""متنِ فارسی/انگلیسیِ کاور: شکل‌دهی، برازش، کوتاه‌کردن.
+
+Persian on a cover is shaped identically whether libraqm works (Linux) or not (the owner's Windows Pillow has no FriBidi): the engine goes through ``instai.render.fa_text`` for the
 second case. Every bundled font must be drawable by the built-in shaper (a font whose presentation-form glyphs are empty would draw nothing on that PC)."""
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ LINES = ["مربی چغر و رازِ کیفِ گم‌شده", "قسمت ۱: ا�
 
 
 def ink(text: str, key: str, weight: int, basic: bool, px: int = 80) -> Image.Image:
+    """تابعِ کمکیِ آزمون: ink."""
     path = typo.font_path(key, weight)
     with typo.basic_layout(basic):
         f = typo._font(path, px)
@@ -42,6 +45,7 @@ def test_every_bundled_font_draws_every_persian_letter_form_with_the_builtin_sha
 
 @pytest.mark.parametrize("key,weight", [("lalezar", 400), ("sahel", 800), ("sahel", 400), ("vazirmatn", 700)])
 def test_the_builtin_shaper_draws_every_cover_line(key, weight):
+    """آزمون: the builtin shaper draws every cover line."""
     for line in LINES:
         im = ink(line, key, weight, basic=True)
         assert im.getbbox() is not None and im.histogram()[255] > 400, (key, line)
@@ -58,6 +62,7 @@ def test_a_zero_width_non_joiner_is_never_drawn_as_a_box():
 @pytest.mark.skipif(not typo.HAS_RAQM, reason="libraqm + FriBidi are not on this machine (the built-in shaper is the only path here)")
 @pytest.mark.parametrize("key,weight", [("lalezar", 400), ("sahel", 800), ("vazirmatn", 700)])
 def test_raqm_and_the_builtin_shaper_draw_nearly_the_same_picture(key, weight):
+    """آزمون: raqm and the builtin shaper draw nearly the same picture."""
     for line in LINES[:5]:
         a, b = ink(line, key, weight, basic=False), ink(line, key, weight, basic=True)
         ba, bb = a.getbbox(), b.getbbox()

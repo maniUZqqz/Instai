@@ -1,4 +1,6 @@
-"""The delivery package of a publication (0.16): one file per network the page's targets name - exactly those - the caption after its check (never rewritten), the repaired hashtags,
+"""بستهٔ تحویل: فایلِ هر شبکه، کپشن، زیرنویس.
+
+The delivery package of a publication (0.16): one file per network the page's targets name - exactly those - the caption after its check (never rewritten), the repaired hashtags,
 the subtitles and covers when they exist, and a README / delivery.json in both languages. Nothing is ever posted. Real ffmpeg on a tiny episode."""
 from __future__ import annotations
 
@@ -40,16 +42,19 @@ def build(tmp_path, *, targets=(), caption="سلام؛ قسمت اول", tags=("
 
 
 def names(pub):
+    """تابعِ کمکیِ آزمون: names."""
     return set(zipfile.ZipFile(asset_storage.storage.path_for(pub.package.path)).namelist())
 
 
 def export(pub):
+    """تابعِ کمکیِ آزمون: export."""
     services.export_package(pub.pk)
     pub.refresh_from_db()
     return pub.package
 
 
 def extract(pub, tmp_path, member):
+    """تابعِ کمکیِ آزمون: extract."""
     z = zipfile.ZipFile(asset_storage.storage.path_for(pub.package.path))
     out = tmp_path / "x" / member.replace("/", "_")
     out.parent.mkdir(exist_ok=True)
@@ -60,6 +65,7 @@ def extract(pub, tmp_path, member):
 # ------------------------------------------------------------------------------------------------------------------------------ the package lists exactly the networks the page targets
 
 def test_a_page_without_targets_gets_the_package_it_always_got(tmp_path, ffmpeg_available):
+    """آزمون: a page without targets gets the package it always got."""
     page, ep, video, pub = build(tmp_path)
     export(pub)
     n = names(pub)
@@ -71,6 +77,7 @@ def test_a_page_without_targets_gets_the_package_it_always_got(tmp_path, ffmpeg_
 
 
 def test_the_package_has_exactly_the_networks_the_page_targets(tmp_path, ffmpeg_available):
+    """آزمون: the package has exactly the networks the page targets."""
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, ""), ("telegram", True, ""), ("tiktok", True, ""), ("yt_wide", False, ""), ("aparat", True, "")])
     r = services.export_package(pub.pk)
     pub.refresh_from_db()
@@ -90,6 +97,7 @@ def test_the_package_has_exactly_the_networks_the_page_targets(tmp_path, ffmpeg_
 
 
 def test_every_network_file_has_its_networks_loudness_and_shape(tmp_path, ffmpeg_available):
+    """آزمون: every network file has its networks loudness and shape."""
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, ""), ("telegram", True, "")])
     export(pub)
     ig, tg = extract(pub, tmp_path, "ig_reel/episode-01-ig_reel.mp4"), extract(pub, tmp_path, "telegram/episode-01-telegram.mp4")
@@ -101,6 +109,7 @@ def test_every_network_file_has_its_networks_loudness_and_shape(tmp_path, ffmpeg
 
 
 def test_a_shape_that_does_not_fit_is_explained_in_both_languages_and_the_whole_frame_option_makes_the_file(tmp_path, ffmpeg_available):
+    """آزمون: a shape that does not fit is explained in both languages and the whole frame option makes the file."""
     page, ep, video, pub = build(tmp_path, targets=[("yt_wide", True, ""), ("aparat", True, "blur"), ("ig_post", True, "")])
     export(pub)
     n = names(pub)
@@ -114,6 +123,7 @@ def test_a_shape_that_does_not_fit_is_explained_in_both_languages_and_the_whole_
 
 
 def test_a_target_may_still_say_instagram_and_an_unknown_one_is_named_not_dropped(tmp_path, ffmpeg_available):
+    """آزمون: a target may still say instagram and an unknown one is named not dropped."""
     page, ep, video, pub = build(tmp_path, targets=[("instagram", True, ""), ("facebook", True, "")])
     export(pub)
     assert {x.split("/")[0] for x in names(pub) if "/" in x} == {"ig_reel"}
@@ -123,6 +133,7 @@ def test_a_target_may_still_say_instagram_and_an_unknown_one_is_named_not_droppe
 
 
 def test_an_episode_without_a_video_says_so_instead_of_an_unknown_shape(tmp_path, ffmpeg_available):
+    """آزمون: an episode without a video says so instead of an unknown shape."""
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, "")])
     Asset.objects.filter(pk=video.pk).delete()
     plan = dp.plan_for(pub)
@@ -131,16 +142,19 @@ def test_an_episode_without_a_video_says_so_instead_of_an_unknown_shape(tmp_path
 
 
 def test_a_preview_source_is_used_and_said(tmp_path, ffmpeg_available):
+    """آزمون: a preview source is used and said."""
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, "")], role="preview")
     plan = dp.plan_for(pub)
     assert plan["source"]["preview"] is True and any("پیش‌نمایش" in w["fa"] for w in plan["networks"][0]["warnings"])
 
 
 def test_one_network_failing_does_not_lose_the_others(tmp_path, ffmpeg_available, monkeypatch):
+    """آزمون: one network failing does not lose the others."""
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, ""), ("telegram", True, "")])
     real = delivery.render_network
 
     def flaky(src, dst, key, info, **kw):
+        """تابعِ کمکیِ آزمون: flaky."""
         if key == "telegram":
             raise ffmpeg.FFmpegError("encoder exploded")
         return real(src, dst, key, info, **kw)
@@ -156,6 +170,7 @@ def test_one_network_failing_does_not_lose_the_others(tmp_path, ffmpeg_available
 # ------------------------------------------------------------------------------------------------------------------------------ the caption, the hashtags, the soft inputs
 
 def test_the_caption_is_kept_as_written_the_check_goes_to_the_readme_and_glued_tags_are_repaired(tmp_path, ffmpeg_available):
+    """آزمون: the caption is kept as written the check goes to the readme and glued tags are repaired."""
     caption = "۶۰۰٬۰۰ تومان!!  و دوباره  ۶۰۰٬۰۰ تومان"
     page, ep, video, pub = build(tmp_path, caption=caption, targets=[("ig_reel", True, "")])
     export(pub)
@@ -170,6 +185,7 @@ def test_the_caption_is_kept_as_written_the_check_goes_to_the_readme_and_glued_t
 
 
 def test_the_pages_own_words_repair_its_tags(tmp_path, ffmpeg_available):
+    """آزمون: the pages own words repair its tags."""
     page, ep, video, pub = build(tmp_path, tags=("خرسکوچولو",), targets=[])
     assert dp.tags_for(pub, page, ep.series, ep)[1] == ["خرسکوچولو"]                    # «خرس» is not an everyday word of the list, «کوچولو» is the name of a character
     page.set_profile("identity", {"niche": "خرس و دوستانش"})
@@ -178,6 +194,7 @@ def test_the_pages_own_words_repair_its_tags(tmp_path, ffmpeg_available):
 
 
 def test_a_series_started_from_an_idea_knows_the_ideas_own_words(tmp_path, ffmpeg_available):
+    """آزمون: a series started from an idea knows the ideas own words."""
     from instai.ideabank.models import IdeaUse
 
     page, ep, video, pub = build(tmp_path, tags=("ساندویچتورم",), targets=[])
@@ -190,6 +207,7 @@ def test_a_series_started_from_an_idea_knows_the_ideas_own_words(tmp_path, ffmpe
 
 
 def test_subtitles_and_covers_are_included_when_they_exist_and_nothing_breaks_when_they_do_not(tmp_path, ffmpeg_available):
+    """آزمون: subtitles and covers are included when they exist and nothing breaks when they do not."""
     from PIL import Image
 
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, ""), ("telegram", True, "")])
@@ -216,6 +234,7 @@ def test_subtitles_and_covers_are_included_when_they_exist_and_nothing_breaks_wh
 
 
 def test_a_cover_made_by_the_cover_maker_also_ships_its_jpeg_when_that_module_exists(tmp_path, ffmpeg_available, monkeypatch):
+    """آزمون: a cover made by the cover maker also ships its jpeg when that module exists."""
     import sys
     import types
 
@@ -244,6 +263,7 @@ def test_a_cover_made_by_the_cover_maker_also_ships_its_jpeg_when_that_module_ex
 # ------------------------------------------------------------------------------------------------------------------------------ the API
 
 def test_the_networks_catalogue_and_the_targets_api(api, tmp_path, ffmpeg_available):
+    """آزمون: the networks catalogue and the targets api."""
     page, ep, video, pub = build(tmp_path)
     cat = api.get("/api/delivery/networks").json()
     assert [n["key"] for n in cat["networks"]] == list(delivery.KEYS) and [p["key"] for p in cat["loudness_profiles"]] == ["social", "messenger", "broadcast"]
@@ -262,6 +282,7 @@ def test_the_networks_catalogue_and_the_targets_api(api, tmp_path, ffmpeg_availa
 
 
 def test_the_delivery_endpoint_plans_the_package_and_checks_a_draft_caption(api, tmp_path, ffmpeg_available):
+    """آزمون: the delivery endpoint plans the package and checks a draft caption."""
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, ""), ("yt_wide", True, "")], caption="متن درست.", tags=("سریال_کوتاه",))
     d = api.get(f"/api/publications/{pub.pk}/delivery").json()
     by = {n["key"]: n for n in d["networks"]}
@@ -274,6 +295,7 @@ def test_the_delivery_endpoint_plans_the_package_and_checks_a_draft_caption(api,
 
 
 def test_the_export_job_reports_the_networks_and_never_posts(api, worker, tmp_path, ffmpeg_available):
+    """آزمون: the export job reports the networks and never posts."""
     page, ep, video, pub = build(tmp_path, targets=[("ig_story", True, ""), ("yt_wide", True, "")], tags=("سریال_کوتاه",))
     j = finish(api, worker, api.post(f"/api/publications/{pub.pk}/export"))
     assert j["result"]["networks"] == ["ig_story"] and j["result"]["warnings"] == 0 and j["result"]["size_bytes"] > 1000
@@ -283,6 +305,7 @@ def test_the_export_job_reports_the_networks_and_never_posts(api, worker, tmp_pa
 
 
 def test_the_instagram_api_adapter_accepts_the_reel_key_like_the_old_name(tmp_path, ffmpeg_available):
+    """آزمون: the instagram api adapter accepts the reel key like the old name."""
     from instai.publishing import adapters
 
     page, ep, video, pub = build(tmp_path, targets=[])

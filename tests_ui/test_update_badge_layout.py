@@ -1,4 +1,6 @@
-"""Audit round ia_regress: the «نسخهٔ تازه آماده است» badge must never push a page sideways.
+"""چیدمانِ نشانِ به‌روزرسانی روی گوشی.
+
+Audit round ia_regress: the «نسخهٔ تازه آماده است» badge must never push a page sideways.
 
 The independent check of 2026-11-15 found that, once GitHub has a newer InstAI, the badge's sentence (about 240 px) made the top bar 565 px wide on a 390 px
 phone: every page scrolled sideways and the left edge was clipped. The earlier tests only looked at the badge on a desktop, and the QA sweep runs with the
@@ -54,6 +56,7 @@ def open_page(browser, base: str, path: str, width: int, lang: str = "fa", worst
 
 
 def assert_inside(page, where: str, width: int) -> dict:
+    """تابعِ کمکیِ آزمون: assert inside."""
     m = page.evaluate(TOPBAR_JS)
     assert m["iw"] == width, f"{where}: the window is {m['iw']} px, not {width}: a mobile emulator hides sideways scroll"
     assert m["sw"] <= m["cw"] and m["bodySw"] <= m["cw"], f"{where}: the page scrolls sideways (scrollWidth {m['sw']} > {m['cw']})"
@@ -64,6 +67,7 @@ def assert_inside(page, where: str, width: int) -> dict:
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_every_screen_fits_a_390px_phone_with_the_update_badge_on(browser, server, lang):
+    """آزمون: every screen fits a 390px phone with the update badge on."""
     ctx, page = open_page(browser, server, "/", 390, lang)
     try:
         links = page.evaluate("[...document.querySelectorAll('nav a[href]')].map(a => a.getAttribute('href'))")
@@ -87,6 +91,7 @@ def test_every_screen_fits_a_390px_phone_with_the_update_badge_on(browser, serve
 
 @pytest.mark.parametrize("width", [320, 360, 390, 430, 560, 640, 768, 960, 1024])
 def test_the_home_page_fits_every_width_with_the_update_badge_on(browser, server, width):
+    """آزمون: the home page fits every width with the update badge on."""
     ctx, page = open_page(browser, server, "/", width)
     try:
         assert_inside(page, f"home at {width}", width)
@@ -106,6 +111,7 @@ def test_the_busiest_top_bar_fits_too(browser, server, width):
 
 
 def test_the_badge_keeps_its_sentence_on_a_desktop_and_its_name_on_a_phone(browser, server):
+    """آزمون: the badge keeps its sentence on a desktop and its name on a phone."""
     ctx, page = open_page(browser, server, "/", 1280)
     try:
         badge = page.get_by_test_id("update-badge")

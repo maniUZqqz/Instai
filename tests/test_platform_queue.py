@@ -1,4 +1,6 @@
-"""0.6.0 durable queue: work meant for a computer / service that is not there WAITS (never fails because of that); it fails only for a real
+"""صفِ پلتفرم: انتظارِ بی‌هزینه، بازگرداندنِ کارِ کارگرِ مرده.
+
+0.6.0 durable queue: work meant for a computer / service that is not there WAITS (never fails because of that); it fails only for a real
 error (after its retries) or when the owner cancels it. Worker PC B is emulated by direct calls to the same functions its HTTP API uses."""
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ WF = "flux_dev_fp8_t2i"
 
 @pytest.fixture(autouse=True)
 def _fresh():
+    """فیکسچرِ pytest «fresh»."""
     compute._CAP_CACHE.update(at=0.0, value=None)
     compute._RESERVED.clear()
     from instai.ops import report
@@ -35,9 +38,11 @@ def _fresh():
 
 @pytest.fixture
 def reg():
+    """فیکسچرِ pytest «reg»."""
     added = []
 
     def add(kind, fn, **kw):
+        """تابعِ کمکیِ آزمون: add."""
         handler(kind, **kw)(fn)
         added.append(kind)
 
@@ -47,11 +52,13 @@ def reg():
 
 
 def make_b(name="pcb", online=False, caps=("gpu", f"comfy:{WF}", "downloads"), vram=12288):
+    """تابعِ کمکیِ آزمون: make b."""
     return WorkerNode.objects.create(name=name, token_hash=workers.hash_secret(name), enabled=True, capabilities=list(caps), vram_total_mb=vram, vram_free_mb=vram,
                                      last_seen=timezone.now() if online else timezone.now() - timedelta(hours=2))
 
 
 def gpu_handler(ctx):
+    """تابعِ کمکیِ آزمون: gpu handler."""
     res = compute.run_task(ctx, "comfy.graph", {"workflow": WF, "graph": {}, "timeout": 30}, timeout=30)
     res.cleanup()
     return {"device": res.device}
@@ -66,6 +73,7 @@ def run_once() -> Job | None:
 def emulate_b(w: WorkerNode, ok=True, stop=None, hold_running=None):
     """What the agent of PC B does: poll, take the task, (optionally hold it running), finish it."""
     def go():
+        """تابعِ کمکیِ آزمون: go."""
         from django.db import close_old_connections
 
         end = time.time() + 30
@@ -90,6 +98,7 @@ def emulate_b(w: WorkerNode, ok=True, stop=None, hold_running=None):
 # ------------------------------------------------------------------ offline worker: the job waits, then runs when it connects
 
 def test_offline_worker_job_waits_without_failing_then_runs_when_it_connects(reg):
+    """آزمون: offline worker job waits without failing then runs when it connects."""
     reg("t.gpu", gpu_handler, resource="gpu")
     w = make_b(online=False)
     job = queue.enqueue("t.gpu", {}, max_attempts=2)
@@ -115,6 +124,7 @@ def test_offline_worker_job_waits_without_failing_then_runs_when_it_connects(reg
 
 
 def test_worker_that_drops_mid_job_requeues_the_job_without_losing_an_attempt(reg):
+    """آزمون: worker that drops mid job requeues the job without losing an attempt."""
     reg("t.gpu", gpu_handler, resource="gpu")
     w = make_b(online=True)
     job = queue.enqueue("t.gpu", {}, max_attempts=2)
@@ -146,6 +156,7 @@ def test_worker_that_drops_mid_job_requeues_the_job_without_losing_an_attempt(re
 
 
 def test_a_task_the_worker_really_failed_is_a_real_error_not_a_wait(reg):
+    """آزمون: a task the worker really failed is a real error not a wait."""
     reg("t.gpu", gpu_handler, resource="gpu")
     w = make_b(online=True)
     job = queue.enqueue("t.gpu", {}, max_attempts=1)
@@ -157,6 +168,7 @@ def test_a_task_the_worker_really_failed_is_a_real_error_not_a_wait(reg):
 
 
 def test_job_cancelled_while_waiting_for_an_offline_worker(reg):
+    """آزمون: job cancelled while waiting for an offline worker."""
     reg("t.gpu", gpu_handler, resource="gpu")
     make_b(online=False)
     job = queue.enqueue("t.gpu", {})
@@ -170,6 +182,7 @@ def test_job_cancelled_while_waiting_for_an_offline_worker(reg):
 
 
 def test_cancel_of_a_running_job_whose_task_nobody_took_ends_at_once(reg):
+    """آزمون: cancel of a running job whose task nobody took ends at once."""
     reg("t.gpu", gpu_handler, resource="gpu")
     w = make_b(online=True)                                           # online but never takes the task (busy / stuck)
     job = queue.enqueue("t.gpu", {})
@@ -188,11 +201,13 @@ def test_cancel_of_a_running_job_whose_task_nobody_took_ends_at_once(reg):
 # ------------------------------------------------------------------ services that are not up
 
 def test_ollama_down_waits_and_the_job_finishes_when_it_is_up(reg):
+    """آزمون: ollama down waits and the job finishes when it is up."""
     from instai.providers.ollama import OllamaProvider
 
     state = {"up": False}
 
     def llm_job(ctx):
+        """تابعِ کمکیِ آزمون: llm job."""
         if not state["up"]:
             OllamaProvider("http://127.0.0.1:9").generate([{"role": "user", "content": "hi"}], model="qwen3:8b")
         return {"ok": True}
@@ -210,9 +225,11 @@ def test_ollama_down_waits_and_the_job_finishes_when_it_is_up(reg):
 
 
 def test_comfyui_that_cannot_be_started_waits(reg):
+    """آزمون: comfyui that cannot be started waits."""
     from instai.providers.comfy import launcher
 
     def comfy_job(ctx):
+        """تابعِ کمکیِ آزمون: comfy job."""
         launcher.start = lambda install=None: {"started": False, "already_running": False, "cmd": None, "error": "no ComfyUI was found on this PC"}
         launcher._up = lambda url: False
         launcher.ensure_running(timeout=1)
@@ -228,6 +245,7 @@ def test_comfyui_that_cannot_be_started_waits(reg):
 
 
 def test_gpu_busy_waits_instead_of_failing(reg):
+    """آزمون: gpu busy waits instead of failing."""
     reg("t.busy", lambda ctx: (_ for _ in ()).throw(ProviderError("GPU busy", code="gpu_busy")), resource="gpu")
     job = queue.enqueue("t.busy", {}, max_attempts=1)
     run_once()
@@ -238,6 +256,7 @@ def test_gpu_busy_waits_instead_of_failing(reg):
 # ------------------------------------------------------------------ real errors still fail (after their retries)
 
 def test_a_real_error_fails_after_its_retries_and_a_fatal_one_at_once(reg):
+    """آزمون: a real error fails after its retries and a fatal one at once."""
     reg("t.bad", lambda ctx: (_ for _ in ()).throw(ProviderError("the model returned garbage", code="llm_invalid_output")), resource="cpu")
     reg("t.fatal", lambda ctx: (_ for _ in ()).throw(ProviderError("no such file", retryable=False, code="not_ready")), resource="cpu")
     job = queue.enqueue("t.bad", {}, max_attempts=3)
@@ -257,6 +276,7 @@ def test_a_real_error_fails_after_its_retries_and_a_fatal_one_at_once(reg):
 
 
 def test_a_crashing_handler_is_a_real_error(reg):
+    """آزمون: a crashing handler is a real error."""
     reg("t.boom", lambda ctx: 1 / 0, resource="cpu")
     job = queue.enqueue("t.boom", {}, max_attempts=1)
     run_once()
@@ -267,6 +287,7 @@ def test_a_crashing_handler_is_a_real_error(reg):
 # ------------------------------------------------------------------ a worker PROCESS that dies
 
 def test_dead_worker_process_requeues_without_an_attempt_up_to_a_limit():
+    """آزمون: dead worker process requeues without an attempt up to a limit."""
     job = queue.enqueue("t.x", {}, max_attempts=3)
     for i in range(queue.MAX_LOST_FREE):
         claimed = queue.claim("dead", ("cpu",))
@@ -286,6 +307,7 @@ def test_dead_worker_process_requeues_without_an_attempt_up_to_a_limit():
 # ------------------------------------------------------------------ optional maximum wait, wake-up, priority
 
 def test_optional_maximum_wait_fails_a_job_that_waited_too_long(reg):
+    """آزمون: optional maximum wait fails a job that waited too long."""
     from instai.core import settings_store
 
     reg("t.gpu", gpu_handler, resource="gpu")
@@ -302,6 +324,7 @@ def test_optional_maximum_wait_fails_a_job_that_waited_too_long(reg):
 
 
 def test_a_computer_coming_online_wakes_the_jobs_waiting_for_it(reg):
+    """آزمون: a computer coming online wakes the jobs waiting for it."""
     from instai.ops import report
 
     reg("t.gpu", gpu_handler, resource="gpu")
@@ -316,6 +339,7 @@ def test_a_computer_coming_online_wakes_the_jobs_waiting_for_it(reg):
 
 
 def test_waiting_jobs_do_not_block_others_and_keep_their_order(reg):
+    """آزمون: waiting jobs do not block others and keep their order."""
     reg("t.gpu", gpu_handler, resource="gpu")
     reg("t.ok", lambda ctx: {"ok": 1}, resource="gpu")
     make_b(online=False)
@@ -331,6 +355,7 @@ def test_waiting_jobs_do_not_block_others_and_keep_their_order(reg):
 
 
 def test_requeue_clears_the_waiting_marks():
+    """آزمون: requeue clears the waiting marks."""
     job = queue.enqueue("t.x", {})
     Job.objects.filter(pk=job.pk).update(status=Job.FAILED, wait_code="worker_offline", waiting_since=timezone.now(), lost_count=3)
     job.refresh_from_db()
@@ -339,6 +364,7 @@ def test_requeue_clears_the_waiting_marks():
 
 
 def test_queue_wait_is_measured_from_when_the_job_could_first_start(reg):
+    """آزمون: queue wait is measured from when the job could first start."""
     from instai.ops import report
 
     reg("t.ok", lambda ctx: {"ok": 1}, resource="cpu")

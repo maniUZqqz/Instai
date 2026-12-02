@@ -1,4 +1,6 @@
-"""Two PCs: pairing (code + token), the LAN gate, atomic claim with leases, routing by capability/VRAM/busy, and a REAL second process
+"""رایانهٔ دوم: جفت‌سازی، برداشتِ کار، انتقالِ فایل.
+
+Two PCs: pairing (code + token), the LAN gate, atomic claim with leases, routing by capability/VRAM/busy, and a REAL second process
 (the worker agent) that pairs over HTTP and runs tasks against its own fake ComfyUI / voice servers."""
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def free_port() -> int:
+    """تابعِ کمکیِ آزمون: free port."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
@@ -41,6 +44,7 @@ def lan():
 
 
 def post(client, path, body=None, token=None):
+    """تابعِ کمکیِ آزمون: post."""
     h = {"HTTP_AUTHORIZATION": f"Worker {token}"} if token else {}
     return client.post(path, data=body or {}, content_type="application/json", **h)
 
@@ -48,6 +52,7 @@ def post(client, path, body=None, token=None):
 # ------------------------------------------------------------------ pairing and auth
 
 def test_pairing_code_is_one_time_and_expires():
+    """آزمون: pairing code is one time and expires."""
     from instai.jobs import workers
     from instai.jobs.models import PairingCode
 
@@ -70,6 +75,7 @@ def test_pairing_code_is_one_time_and_expires():
 
 
 def test_http_pairing_auth_disable_and_throttle():
+    """آزمون: http pairing auth disable and throttle."""
     from instai.jobs import workers
     from instai.jobs.models import WorkerNode
 
@@ -97,6 +103,7 @@ def test_http_pairing_auth_disable_and_throttle():
 
 
 def test_the_lan_gate_exposes_only_the_worker_api(lan):
+    """آزمون: the lan gate exposes only the worker api."""
     base = f"http://127.0.0.1:{lan.port}"
     assert requests.post(base + "/api/worker/hello", json={}, timeout=10).status_code == 401           # the worker API answers (needs a token)
     for blocked in ("/", "/api/health", "/api/jobs", "/api/pages", "/api/workers", "/api/workers/pairing", "/api/settings", "/media/x.png", "/static/app/x.js"):
@@ -108,6 +115,7 @@ def test_the_lan_gate_exposes_only_the_worker_api(lan):
 
 
 def test_lan_addresses_never_include_loopback():
+    """آزمون: lan addresses never include loopback."""
     from instai import lan as lan_mod
 
     assert all(not ip.startswith(("127.", "169.254.")) for ip in lan_mod.lan_addresses())
@@ -116,6 +124,7 @@ def test_lan_addresses_never_include_loopback():
 # ------------------------------------------------------------------ claim / lease
 
 def make_worker(name="pcb", caps=("gpu", "comfy:flux_dev_fp8_t2i"), vram=12288, enabled=True):
+    """تابعِ کمکیِ آزمون: make worker."""
     from instai.jobs import workers
     from instai.jobs.models import WorkerNode
 
@@ -124,6 +133,7 @@ def make_worker(name="pcb", caps=("gpu", "comfy:flux_dev_fp8_t2i"), vram=12288, 
 
 
 def test_claim_is_atomic_respects_caps_vram_and_pinning():
+    """آزمون: claim is atomic respects caps vram and pinning."""
     from instai.jobs import workers
     from instai.jobs.models import RemoteTask
 
@@ -135,6 +145,7 @@ def test_claim_is_atomic_respects_caps_vram_and_pinning():
     results = []
 
     def go(w):
+        """تابعِ کمکیِ آزمون: go."""
         results.append(workers.claim(w))
     ths = [threading.Thread(target=go, args=(a,)) for _ in range(6)]
     [th.start() for th in ths]
@@ -148,6 +159,7 @@ def test_claim_is_atomic_respects_caps_vram_and_pinning():
 
 
 def test_progress_heartbeat_cancel_finish_and_lease_expiry():
+    """آزمون: progress heartbeat cancel finish and lease expiry."""
     from instai.jobs import workers
     from instai.jobs.models import RemoteTask
 
@@ -173,6 +185,7 @@ def test_progress_heartbeat_cancel_finish_and_lease_expiry():
 
 
 def test_router_prefers_idle_faster_device_and_waits_when_all_busy():
+    """آزمون: router prefers idle faster device and waits when all busy."""
     from instai.gpu import compute
     from instai.jobs.models import RemoteTask
 
@@ -193,6 +206,7 @@ def test_router_prefers_idle_faster_device_and_waits_when_all_busy():
 
 
 def test_management_api_pairing_disable_remove_benchmark(api, lan, monkeypatch):
+    """آزمون: management api pairing disable remove benchmark."""
     from instai import lan as lan_mod
 
     monkeypatch.setattr(lan_mod, "LAN", lan)                                           # the already running localhost listener
@@ -217,6 +231,7 @@ class Agent:
     """The worker agent as a separate OS process with its own data folder, its own (fake) ComfyUI and its own fake voice servers."""
 
     def __init__(self, tmp_path: Path, server_url: str, code: str, comfy_url: str, name="pc-b"):
+        """تابعِ کمکیِ آزمون: init."""
         self.dir = tmp_path / "pcb-data"
         env = {**os.environ, "INSTAI_DATA_DIR": str(self.dir), "INSTAI_COMFYUI_URL": comfy_url, "INSTAI_OLLAMA_URL": "http://127.0.0.1:9", "INSTAI_VOICE_FAKE": "1",
                "PYTHONIOENCODING": "utf-8", "INSTAI_TTS_ENGINE": "fake", "INSTAI_SFX_ENGINE": "auto", "INSTAI_MUSIC_ENGINE": "auto", "INSTAI_MOSS_TTS_URL": "", "PYTHONUNBUFFERED": "1",
@@ -226,6 +241,7 @@ class Agent:
                                      stdout=self.log, stderr=subprocess.STDOUT)
 
     def stop(self):
+        """تابعِ کمکیِ آزمون: stop."""
         self.proc.kill()
         self.proc.wait(10)
         self.log.close()
@@ -251,6 +267,7 @@ def pc_b(tmp_path, lan, ffmpeg_available):
 
 
 def job_ctx(title="t", episode=None):
+    """تابعِ کمکیِ آزمون: job ctx."""
     from instai.jobs import queue
     from instai.jobs.context import JobContext
     from instai.jobs.models import Job
@@ -261,6 +278,7 @@ def job_ctx(title="t", episode=None):
 
 
 def flux_payload(seed=1):
+    """تابعِ کمکیِ آزمون: flux payload."""
     from instai.providers.comfy.workflows import get_workflow
 
     graph = get_workflow("flux_dev_fp8_t2i").build({"prompt": "a lake", "width": 256, "height": 448, "steps": 4, "seed": seed})
@@ -268,6 +286,7 @@ def flux_payload(seed=1):
 
 
 def test_real_agent_process_pairs_reports_and_runs_a_comfy_task(pc_b):
+    """آزمون: real agent process pairs reports and runs a comfy task."""
     from PIL import Image
 
     from instai.gpu import compute
@@ -295,6 +314,7 @@ def test_real_agent_process_pairs_reports_and_runs_a_comfy_task(pc_b):
 
 
 def test_real_agent_runs_voice_tasks_with_input_and_output_files(pc_b, tmp_path):
+    """آزمون: real agent runs voice tasks with input and output files."""
     from instai.gpu import compute
     from tests.test_voices import wav_bytes
 
@@ -335,6 +355,7 @@ def test_both_gpus_work_at_the_same_time(pc_b, tmp_path):
         spans = []                                         # (device, start, end) of every shot task, measured around run_task
 
         def shot(i):
+            """تابعِ کمکیِ آزمون: shot."""
             a = time.time()
             r = compute.run_task(ctx, "comfy.graph", flux_payload(seed=i))
             spans.append((r.device, a, time.time()))
@@ -371,6 +392,7 @@ def test_a_killed_worker_does_not_lose_the_task(pc_b):
     err = []
 
     def go():
+        """تابعِ کمکیِ آزمون: go."""
         try:
             compute.run_task(ctx, "comfy.graph", flux_payload(), timeout=60)
         except ProviderError as e:

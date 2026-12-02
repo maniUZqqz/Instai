@@ -1,4 +1,6 @@
-"""Audit batch "ia_core", second pass (2026-11-15): what a browser sweep of every Persian page still found after 0.15.0 -
+"""بازرسیِ هستهٔ برنامه (دورِ ۲).
+
+Audit batch "ia_core", second pass (2026-11-15): what a browser sweep of every Persian page still found after 0.15.0 -
 the model-comparison page with English notes and a command line, the reason automatic posting is off, Latin digits in the quality check,
 episode titles and the Remotion setup error, and the English reasons in an episode's history."""
 from __future__ import annotations
@@ -19,6 +21,7 @@ LATIN_NUMBER = re.compile(r"(?<![\w.])[0-9]+(?:\.[0-9]+)?(?![\w.])")          # 
 # ------------------------------------------------------------------ the model-comparison page
 
 def test_anime_candidates_are_persian_on_a_persian_page_and_untouched_in_english(api):
+    """آزمون: anime candidates are persian on a persian page and untouched in english."""
     fa = get(api, "/api/anime/candidates", "fa")
     en = get(api, "/api/anime/candidates", "en")
     assert english_or_command(fa) == [], english_or_command(fa)
@@ -33,6 +36,7 @@ def test_anime_candidates_are_persian_on_a_persian_page_and_untouched_in_english
 
 
 def test_every_anime_candidate_text_has_a_persian_twin():
+    """آزمون: every anime candidate text has a persian twin."""
     from instai.core import fa_catalog_data as D
     from instai.production import anime
 
@@ -44,6 +48,7 @@ def test_every_anime_candidate_text_has_a_persian_twin():
 # ------------------------------------------------------------------ the reason automatic posting is off
 
 def test_why_not_has_a_persian_twin():
+    """آزمون: why not has a persian twin."""
     from instai.publishing import adapters
 
     assert adapters.why_not_fa("automatic publishing is not enabled for this page") == "انتشار خودکار برای این صفحه روشن نشده است."
@@ -53,6 +58,7 @@ def test_why_not_has_a_persian_twin():
 
 
 def test_the_automation_answer_carries_both_texts(api, worker):
+    """آزمون: the automation answer carries both texts."""
     from tests.test_story_flow import make_page
 
     page = make_page(api, worker, "recurring_character", "گربه‌ی کارتونی و دردسرهای خانه")
@@ -65,6 +71,7 @@ def test_the_automation_answer_carries_both_texts(api, worker):
 # ------------------------------------------------------------------ Persian digits where the program writes the Persian sentence
 
 def test_episode_titles_the_program_writes_have_persian_digits(api, worker):
+    """آزمون: episode titles the program writes have persian digits."""
     from instai.channel.planner import skeleton_season
     from tests.test_story_flow import make_page
 
@@ -78,6 +85,7 @@ def test_episode_titles_the_program_writes_have_persian_digits(api, worker):
 
 
 def test_the_plan_of_the_demo_model_has_persian_digits(api, worker):
+    """آزمون: the plan of the demo model has persian digits."""
     from tests.test_story_flow import make_page
     from tests.conftest import finish
 
@@ -89,6 +97,7 @@ def test_the_plan_of_the_demo_model_has_persian_digits(api, worker):
 
 
 def test_job_titles_the_program_writes_have_persian_digits(api, worker):
+    """آزمون: job titles the program writes have persian digits."""
     ep_id = planned_episode(api, worker)
     r = api.post(f"/api/episodes/{ep_id}/generate-script", {}, format="json")
     assert r.status_code == 202, r.content
@@ -97,6 +106,7 @@ def test_job_titles_the_program_writes_have_persian_digits(api, worker):
 
 
 def test_the_quality_check_sentences_have_persian_digits(api, worker, ffmpeg_available):
+    """آزمون: the quality check sentences have persian digits."""
     from tests.test_pipeline_e2e import produce
 
     page, sid, ep_id = storyboard_episode(api, worker)
@@ -120,6 +130,7 @@ def test_the_quality_check_sentences_have_persian_digits(api, worker, ffmpeg_ava
     ("something nobody wrote a twin for", "گزارشِ نصب"),
 ])
 def test_remotion_setup_errors_are_one_persian_sentence(english, must_have):
+    """آزمون: remotion setup errors are one persian sentence."""
     from instai.remotion import toolchain
 
     fa = toolchain.fa_reason(english)
@@ -129,6 +140,7 @@ def test_remotion_setup_errors_are_one_persian_sentence(english, must_have):
 
 
 def test_the_remotion_status_says_the_error_in_persian_and_keeps_the_english_line(monkeypatch):
+    """آزمون: the remotion status says the error in persian and keeps the english line."""
     from instai.remotion import toolchain
 
     m = toolchain.setup_module()
@@ -142,6 +154,7 @@ def test_the_remotion_status_says_the_error_in_persian_and_keeps_the_english_lin
 
 
 def test_the_pc_self_test_row_for_a_failed_remotion_setup_is_persian(monkeypatch, tmp_path):
+    """آزمون: the pc self test row for a failed remotion setup is persian."""
     from instai.ops import pcselftest
     from instai.remotion import toolchain
 

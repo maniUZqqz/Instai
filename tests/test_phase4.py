@@ -1,4 +1,6 @@
-"""Phase 4: scheduling maths (render windows, publication slots, weekly budgets), automation levels driving the real pipeline, budgets,
+"""فاز ۴: خودکارسازی، بودجه، پنجره‌های رندر، انتشار.
+
+Phase 4: scheduling maths (render windows, publication slots, weekly budgets), automation levels driving the real pipeline, budgets,
 notifications, publishing adapters (manual default, Instagram Graph skeleton against a fake Graph server) and the never-auto-publish rules."""
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ UTC = timezone.utc
 
 
 def utc(y, m, d, h=0, mi=0):
+    """تابعِ کمکیِ آزمون: utc."""
     return datetime(y, m, d, h, mi, tzinfo=UTC)
 
 
@@ -26,6 +29,7 @@ NIGHTS = [{"days": [], "start": "22:00", "end": "07:00"}]
 
 
 def test_render_window_nights_only_in_the_owners_local_time():
+    """آزمون: render window nights only in the owners local time."""
     from instai.production import scheduling as sc
 
     # Tehran = UTC+3:30. 20:00 UTC = 23:30 local (inside the night window); 08:00 UTC = 11:30 local (outside)
@@ -48,6 +52,7 @@ def test_render_window_nights_only_in_the_owners_local_time():
 
 
 def test_publication_slots_follow_the_page_rhythm_and_the_week_starts_on_saturday():
+    """آزمون: publication slots follow the page rhythm and the week starts on saturday."""
     from instai.production import scheduling as sc
 
     slots = sc.publication_slots(3, ["sat", "mon", "wed"], "20:00", utc(2026, 10, 28, 12), 5, 210)      # after Wed 15:30 local
@@ -63,6 +68,7 @@ def test_publication_slots_follow_the_page_rhythm_and_the_week_starts_on_saturda
 # ------------------------------------------------------------------ notifications and budgets
 
 def test_notifications_dedupe_and_read(api):
+    """آزمون: notifications dedupe and read."""
     from instai.publishing.notifications import notify
 
     a = notify("decision", "x", key="k1")
@@ -76,12 +82,14 @@ def test_notifications_dedupe_and_read(api):
 
 
 def make_page(api, level="automatic", **extra):
+    """تابعِ کمکیِ آزمون: make page."""
     page = api.post("/api/pages", {"name": "پیج", "format": "anime_whatif", "languages": ["fa"], "idea": "x"}, format="json").json()
     api.put(f"/api/pages/{page['id']}/automation", {"level": level, **extra}, format="json")
     return page
 
 
 def test_budget_usage_counts_gpu_minutes_and_api_dollars(api):
+    """آزمون: budget usage counts gpu minutes and api dollars."""
     from instai.core import settings_store
     from instai.jobs import queue
     from instai.jobs.models import Job
@@ -120,10 +128,12 @@ def storyboarded_episode(api, worker, level):
 
 
 def state(api, ep_id):
+    """تابعِ کمکیِ آزمون: state."""
     return api.get(f"/api/episodes/{ep_id}").json()["state"]
 
 
 def test_manual_level_never_acts_by_itself(api, worker, ffmpeg_available):
+    """آزمون: manual level never acts by itself."""
     from instai.production import automation
     from instai.publishing.models import Notification
 
@@ -132,6 +142,7 @@ def test_manual_level_never_acts_by_itself(api, worker, ffmpeg_available):
 
 
 def test_assisted_runs_the_preview_and_asks_before_the_final(api, worker, ffmpeg_available):
+    """آزمون: assisted runs the preview and asks before the final."""
     from instai.production import automation
     from instai.publishing.models import Notification
 
@@ -152,6 +163,7 @@ def test_assisted_runs_the_preview_and_asks_before_the_final(api, worker, ffmpeg
 
 
 def test_automatic_level_respects_render_windows_and_budget_then_schedules_and_never_posts(api, worker, ffmpeg_available):
+    """آزمون: automatic level respects render windows and budget then schedules and never posts."""
     from instai.assets.models import Asset
     from instai.production import automation
     from instai.publishing.models import Notification, Publication
@@ -162,6 +174,7 @@ def test_automatic_level_respects_render_windows_and_budget_then_schedules_and_n
     day, night = utc(2026, 10, 28, 8), utc(2026, 10, 28, 19)            # 11:30 and 22:30 local
 
     def mine(acts):                                                      # the automatic level also starts the NEXT episode's script (buffer); only watch this one
+        """تابعِ کمکیِ آزمون: mine."""
         return [a for a in acts if a.get("episode", ep_id) == ep_id and a["action"] != "script_started"]
     assert [a["action"] for a in mine(automation.tick(day))] == ["preview_started"]
     for _ in range(60):
@@ -202,6 +215,7 @@ def test_automatic_level_respects_render_windows_and_budget_then_schedules_and_n
 
 
 def test_automatic_level_approves_the_script_and_builds_the_storyboard(api, worker, ffmpeg_available):
+    """آزمون: automatic level approves the script and builds the storyboard."""
     from instai.production import automation
     from tests.test_pipeline_e2e import build_episode
 
@@ -226,14 +240,21 @@ def test_automatic_level_approves_the_script_and_builds_the_storyboard(api, work
 # ------------------------------------------------------------------ publishing: adapters, enablement, never auto by default
 
 class FakeGraph(ThreadingHTTPServer):
+    """کلاسِ کمکیِ آزمون: FakeGraph."""
+
     def __init__(self):
+        """تابعِ کمکیِ آزمون: init."""
         outer = self
 
         class H(BaseHTTPRequestHandler):
+            """کلاسِ کمکیِ آزمون: H."""
+
             def log_message(self, *a):
+                """تابعِ کمکیِ آزمون: log message."""
                 pass
 
             def _send(self, obj, code=200):
+                """تابعِ کمکیِ آزمون: send."""
                 body = json.dumps(obj).encode()
                 self.send_response(code)
                 self.send_header("Content-Type", "application/json")
@@ -242,6 +263,7 @@ class FakeGraph(ThreadingHTTPServer):
                 self.wfile.write(body)
 
             def handle_any(self):
+                """تابعِ کمکیِ آزمون: handle any."""
                 u = urlparse(self.path)
                 q = {k: v[0] for k, v in parse_qs(u.query).items()}
                 outer.calls.append((self.command, u.path, q))
@@ -263,10 +285,12 @@ class FakeGraph(ThreadingHTTPServer):
 
     @property
     def url(self):
+        """تابعِ کمکیِ آزمون: url."""
         return f"http://127.0.0.1:{self.server_address[1]}"
 
 
 def approved_episode_with_final(api, worker):
+    """تابعِ کمکیِ آزمون: approved episode with final."""
     from instai.assets import storage as asset_storage
     from instai.assets.models import Asset
     from instai.story import services, states
@@ -281,6 +305,7 @@ def approved_episode_with_final(api, worker):
 
 
 def test_instagram_adapter_requirements_and_the_three_official_calls(api, worker, ffmpeg_available, monkeypatch):
+    """آزمون: instagram adapter requirements and the three official calls."""
     from instai.publishing import adapters
     from instai.publishing.models import Publication, PublishTarget
 
@@ -323,6 +348,7 @@ def test_instagram_adapter_requirements_and_the_three_official_calls(api, worker
 
 
 def test_auto_publish_needs_explicit_enablement_and_every_requirement(api, worker, ffmpeg_available, monkeypatch):
+    """آزمون: auto publish needs explicit enablement and every requirement."""
     from instai.production import automation
     from instai.publishing import adapters
     from instai.publishing.models import Notification, Publication, PublishTarget
@@ -361,6 +387,7 @@ def test_auto_publish_needs_explicit_enablement_and_every_requirement(api, worke
 
 
 def test_explicit_publish_action_needs_confirmation_and_ready_requirements(api, worker, ffmpeg_available):
+    """آزمون: explicit publish action needs confirmation and ready requirements."""
     from instai.publishing.models import Publication, PublishTarget
 
     page, ep = approved_episode_with_final(api, worker)

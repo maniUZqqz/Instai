@@ -1,4 +1,6 @@
-"""The interface is bilingual (Persian RTL / English LTR): every text key used in the UI sources exists in BOTH dictionaries
+"""دوزبانه بودنِ رابط: هر کلید فارسی و انگلیسی دارد.
+
+The interface is bilingual (Persian RTL / English LTR): every text key used in the UI sources exists in BOTH dictionaries
 (src/i18n/fa.ts, en.ts and every src/i18n/packs/*.ts), the two dictionaries have the same keys, and keys built at run time are covered."""
 from __future__ import annotations
 
@@ -10,6 +12,7 @@ KEY_LINE = re.compile(r"^\s*'([A-Za-z0-9_.\-]+)'\s*:\s*(.*)$")
 
 
 def _keys(text: str) -> dict[str, str]:
+    """تابعِ کمکیِ آزمون: keys."""
     out: dict[str, str] = {}
     for line in text.splitlines():
         m = KEY_LINE.match(line)
@@ -29,11 +32,13 @@ def decode(raw: str) -> str:
 
 
 def texts() -> tuple[dict[str, str], dict[str, str]]:
+    """تابعِ کمکیِ آزمون: texts."""
     fa, en = dictionaries()
     return {k: decode(v) for k, v in fa.items()}, {k: decode(v) for k, v in en.items()}
 
 
 def dictionaries() -> tuple[dict[str, str], dict[str, str]]:
+    """تابعِ کمکیِ آزمون: dictionaries."""
     fa = _keys((SRC / "i18n" / "fa.ts").read_text(encoding="utf-8"))
     en = _keys((SRC / "i18n" / "en.ts").read_text(encoding="utf-8"))
     for f in sorted((SRC / "i18n" / "packs").glob("*.ts")):
@@ -45,6 +50,7 @@ def dictionaries() -> tuple[dict[str, str], dict[str, str]]:
 
 
 def _sources() -> list[tuple[Path, str]]:
+    """تابعِ کمکیِ آزمون: sources."""
     # src/lab/ (renamed from src/studio/) is the production workstream's screens with their own dictionaries
     # (src/lab/i18n.ts, i18n2.ts); it checks itself
     own = SRC / "lab"
@@ -58,6 +64,7 @@ DYNAMIC = re.compile(r"""\b(?:t|tr)\(\(?\s*['"]([A-Za-z0-9_.\-]+\.[A-Za-z0-9_\-]
 
 
 def test_dictionaries_have_the_same_keys():
+    """آزمون: dictionaries have the same keys."""
     fa, en = dictionaries()
     assert len(fa) > 1000
     missing_en = sorted(set(fa) - set(en))
@@ -67,6 +74,7 @@ def test_dictionaries_have_the_same_keys():
 
 
 def test_every_key_used_in_the_sources_exists():
+    """آزمون: every key used in the sources exists."""
     fa, _ = dictionaries()
     used: dict[str, str] = {}
     for p, text in _sources():
@@ -78,6 +86,7 @@ def test_every_key_used_in_the_sources_exists():
 
 
 def test_dynamic_key_prefixes_have_entries():
+    """آزمون: dynamic key prefixes have entries."""
     fa, _ = dictionaries()
     missing = []
     for p, text in _sources():
@@ -129,12 +138,14 @@ ENUMS = {
 
 
 def test_run_time_keys_exist_in_both_languages():
+    """آزمون: run time keys exist in both languages."""
     fa, en = dictionaries()
     missing = [f"{pre}{v}" for pre, vals in ENUMS.items() for v in vals if f"{pre}{v}" not in fa or f"{pre}{v}" not in en]
     assert missing == [], f"run-time keys missing: {missing}"
 
 
 def test_english_texts_are_not_persian_and_persian_texts_are_not_english_only():
+    """آزمون: english texts are not persian and persian texts are not english only."""
     fa, en = dictionaries()
     persian = re.compile(r"[؀-ۿ]")
     bad_en = [k for k, v in en.items() if persian.search(v) and not k.startswith(("lang.", "wiz.lang"))]

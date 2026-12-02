@@ -1,4 +1,6 @@
-"""The studio ladder: every stage versioned and approved in order, staleness, automation levels, generation with the fake roles, bridged stages and the production gate."""
+"""نردبانِ استودیو: نسخه، تأیید، کهنگی، عبورِ خودکار.
+
+The studio ladder: every stage versioned and approved in order, staleness, automation levels, generation with the fake roles, bridged stages and the production gate."""
 from __future__ import annotations
 
 import pytest
@@ -13,6 +15,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def test_catalogue_is_a_complete_studio_pipeline_without_cycles():
+    """آزمون: catalogue is a complete studio pipeline without cycles."""
     keys = [s["key"] for s in STAGES]
     assert len(keys) == 21 and len(set(keys)) == 21
     for want in ("logline", "treatment", "beat_sheet", "script", "dialogue", "shot_list", "storyboard", "animatic", "design", "layout", "key_art", "animation", "compositing",
@@ -30,6 +33,7 @@ def test_catalogue_is_a_complete_studio_pipeline_without_cycles():
 
 
 def test_versions_approval_order_and_staleness():
+    """آزمون: versions approval order and staleness."""
     page, series, ep = make_world()
     assert ladder.rows(series)["logline"]["status"] == "empty"
     with pytest.raises(DomainError):
@@ -65,6 +69,7 @@ def test_versions_approval_order_and_staleness():
 
 
 def test_art_style_is_chosen_once_and_locks_the_series_look():
+    """آزمون: art style is chosen once and locks the series look."""
     page, series, ep = make_world()
     ladder.save_version(series, None, "logline", {"logline": "x"})
     ladder.approve(series, None, "logline")
@@ -94,6 +99,7 @@ def test_the_art_style_stage_only_accepts_a_style_the_library_has(api):
     base = f"/api/series/{series.pk}/ladder/art_style"
 
     def put(**data):
+        """تابعِ کمکیِ آزمون: put."""
         return api.put(base, {"data": {"style_key": "", "realism": "", "theme_key": "", "notes": "", **data}}, format="json")
 
     for bad in ({"style_key": "zzz_not_a_style"}, {"style_key": "film_noir"}, {"style_key": "noir_bw", "theme_key": "no_such_theme"}, {"style_key": "noir_bw", "realism": "hyper"}):
@@ -114,6 +120,7 @@ def test_the_art_style_stage_only_accepts_a_style_the_library_has(api):
 
 
 def test_bridged_stages_snapshot_the_live_work_and_go_stale_when_it_changes(api):
+    """آزمون: bridged stages snapshot the live work and go stale when it changes."""
     from instai.story import services as story_services
 
     page, series, ep = make_world()
@@ -145,6 +152,7 @@ def test_bridged_stages_snapshot_the_live_work_and_go_stale_when_it_changes(api)
 
 
 def test_generate_every_writing_stage_with_the_fake_roles_and_derive_the_rest(api, worker):
+    """آزمون: generate every writing stage with the fake roles and derive the rest."""
     page, series, ep = make_world()
     api.post(f"/api/episodes/{ep.pk}/ladder/beat_sheet/approve", {}, format="json")           # refused: no output
     order = [("series", "logline"), ("series", "treatment")]
@@ -173,6 +181,7 @@ def test_generate_every_writing_stage_with_the_fake_roles_and_derive_the_rest(ap
 
 
 def test_save_edit_diff_and_restore_through_the_api(api):
+    """آزمون: save edit diff and restore through the api."""
     page, series, ep = make_world()
     url = f"/api/series/{series.pk}/ladder/logline"
     assert api.put(url, {"data": {"logline": "الف", "hook": "", "stakes": "", "alternatives": ["ب"]}, "note": "first"}, format="json").status_code == 200
@@ -187,6 +196,7 @@ def test_save_edit_diff_and_restore_through_the_api(api):
 
 
 def test_automation_level_decides_who_approves(api, worker):
+    """آزمون: automation level decides who approves."""
     page, series, ep = make_world(level="automatic")
     assert needs_human(page, "bible") and not needs_human(page, "dialogue") and not needs_human(page, "logline")
     for key in ("logline", "treatment"):
@@ -203,6 +213,7 @@ def test_automation_level_decides_who_approves(api, worker):
 
 
 def test_the_ladder_gate_keeps_an_episode_out_of_production_until_pre_production_is_approved(api):
+    """آزمون: the ladder gate keeps an episode out of production until pre production is approved."""
     from instai.production import pipeline
 
     page, series, ep = make_world()
@@ -298,6 +309,7 @@ def test_the_animatic_stays_approved_when_production_replaces_its_placeholders_w
 
 
 def test_json_safe_makes_any_snapshot_storable():
+    """آزمون: json safe makes any snapshot storable."""
     import datetime as dt
     from decimal import Decimal
 

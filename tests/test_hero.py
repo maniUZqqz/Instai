@@ -1,4 +1,6 @@
-"""Phase 3 hero shots: segment planning, colour match, embedding QC, Wan clips through the GPU router and the real pipeline (fake ComfyUI that
+"""نماهای قهرمان (Wan)، زنجیرهٔ کلیپ و هم‌رنگ‌سازی.
+
+Phase 3 hero shots: segment planning, colour match, embedding QC, Wan clips through the GPU router and the real pipeline (fake ComfyUI that
 returns real small videos), reference keyframes from the character sheet, the anime model comparison + vote, and the LoRA before/after job."""
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 # ------------------------------------------------------------------ pure helpers
 
 def test_segment_plan_covers_the_duration_with_valid_wan_lengths():
+    """آزمون: segment plan covers the duration with valid wan lengths."""
     from instai.production import hero
 
     assert hero.segment_frames(3.0) == [49] and hero.segment_frames(5.0) == [81] and len(hero.segment_frames(6.0)) == 2 and len(hero.segment_frames(12.0)) == 3
@@ -29,6 +32,7 @@ def test_segment_plan_covers_the_duration_with_valid_wan_lengths():
 
 
 def make_video(path: Path, w=96, h=160, frames=20, fps=16, vf="null") -> Path:
+    """تابعِ کمکیِ آزمون: make video."""
     from instai.core import runtime
 
     ff = runtime.ffmpeg_info()["ffmpeg"]
@@ -38,6 +42,7 @@ def make_video(path: Path, w=96, h=160, frames=20, fps=16, vf="null") -> Path:
 
 
 def test_colour_match_pulls_a_drifting_clip_back_to_the_reference(tmp_path, ffmpeg_available):
+    """آزمون: colour match pulls a drifting clip back to the reference."""
     from instai.render import colormatch
 
     ref = tmp_path / "ref.png"
@@ -58,9 +63,11 @@ def test_colour_match_pulls_a_drifting_clip_back_to_the_reference(tmp_path, ffmp
 
 
 def test_embedding_similarity_catches_drift_and_ignores_plain_backgrounds(tmp_path, ffmpeg_available):
+    """آزمون: embedding similarity catches drift and ignores plain backgrounds."""
     from instai.production import consistency
 
     def sheet(color, bg):
+        """تابعِ کمکیِ آزمون: sheet."""
         im = Image.new("RGB", (200, 300), bg)
         d = ImageDraw.Draw(im)
         d.ellipse((60, 40, 140, 120), fill=color)
@@ -88,6 +95,7 @@ def test_embedding_similarity_catches_drift_and_ignores_plain_backgrounds(tmp_pa
 
 
 def make_video_from_image(img: Image.Image, out: Path, frames=16):
+    """تابعِ کمکیِ آزمون: make video from image."""
     from instai.core import runtime
 
     d = out.parent / (out.stem + "_f")
@@ -104,24 +112,29 @@ class VideoComfy:
     """The fake ComfyUI of tests/fakes.py, returning real (small) videos sized from the Wan graph's frame count."""
 
     def __init__(self, hue=0):
+        """تابعِ کمکیِ آزمون: init."""
         self.srv = fakes.comfy_server()
         self.hue = hue
 
         def video_bytes(graph):
+            """تابعِ کمکیِ آزمون: video bytes."""
             node = next(n for n in graph.values() if n["class_type"] in ("WanImageToVideo", "WanFirstLastFrameToVideo"))
             return fakes.make_test_video(96, 160, int(node["inputs"]["length"]), 16, color_shift=self.hue)
         self.srv.video_bytes = video_bytes
 
     def __enter__(self):
+        """تابعِ کمکیِ آزمون: enter."""
         self.srv.__enter__()
         return self.srv
 
     def __exit__(self, *a):
+        """تابعِ کمکیِ آزمون: exit."""
         self.srv.__exit__()
 
 
 @pytest.fixture
 def comfy_local():
+    """فیکسچرِ pytest «comfy local»."""
     from instai.core import settings_store
     from instai.gpu import compute
 
@@ -166,6 +179,7 @@ def prepared_episode(api, worker, techniques, with_sheet=True, image_engine="pla
 
 
 def run_final(api, worker, ep_id, rounds=60):
+    """تابعِ کمکیِ آزمون: run final."""
     from tests.conftest import run_jobs
 
     r = api.post(f"/api/episodes/{ep_id}/produce", {"mode": "final"}, format="json")
@@ -179,6 +193,7 @@ def run_final(api, worker, ep_id, rounds=60):
 
 
 def test_hero_shots_flow_through_the_router_and_the_whole_pipeline(api, worker, ffmpeg_available, comfy_local):
+    """آزمون: hero shots flow through the router and the whole pipeline."""
     from instai.assets.models import Asset
     from instai.production.models import ShotRender
 
@@ -206,6 +221,7 @@ def test_hero_shots_flow_through_the_router_and_the_whole_pipeline(api, worker, 
 
 
 def test_long_hero_shot_is_chained_and_stitched(api, worker, ffmpeg_available, comfy_local):
+    """آزمون: long hero shot is chained and stitched."""
     from instai.production.models import ShotRender
     from instai.render import ffmpeg
     from instai.assets.models import Asset
@@ -225,11 +241,13 @@ def test_long_hero_shot_is_chained_and_stitched(api, worker, ffmpeg_available, c
 
 
 def reference_graphs(comfy):
+    """تابعِ کمکیِ آزمون: reference graphs."""
     return [g for g in comfy.prompts if any(n["class_type"] == "LoadImage" and str(n["inputs"].get("image")) == "uploaded.png" for n in g.values())
             and not any(n["class_type"] in ("WanImageToVideo", "WanFirstLastFrameToVideo") for n in g.values())]
 
 
 def test_hero_keyframe_comes_from_the_character_sheet(api, worker, ffmpeg_available, comfy_local):
+    """آزمون: hero keyframe comes from the character sheet."""
     from instai.assets.models import Asset
 
     page, ep_id, shots, sheet = prepared_episode(api, worker, ["wan_i2v", "still_kenburns"], image_engine="comfyui")
@@ -255,6 +273,7 @@ def test_hero_keyframe_comes_from_the_character_sheet(api, worker, ffmpeg_availa
 
 
 def test_reference_keyframe_falls_back_to_flux_img2img_without_qwen_edit(api, worker, ffmpeg_available):
+    """آزمون: reference keyframe falls back to flux img2img without qwen edit."""
     from instai.assets.models import Asset
     from instai.core import settings_store
     from instai.gpu import compute
@@ -280,6 +299,7 @@ def test_reference_keyframe_falls_back_to_flux_img2img_without_qwen_edit(api, wo
 
 
 def test_no_device_for_wan_keeps_ken_burns_and_says_so(api, worker, ffmpeg_available):
+    """آزمون: no device for wan keeps ken burns and says so."""
     from instai.production.models import ShotRender
 
     page, ep_id, shots, _ = prepared_episode(api, worker, ["wan_i2v"], with_sheet=False)
@@ -294,6 +314,7 @@ def test_no_device_for_wan_keeps_ken_burns_and_says_so(api, worker, ffmpeg_avail
 # ------------------------------------------------------------------ anime comparison + vote
 
 def test_anime_comparison_same_stills_and_seeds_vote_sets_the_page_default(api, worker, ffmpeg_available, comfy_local):
+    """آزمون: anime comparison same stills and seeds vote sets the page default."""
     from instai.production.models import ComparisonClip, PageProductionConfig
 
     page, ep_id, shots, _ = prepared_episode(api, worker, ["still_kenburns"] * 3, with_sheet=False)
@@ -333,6 +354,7 @@ def test_anime_comparison_same_stills_and_seeds_vote_sets_the_page_default(api, 
 
 
 def test_a_candidate_that_is_not_installed_is_skipped_not_faked(api, worker, ffmpeg_available):
+    """آزمون: a candidate that is not installed is skipped not faked."""
     from instai.core import settings_store
     from instai.gpu import compute
 
@@ -363,6 +385,7 @@ def test_a_candidate_that_is_not_installed_is_skipped_not_faked(api, worker, ffm
 # ------------------------------------------------------------------ LoRA with a measured before/after
 
 def test_character_lora_training_reports_before_and_after(api, worker, ffmpeg_available, comfy_local, tmp_path, monkeypatch):
+    """آزمون: character lora training reports before and after."""
     from instai.core import settings_store
     from instai.pages.models import Character, CharacterReference
     from instai.assets import storage as asset_storage
@@ -390,6 +413,7 @@ def test_character_lora_training_reports_before_and_after(api, worker, ffmpeg_av
     orig = ComfyHandler.do_POST
 
     def post(self):
+        """تابعِ کمکیِ آزمون: post."""
         n = int(self.headers.get("Content-Length") or 0)
         if self.path == "/prompt" and n:
             body = self.rfile.read(n)
