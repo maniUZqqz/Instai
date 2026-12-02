@@ -1,0 +1,30 @@
+# deploy/server — استقرارِ InstAI روی سرور (حالتِ سبک)
+
+این پوشه همه‌چیزِ لازم برای بالا آوردنِ InstAI روی یک سرورِ لینوکسیِ کوچکِ مشترک (بدونِ کارت گرافیک) را دارد. توضیحِ کاملِ فارسی (چه کاری می‌کند، چه چیزی هست و نیست، رمزها، به‌روزرسانی، عیب‌یابی): [`docs/SERVER-LIGHT-fa.md`](../../docs/SERVER-LIGHT-fa.md).
+
+## فایل‌ها
+
+| فایل | کار |
+|---|---|
+| `instai-server.sh` | نصب/به‌روزرسانی/شروع/توقف/وضعیت؛ هر مرحله پیش از انجام می‌بیند چه چیزی از قبل هست (بی‌خطر برای اجرای دوباره) |
+| `instai-web.service` | سرورِ وب با سقفِ ۴۰۰ مگابایت حافظه، ۵۰٪ پردازنده، `Nice=10` و کاربرِ جدا |
+| `instai-insight-*.service/.timer` | سه کارِ زمان‌بندی‌شدهٔ nm_insight: هشدار/یادآوری (هر ۵ دقیقه؛ پیش‌فرض خاموش)، تحلیل و پاک‌سازیِ شبانه (۰۳:۲۰)، به‌روزرسانیِ پایگاهِ شهر/کشور (ماهی یک بار) |
+| `nginx-instai.conf` | الگوی یک vhost روی پورتِ ۸۷۷۰ با https و ورودِ رمزدار (فقط یک بلوکِ تازه؛ vhostهای دیگر دست نمی‌خورند) |
+| `instai.env.example` | الگوی `/etc/instai/instai.env`؛ رازی در آن نیست |
+
+## نصبِ اول (با کاربرِ root)
+
+```bash
+INSTAI_SRC=/مسیر/کلونِ-git  INSTAI_PUBLIC_HOST=آدرسِ-سرور  bash deploy/server/instai-server.sh install
+```
+
+پیش‌نیاز: بستهٔ `nm_insight` (فایلِ wheel؛ مسیرِ پیش‌فرض `/opt/nm-insight/dist/nm_insight-1.0.2-py3-none-any.whl`، با `NM_INSIGHT_WHEEL` عوض می‌شود)، کمتر از ۱٫۵ گیگابایت جای خالی روی `/opt` نباشد، Python 3 با `venv`، nginxِ aaPanel، و (اختیاری) Redis روی `127.0.0.1:6379`.
+رمزها در پایان در `/root/instai-credentials.txt` (فقط root) نوشته می‌شود؛ هیچ رمزی در git نمی‌رود.
+
+## به‌روزرسانی و توقف
+
+```bash
+INSTAI_SRC=/مسیر/کلونِ-git bash deploy/server/instai-server.sh update     # آخرین commit را مستقر می‌کند، migrate می‌زند و ری‌استارت می‌کند
+bash deploy/server/instai-server.sh stop                                  # وب و تایمرها خاموش (داده و فایل‌ها می‌مانند)
+bash deploy/server/instai-server.sh status
+```

@@ -11,3 +11,4 @@
 ## اگر خواستید عوض کنید
 
 - اجرا: `.venv\Scripts\python -m pytest -q` (علامت‌های `gpu`، `ui`، `slow`).
+- `server_mode/`: آزمون‌های «حالتِ سرور» (سبک + کنترل بازدید)؛ فقط با `INSTAI_LIGHT_MODE=1 INSTAI_INSIGHT=1` و بستهٔ `nm_insight` جمع می‌شوند. `test_server_mode_launcher.py` آن‌ها را در یک pytestِ جدا اجرا می‌کند و `test_server_mode_off.py` ثابت می‌کند حالتِ عادی دست‌نخورده است.

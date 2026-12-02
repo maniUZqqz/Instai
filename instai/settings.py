@@ -1,4 +1,4 @@
-"""تنظیماتِ Django برای InstAI (برنامهٔ محلی و تک‌کاربره): خواندنِ `.env`، کلیدِ ثابتِ هر نصب، HOST/PORT (پیش‌فرض 127.0.0.1:8765)، پوشه‌های data/media/models/tools، پایگاهِ SQLite در حالتِ WAL، DRF با خطای یکسان، لاگِ JSON بی‌راز و برنامه‌های نصب‌شده (`INSTALLED_APPS`). در آزمون (`INSTAI_TESTING` یا pytest) دادهٔ موقت استفاده می‌شود.
+"""تنظیماتِ Django برای InstAI (برنامهٔ محلی و تک‌کاربره): خواندنِ `.env`، کلیدِ ثابتِ هر نصب، HOST/PORT (پیش‌فرض 127.0.0.1:8765)، پوشه‌های data/media/models/tools، پایگاهِ SQLite در حالتِ WAL، DRF با خطای یکسان، لاگِ JSON بی‌راز و برنامه‌های نصب‌شده (`INSTALLED_APPS`). در آزمون (`INSTAI_TESTING` یا pytest) دادهٔ موقت استفاده می‌شود. با دو کلیدِ `INSTAI_LIGHT_MODE` و `INSTAI_INSIGHT` (پیش‌فرض خاموش؛ فقط روی سرور) «حالتِ سبکِ سرور» و بخشِ «کنترل بازدید و بازخورد مارکتینگ» (مدیریتِ Django + nm_insight) هم اضافه می‌شود: `docs/SERVER-LIGHT-fa.md`.
 
 Django settings for InstAI - a local, single-user application."""
 from __future__ import annotations
@@ -22,6 +22,14 @@ def _env_bool(name: str, default: bool = False) -> bool:
 
 
 DEBUG = _env_bool("INSTAI_DEBUG", False)
+
+# Server ("light") mode: InstAI on a small shared server WITHOUT a graphics card (docs/SERVER-LIGHT-fa.md).
+#   INSTAI_LIGHT_MODE=1 : no worker, no GPU/AI providers; every action that would generate something answers
+#                         «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود» (instai/core/lightmode.py).
+#   INSTAI_INSIGHT=1    : Django admin + the nm_insight section «کنترل بازدید و بازخورد مارکتینگ» (instai/core/insight.py).
+#                         Default: on in light mode, off on the owner's PC (his PC then gets no new tables, no admin, no tracker).
+LIGHT_MODE = _env_bool("INSTAI_LIGHT_MODE", False)
+INSIGHT_ENABLED = _env_bool("INSTAI_INSIGHT", LIGHT_MODE)
 
 # A stable secret key per installation, generated on first run and kept in .env.
 SECRET_KEY = os.environ.get("INSTAI_SECRET_KEY", "").strip()
@@ -94,6 +102,61 @@ ROOT_URLCONF = "instai.urls"
 WSGI_APPLICATION = "instai.wsgi.application"
 TEMPLATES: list = []
 
+if INSIGHT_ENABLED:
+    # The Django admin (and with it nm_insight) needs users, sessions, messages and a template engine. They are added ONLY here, so a
+    # normal PC install stays exactly as it was. The order of MIDDLEWARE matters: sessions before auth, InsightMiddleware late, the
+    # flow-event middleware INSIDE it (so the visitor cookie of a tracked action is sent by the outer one).
+    INSTALLED_APPS = (
+        INSTALLED_APPS[:1]
+        + ["django.contrib.auth", "django.contrib.sessions", "django.contrib.messages", "django.contrib.admin"]
+        + INSTALLED_APPS[1:]
+        + ["nm_insight"]
+    )
+    MIDDLEWARE = MIDDLEWARE[:2] + ["django.contrib.sessions.middleware.SessionMiddleware"] + MIDDLEWARE[2:] + [
+        "django.contrib.auth.middleware.AuthenticationMiddleware",
+        "django.contrib.messages.middleware.MessageMiddleware",
+        "instai.core.insight.AdminLanguageMiddleware",     # Persian + RTL for /admin/ only; the API keeps its English fallback texts
+        "nm_insight.middleware.InsightMiddleware",         # records page views and API calls without touching the database
+        "instai.core.insight.FlowEventsMiddleware",        # the main InstAI actions (page, series, episode, produce, delivery) as events
+    ]
+    TEMPLATES = [{
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [],
+        "APP_DIRS": True,
+        "OPTIONS": {"context_processors": [
+            "django.template.context_processors.request",
+            "django.contrib.auth.context_processors.auth",
+            "django.contrib.messages.context_processors.messages",
+        ]},
+    }]
+    SESSION_COOKIE_AGE = 14 * 24 * 3600
+    SESSION_COOKIE_NAME = "instai_session"
+    LOGIN_URL = "/admin/login/"
+    X_FRAME_OPTIONS = "SAMEORIGIN"   # the heat-map page shows a site inside the admin
+    _https = _env_bool("INSTAI_HTTPS", False)   # nginx terminates TLS in front of waitress
+    if _https:
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
+    CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get("INSTAI_PUBLIC_ORIGINS", "").split(",") if o.strip()]
+    # nm_insight (docs: /opt/nm-insight/docs/README-fa.md): ONE dict; the owner changes the rest in the admin (settings page).
+    # Redis is used when INSTAI_REDIS_URL is set; without it the queue lives in this process (fine for ONE waitress process).
+    NM_INSIGHT = {
+        "REDIS_URL": os.environ.get("INSTAI_REDIS_URL", "").strip() or None,
+        "KEY_PREFIX": "instai:insight:",
+        "SITE_NAME": "InstAI",
+        "API_PREFIXES": ["/api/"],
+        # the screens poll these every few seconds: counting them would drown the real actions
+        "EXCLUDE_PREFIXES": ["/static/", "/media/", "/favicon.ico", "/robots.txt", "/health", "/healthz", "/admin/jsi18n", "/insight/", "/go/",
+                             "/api/health", "/api/jobs", "/api/worker", "/api/workers", "/api/ops", "/api/update", "/api/system",
+                             "/api/gpu", "/api/models", "/api/downloads", "/api/lab", "/api/queue", "/api/notifications", "/api/dashboard", "/api/formats",
+                             "/api/version", "/api/settings", "/api/monitor"],
+        "FLUSH_THREAD": True,          # one waitress process: it moves the queue into SQLite itself (no extra systemd timer every 30 s)
+        "DATA_DIR": str(DATA_DIR / "insight"),
+        "GEOIP_PATH": os.environ.get("INSTAI_GEOIP_PATH", "").strip() or None,
+        "CART_URL": "/",
+    }
+
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.sqlite3",
@@ -117,6 +180,13 @@ LANGUAGE_CODE = "fa"
 TIME_ZONE = "UTC"
 USE_I18N = False
 USE_TZ = True
+if INSIGHT_ENABLED:
+    USE_I18N = True            # the admin shell is translated; AdminLanguageMiddleware keeps every other URL untranslated
+if LIGHT_MODE:
+    # The server clock for reports and day buckets. Only in light mode: the download scheduler of a GPU PC reads "local time" from this
+    # setting (the full suite with INSTAI_INSIGHT=1 caught it), so a PC that only turns the insight section on keeps UTC and the admin shows
+    # Tehran time through AdminLanguageMiddleware instead. The database keeps UTC either way (USE_TZ).
+    TIME_ZONE = "Asia/Tehran"
 
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "instai" / "static"]  # the built UI lives in instai/static/app

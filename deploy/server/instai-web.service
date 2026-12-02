@@ -1,0 +1,40 @@
+# InstAI web (light server mode: no GPU, no worker). Installed by deploy/server/instai-server.sh as /etc/systemd/system/instai-web.service.
+# The limits keep the shared server safe: InstAI is the FIRST thing the kernel kills when memory runs out (OOMScoreAdjust).
+[Unit]
+Description=InstAI web (light mode, behind nginx on :8770)
+After=network.target
+
+[Service]
+Type=simple
+User=instai
+Group=instai
+WorkingDirectory=/opt/instai-app
+EnvironmentFile=/etc/instai/instai.env
+Environment=PYTHONUNBUFFERED=1
+Environment=PYTHONPYCACHEPREFIX=/var/lib/instai/pycache
+ExecStart=/opt/instai-venv/bin/python -m instai.serve
+Restart=on-failure
+RestartSec=15
+Nice=10
+CPUQuota=50%
+CPUWeight=20
+MemoryHigh=330M
+MemoryMax=400M
+MemorySwapMax=64M
+TasksMax=96
+IOWeight=30
+OOMScoreAdjust=500
+LimitNOFILE=4096
+# hardening: nothing outside its own data folder is writable
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/instai
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+
+[Install]
+WantedBy=multi-user.target

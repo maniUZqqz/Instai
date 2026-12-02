@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.25.0",
+    "date": "2026-12-02",
+    "title": {
+      "fa": "InstAI روی سرور (حالتِ سبک) و بخشِ «کنترل بازدید و بازخورد مارکتینگ»",
+      "en": "InstAI on a server (light mode) and the «visit and marketing feedback» section"
+    },
+    "items": [
+      {
+        "fa": "حالتِ سبکِ سرور (`INSTAI_LIGHT_MODE=1`): InstAI بدونِ کارت گرافیک و بدونِ کارگر بالا می‌آید؛ دیدن و ویرایشِ داده‌ها (صفحه‌ها، سریال‌ها، ایده‌ها) آزاد است و هر کارِ سازنده (متن، تصویر، صدا، ویدئو) با ۵۰۳ و جملهٔ «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود» رد می‌شود؛ هیچ مدلِ جعلی یا راه‌دوری جواب نمی‌دهد. یک نوارِ باریکِ پایینِ صفحه همین را می‌گوید. روی رایانهٔ مالک (`START.bat`) هیچ‌چیز عوض نشده است.",
+        "en": "Light server mode (`INSTAI_LIGHT_MODE=1`): InstAI starts with no graphics card and no worker; viewing and editing data (pages, series, ideas) stays free and every generating action (text, picture, audio, video) is refused with 503 and a Persian sentence that says «this part runs on the graphics computer»; no fake or remote model answers. A slim bar at the bottom of the page says so. Nothing changed on the owner's PC (`START.bat`)."
+      },
+      {
+        "fa": "بخشِ «کنترل بازدید و بازخورد مارکتینگ» (بستهٔ nm_insight) در مدیریتِ Django: بازدیدکننده‌ها و آنلاین بودن، دستگاه/مرورگر، منبعِ ورود، لینک و QRِ کمپین، قیف، نقشهٔ حرارتی، تحلیل رفتار، خروجیِ Excel/CSV و هشدار (همه خاموش تا مالک روشن کند). کارهای اصلیِ InstAI (ساختِ صفحه، سریال، قسمت، شروعِ تولید، تحویلِ بسته) به‌صورتِ رویداد ثبت می‌شوند و یک قیفِ «ساخت یک قسمت» آماده است. فقط با `INSTAI_INSIGHT=1` (روی سرور پیش‌فرض) روشن می‌شود.",
+        "en": "The «visit and marketing feedback» section (the nm_insight package) in the Django admin: visitors and online status, device/browser, entry source, campaign links and QR codes, funnel, heat-map, behaviour analysis, Excel/CSV export and alerts (all off until the owner switches them on). The main InstAI actions (page, series, episode, start of production, delivery package) are recorded as events and a «make an episode» funnel is ready. It is switched on only with `INSTAI_INSIGHT=1` (the server default)."
+      },
+      {
+        "fa": "استقرارِ سرور با یک اسکریپت (`deploy/server/instai-server.sh`): کاربرِ جدا، محیطِ مجازیِ جدا، systemd با سقفِ حافظه و پردازنده، nginx با ورودِ رمزدار روی پورتِ جدا و گواهیِ خودامضا، و فایلِ رمزهای فقط‌خواندنیِ root. راهنما: docs/SERVER-LIGHT-fa.md.",
+        "en": "Server deployment with one script (`deploy/server/instai-server.sh`): its own user and virtual environment, systemd with memory and CPU limits, nginx with a password on its own port and a self-signed certificate, and a root-only credentials file. Guide: docs/SERVER-LIGHT-fa.md."
+      }
+    ]
+  },
+  {
     "version": "0.24.0",
     "date": "2026-12-02",
     "title": {

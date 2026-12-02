@@ -8,7 +8,7 @@
 
 یک برنامهٔ **محلی و تک‌کاربره** برای ساختِ **سریال‌های ویدئوییِ انیمیشنی برای یک صفحهٔ محتوایی** (اول اینستاگرام): استراتژی، سریال، قسمت، فیلم‌نامه و استوری‌بورد را با LLM می‌نویسد،
 قسمت‌های ۹:۱۶ را می‌سازد (تصویر + حرکتِ دوربینِ ۲٫۵بعدی + روایتِ فارسی + زیرنویسِ فارسی؛ ویدئوی Wan، عروسکِ دوبعدی و همگام‌سازیِ لب)، همه‌چیز را برای تأییدِ مالک نشان می‌دهد و در پایان
-یک بستهٔ تحویل برای **بارگذاریِ دستی** می‌دهد. چیزی خودکار منتشر نمی‌شود (`publishing/adapters.can_auto_publish`). هرگز روی سرور نمی‌رود: روی رایانهٔ GPUدارِ مالک اجرا می‌شود.
+یک بستهٔ تحویل برای **بارگذاریِ دستی** می‌دهد. چیزی خودکار منتشر نمی‌شود (`publishing/adapters.can_auto_publish`). روی رایانهٔ GPUدارِ مالک اجرا می‌شود (تنها استثنا: «حالتِ سبکِ سرور» برای دیدنِ داده‌ها و آمارِ بازدید روی یک سرورِ کوچکِ بدونِ GPU؛ بخشِ ۱۰ـب).
 محصولی جداست از NMarketing (مخزن Qasem): هیچ‌وقت آن را import یا تغییر نمی‌دهیم؛ کدِ برگرفته با یک خط `Adapted from Qasem: <path>` علامت خورده است.
 
 اصل‌های ثابت: (۱) همه‌چیز با ارائه‌دهندهٔ جعلی (fake) و بدونِ GPU قابلِ آزمون است؛ (۲) هر متنِ رابط هم فارسی و هم انگلیسی دارد؛ (۳) انتظار شکست نیست (کار به صف برمی‌گردد)؛
@@ -51,6 +51,7 @@
 | `manifests/` | فهرستِ بسته‌های مدل و ابزار (`curated.json` تولیدشده است: `scripts/gen_curated_manifest.py`) |
 | `tests/` | آزمون‌های pytest (ارائه‌دهندهٔ جعلی، بدونِ GPU) |
 | `tests_ui/` | آزمون‌های Playwright روی صفحه‌های اصلی |
+| `deploy/server/` | استقرارِ «حالتِ سبکِ سرور» روی یک سرورِ لینوکسیِ مشترک: اسکریپتِ نصب، واحدهای systemd، vhostِ nginx، الگوی env (بخش ۱۰ـب) |
 | `docs/` | سندها: `BRIEF.md` (کارفرما)، `DECISIONS.md` (تصمیم‌ها)، `STUDIO_PIPELINE.md`، `MODELS.md` (تولیدشده از `core/licences.py`) و همین مستندات |
 | `START.bat`، `START-WORKER.bat`، `STOP.bat`، `Test-GPU.bat`، `Download-Models.bat`، `Autostart-On/Off.bat` | تنها فایل‌هایی که مالک اجرا می‌کند (دوبار کلیک) |
 | `VERSION`، `CHANGELOG.json` | نسخه (یک خط) و تغییراتِ هر نسخه به فارسی و انگلیسی |
@@ -60,7 +61,7 @@
 
 | برنامه | نقش |
 |---|---|
-| `core` | زیرساخت: خطای یکسان، تنظیمات رابط، کشفِ سخت‌افزار/مدل‌ها، بنچمارک، لاگ بی‌راز |
+| `core` | زیرساخت: خطای یکسان، تنظیمات رابط، کشفِ سخت‌افزار/مدل‌ها، بنچمارک، لاگ بی‌راز؛ `lightmode.py` (حالتِ سبکِ سرور) و `insight.py` (اتصال به «کنترل بازدید و بازخورد مارکتینگ») |
 | `jobs` | صفِ کارِ بادوام، کارگر، handlerها، رایانهٔ دوم (جفت‌سازی و API کارگر)، توضیحِ فارسیِ هر کار |
 | `gpu` | داورِ GPU، مسیردهیِ کار به این رایانه/رایانهٔ دوم، اجراکننده‌ها، همزیستی با NMarketing، تنظیمِ Ollama |
 | `providers` | آداپتورها: Ollama، OpenAI‌سازگار، جعلی؛ ComfyUI (client، launcher، workflows)؛ صدا (TTS، افکت، موسیقی) |
@@ -143,18 +144,29 @@
 پوشه‌های `models/` و `tools/` (Piper، Rhubarb، node قابل‌حمل، ffmpeg) و `.venv` هم از به‌روزرسانی محافظت می‌شوند (`scripts/self_update.PROTECTED`).
 
 - **تنظیمات:** مقدارِ مؤثر = تنظیمِ رابط (جدولِ `AppSetting`، `core/settings_store.py`) ⇐ متغیرِ محیطی/`.env` (`core/envfile.py`) ⇐ پیش‌فرض. کلیدها (مثلاً `INSTAI_OPENAI_API_KEY`) فقط در `.env`. الگو: `.env.example`.
-- **متغیرهای مهم:** `INSTAI_HOST`/`INSTAI_PORT` (پیش‌فرض 127.0.0.1:8765)، `INSTAI_DATA_DIR`، `INSTAI_MODELS_DIR`، `INSTAI_TOOLS_DIR`، `INSTAI_LLM_PROVIDER` (fake/ollama/openai)، `INSTAI_OLLAMA_URL`، `INSTAI_COMFYUI_URL`، `INSTAI_TTS_ENGINE`، `INSTAI_NO_UPDATE`/`INSTAI_AUTO_UPDATE`، `INSTAI_REMOTION_AUTO`، `INSTAI_AUTOSTART`، `INSTAI_NO_BROWSER`، `INSTAI_WORKER_MODE`، `INSTAI_SCAN_DEFAULTS` (آزمون: دیسکِ واقعی خوانده نشود).
+- **متغیرهای مهم:** `INSTAI_LIGHT_MODE` و `INSTAI_INSIGHT` (فقط روی سرور؛ بخش ۱۰ـب)، `INSTAI_HOST`/`INSTAI_PORT` (پیش‌فرض 127.0.0.1:8765)، `INSTAI_DATA_DIR`، `INSTAI_MODELS_DIR`، `INSTAI_TOOLS_DIR`، `INSTAI_LLM_PROVIDER` (fake/ollama/openai)، `INSTAI_OLLAMA_URL`، `INSTAI_COMFYUI_URL`، `INSTAI_TTS_ENGINE`، `INSTAI_NO_UPDATE`/`INSTAI_AUTO_UPDATE`، `INSTAI_REMOTION_AUTO`، `INSTAI_AUTOSTART`، `INSTAI_NO_BROWSER`، `INSTAI_WORKER_MODE`، `INSTAI_SCAN_DEFAULTS` (آزمون: دیسکِ واقعی خوانده نشود).
 - **کشف، نه پرسش:** مسیرِ ComfyUI، Ollama، Piper و موتورهای صدا را خودِ InstAI پیدا می‌کند (`core/discovery.py`، `core/model_status.py`)؛ هرگز مسیر سخت‌کد نکنید: `core/runtime.py` (`comfyui_dir()`، `find_tool("piper")`، ...).
 - **نسخه:** `VERSION` و `CHANGELOG.json` را با هم عوض کنید (آزمون `test_platform_version` وارسی می‌کند)؛ نشانِ نسخه در `components/VersionBadge.tsx`.
 
 ## ۱۰. راه‌اندازی، به‌روزرسانی و استقرار
 
-InstAI **سرور ندارد**؛ روی رایانهٔ مالک است.
+InstAI **سرورِ اصلی ندارد**؛ روی رایانهٔ مالک است (فقط «حالتِ سبکِ سرور» برای دیدنِ داده و آمارِ بازدید روی یک سرورِ کوچک: بخشِ ۱۰ـب).
 - `START.bat`: Python 3.10–3.13 را پیدا/نصب می‌کند ⇒ `.venv` ⇒ `scripts/self_update.py` (آخرین `main` را از GitHub می‌گیرد؛ با `git` اگر پوشه کلون است وگرنه با ZIP؛ فایلِ کاربر رونویسی نمی‌شود، پشتیبان در `data/update/`) ⇒ `scripts/bootstrap.py` (بسته‌ها، `.env`، ffmpeg، ساختِ UI، دیتابیس، checklist) ⇒ `scripts/setup_remotion.py --background` ⇒ `scripts/autostart.py --ensure` ⇒ سرور و کارگر ⇒ باز کردنِ مرورگر.
   کدِ خروجیِ ۱۰ از `self_update` یعنی خودِ START.bat عوض شده و باید از نو اجرا شود (آن خط عمداً یک خط است).
 - `START-WORKER.bat`: رایانهٔ دوم؛ بار اول آدرسِ رایانهٔ اصلی و کدِ جفت‌سازی را می‌پرسد.
 - `STOP.bat` پنجره‌ها را با عنوانشان می‌بندد. هر `.bat` نسخه را از `VERSION` می‌خواند و بالای پنجره می‌نویسد. متنِ کنسولِ `.bat`ها فقط انگلیسی/ASCII است (کنسولِ ویندوز فارسی را خراب می‌کند).
 - **انتشارِ تغییرِ شما:** روی شاخهٔ ویژگی کار کنید، آزمون‌ها سبز، `VERSION` و `CHANGELOG.json` به‌روز، commit و push؛ ادغام در `main` ⇒ رایانهٔ مالک با اولین `START.bat` آن را می‌گیرد. مخزنِ GitHub باید **عمومی** بماند (به‌روزرسانی بدونِ ورود).
+
+## ۱۰ـب. حالتِ سبکِ سرور و «کنترل بازدید و بازخورد مارکتینگ» (۰٫۲۵)
+
+راهنمای کاملِ فارسی: [`SERVER-LIGHT-fa.md`](SERVER-LIGHT-fa.md). خلاصه برای توسعه‌دهنده:
+
+- **دو کلیدِ محیطی، هر دو به‌طورِ پیش‌فرض خاموش** (رایانهٔ مالک دقیقاً مثلِ قبل است؛ `tests/test_server_mode_off.py` ثابت می‌کند): `INSTAI_LIGHT_MODE=1` (فقط وب، بدونِ کارگر/GPU) و `INSTAI_INSIGHT=1` (مدیریتِ Django + بستهٔ `nm_insight`؛ روی سرور خودکار با حالتِ سبک روشن می‌شود). هر دو در `instai/settings.py` (`LIGHT_MODE`، `INSIGHT_ENABLED`) خوانده می‌شوند و برنامه‌ها، middlewareها، قالب‌ها، `NM_INSIGHT` و زبانِ فارسیِ مدیریت را فقط همان‌جا اضافه می‌کنند.
+- **حالتِ سبک** (`core/lightmode.py`): دو دروازه کافی است: `jobs/queue.enqueue` و `providers/registry.get_text_provider` هر دو `lightmode.refuse()` را صدا می‌زنند و خطای `gpu_pc_only` (۵۰۳، «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود») می‌دهند. `GET /api/system/mode` وضعیت را می‌گوید؛ `instai/static/light/banner.js` نوارِ پایینِ صفحه و پیامِ گذرا را نشان می‌دهد.
+- **تزریقِ اسکریپت به جای تغییرِ React:** `core/views.spa` خروجیِ `core/insight.inject_scripts` را می‌دهد (نوار و `/insight/t.js` پیش از `</body>`)؛ با هر دو کلیدِ خاموش بایت‌ها همان فایلِ ساخته‌شده است. به `frontend/src` و ساختِ UI دست نمی‌خورد.
+- **رویدادهای کارهای اصلی:** `core/insight.FLOW_RULES` (روش + الگوی آدرس ⇒ نوعِ رویدادِ nm_insight + نام) و `FlowEventsMiddleware`. رویدادِ تازه = یک ردیف + یک ردیف در آزمونِ `tests/server_mode/test_insight_flow.py`. قیفِ آماده با `manage.py instai_insight_setup` ساخته می‌شود.
+- **استقرار:** `deploy/server/instai-server.sh install|update|start|stop|status`: کاربرِ `instai`، `/opt/instai-app` (فقط‌خواندنی)، `/opt/instai-venv`، `/var/lib/instai` (داده)، `/etc/instai` (env، گواهی، رمزِ nginx)، `instai-web.service` (سقفِ ۴۰۰ مگابایت و ۵۰٪ پردازنده) و سه تایمرِ `instai-insight-*`، یک vhostِ nginx روی پورتِ ۸۷۷۰ با رمز و https.
+- **آزمون:** `tests/server_mode/` فقط با هر دو کلید و بستهٔ `nm_insight` جمع می‌شود؛ `tests/test_server_mode_launcher.py` آن را در یک pytestِ فرزند اجرا می‌کند (بدونِ بسته رد می‌شود).
 
 ## ۱۱. آزمون‌ها
 
@@ -186,6 +198,9 @@ InstAI **سرور ندارد**؛ روی رایانهٔ مالک است.
 | **به‌روزرسانیِ خودکار** | `scripts/self_update.py` و `ops/update.py`؛ پوشهٔ تازه‌ای که مالِ رایانهٔ مالک است باید به `PROTECTED` برود |
 | **گزارشِ رایانه‌ها** | `ops/report.py`، `ops/queue_view.py` |
 | **راه‌اندازی / .bat** | `START.bat`، `scripts/bootstrap.py`، `scripts/run-*.bat` (متنِ کنسول ASCII) |
+| **رویدادِ تازه برای کنترل بازدید** (مثلاً «کاور ساخته شد») | یک ردیف در `instai/core/insight.py` ← `FLOW_RULES` و یک ردیف در `tests/server_mode/test_insight_flow.py` |
+| **چه چیزی در حالتِ سبک رد شود** | `instai/core/lightmode.py` (`refuse()`)؛ دروازه‌ها: `jobs/queue.enqueue`، `providers/registry.get_text_provider` |
+| **استقرار/به‌روزرسانیِ سرور** | `deploy/server/instai-server.sh`، واحدهای systemd و `nginx-instai.conf` کنارش؛ راهنما: `docs/SERVER-LIGHT-fa.md` |
 | **پیامِ خطای فارسی** | `core/errors.MESSAGES_FA/EN`، و برای خطای ارائه‌دهنده `ProviderError(fa=...)` |
 | **توضیحِ فارسیِ خطای کار** | `ops/report.EXPLAIN_RULES` (فارسی + انگلیسی) |
 

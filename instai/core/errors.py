@@ -20,6 +20,7 @@ MESSAGES_FA = {
     "not_ready": "پیش‌نیازهای این کار آماده نیست.",
     "server_error": "خطای داخلی برنامه. جزئیات در پرونده‌ی گزارش (data\\logs) ثبت شد.",
     "method_not_allowed": "این روش درخواست برای این آدرس مجاز نیست.",
+    "gpu_pc_only": "این بخش روی کامپیوترِ گرافیکی اجرا می‌شود.",
 }
 
 
@@ -35,6 +36,7 @@ MESSAGES_EN = {
     "not_ready": "The prerequisites for this action are not ready.",
     "server_error": "Internal error. Details were written to the log file (data\\logs).",
     "method_not_allowed": "This request method is not allowed for this address.",
+    "gpu_pc_only": "This part runs on the graphics computer.",
 }
 
 

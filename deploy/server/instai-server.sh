@@ -1,0 +1,213 @@
+#!/usr/bin/env bash
+# InstAI on a small shared Linux server (light mode: web only, no GPU). One script: install, update, start, stop, status.
+# Persian guide: deploy/server/README-fa.md. Run as root. Safe to run again (every step checks what is already there).
+#
+#   INSTAI_SRC=/path/to/git/checkout  INSTAI_PUBLIC_HOST=<server address>  bash instai-server.sh install
+#   INSTAI_SRC=/path/to/git/checkout  bash instai-server.sh update     # deploys the committed HEAD of INSTAI_SRC
+#   bash instai-server.sh status | stop | start
+#
+# What it makes (nothing else on the server is touched):
+#   user instai | /opt/instai-app (code, read-only for instai) | /opt/instai-venv | /var/lib/instai (data) | /etc/instai (env) | /etc/instai-web (tls, htpasswd)
+#   systemd: instai-web.service + 3 nm_insight timers | nginx: ONE extra vhost file | ufw: ONE rule for the public port
+#   /root/instai-credentials.txt (root only): the login for the page and for the admin.
+set -euo pipefail
+
+APP=/opt/instai-app
+VENV=/opt/instai-venv
+DATA=/var/lib/instai
+CONF=/etc/instai
+WEBC=/etc/instai-web      # what nginx must read (its worker runs as another user): the password file and the certificate
+ENVF=$CONF/instai.env
+CRED=/root/instai-credentials.txt
+SRC=${INSTAI_SRC:-}
+PUBHOST=${INSTAI_PUBLIC_HOST:-}
+PUBPORT=${INSTAI_PUBLIC_PORT:-8770}
+INTPORT=${INSTAI_INTERNAL_PORT:-8771}
+WHEEL=${NM_INSIGHT_WHEEL:-/opt/nm-insight/dist/nm_insight-1.0.2-py3-none-any.whl}
+NGINX_BIN=${NGINX_BIN:-/www/server/nginx/sbin/nginx}
+NGINX_CONF=${NGINX_CONF:-/www/server/nginx/conf/nginx.conf}
+VHOST_DIR=${VHOST_DIR:-/www/server/panel/vhost/nginx}
+VHOST=$VHOST_DIR/zz-instai.conf
+HEAVY_LOCK=${HEAVY_LOCK:-/root/nm-heavy.lock}
+MIN_FREE_MB=${MIN_FREE_MB:-1500}
+HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+say() { echo "[instai] $*"; }
+die() { echo "[instai] ERROR: $*" >&2; exit 1; }
+
+need_root() { [ "$(id -u)" = 0 ] || die "run as root"; }
+
+# a random token without a pipe that could end in SIGPIPE (set -o pipefail)
+rand() { openssl rand -base64 "${1:-18}" | tr -d '/+=\n'; }
+
+free_mb() { df --output=avail -BM "$1" | tail -1 | tr -dc '0-9'; }
+
+# run manage.py as the instai user with the same environment the service has
+manage() { runuser -u instai -- bash -c "set -a; . $ENVF; set +a; export PYTHONPYCACHEPREFIX=$DATA/pycache; cd $APP && $VENV/bin/python manage.py $*"; }
+
+check_disk() {
+  local f; f=$(free_mb /opt)
+  [ "$f" -ge "$MIN_FREE_MB" ] || die "only ${f} MB free on /opt (need $MIN_FREE_MB); free some space first"
+}
+
+make_user() {
+  id instai >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin instai
+  install -d -o instai -g instai -m 750 "$DATA" "$DATA/data" "$DATA/pycache"
+  install -d -o root -g instai -m 750 "$CONF"
+}
+
+# put the COMMITTED code of INSTAI_SRC (git archive of HEAD, no .git, no data) into /opt/instai-app, atomically
+deploy_code() {
+  [ -n "$SRC" ] && [ -d "$SRC" ] || die "set INSTAI_SRC to a git checkout"
+  local rev; rev=$(git -C "$SRC" rev-parse --short HEAD)
+  rm -rf "$APP.new"; mkdir -p "$APP.new"
+  git -C "$SRC" archive HEAD | tar -x -C "$APP.new"
+  echo "$rev" > "$APP.new/DEPLOYED-REV"
+  chown -R root:root "$APP.new"; chmod -R go-w "$APP.new"
+  if [ -d "$APP" ]; then rm -rf "$APP.old"; mv "$APP" "$APP.old"; fi
+  mv "$APP.new" "$APP"
+  rm -rf "$APP.old"
+  say "code $rev deployed to $APP"
+}
+
+# the venv holds only what the running app needs (no pytest, no Playwright); heavy installs wait for the shared lock
+make_venv() {
+  [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
+  [ -f "$WHEEL" ] || die "nm_insight wheel not found: $WHEEL"
+  local sums; sums="$(dirname "$WHEEL")/SHA256SUMS"
+  if [ -f "$sums" ]; then (cd "$(dirname "$WHEEL")" && grep " $(basename "$WHEEL")\$" SHA256SUMS | sha256sum -c -) || die "wheel checksum mismatch"; fi
+  flock -w 3600 "$HEAVY_LOCK" bash -c "cd $APP && $VENV/bin/pip install --no-cache-dir --disable-pip-version-check -q -r requirements.txt '$WHEEL'"
+  "$VENV/bin/pip" check || true
+}
+
+write_env() {
+  if [ -f "$ENVF" ]; then say "env file kept: $ENVF"; return; fi
+  [ -n "$PUBHOST" ] || die "set INSTAI_PUBLIC_HOST (the address people type in the browser)"
+  sed -e "s|__SECRET__|$(openssl rand -hex 32)|" -e "s|__PUBHOST__|$PUBHOST|g" -e "s|__PUBPORT__|$PUBPORT|g" \
+      -e "s|^INSTAI_PORT=.*|INSTAI_PORT=$INTPORT|" "$APP/deploy/server/instai.env.example" > "$ENVF"
+  chown root:instai "$ENVF"; chmod 640 "$ENVF"
+  say "env file created: $ENVF"
+}
+
+# the login: nginx basic auth for the whole site + a Django admin user (two different passwords)
+make_credentials() {
+  [ -f "$CRED" ] && { say "credentials kept: $CRED"; return; }
+  local bu=instai bp au=owner ap out
+  bp=$(rand 18)
+  out=$(manage instai_insight_setup --admin-user "$au")
+  ap=$(echo "$out" | sed -n 's/^ADMIN_PASSWORD=//p')
+  [ -n "$ap" ] || die "the admin user '$au' already exists but $CRED is missing: set a new password with  manage changepassword $au  and write the file by hand"
+  web_dir
+  printf '%s:%s\n' "$bu" "$(openssl passwd -apr1 "$bp")" > $WEBC/htpasswd
+  web_dir
+  umask 077
+  cat > "$CRED" <<EOT
+InstAI (server, light mode) - logins. Keep this file private (root only).
+
+Page address : https://$PUBHOST:$PUBPORT/
+  (the browser warns once because the certificate is self-signed: Advanced -> Continue)
+1) Site login (browser pop-up) : user $bu   password $bp
+2) Admin login (marketing section): https://$PUBHOST:$PUBPORT/admin/   user $au   password $ap
+EOT
+  chmod 600 "$CRED"
+  say "credentials written to $CRED"
+}
+
+# the folder nginx reads: group = the nginx worker's group (aaPanel: www). An older install kept these files under /etc/instai,
+# which nginx cannot enter (the first login then answered 500): they are moved here, then owner/mode are set again (safe to repeat).
+web_dir() {
+  local grp=www; getent group www >/dev/null || grp=root
+  install -d -o root -g "$grp" -m 750 $WEBC $WEBC/tls
+  if [ -f $CONF/htpasswd ]; then mv $CONF/htpasswd $WEBC/htpasswd; fi
+  if [ -f $CONF/tls/instai.crt ]; then mv $CONF/tls/instai.crt $CONF/tls/instai.key $WEBC/tls/; rmdir $CONF/tls 2>/dev/null || true; fi
+  if [ -f $WEBC/htpasswd ]; then chown root:"$grp" $WEBC/htpasswd; chmod 640 $WEBC/htpasswd; fi
+  if [ -f $WEBC/tls/instai.key ]; then chown root:"$grp" $WEBC/tls/instai.key; chmod 640 $WEBC/tls/instai.key; fi
+  return 0
+}
+
+make_tls() {
+  web_dir
+  [ -f $WEBC/tls/instai.crt ] && return
+  local san
+  if [[ "$PUBHOST" =~ ^[0-9.]+$ ]]; then san="IP:$PUBHOST"; else san="DNS:$PUBHOST"; fi
+  openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=$PUBHOST" -addext "subjectAltName=$san" \
+      -keyout $WEBC/tls/instai.key -out $WEBC/tls/instai.crt 2>/dev/null
+  web_dir
+  say "self-signed certificate created"
+}
+
+install_units() {
+  local u
+  for u in instai-web.service instai-insight-minutely.service instai-insight-minutely.timer instai-insight-nightly.service \
+           instai-insight-nightly.timer instai-insight-geoip.service instai-insight-geoip.timer; do
+    install -m 644 "$APP/deploy/server/$u" /etc/systemd/system/$u
+  done
+  systemctl daemon-reload
+}
+
+# ONE extra vhost file; nginx is tested before the reload and the file is removed again when the test fails
+install_nginx() {
+  [ -x "$NGINX_BIN" ] || { say "nginx binary not found ($NGINX_BIN): vhost skipped"; return; }
+  sed -e "s|__PUBPORT__|$PUBPORT|g" -e "s|__INTPORT__|$INTPORT|g" "$APP/deploy/server/nginx-instai.conf" > "$VHOST"
+  if "$NGINX_BIN" -t -c "$NGINX_CONF" >/dev/null 2>&1; then
+    "$NGINX_BIN" -s reload -c "$NGINX_CONF"
+    say "nginx vhost $VHOST active on :$PUBPORT"
+  else
+    rm -f "$VHOST"
+    "$NGINX_BIN" -t -c "$NGINX_CONF" || true
+    die "nginx -t failed; the vhost was removed again and nothing was reloaded"
+  fi
+  if command -v ufw >/dev/null 2>&1 && ufw status 2>/dev/null | grep -q "Status: active"; then
+    ufw status | grep -qE "^$PUBPORT/tcp" || ufw allow "$PUBPORT/tcp" comment 'InstAI (https + login)' >/dev/null
+    say "ufw: port $PUBPORT is open"
+  fi
+}
+
+migrate_and_setup() {
+  manage migrate --noinput
+  manage instai_insight_setup
+  manage collectstatic --noinput -v 0
+}
+
+wait_healthy() {
+  local i
+  for i in $(seq 1 60); do
+    if curl -fsS -m 3 "http://127.0.0.1:$INTPORT/api/health" >/dev/null 2>&1; then say "healthy"; return 0; fi
+    sleep 2
+  done
+  journalctl -u instai-web -n 30 --no-pager || true
+  die "the service did not become healthy"
+}
+
+cmd_install() {
+  need_root; check_disk; make_user; deploy_code; make_venv; write_env
+  chown -R instai:instai "$DATA"
+  migrate_and_setup
+  make_credentials
+  make_tls
+  install_units
+  systemctl enable --now instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer instai-insight-geoip.timer
+  wait_healthy
+  install_nginx
+  say "done. logins: $CRED"
+}
+
+cmd_update() {
+  need_root; check_disk; deploy_code; make_venv
+  migrate_and_setup
+  install_units
+  systemctl restart instai-web.service
+  wait_healthy
+  web_dir
+  install_nginx
+  say "updated"
+}
+
+case "${1:-}" in
+  install) cmd_install ;;
+  update) cmd_update ;;
+  start) need_root; systemctl start instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer instai-insight-geoip.timer ;;
+  stop) need_root; systemctl stop instai-insight-minutely.timer instai-insight-nightly.timer instai-insight-geoip.timer instai-web.service ;;
+  status) systemctl --no-pager status instai-web.service | head -12; systemctl list-timers 'instai-*' --no-pager ;;
+  *) echo "usage: INSTAI_SRC=... INSTAI_PUBLIC_HOST=... $0 install|update|start|stop|status"; exit 2 ;;
+esac

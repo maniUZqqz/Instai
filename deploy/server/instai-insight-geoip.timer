@@ -1,0 +1,11 @@
+# Once a month (the 3rd, 04:10).
+[Unit]
+Description=InstAI nm_insight GeoIP monthly refresh
+
+[Timer]
+OnCalendar=*-*-03 04:10:00
+Persistent=true
+Unit=instai-insight-geoip.service
+
+[Install]
+WantedBy=timers.target

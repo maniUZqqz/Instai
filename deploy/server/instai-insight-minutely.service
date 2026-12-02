@@ -1,0 +1,23 @@
+# nm_insight: Telegram alerts + abandoned-cart reminders. Both stay OFF until the owner turns them on in the admin settings page.
+[Unit]
+Description=InstAI nm_insight alerts and reminders
+After=network.target
+
+[Service]
+Type=oneshot
+User=instai
+Group=instai
+WorkingDirectory=/opt/instai-app
+EnvironmentFile=/etc/instai/instai.env
+Environment=PYTHONPYCACHEPREFIX=/var/lib/instai/pycache
+ExecStart=/bin/sh -c '/opt/instai-venv/bin/python manage.py nm_insight_alerts; /opt/instai-venv/bin/python manage.py nm_insight_reminders'
+Nice=15
+CPUQuota=40%
+MemoryMax=300M
+TimeoutStartSec=300
+OOMScoreAdjust=500
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/instai

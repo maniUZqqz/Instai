@@ -117,7 +117,7 @@ _داستان‌های انتخابی._
 
 ## `instai/core/`
 
-_زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخت‌افزار و مدل‌ها، بنچمارک، لاگ._
+_زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخت‌افزار و مدل‌ها، بنچمارک، لاگ، حالتِ سبکِ سرور و اتصال به کنترل بازدید._
 
 - `instai/core/README-fa.md` — سند: instai/core/ — زیرساخت
 - `instai/core/__init__.py` — برنامهٔ «core»: زیرساختِ مشترکِ InstAI (تنظیمات، خطاها، کشفِ سخت‌افزار و مدل‌ها، دیتابیس SQLite، لاگ). بقیهٔ برنامه‌ها روی آن تکیه می‌کنند.
@@ -134,11 +134,14 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/fa_digits.py` — ارقامِ فارسی داخلِ جملهٔ فارسی («۱۲٫۵ گیگابایت»، نه «12.5 گیگابایت»): تبدیلِ عددهای لاتین به ارقامِ فارسی در متن بدونِ دست‌زدن به نام‌های فنی. فراخوان: متن‌های گزارش و رابط.
 - `instai/core/gpu_diag.py` — «کارت گرافیک واقعاً استفاده می‌شود؟»: نمای زنده (پنل GPU) و بررسیِ عمیق که اگر استفاده نمی‌شود علتش را می‌گوید (متغیر محیطی، درایور، PyTorchِ فقط‌CPU در ComfyUI، لاگِ Ollama، موتورِ صدا).
 - `instai/core/hardware.py` — شناساییِ سخت‌افزار و سرویس‌ها (پایتون، CPU، رم، دیسک، GPU با nvidia-smi، Ollama، ComfyUI، FFmpeg، موتورهای صدا، Rhubarb و Blender). هیچ‌چیز فرض نمی‌شود: هر بررسی در بدترین حالت «missing» با راهنمای فارسی می‌دهد.
+- `instai/core/insight.py` — اتصالِ InstAI به بستهٔ «کنترل بازدید و بازخورد مارکتینگ» (`nm_insight`)؛ فقط وقتی کار می‌کند که `INSTAI_INSIGHT=1` باشد (روی سرور پیش‌فرض روشن است، روی رایانهٔ مالک خاموش).
 - `instai/core/licences.py` — جدولِ مجوزِ مدل‌ها و ابزارها (تنها منبعِ حقیقت): در تنظیمات به‌صورت نشان می‌آید و `scripts/gen_docs.py` آن را به `docs/MODELS.md` تبدیل می‌کند. مدلِ تازه = یک ردیفِ تازه در `MODELS` (با مجوز، «تجاری آزاد؟» و تاریخِ تأیید).
+- `instai/core/lightmode.py` — «حالتِ سبک» برای اجرای InstAI روی یک سرورِ کوچکِ بدونِ کارت گرافیک (`INSTAI_LIGHT_MODE=1`؛ راهنما: `docs/SERVER-LIGHT-fa.md`).
 - `instai/core/logs.py` — لاگِ ساخت‌یافته (JSON) با پنهان‌سازیِ رازها: کلیدهای API و توکن‌ها هرگز در لاگ نمی‌آیند. در `LOGGING` ِ settings.py وصل شده است.
 - `instai/core/management/__init__.py` — فرمان‌های مدیریتیِ Django برای برنامهٔ core (پوشهٔ commands).
-- `instai/core/management/commands/__init__.py` — فهرستِ فرمان‌های `python manage.py <نام>` ِ برنامهٔ core: `benchmark` و `run_worker`.
+- `instai/core/management/commands/__init__.py` — فهرستِ فرمان‌های `python manage.py <نام>` ِ برنامهٔ core: `benchmark`، `run_worker` و `instai_insight_setup` (آماده‌سازیِ بخشِ «کنترل بازدید» روی سرور).
 - `instai/core/management/commands/benchmark.py` — فرمانِ `python manage.py benchmark [--enqueue] [--quick]`: بنچمارکِ فاز ۰ را در صفِ کارها می‌گذارد (همان کاری که START.bat و دکمهٔ رابط می‌کنند). `--quick` مرحلهٔ کندِ ویدئو را رد می‌کند.
+- `instai/core/management/commands/instai_insight_setup.py` — فرمانِ `python manage.py instai_insight_setup`: بخشِ «کنترل بازدید و بازخورد مارکتینگ» را برای اولین بار آماده می‌کند (هر بار بی‌خطر قابلِ تکرار است).
 - `instai/core/management/commands/run_worker.py` — فرمانِ `python manage.py run_worker`: کارگرِ صفِ کارها (یک خطِ GPU و چند خطِ CPU). START.bat آن را اجرا می‌کند؛ با `--once` کارهای آماده را انجام می‌دهد و می‌ایستد. پیش از شروع صبر می‌کند تا migrationهای سرور تمام شود.
 - `instai/core/migrations/0001_initial.py` — مایگریشنِ Django «0001_initial» برای برنامهٔ «core»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
 - `instai/core/migrations/__init__.py` — بستهٔ مایگریشن‌های دیتابیسِ برنامهٔ «core» (فقط فایل‌های ساخته‌شدهٔ Django؛ با `python manage.py makemigrations` ساخته می‌شوند).
@@ -147,7 +150,7 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/models.py` — مدل‌های دیتابیسِ برنامهٔ core: تنظیمات (`AppSetting`) و بنچمارک (`BenchmarkRun`، `BenchmarkResult`).
 - `instai/core/runtime.py` — «همه‌چیز کجاست»: پوشه‌ها (پروژه، media، models، tools)، آدرس سرویس‌ها (Ollama، ComfyUI، موتورهای صدا) و ابزارهای بیرونی (ffmpeg، piper، ...). آدرس‌ها اول از تنظیماتِ رابط، بعد متغیرِ محیطی، بعد پیش‌فرض می‌آیند.
 - `instai/core/settings_store.py` — خواندن/نوشتنِ تنظیماتِ غیرِ مخفی در جدولِ `AppSetting` با کشِ کوتاه (کارگر یک پردازشِ جداست پس TTL کوتاه است). ترتیبِ مقدارِ مؤثر: رابط ⇐ `.env` ⇐ پیش‌فرض. رازها (کلیدها) هرگز اینجا نیستند.
-- `instai/core/urls.py` — دو آدرسِ پایهٔ سیستم: `/api/health` (سلامت و نسخه) و `/api/system/hardware` (وضعیتِ سخت‌افزار). آدرس‌های بقیهٔ API در فایل‌های `api*.py` هستند.
+- `instai/core/urls.py` — سه آدرسِ پایهٔ سیستم: `/api/health` (سلامت و نسخه)، `/api/system/hardware` (وضعیتِ سخت‌افزار) و `/api/system/mode` (حالتِ سبکِ سرور). آدرس‌های بقیهٔ API در فایل‌های `api*.py` هستند.
 - `instai/core/views.py` — نمایش‌های پایه: سلامت، سخت‌افزار، پخشِ فایل‌های ساخته‌شده (با Range برای پرشِ ویدئو) و پوستهٔ صفحهٔ React. فراخوان: `instai/urls.py` و `core/urls.py`.
 
 ## `instai/covers/`
@@ -491,6 +494,11 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 - `instai/render/stick/spec.py` — هویتِ شخصیتِ آدمک چوبی به‌صورتِ داده: پاسخِ قوی به «شخصیت در هر صفحه و تصویر و ویدئو دقیقاً یکی بماند» این است که با کد از روی همین مشخصات (رنگ‌ها، سر، لوازم) کشیده شود تا پیکسل‌به‌پیکسل یکسان باشد.
 - `instai/render/subtitles.py` — زیرنویسِ فارسیِ راست‌به‌چپ به‌صورتِ فایلِ ASS که libassِ ffmpeg می‌سوزاند (شکل‌دهیِ HarfBuzz و ترتیبِ FriBidi). فونتِ همراهِ Vazirmatn (SIL OFL، `instai/render/fonts`) نتیجه را روی همهٔ رایانه‌ها یکسان می‌کند.
 - `instai/render/titles_ass.py` — کلیپ‌های متنی به‌صورتِ اسکریپتِ ASS برای libassِ ffmpeg: شکل‌دهی و bidi فارسی، شکستنِ خط داخلِ قاب، لبه و سایه، جعبهٔ پس‌زمینه، انیمیشنِ ورود/خروج و هایلایتِ کارائوکه‌ایِ کلمه‌ای که گفته می‌شود. فراخوان: render/captions.py.
+
+## `instai/static/`
+
+- `instai/static/insight/keepalive-fix.js` — رفعِ یک ایرادِ کوچکِ ردیابِ nm_insight نسخهٔ ۱٫۰٫۲ برای «ضبط نشست» (فقط وقتی مالک ضبط را روشن کند به کار می‌آید): ردیاب بخش‌های ضبط را با `fetch(..., {keepalive: true})` می‌فرستد، ولی مرورگر برای keepalive بدنهٔ بزرگ‌تر از ۶۴ کیلوبایت را …
+- `instai/static/light/banner.js` — نوارِ «حالتِ سبک» برای InstAIِ روی سرور (بدونِ کارت گرافیک): یک نوارِ باریکِ پایینِ صفحه می‌گوید ساختِ متن/تصویر/صدا/ویدئو روی کامپیوترِ گرافیکی اجرا می‌شود، وقتی سرور برای یک کارِ سازنده جواب ۵۰۳ با کدِ `gpu_pc_only` می‌دهد همان جمله …
 
 ## `instai/story/`
 
@@ -861,6 +869,7 @@ _سندها._
 - `docs/MOTION.md` — موشن‌گرافیک و موتورِ برنامهٔ صحنه.
 - `docs/PLATFORM_AUDIT_fa.md` — بازرسیِ پلتفرم (فارسی).
 - `docs/PLATFORM_PROGRESS_fa.md` — پیشرفتِ کارِ پلتفرم (فارسی).
+- `docs/SERVER-LIGHT-fa.md` — سند: InstAI روی سرور (حالتِ سبک) و «کنترل بازدید و بازخورد مارکتینگ»
 - `docs/STUDIO_PIPELINE.md` — خطِ استودیو: اتاقِ توسعه، پیش‌تولید و «نردبانِ» مرحله‌ها.
 - `docs/STYLE_LIBRARY.md` — کتابخانهٔ سبک و تم.
 
@@ -873,6 +882,22 @@ _سندها._
 - `docs/selftests/instai-pc-selftest.md` — شرحِ بررسی‌های خودآزمونِ رایانه (هر فایل یک گروهِ بررسی با معیارِ قبولی).
 - `docs/selftests/studio-pipeline.md` — شرحِ بررسی‌های خودآزمونِ رایانه (هر فایل یک گروهِ بررسی با معیارِ قبولی).
 - `docs/selftests/style-previews.md` — شرحِ بررسی‌های خودآزمونِ رایانه (هر فایل یک گروهِ بررسی با معیارِ قبولی).
+
+## `deploy/server/`
+
+_استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ سبک): اسکریپتِ نصب، واحدهای systemd، vhostِ nginx._
+
+- `deploy/server/README-fa.md` — سند: deploy/server — استقرارِ InstAI روی سرور (حالتِ سبک)
+- `deploy/server/instai-insight-geoip.service` — کارِ systemd: به‌روزرسانیِ پایگاهِ شهر/کشورِ آی‌پی (DB-IP، حدود ۱۲۰ مگابایت).
+- `deploy/server/instai-insight-geoip.timer` — تایمرِ systemd: ماهی یک بار.
+- `deploy/server/instai-insight-minutely.service` — کارِ systemd: هشدارها و یادآوری‌های nm_insight (هر دو تا مالک روشن نکند خاموش‌اند).
+- `deploy/server/instai-insight-minutely.timer` — تایمرِ systemd: اجرای کارِ هشدار/یادآوری هر ۵ دقیقه.
+- `deploy/server/instai-insight-nightly.service` — کارِ systemd: تحلیلِ رفتارِ شبانه و پاک‌سازیِ دادهٔ قدیمیِ nm_insight.
+- `deploy/server/instai-insight-nightly.timer` — تایمرِ systemd: هر شب ساعت ۰۳:۲۰.
+- `deploy/server/instai-server.sh` — نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).
+- `deploy/server/instai-web.service` — واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.
+- `deploy/server/instai.env.example` — الگوی `/etc/instai/instai.env` (متغیرهای محیطیِ سرور؛ راز در آن نیست، اسکریپتِ نصب کلیدِ تازه می‌سازد).
+- `deploy/server/nginx-instai.conf` — الگوی vhostِ nginx برای InstAI: https روی پورتِ جدا با ورودِ رمزدار؛ فقط همین یک بلوک اضافه می‌شود.
 
 ## `tests/`
 
@@ -939,6 +964,8 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_research_series.py` — جست‌وجوی سریالِ واقعی (AniList، Jikan، ویکی).
 - `tests/test_self_update.py` — به‌روزرسانیِ خودکار از GitHub (git و zip).
 - `tests/test_selftest.py` — خودآزمونِ استودیو.
+- `tests/test_server_mode_launcher.py` — آزمونی که «حالتِ سرور» (سبک + کنترل بازدید) را در یک فرایندِ pytestِ جدا اجرا می‌کند: تنظیماتِ Django یک بار خوانده می‌شود، پس برای روشن کردنِ دو متغیرِ `INSTAI_LIGHT_MODE` و `INSTAI_INSIGHT` باید فرایندِ تازه ساخت.
+- `tests/test_server_mode_off.py` — آزمونِ «روی رایانهٔ مالک هیچ‌چیز عوض نشده»: بدونِ `INSTAI_LIGHT_MODE` و `INSTAI_INSIGHT` برنامه مثلِ قبل است؛ نه ادمین، نه ردیاب، نه nm_insight، نه نوارِ حالتِ سبک، و صفِ کار و ارائه‌دهنده‌ها طبیعی کار می‌کنند.
 - `tests/test_stick_kit.py` — کیتِ آدمک چوبی: رسم، ژست، صحنه.
 - `tests/test_story_flow.py` — جریانِ داستان: سریال، قسمت، ماشینِ وضعیت.
 - `tests/test_story_templates.py` — داستان‌ها و فصل‌های آماده.
@@ -951,6 +978,17 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_voices.py` — پشتهٔ صدا: موتورها، انتخابِ صدا، رضایتِ کلون.
 - `tests/test_waiting_gpu_jobs.py` — کارهای GPUِ منتظر: مدل/سرویس نیست ⇒ انتظار نه شکست.
 - `tests/test_workers.py` — رایانهٔ دوم: جفت‌سازی، برداشتِ کار، انتقالِ فایل.
+
+## `tests/server_mode/`
+
+_آزمون‌های «حالتِ سرور» (سبک + کنترل بازدید)؛ فقط با دو کلیدِ INSTAI_LIGHT_MODE و INSTAI_INSIGHT جمع می‌شوند._
+
+- `tests/server_mode/__init__.py` — آزمون‌های «حالتِ سرور» (سبک + کنترل بازدید)؛ فقط با `INSTAI_LIGHT_MODE=1 INSTAI_INSIGHT=1` جمع می‌شوند (`conftest.py`).
+- `tests/server_mode/conftest.py` — راه‌اندازیِ آزمون‌های «حالتِ سرور» (`INSTAI_LIGHT_MODE=1` + `INSTAI_INSIGHT=1`): این پوشه فقط وقتی جمع می‌شود که هر دو روشن باشند و بستهٔ `nm_insight` نصب باشد. در اجرای عادیِ pytest نادیده گرفته می‌شود؛
+- `tests/server_mode/test_insight_admin.py` — آزمون‌های بخشِ مدیریت و صفحه‌های همراهِ «کنترل بازدید و بازخورد مارکتینگ» در InstAI: ورودِ مدیر، فارسی/راست‌به‌چپ بودنِ ادمین، باز شدنِ همهٔ صفحه‌های گزارش، ردیابِ صفحهٔ React، لینکِ کمپین و QR، و اینکه API دست‌نخورده می‌ماند (بدونِ …
+- `tests/server_mode/test_insight_flow.py` — آزمون‌های رویدادهای «کارهای اصلیِ InstAI» (`core/insight.FLOW_RULES` و `FlowEventsMiddleware`): هر ردیفِ جدول یک رویدادِ درست می‌دهد، فقط درخواستِ موفق ثبت می‌شود، رویداد به پایگاه‌داده هم می‌رسد (با فلاشر) و هیچ خطایی به کاربر نمی‌رسد.
+- `tests/server_mode/test_insight_setup.py` — آزمونِ فرمانِ آماده‌سازیِ `instai_insight_setup`: تنظیمات و قیف را می‌سازد، کاربرِ مدیر را با رمزِ داده‌شده یا تصادفی می‌سازد، و اجرای دوباره هیچ‌چیز را عوض نمی‌کند. فقط در حالتِ سرور اجرا می‌شود.
+- `tests/server_mode/test_light_mode.py` — آزمون‌های «حالتِ سبک»: هر کارِ سازنده با ۵۰۳ و جملهٔ «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود» رد می‌شود، هیچ ارائه‌دهندهٔ جعلی/راه‌دوری کار نمی‌کند، و دیدن/ویرایشِ داده‌ها (صفحه‌ها، فهرست‌ها) سالم می‌ماند. فقط در حالتِ سرور اجرا می‌شود.
 
 ## `tests_ui/`
 
