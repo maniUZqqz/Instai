@@ -1,4 +1,6 @@
-"""Durable DB-backed job queue (no Redis/Celery): atomic claim, lease + heartbeat, retries with backoff, timeouts, cancellation,
+"""صفِ کارِ بادوامِ پشتِ دیتابیس (بدونِ Redis/Celery): ساختنِ کار (enqueue)، برداشتنِ اتمیِ کار (claim)، اجاره و ضربانِ قلب، تلاشِ دوباره با تأخیرِ فزاینده، مهلت، لغو، «انتظارِ بی‌هزینه» (defer) و برگرداندنِ کارِ کارگرِ مرده (reap_expired). فراخوان: `jobs/worker.py`، handlerها و API.
+
+Durable DB-backed job queue (no Redis/Celery): atomic claim, lease + heartbeat, retries with backoff, timeouts, cancellation,
 progress, logs, idempotency keys and time accounting. SQLite has no row locks, so claiming is a compare-and-set UPDATE.
 
 Waiting is not failing (0.6.0). A job that needs a computer or service that is not there right now (the second PC is off, Ollama is
@@ -62,6 +64,7 @@ def log_job(job: Job | int, message: str, level: str = "info", dedupe: bool = Fa
 
 @retry_on_lock
 def _create(fields: dict) -> Job:
+    """ردیفِ کار را با فیلدهای داده‌شده می‌سازد (با تلاشِ دوباره روی قفلِ SQLite)."""
     return Job.objects.create(**fields)
 
 
@@ -121,6 +124,7 @@ def claim(worker: str, resources: tuple[str, ...], lease_sec: int = 90) -> Job |
 
 
 def models_attempts_plus_one():
+    """عبارتِ دیتابیسی «attempts + 1» برای افزایشِ شمارنده بدونِ خواندن."""
     return F("attempts") + 1
 
 
@@ -135,11 +139,13 @@ def heartbeat(job: Job, worker: str, lease_sec: int = 90) -> bool:
 
 @retry_on_lock
 def set_progress(job: Job, fraction: float, text: str = "") -> None:
+    """پیشرفت (بین ۰ و ۱) و متنِ آن را روی کار می‌نویسد."""
     Job.objects.filter(pk=job.pk).update(progress=max(0.0, min(1.0, fraction)), progress_text=text[:300])
 
 
 @retry_on_lock
 def set_waiting(job: Job, reason: str) -> None:
+    """دلیلِ «منتظرم» را روی کار می‌نویسد."""
     Job.objects.filter(pk=job.pk).update(waiting_reason=reason[:200])
 
 
@@ -150,11 +156,13 @@ def set_live(job: Job, live: dict) -> None:
 
 
 def is_cancel_requested(job_id: int) -> bool:
+    """True اگر برای این کار لغو خواسته شده است."""
     return Job.objects.filter(pk=job_id, cancel_requested=True).exists()
 
 
 @retry_on_lock
 def complete(job: Job, result: dict | None, gpu_seconds: float = 0.0) -> None:
+    """کار را «موفق» می‌کند: نتیجه، مدت و ثانیه‌های GPU را می‌نویسد و اجاره را آزاد می‌کند."""
     now = timezone.now()
     dur = (now - job.started_at).total_seconds() if job.started_at else None
     Job.objects.filter(pk=job.pk).update(status=Job.SUCCEEDED, result=result or {}, progress=1.0, finished_at=now, duration_sec=dur,
@@ -188,6 +196,7 @@ def fail(job: Job, error: str, *, retryable: bool = True, code: str = "job_faile
 
 @retry_on_lock
 def mark_cancelled(job: Job) -> None:
+    """کار را «لغو‌شده» با زمانِ پایان و لاگ ثبت می‌کند."""
     now = timezone.now()
     Job.objects.filter(pk=job.pk).update(status=Job.CANCELLED, finished_at=now, lease_owner="", lease_expires=None, waiting_reason="",
                                          wait_code="", waiting_since=None,
@@ -212,6 +221,7 @@ def request_cancel(job: Job) -> Job:
 
 @retry_on_lock
 def requeue(job: Job, *, reset_attempts: bool = False) -> Job:
+    """کار را به صف برمی‌گرداند (وضعیت، خطا، پیشرفت و اجاره پاک می‌شود؛ با `reset_attempts` تلاش‌ها هم صفر می‌شود)."""
     now = timezone.now()
     Job.objects.filter(pk=job.pk).update(status=Job.QUEUED, cancel_requested=False, error="", error_code="", finished_at=None,
                                          run_after=now, ready_at=now, progress=0.0, progress_text="", lease_owner="", lease_expires=None, live={},
@@ -297,4 +307,5 @@ def reap_expired() -> int:
 
 
 def active_jobs(limit: int = 50):
+    """کارهای در صف و در حال اجرا (تا `limit`) به ترتیبِ وضعیت و اولویت."""
     return Job.objects.filter(Q(status=Job.QUEUED) | Q(status=Job.RUNNING)).order_by("-status", "-priority", "id")[:limit]

@@ -1,4 +1,6 @@
-"""Jobs and queue monitor."""
+"""API کارها و پایشِ صف: فهرست/جزئیات/لاگِ کارها، لغو و تلاشِ دوباره و صفحهٔ پایش. فراخوان: `instai/api.py`.
+
+Jobs and queue monitor."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -15,9 +17,13 @@ from .models import Job, JobLog, Worker
 
 
 class JobSerializer(serializers.ModelSerializer):
+    """کارِ صف را به JSON تبدیل می‌کند، همراه فیلدِ `activity` (چه می‌شود، برای چه، روی کدام دستگاه)."""
+
     activity = serializers.SerializerMethodField()   # what is happening, for what, on which model/device (jobs/describe.py)
 
     class Meta:
+        """مدل `Job` و فهرستِ فیلدهای نمایش‌داده‌شده."""
+
         model = Job
         fields = ["id", "kind", "resource", "title", "status", "payload", "result", "progress", "progress_text", "priority", "attempts",
                   "max_attempts", "run_after", "timeout_sec", "cancel_requested", "error", "error_code", "waiting_reason", "created_at",
@@ -25,6 +31,7 @@ class JobSerializer(serializers.ModelSerializer):
                   "live", "activity", "window", "ready_at", "first_started_at", "waiting_since", "wait_code", "deferrals", "node"]
 
     def get_activity(self, job: Job) -> dict:
+        """توضیحِ فارسی/انگلیسیِ کار را از `describe.activity` می‌گیرد (با کشِ یک درخواست)."""
         from .describe import activity
 
         cache = self.context.setdefault("_activity_cache", {}) if isinstance(self.context, dict) else {}
@@ -32,11 +39,13 @@ class JobSerializer(serializers.ModelSerializer):
 
 
 def job_response(job: Job, status: int = 202) -> Response:
+    """پاسخِ `{"job": ...}` با کدِ HTTP داده‌شده (پیش‌فرض ۲۰۲ = پذیرفته شد، در صف است) برای هر API که کار می‌سازد."""
     return Response({"job": JobSerializer(job).data}, status=status)
 
 
 @api_view(["GET"])
 def jobs(request):
+    """GET /api/jobs ⇐ فهرستِ کارها با فیلترِ `status`، `episode`، ... و `limit`."""
     qs = Job.objects.select_related("page", "episode__series__page")
     q = request.query_params
     if q.get("status"):
@@ -52,12 +61,14 @@ def jobs(request):
 
 @api_view(["GET"])
 def job_detail(request, pk):
+    """GET /api/jobs/<id> ⇐ یک کار."""
     job = get_object_or_404(Job.objects.select_related("page", "episode__series__page"), pk=pk)
     return Response(JobSerializer(job).data)
 
 
 @api_view(["GET"])
 def job_logs(request, pk):
+    """GET /api/jobs/<id>/logs?after=<id> ⇐ لاگ‌های کار (تا ۵۰۰ تا) با متنِ فارسی و انگلیسی."""
     after = int(request.query_params.get("after", 0))
     logs = JobLog.objects.filter(job_id=pk, id__gt=after).order_by("id")[:500]
     from . import logtext
@@ -68,12 +79,14 @@ def job_logs(request, pk):
 
 @api_view(["POST"])
 def job_cancel(request, pk):
+    """POST /api/jobs/<id>/cancel ⇐ درخواستِ لغو (اگر در حال اجراست در نخستین نقطهٔ بازبینی می‌ایستد)."""
     job = get_object_or_404(Job, pk=pk)
     return Response(JobSerializer(queue.request_cancel(job)).data)
 
 
 @api_view(["POST"])
 def job_retry(request, pk):
+    """POST /api/jobs/<id>/retry ⇐ کارِ تمام‌شده/ناموفق را از نو در صف می‌گذارد؛ کارِ در صف/در حال اجرا بدون تغییر برمی‌گردد."""
     job = get_object_or_404(Job, pk=pk)
     if job.status in (Job.QUEUED, Job.RUNNING):
         return Response(JobSerializer(job).data)

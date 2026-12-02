@@ -1,4 +1,6 @@
-"""Clock rules for scheduled work (downloads): "now", "at 03:30" and "inside the night window 02:00-07:00".
+"""قاعده‌های ساعتیِ کارهای زمان‌بندی‌شده (دانلودها): «همین حالا»، «ساعت ۰۳:۳۰» و «بازهٔ شبانهٔ ۰۲:۰۰ تا ۰۷:۰۰» (می‌تواند از نیمه‌شب بگذرد) با ساعتِ محلیِ همین رایانه. فراخوان: `ops/downloads.py` و `jobs/queue.py`.
+
+Clock rules for scheduled work (downloads): "now", "at 03:30" and "inside the night window 02:00-07:00".
 
 Times are the LOCAL time of the computer InstAI runs on (the owner's Windows clock, Iran: UTC+3:30); the database keeps UTC.
 Everything takes an optional `now` (aware datetime) so tests are deterministic; `local_offset` can be replaced in tests.
@@ -20,6 +22,7 @@ class ScheduleError(ValueError):
     """Bad time input; `str(e)` is a plain Persian sentence for the owner, `en` the English one."""
 
     def __init__(self, fa: str, en: str = ""):
+        """پیامِ فارسی و انگلیسیِ خطای زمان‌بندی را نگه می‌دارد."""
         super().__init__(fa)
         self.en = en or fa
 
@@ -29,10 +32,12 @@ _CHOOSE_EN = "Choose when to download: now, at a time, or in the night window."
 
 
 def fa_num(v) -> str:
+    """عدد را با ارقامِ فارسی می‌نویسد."""
     return str(v).translate(_FA)
 
 
 def _ascii(text) -> str:
+    """ارقامِ فارسی/عربی را به لاتین برمی‌گرداند تا ساعت پارس شود."""
     return str(text or "").translate(_DIGITS).strip()
 
 
@@ -62,6 +67,7 @@ def parse_window(window: str):
 
 
 def norm_window(window: str) -> str:
+    """بازهٔ ساعتی (مثل «۲:۰۰-۷:۰۰») را به شکلِ استانداردِ `HH:MM-HH:MM` درمی‌آورد؛ نامعتبر ⇐ رشتهٔ خالی."""
     p = parse_window(window)
     return f"{p[0] // 60:02d}:{p[0] % 60:02d}-{p[1] // 60:02d}:{p[1] % 60:02d}" if p else ""
 
@@ -78,6 +84,7 @@ def in_window(window: str, now: datetime | None = None) -> bool:
 
 
 def _to_utc(local: datetime) -> datetime:
+    """زمانِ محلی را به UTC تبدیل می‌کند."""
     return local.astimezone(dt_timezone.utc)
 
 
@@ -203,6 +210,7 @@ def clock_text(moment: datetime, now: datetime | None = None) -> str:
 
 
 def clock_text_en(moment: datetime, now: datetime | None = None) -> str:
+    """زمان را به انگلیسیِ ساده می‌نویسد («today 03:30»، «tomorrow ...»)."""
     now = now or timezone.now()
     t, n = local_now(moment), local_now(now)
     day = (t.date() - n.date()).days
