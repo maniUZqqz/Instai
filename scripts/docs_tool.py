@@ -317,7 +317,7 @@ def apply_py(rel: str, entries: dict[str, str], dry: bool = False) -> tuple[int,
     if "__module__" in entries:
         done += _module_doc(rel, tree, lines, entries["__module__"], edits)
 
-    for start, end, new in sorted(edits, key=lambda e: e[0], reverse=True):
+    for start, end, new in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):  # a replacement and an insertion at the same line: replacement first
         lines[start:end] = new
     out = NL.join(lines)
     if crlf:
