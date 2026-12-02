@@ -106,13 +106,24 @@ class AdminLanguageMiddleware:
         return self.get_response(request)
 
 
+def _replay_on() -> bool:
+    """True وقتی مالک در ادمین «ضبط نشست» را روشن کرده است (از نسخهٔ کشِ تنظیماتِ nm_insight، بدونِ پرسش از پایگاه‌داده). آنگاه ردیاب به بازدیدکننده گزینهٔ
+    «اجازهٔ ضبط نشست» را در نوارِ رضایت نشان می‌دهد؛ تا آن موقع ضبط ممکن نیست (پیش‌فرض خاموش)."""
+    try:
+        from nm_insight import runtime as rt
+
+        return bool(rt.runtime(allow_db=False).get("replay_enabled"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
 def script_tags() -> str:
     """تگ‌های `<script>` که باید به صفحهٔ HTML اضافه شوند: نوارِ حالتِ سبک (اگر روشن است) و ردیابِ nm_insight (اگر روشن است)؛ هیچ‌کدام روشن نبود: رشتهٔ خالی."""
     parts = []
     if lightmode.is_light():
         parts.append('<script src="/static/light/banner.js" defer></script>')
     if enabled():
-        parts.append('<script src="/insight/t.js" defer></script>')
+        parts.append('<script src="/insight/t.js"%s defer></script>' % (' data-replay="1"' if _replay_on() else ""))
     return "\n".join(parts)
 
 

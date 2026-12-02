@@ -29,7 +29,7 @@ Decisions made so far: `docs/DECISIONS.md`. Measured numbers: `docs/BENCHMARKS.m
   code adapted from it carries a one-line `Adapted from Qasem: <path>` note.
 - Python 3.10-3.13 compatible (no `datetime.UTC`, `tomllib`, `StrEnum`, `typing.Self`).
 - Everything must be testable with the **fake** providers; hardware/model detection degrades to "not found".
-- The project is local-only (single user, no server). Never put API keys in code or logs; they live in `.env`.
+- The project is local-only (single user, no server); the one exception is the opt-in light server mode (section "Server (light) mode" below: web only, nothing generated, behind a login). Never put API keys in code or logs; they live in `.env`.
 - Built UI is committed in `instai/static/app/`; sources in `frontend/`. Feature workstreams do NOT commit the built UI (it is rebuilt once at the end).
 
 ## The studio workflow (read `docs/STUDIO_PIPELINE.md`)

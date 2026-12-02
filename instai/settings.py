@@ -149,7 +149,8 @@ if INSIGHT_ENABLED:
         # the screens poll these every few seconds: counting them would drown the real actions
         "EXCLUDE_PREFIXES": ["/static/", "/media/", "/favicon.ico", "/robots.txt", "/health", "/healthz", "/admin/jsi18n", "/insight/", "/go/",
                              "/api/health", "/api/jobs", "/api/worker", "/api/workers", "/api/ops", "/api/update", "/api/system",
-                             "/api/gpu", "/api/models", "/api/downloads", "/api/lab"],
+                             "/api/gpu", "/api/models", "/api/downloads", "/api/lab", "/api/queue", "/api/notifications", "/api/dashboard", "/api/formats",
+                             "/api/version", "/api/settings", "/api/monitor"],
         "FLUSH_THREAD": True,          # one waitress process: it moves the queue into SQLite itself (no extra systemd timer every 30 s)
         "DATA_DIR": str(DATA_DIR / "insight"),
         "GEOIP_PATH": os.environ.get("INSTAI_GEOIP_PATH", "").strip() or None,

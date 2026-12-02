@@ -117,3 +117,23 @@ def test_api_answers_stay_untranslated(web):
     assert seen["lang"] is None
     mw(R("/"))
     assert seen["lang"] is None
+
+
+def test_the_tracker_offers_session_recording_only_after_the_owner_enables_it(web, monkeypatch):
+    """ضبط نشست پیش‌فرض خاموش است: تگِ ردیاب `data-replay` ندارد. وقتی مالک در تنظیماتِ ادمین روشنش کند، تگ آن را می‌گیرد و نوارِ رضایت گزینهٔ ضبط را نشان می‌دهد."""
+    assert 'data-replay' not in web.get("/", HTTP_ACCEPT="text/html").content.decode("utf-8")
+    from nm_insight import runtime as rt
+
+    real = rt.runtime
+    monkeypatch.setattr(rt, "runtime", lambda allow_db=True: dict(real(allow_db=False), replay_enabled=True))
+    html = web.get("/", HTTP_ACCEPT="text/html").content.decode("utf-8")
+    assert '<script src="/insight/t.js" data-replay="1" defer></script>' in html
+
+
+def test_polling_endpoints_are_not_counted_as_api_calls(web, drain):
+    """سلامت، صف، اعلان‌ها، تنظیمات و مانندشان (که صفحه مدام می‌پرسد) در آمارِ فراخوانیِ API نمی‌آیند؛ ولی فهرستِ صفحه‌ها می‌آید."""
+    for p in ("/api/health", "/api/queue/summary", "/api/notifications", "/api/dashboard", "/api/settings", "/api/version", "/api/monitor"):
+        web.get(p)
+    web.get("/api/pages")
+    names = [x.get("n", "") for x in drain() if x["t"] == "api_call"]
+    assert names == ["GET api/pages"], names
