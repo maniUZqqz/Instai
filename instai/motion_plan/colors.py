@@ -1,4 +1,6 @@
-"""Colour maths of the motion plan (WCAG contrast), written to give the same answers as remotion/src/kit/theme.ts (luminance, contrast, readableOn,
+"""ریاضیِ رنگِ برنامهٔ صحنه (کنتراستِ WCAG) که عمداً همان پاسخِ `remotion/src/kit/theme.ts` (luminance، contrast، readableOn، accentOn، mix) و `remotion/src/components/ctx.tsx` (paletteFromKit) را می‌دهد تا بازرسیِ سرور همان چیزی را بسنجد که رندر می‌کشد.
+
+Colour maths of the motion plan (WCAG contrast), written to give the same answers as remotion/src/kit/theme.ts (luminance, contrast, readableOn,
 accentOn, mix) and remotion/src/components/ctx.tsx (paletteFromKit): the QA judges the colours the renderer will really draw.
 
 InstAI's rule, kept: a colour is never used without readableOn / accentOn against its own surface.
@@ -25,29 +27,35 @@ def parse(c: str):
 
 
 def _lin(v: float) -> float:
+    """یک مؤلفهٔ رنگ (۰ تا ۲۵۵) را به نورِ خطی (WCAG) تبدیل می‌کند."""
     v /= 255.0
     return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
 
 
 def luminance(rgb) -> float:
+    """روشناییِ نسبیِ یک رنگ (WCAG)."""
     return 0.2126 * _lin(rgb[0]) + 0.7152 * _lin(rgb[1]) + 0.0722 * _lin(rgb[2])
 
 
 def contrast(a, b) -> float:
+    """نسبتِ کنتراستِ دو رنگ (۱ تا ۲۱)."""
     la, lb = luminance(a), luminance(b)
     hi, lo = max(la, lb), min(la, lb)
     return (hi + 0.05) / (lo + 0.05)
 
 
 def mix(a, b, t: float) -> tuple:
+    """آمیختنِ دو رنگ با نسبتِ t (۰ تا ۱)."""
     return tuple(int(a[k] + (b[k] - a[k]) * t + 0.5) for k in range(3))
 
 
 def hexof(rgb) -> str:
+    """رنگِ RGB را به `#rrggbb` تبدیل می‌کند."""
     return "#%02x%02x%02x" % tuple(int(x) for x in rgb[:3])
 
 
 def _rgb(c):
+    """رنگِ ورودی (رشته یا چندتایی) را به RGB درمی‌آورد."""
     p = parse(c) if isinstance(c, str) else c
     return tuple(p[:3]) if p else (0, 0, 0)
 

@@ -1,4 +1,6 @@
-"""The component library of the scene plan: every «scene» of a motion-graphics shot is one of these ready-made components; a model (or the
+"""کتابخانهٔ مؤلفه‌های برنامهٔ صحنه: هر «صحنه» یک نماگرِ موشن‌گرافیک یکی از این مؤلفه‌های آماده است؛ مدل (یا برنامهٔ قطعیِ fallback.py) فقط مؤلفه را انتخاب و عددها و متن‌هایش را می‌گذارد. طرحِ هر فیلد با `S/N/I/E/L/O`، ثبت با `_add`؛ همان فهرست باید در `remotion/src/components/defs.ts` و `instai/remotion/toolchain.py` هم باشد (آزمونِ تطابق).
+
+The component library of the scene plan: every «scene» of a motion-graphics shot is one of these ready-made components; a model (or the
 deterministic fallback in fallback.py) only picks the component and sets its numbers and texts.
 
 SOURCE: ported from NMarketing:backend/apps/motion/components.py @ motion v2, adapted for InstAI: 19 of NMarketing's 33 components (the episode
@@ -35,14 +37,17 @@ ITEM_MAX = 120
 
 
 def S(n: int, **kw) -> dict:
+    """تعریفِ فیلدِ «رشته» با حداکثر طول (برای طرحِ فیلدهای مؤلفه)."""
     return {"kind": "str", "max": n, **kw}
 
 
 def N(lo: float, hi: float, **kw) -> dict:
+    """تعریفِ فیلدِ «عددِ اعشاری» با بازه."""
     return {"kind": "num", "min": lo, "max": hi, **kw}
 
 
 def I(lo: int, hi: int, **kw) -> dict:  # noqa: E743
+    """تعریفِ فیلدِ «عددِ صحیح» با بازه."""
     return {"kind": "int", "min": lo, "max": hi, **kw}
 
 
@@ -51,14 +56,17 @@ REF = {"kind": "ref"}
 
 
 def E(*choices, **kw) -> dict:
+    """تعریفِ فیلدِ «انتخابی» با فهرستِ مقدارهای مجاز."""
     return {"kind": "enum", "choices": tuple(choices), **kw}
 
 
 def L(n: int, item: int = 100) -> dict:
+    """تعریفِ فیلدِ «فهرستِ رشته‌ها» (تعدادِ اقلام و طولِ هر قلم)."""
     return {"kind": "strs", "max_items": n, "item_max": item}
 
 
 def O(n: int, **fields) -> dict:  # noqa: E743
+    """تعریفِ فیلدِ «فهرستِ شیء» با زیرفیلدها."""
     return {"kind": "objs", "max_items": n, "fields": fields}
 
 
@@ -69,6 +77,7 @@ SOURCE_FIELDS = {"source": S(160), "example": B}
 
 
 def _add(id, fa, en, group, fields, sample, sample_en, *, need=(), read=(), overlay=False, use="", about="", dur=(3, 5, 9), items=None, desc_fa="", desc_en=""):
+    """یک مؤلفه را (شناسه، نام فارسی/انگلیسی، گروه، فیلدها، نمونه‌ها، پیش‌نیازها) در `COMPONENTS` ثبت می‌کند."""
     if id in DATA_IDS:
         fields = {**fields, **SOURCE_FIELDS}
     COMPONENTS[id] = {"id": id, "label": fa, "label_fa": fa, "label_en": en, "group": group, "fields": fields, "sample": sample, "sample_en": sample_en,
@@ -198,15 +207,18 @@ GROUP_LABELS = {"scene": ("صحنه‌های پایه", "Basic scenes"), "data":
 
 
 def get(cid: str):
+    """مؤلفه را با شناسه برمی‌گرداند (یا None)."""
     return COMPONENTS.get(cid)
 
 
 def label(cid: str, lang: str = "fa") -> str:
+    """نامِ مؤلفه به زبانِ داده‌شده."""
     c = COMPONENTS.get(cid)
     return (c["label_en"] if lang == "en" else c["label_fa"]) if c else cid
 
 
 def sample(cid: str, lang: str = "fa") -> dict:
+    """دادهٔ نمونهٔ یک مؤلفه به زبانِ داده‌شده."""
     c = COMPONENTS[cid]
     return dict(c["sample_en"] if lang == "en" else c["sample"])
 
@@ -235,6 +247,7 @@ def field_doc(spec: dict) -> str:
 
 
 def _public_fields(fields: dict) -> dict:
+    """طرحِ فیلدها را به شکلِ ساده برای رابط درمی‌آورد."""
     out = {}
     for n, f in fields.items():
         d = {k: (list(v) if isinstance(v, tuple) else v) for k, v in f.items() if k != "fields"}

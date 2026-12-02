@@ -1,4 +1,6 @@
-"""The motion-graphics SHOTS of an episode: their plans, their render jobs and their clips.
+"""نماهای موشن‌گرافیکِ یک قسمت: برنامه‌ها، کارهای رندر و کلیپ‌هایشان. نمای با فنِ `motion_graphics` کیفریم ندارد: کلیپش را Remotion از برنامهٔ نوشته‌شده از روایتِ نما می‌کشد. هش‌ها تعیین می‌کنند کلیپ کهنه شده یا نه.
+
+The motion-graphics SHOTS of an episode: their plans, their render jobs and their clips.
 
 A shot with technique `motion_graphics` has no keyframe to move: its clip is DRAWN by Remotion from a scene plan written from the shot's narration
 (role.write_plan: a text model when one answers, else the deterministic plan of fallback.py). The clip is registered as the shot's `shot_clip`, exactly where a Wan
@@ -33,25 +35,30 @@ MAX_ASSET_SIDE = 1280
 
 
 def _h(*parts) -> str:
+    """هشِ کوتاهِ پایدار از چند مقدار."""
     return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:20]
 
 
 def motion_shots(ep) -> list:
+    """نماهای موشن‌گرافیکِ قسمت."""
     from instai.story import services
 
     return [s for s in services.all_shots(ep) if s.technique == TECHNIQUE]
 
 
 def page_of(ep):
+    """صفحهٔ محتوایی قسمت."""
     return ep.series.page
 
 
 def look_keys(ep) -> tuple[str, str]:
+    """کلید سبک و تمِ قسمت."""
     lk = style_library.look_of(page_of(ep), ep.series)
     return lk.get("style_key", ""), lk.get("theme_key", "")
 
 
 def kit_of_episode(ep) -> dict:
+    """«کیتِ سبک» Remotion را برای ظاهرِ قسمت می‌سازد."""
     from instai.remotion import kit as kitmod
 
     style, theme = look_keys(ep)
@@ -97,6 +104,7 @@ def render_scale(ep, mode: str) -> float:
 
 
 def narration_of(shot):
+    """متنِ روایتِ نما (بدونِ فاصلهٔ کناری)."""
     return (shot.narration or "").strip()
 
 
@@ -111,6 +119,7 @@ def target_seconds(shot, ep) -> float:
 
 
 def series_context(ep, shot=None) -> dict:
+    """زمینهٔ سریال (شخصیت‌ها، سبک) برای نوشتنِ برنامه."""
     chars = []
     try:
         chars = [c.name for c in page_of(ep).characters.all()][:8]
@@ -139,10 +148,12 @@ def inputs_hash(shot, ep, seconds: float) -> str:
 
 
 def latest_plan(shot) -> MotionPlan | None:
+    """آخرین برنامهٔ نما یا None."""
     return MotionPlan.objects.filter(shot=shot).order_by("-id").first()
 
 
 def edited_by_owner(plan: MotionPlan) -> bool:
+    """True اگر مالک (یا چت/patch/ورود) برنامه را دستی ویرایش کرده است."""
     return MotionPlanRev.objects.filter(plan=plan, source__in=("user", "chat", "patch", "import")).exists()
 
 
@@ -198,11 +209,13 @@ def prepare_plans(ep) -> int:
 
 
 def clip_hash(plan: MotionPlan, shot, ep, mode: str) -> str:
+    """هشِ ورودی‌های کلیپِ نما (برنامه، نما، قسمت، حالت) برای شناختنِ کهنه شدن."""
     spec = {k: v for k, v in plan.spec.items() if k not in ("total_s",)}
     return _h("motion", spec, kit_of_episode(ep), render_size(ep), render_scale(ep, mode), target_seconds(shot, ep), RENDERER_REV)
 
 
 def current_clip(shot) -> Asset | None:
+    """داراییِ کلیپِ جاریِ Remotionِ نما یا None."""
     return Asset.objects.filter(shot=shot, role="shot_clip", is_current=True, provenance__engine="remotion").order_by("-version").first()
 
 
@@ -225,6 +238,7 @@ def missing(ep, mode: str) -> list:
 
 
 def enqueue(ep, mode: str) -> list:
+    """رندرِ نماهای موشن‌گرافیکِ قسمت را در صف می‌گذارد؛ فهرستِ کارها."""
     jobs = []
     for s in missing(ep, mode):
         plan = latest_plan(s)
@@ -240,6 +254,7 @@ def enqueue(ep, mode: str) -> list:
 # ───────────────────────────────────────────── assets of a plan (pictures)
 
 def _data_uri(path: Path) -> str:
+    """تصویر را (با کوچک کردن) به data URI برای استفاده در رندر تبدیل می‌کند."""
     from PIL import Image
 
     with Image.open(path) as im:

@@ -1,4 +1,6 @@
-"""The visual critique: 3 to 6 key frames + the plan => the owner's VISION model (Ollama, on the GPU) => problems + a patch => applied => fresh frames, at most 3 rounds.
+"""نقدِ بصری: ۳ تا ۶ فریمِ کلیدی + برنامه ⇐ مدلِ بینایی مالک (Ollama روی GPU) ⇐ مشکل‌ها + patch ⇐ اعمال ⇐ فریم‌های تازه، حداکثر ۳ دور. فراخوان: کارِ `motion.critique`.
+
+The visual critique: 3 to 6 key frames + the plan => the owner's VISION model (Ollama, on the GPU) => problems + a patch => applied => fresh frames, at most 3 rounds.
 
 SOURCE: ported from NMarketing:backend/apps/motion/critique.py @ motion v2, adapted for InstAI: the model is InstAI's own Ollama provider with the vision model the owner
 installed (qwen3-vl ...); there is NO cloud fallback in InstAI - when Ollama is off the job WAITS (wait code `ollama_down`, nothing fails) and runs by itself when Ollama is
@@ -38,6 +40,7 @@ Fix ONLY the scenes that have issues with a JSON PATCH (a few ops at most, never
 
 
 def schema() -> dict:
+    """طرحِ JSONِ پاسخِ مدلِ بینایی: فهرستی از مشکلات + عملیاتِ patch."""
     ops = promptkit.patch_schema()["properties"]["ops"]
     return {"type": "object", "properties": {
         "verdict": {"type": "string", "enum": ["ok", "fix"]},
@@ -57,6 +60,7 @@ fake._TASKS["motion_critique"] = _fake_critique
 # ───────────────────────────────────────────── the vision model
 
 def vision_model(url: str) -> str:
+    """نامِ مدلِ بینایی نصب‌شده در Ollama یا رشتهٔ خالی."""
     from instai.identity.check import _vision_model
 
     return _vision_model(url)
@@ -97,6 +101,7 @@ def pick_frames(spec: dict, limit: int = MAX_FRAMES, kit: dict | None = None) ->
 
 
 def _b64(shot) -> str:
+    """فریم (تصویرِ PIL) را به base64 PNG تبدیل می‌کند."""
     im = shot.get("_image")
     if im is None:
         raise ValueError("the picture of the frame is not available")
@@ -140,17 +145,20 @@ def apply_valid(spec: dict, ops: list, *, allowed_sources=None, kit=None) -> tup
 
 
 def _meta(shots: list) -> list:
+    """فراداده‌ی فریم‌ها (صحنه، فریم، مسیر) بدونِ تصویر."""
     return [{"scene": s["scene"], "frame": s["frame"], "image_rel": s.get("image_rel", "")} for s in shots]
 
 
 # ───────────────────────────────────────────── the run
 
 def _save(plan: MotionPlan, state: dict) -> None:
+    """وضعیتِ نقد را در برنامه ذخیره می‌کند."""
     MotionPlan.objects.filter(pk=plan.pk).update(critique=json.loads(json.dumps(state, default=str)), updated_at=timezone.now())
     plan.critique = state
 
 
 def _finish(plan, state, name: str, fa: str, en: str) -> dict:
+    """وضعیتِ نقد را با پیامِ فارسی/انگلیسی پایان می‌دهد."""
     state.update(state=name, message=fa, message_en=en, finished_at=timezone.now().isoformat())
     _save(plan, state)
     return state

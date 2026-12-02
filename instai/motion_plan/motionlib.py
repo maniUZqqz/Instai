@@ -1,4 +1,6 @@
-"""The fixed vocabulary of motion: easing curves, springs, camera moves, exits, enters, transitions, and the «safe area» of every platform.
+"""واژگانِ ثابتِ حرکت: منحنی‌های آسانی، فنرها، حرکتِ دوربین، خروج‌ها، ورودها، گذارها و «ناحیهٔ امنِ» هر پلتفرم؛ هم‌خوان با `remotion/src/kit/motion.ts`.
+
+The fixed vocabulary of motion: easing curves, springs, camera moves, exits, enters, transitions, and the «safe area» of every platform.
 
 SOURCE: ported from NMarketing:backend/apps/motion/motionlib.py @ motion v2, adapted for InstAI: platform names are the networks of an animation / film
 channel (YouTube, Shorts, Reels, story, TikTok, Telegram, Aparat, ...) with labels in Persian and English; the transition and enter names are the ones
@@ -60,6 +62,7 @@ def platform_safe(platform: str, size: str = "") -> dict:
 
 
 def platform_label(platform: str, lang: str = "fa") -> str:
+    """نامِ پلتفرم (اینستاگرام، ...) به زبانِ داده‌شده."""
     return (PLATFORMS.get(platform or "") or PLATFORMS[""])[lang if lang in ("fa", "en") else "fa"]
 
 
@@ -73,5 +76,6 @@ def personality(kit: dict) -> dict:
 
 
 def style_trans(kit: dict) -> tuple[str, int]:
+    """گذارِ پیش‌فرضِ سبک (نوع، مدت) از شخصیتِ حرکتیِ کیت."""
     t = personality(kit)["trans"]
     return str(t["kind"]), int(t["frames"])

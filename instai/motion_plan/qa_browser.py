@@ -1,4 +1,6 @@
-"""Measuring real frames: the same render bundle (Remotion) in QA mode, with the browser InstAI found on this PC (never a download).
+"""اندازه‌گیریِ فریم‌های واقعی: همان بستهٔ رندرِ Remotion در حالتِ QA با مرورگری که InstAI روی این رایانه پیدا کرده (هرگز دانلودِ مرورگر).
+
+Measuring real frames: the same render bundle (Remotion) in QA mode, with the browser InstAI found on this PC (never a download).
 
 SOURCE: ported from NMarketing:backend/apps/motion/qa_browser.py @ motion v2, adapted for InstAI: the work goes through remotion/render.mjs (the `qa` mode) and the
 InstAI job context instead of NMarketing's runner / site lock.
@@ -22,10 +24,12 @@ QA_SCALE = 0.5
 
 
 def media_dir_for(plan_id: int, tag: str = "qa") -> Path:
+    """پوشهٔ تصویرهای QA یک برنامه در media (`motion/<id>/<tag>`)."""
     return Path(settings.MEDIA_ROOT) / "motion" / str(plan_id) / tag
 
 
 def rel_of(path: Path) -> str:
+    """مسیرِ نسبی نسبت به MEDIA_ROOT (برای ذخیره در گزارش)."""
     try:
         return str(Path(path).resolve().relative_to(Path(settings.MEDIA_ROOT).resolve())).replace("\\", "/")
     except ValueError:
@@ -63,6 +67,7 @@ def make_measure(ctx, st: dict, *, kit: dict, size: str, work: Path, shot=None, 
     calls = {"n": 0}
 
     def measure(spec: dict) -> list:
+        """برنامه را با مرورگرِ پیداشده رندر می‌کند و فریم‌های اندازه‌گیری‌شده را برمی‌گرداند."""
         calls["n"] += 1
         n = calls["n"]
         out_dir = Path(work) / f"qa{n}"

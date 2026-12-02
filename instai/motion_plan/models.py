@@ -1,4 +1,6 @@
-"""The scene plan of a motion-graphics shot (or a stand-alone plan of the Remotion page) and its version history.
+"""برنامهٔ صحنهٔ یک نمای موشن‌گرافیک (یا برنامهٔ مستقلِ صفحهٔ Remotion) و تاریخچهٔ نسخه‌هایش: `MotionPlan` و `MotionPlanRev` (هر تغییر یک نسخه؛ undo/redo فقط مکان‌نما را جابه‌جا می‌کند).
+
+The scene plan of a motion-graphics shot (or a stand-alone plan of the Remotion page) and its version history.
 
 SOURCE: adapted from NMarketing:backend/apps/motion/models.py (MotionPlan, MotionPlanRev) @ motion v2: a plan belongs to a SHOT of an episode (or to nothing, when
 it is made on the Remotion page), not to a store and a user.
@@ -23,6 +25,8 @@ class MotionPlan(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
@@ -38,5 +42,7 @@ class MotionPlanRev(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ برنامه و شمارهٔ نسخه؛ هر شماره یکتاست."""
+
         ordering = ["plan_id", "n"]
         unique_together = [("plan", "n")]

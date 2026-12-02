@@ -1,4 +1,6 @@
-"""The live plan and its version history: every change (the owner, the chat, the model, an automatic fix of the QA or of the critique) is one version;
+"""برنامهٔ زنده و تاریخچهٔ نسخه‌هایش: هر تغییر (مالک، چت، مدل، اصلاحِ خودکارِ QA یا نقد) یک نسخه است؛ undo/redo فقط مکان‌نما (`cursor`) را می‌برد؛ سقفِ نسخه‌ها `MAX_REVS`.
+
+The live plan and its version history: every change (the owner, the chat, the model, an automatic fix of the QA or of the critique) is one version;
 undo and redo only move the cursor.
 
 SOURCE: ported from NMarketing:backend/apps/motion/plans.py @ motion v2, adapted for InstAI: a plan belongs to a shot (or to nothing), not to a store and a user;
@@ -25,6 +27,7 @@ class PlanError(ValueError):
     """`str(e)` is Persian, `e.en` the English text."""
 
     def __init__(self, fa: str, en: str = ""):
+        """پیامِ فارسی/انگلیسیِ خطای برنامه را نگه می‌دارد."""
         super().__init__(fa)
         self.fa = fa
         self.en = en or fa
@@ -42,6 +45,7 @@ def verified_sources(plan: MotionPlan):
 
 
 def _clean(plan: MotionPlan | None, spec: dict, notes=None) -> dict:
+    """برنامه را با `specs.normalize_spec` پاک می‌کند (مرجع‌های منبع، یادداشت‌ها)."""
     try:
         out = specs.normalize_spec(spec, max_total=specs.MAX_TOTAL_S, notes=notes, allowed_sources=verified_sources(plan) if plan is not None else None)
     except specs.SpecError as exc:
@@ -51,12 +55,14 @@ def _clean(plan: MotionPlan | None, spec: dict, notes=None) -> dict:
 
 
 def _title_of(spec: dict) -> str:
+    """عنوانِ برنامه از نخستین صحنه."""
     sc = spec["scenes"][0]
     return str(sc.get("title") or sc.get("name") or sc.get("text") or sc.get("caption") or "Scene plan")[:80]
 
 
 @transaction.atomic
 def create(spec: dict, *, shot=None, title: str = "", origin: str = "user", source: str = "user", label: str = "Version 1") -> MotionPlan:
+    """یک `MotionPlan` تازه با نسخهٔ ۱ می‌سازد."""
     plan = MotionPlan(shot=shot, title="", spec={}, origin=origin, cursor=1)
     clean = _clean(plan if shot is not None else None, spec)
     plan.spec, plan.title = clean, (title or _title_of(clean))[:200]
@@ -66,6 +72,7 @@ def create(spec: dict, *, shot=None, title: str = "", origin: str = "user", sour
 
 
 def _same(a: dict, b: dict) -> bool:
+    """دو برنامه (بدونِ کلیدهای محاسباتی) یکی‌اند؟"""
     f = lambda s: {k: v for k, v in s.items() if k not in ("total_s", "safe")}  # noqa: E731
     return f(a) == f(b)
 
@@ -113,6 +120,7 @@ def apply_ops(plan: MotionPlan, ops, *, label: str = "", source: str = "patch") 
 
 
 def history(plan: MotionPlan) -> list:
+    """تاریخچهٔ نسخه‌ها (شماره، برچسب، منبع، جاری بودن، زمان)."""
     return [{"n": r.n, "label": r.label, "source": r.source, "current": r.n == plan.cursor, "created_at": r.created_at.isoformat(), "ops": r.ops}
             for r in MotionPlanRev.objects.filter(plan=plan).order_by("n")]
 
@@ -132,6 +140,7 @@ def step(plan: MotionPlan, direction: int) -> MotionPlan:
 
 @transaction.atomic
 def restore(plan: MotionPlan, n: int) -> MotionPlan:
+    """برنامه را به نسخهٔ n برمی‌گرداند (نسخهٔ تازه نمی‌سازد؛ فقط مکان‌نما)."""
     rev = MotionPlanRev.objects.filter(plan=plan, n=n).first()
     if rev is None:
         raise PlanError("این نسخه پیدا نشد.", "This version was not found.")
@@ -142,14 +151,17 @@ def restore(plan: MotionPlan, n: int) -> MotionPlan:
 
 
 def can_undo(plan: MotionPlan) -> bool:
+    """True اگر نسخهٔ قبلی هست."""
     return MotionPlanRev.objects.filter(plan=plan, n=plan.cursor - 1).exists()
 
 
 def can_redo(plan: MotionPlan) -> bool:
+    """True اگر نسخهٔ بعدی هست."""
     return MotionPlanRev.objects.filter(plan=plan, n=plan.cursor + 1).exists()
 
 
 def plan_dict(plan: MotionPlan, *, with_history: bool = True) -> dict:
+    """برنامه را برای API می‌سازد (با تاریخچه و زمان‌بندی)."""
     from . import timeline
 
     spec = dict(plan.spec)

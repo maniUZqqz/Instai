@@ -1,4 +1,6 @@
-"""The timeline of a video: the length of every scene (frames), the overlaps of the transitions, the start of every scene and the total.
+"""زمان‌بندیِ ویدئو: طولِ هر صحنه (فریم)، هم‌پوشانیِ گذارها، آغازِ هر صحنه و مجموع؛ با همان گردکردنِ جاوااسکریپتیِ Remotion تا سرور و رندر یکی بشمارند.
+
+The timeline of a video: the length of every scene (frames), the overlaps of the transitions, the start of every scene and the total.
 
 SOURCE: ported from NMarketing:backend/apps/motion/timeline.py @ motion v2, adapted for InstAI: the style's transition comes from the kit's motion
 personality (motionlib.style_trans) instead of NMarketing's style catalogue.
@@ -14,6 +16,7 @@ from . import motionlib
 
 
 def _round(x: float) -> int:
+    """گردکردنِ شبیهِ `Math.round` جاوااسکریپت (نه گردکردنِ بانکی پایتون) تا با Remotion یکی باشد."""
     return int(math.floor(x + 0.5))        # JavaScript's Math.round (not Python's banker's rounding)
 
 
@@ -61,4 +64,5 @@ def seconds(spec: dict, kit: dict | None = None) -> dict:
 
 
 def total_seconds(spec: dict, kit: dict | None = None) -> float:
+    """مجموعِ مدتِ ویدئو به ثانیه."""
     return seconds(spec, kit)["total"] if spec.get("scenes") else 0.0
