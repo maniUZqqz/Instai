@@ -1,4 +1,6 @@
-"""The cover job: ``covers.make`` renders the A/B versions of a design (CPU), stores them, makes the first one the episode's cover and - when the owner asked for an AI background -
+"""کارِ کاور: `covers.make` نسخه‌های A/B یک طرح را رندر (CPU) و ذخیره می‌کند، اولی را کاورِ قسمت می‌کند و اگر مالک پس‌زمینهٔ هوشمند خواسته باشد، به محضِ آماده شدنِ ComfyUI آن را روی GPU می‌کشد.
+
+The cover job: ``covers.make`` renders the A/B versions of a design (CPU), stores them, makes the first one the episode's cover and - when the owner asked for an AI background -
 draws it on the GPU as soon as ComfyUI is available (a missing ComfyUI is a WAIT: the finished cover stays, the job resumes by itself)."""
 from __future__ import annotations
 
@@ -21,6 +23,9 @@ def _resource(payload: dict) -> str:
 
 @handler("covers.make", resource=_resource, timeout=7200)
 def covers_make(ctx):
+    """کارِ `covers.make`: نسخه‌های A/B طرح را روی CPU رندر و ذخیره می‌کند، اولی را کاورِ قسمت می‌کند و در صورتِ درخواستِ پس‌زمینهٔ هوشمند آن را روی
+    GPU می‌کشد (منتظرِ ComfyUI می‌ماند).
+    """
     from instai.jobs import queue
     from instai.jobs.context import JobCancelled, JobDeferred
     from instai.providers.base import ProviderError
@@ -47,6 +52,7 @@ def covers_make(ctx):
 
 
 def _failed(cover, exc) -> None:
+    """کاور را «ناموفق» با خطا علامت می‌زند."""
     from .models import Cover
 
     Cover.objects.filter(pk=cover.pk).update(status="failed", error=str(exc)[:500])

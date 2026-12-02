@@ -1,4 +1,6 @@
-"""The cover maker's service layer: context of an episode / series -> spec -> pictures -> assets, the episode's cover and the downloads.
+"""لایهٔ سرویسِ سازندهٔ کاور: زمینهٔ قسمت/سریال ⇐ مشخصات ⇐ تصویرها ⇐ دارایی‌ها، کاورِ قسمت و دانلودها. هرچه به دیتابیس دست می‌زند اینجاست؛ موتور (`engine/`) فقط Pillow است.
+
+The cover maker's service layer: context of an episode / series -> spec -> pictures -> assets, the episode's cover and the downloads.
 
 Everything that touches the database lives here; the engine (``engine/``) is pure Pillow. A cover is made by the job ``covers.make`` (``jobs.py``) in two steps so it never waits for
 the GPU: first with the procedural background (done in seconds, on the CPU), then - when the owner asked for an AI background - with the picture the image model draws, which the job
@@ -37,12 +39,14 @@ PREVIEW_SIDE = 720
 
 
 def err(code: str, fa: str, en: str, status: int = 400) -> DomainError:
+    """DomainError با کد، متنِ فارسی/انگلیسی و کدِ HTTP."""
     return DomainError(code, fa, message_en=en, http_status=status)
 
 
 # ───────────────────────────── target and context
 
 def language_of(page) -> str:
+    """زبانِ دو حرفیِ صفحه (پیش‌فرض fa)."""
     lang = (page.language or "fa")[:2].lower()
     return "en" if lang == "en" else "fa"
 
@@ -78,6 +82,7 @@ def resolve_target(data: dict):
 
 
 def _choices_of(series, page) -> list[str]:
+    """گزینه‌های داستانِ انتخابیِ سریال برای نمایش روی کاور."""
     from instai.choice.models import ChoiceStory
 
     qs = ChoiceStory.objects.filter(page=page)
@@ -224,6 +229,7 @@ def build_inputs(spec: dict, page, series, episode, *, bg: Image.Image | None = 
 
 
 def _guides(fmt, size) -> dict:
+    """خطوطِ راهنمای ناحیهٔ امن و دوری برای ویرایشگرِ کاور."""
     return {"safe": [round(v, 4) for v in (fmt.margin[0], fmt.margin[1], 1 - fmt.margin[2], 1 - fmt.margin[3])],
             "avoid": [{"rect": list(a[:4]), "note_fa": a[4], "note_en": a[5]} for a in fmt.avoid]}
 
@@ -247,20 +253,24 @@ def preview(spec_in: dict, page, series, episode, *, side: int = PREVIEW_SIDE) -
 # ───────────────────────────── making and storing
 
 def _render_key(spec: dict, n: int, bg_asset_id) -> str:
+    """کلیدِ کشِ رندر: هشِ مشخصات، شماره، دارایی پس‌زمینه و نسخهٔ برنامه."""
     return hashlib.sha256(json.dumps([spec, n, bg_asset_id, settings_version()], sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:16]
 
 
 def settings_version() -> str:
+    """نسخهٔ برنامه (برای ابطالِ کشِ رندر پس از به‌روزرسانی)."""
     from instai.version import read_version
 
     return read_version()
 
 
 def _folder(cover: Cover) -> str:
+    """پوشهٔ ذخیرهٔ تصویرِ کاور (قسمت یا صفحه)."""
     return f"episodes/{cover.episode_id}/covers" if cover.episode_id else f"pages/{cover.page_id}/covers"
 
 
 def _save_png(img: Image.Image, rel: str, *, cover: Cover, letter: str, variation: int, spec: dict, extra: dict) -> Asset:
+    """تصویر را در پوشهٔ media ذخیره و به‌عنوان دارایی ثبت می‌کند."""
     tmp = Path(tempfile.mkdtemp(prefix="cover-", dir=settings.MEDIA_ROOT)) / "cover.png"
     try:
         img.convert("RGB").save(tmp, "PNG", optimize=True)
@@ -325,6 +335,7 @@ def use_cover(cover: Cover, index: int | None = None) -> Cover:
 
 
 def ai_wanted(spec: dict) -> bool:
+    """True اگر پس‌زمینهٔ هوشمند خواسته شده ولی هنوز تصویرش نیست."""
     return spec["background"]["kind"] == "ai" and not spec["background"].get("asset")
 
 
@@ -384,6 +395,7 @@ def add_variants(cover: Cover, extra: int, ctx=None) -> Cover:
 # ───────────────────────────── downloads
 
 def jpeg_for(image: Image.Image, fmt_key: str) -> bytes:
+    """تصویر را برای یک قالب به JPEG با حجمِ مناسب درمی‌آورد."""
     f = F.get(fmt_key) if fmt_key in F.FORMATS else F.get(F.DEFAULT_FORMAT)
     return R.to_jpeg_bytes(image, 90, f.max_kb)
 
@@ -397,6 +409,7 @@ def jpeg_of_asset(asset: Asset) -> bytes | None:
 
 
 def zip_of(cover: Cover) -> bytes:
+    """همهٔ نسخه‌های کاور را در یک zip می‌گذارد."""
     buf = io.BytesIO()
     f = F.get(cover.format)
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
@@ -416,10 +429,12 @@ def zip_of(cover: Cover) -> bytes:
 # ───────────────────────────── serialising
 
 def asset_dict(a: Asset | None) -> dict | None:
+    """خلاصهٔ دارایی (آدرس، ابعاد، حجم) برای API."""
     return {"id": a.pk, "url": a.url, "width": a.width, "height": a.height, "size_bytes": a.size_bytes} if a else None
 
 
 def cover_dict(c: Cover, *, full: bool = False) -> dict:
+    """یک کاور را برای API می‌سازد (با `full` همهٔ جزئیات)."""
     assets = {a.pk: a for a in Asset.objects.filter(pk__in=[v["asset"] for v in c.variants])}
     d = {"id": c.pk, "kind": c.kind, "page": c.page_id, "series": c.series_id, "series_title": c.series.title if c.series_id else "", "episode": c.episode_id,
          "episode_number": c.episode.number if c.episode_id else None, "episode_title": c.episode.title if c.episode_id else "", "parent": c.parent_id, "format": c.format,

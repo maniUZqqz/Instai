@@ -234,6 +234,7 @@ class Ctx:
 
     @property
     def size(self):
+        """اندازهٔ بوم `(W, H)`."""
         return (self.W, self.H)
 
     @property
@@ -247,9 +248,11 @@ class Ctx:
         return fa if self.rtl else en
 
     def has(self, key: str) -> bool:
+        """True اگر متنِ فیلدِ محتوا (عنوان، زیرعنوان ...) خالی نیست."""
         return bool(typo.plain(self.content.get(key, "")))
 
     def rect(self, x0: float, y0: float, x1: float, y1: float) -> tuple[float, float, float, float]:
+        """مستطیلِ نسبی (۰ تا ۱) را به مختصاتِ پیکسلِ این بوم تبدیل می‌کند."""
         return (x0 * self.W, y0 * self.H, x1 * self.W, y1 * self.H)
 
     # --- areas
@@ -300,9 +303,11 @@ class Ctx:
 
     # --- layers
     def add(self, name, kind, img, xy=(0, 0), **kw):
+        """یک لایه (نام، نوع، تصویر، جا) را به ترکیب می‌افزاید."""
         return self.comp.add(name, kind, img, xy, **kw)
 
     def center_add(self, name, kind, img, center, **kw):
+        """لایه را با مرکز در نقطهٔ داده‌شده می‌افزاید."""
         return self.comp.add(name, kind, img, (center[0] - img.width / 2, center[1] - img.height / 2), **kw)
 
     def text(self, name: str, text: str, rect, st: typo.TextStyle, *, max_lines: int = 3, min_f: float = 0.03, max_f: float = 0.16,
@@ -349,6 +354,7 @@ class Ctx:
         return out
 
     def label(self, name: str, text: str, center=None, xy=None, px: float = 40, **kw):
+        """برچسبِ متنیِ کوتاه (کلیدواژه/نشان) را می‌سازد و می‌گذارد."""
         img = typo.label(text, int(px), **kw)
         if img is None:
             return None
@@ -378,6 +384,7 @@ class Ctx:
 
     @staticmethod
     def _overlap(a, b) -> float:
+        """نسبتِ هم‌پوشانیِ دو جعبه."""
         ix = min(a[2], b[2]) - max(a[0], b[0])
         iy = min(a[3], b[3]) - max(a[1], b[1])
         return ix * iy if ix > 0 and iy > 0 else 0.0
@@ -417,10 +424,12 @@ class Ctx:
 
     # --- backgrounds
     def bg_wants_photo(self) -> bool:
+        """True اگر پس‌زمینه عکس/هوشمند است و تصویرش داده شده."""
         return self.spec["background"]["kind"] in ("photo", "ai") and self.inp.background is not None
 
     def bg_photo(self, *, darken: float = 0.0, blur: float = 0.0, tint: str | None = None, saturate: float = 1.0, grade: float = 0.0,
                  vign: float = 0.0, focus=(0.5, 0.5)) -> None:
+        """پس‌زمینهٔ عکس را با تیره‌کردن، محو و رنگ‌آمیزیِ اختیاری می‌گذارد."""
         bg = P.cover(self.inp.background.convert("RGB"), self.size, focus)
         ub = self.spec["background"]
         dark = max(darken, ub.get("darken", 0.0))
@@ -471,15 +480,18 @@ class Ctx:
         self.add("text scrim", "fx", P.solid(m.size, color, m, strength), (ox, oy))
 
     def _full_mask(self, m: Image.Image, xy: tuple[int, int]) -> Image.Image:
+        """ماسکِ یک تکه را به اندازهٔ کلِ بوم گسترش می‌دهد."""
         full = Image.new("L", self.size, 0)
         full.paste(m, xy)
         return full
 
     def bg_gradient(self, angle: float = 35.0, stops=None, name: str = "background") -> None:
+        """پس‌زمینهٔ گرادیانی (با زاویه و رنگ‌های پالت)."""
         stops = stops or [(0.0, self.pal.bg1), (1.0, self.pal.bg2)]
         self.add(name, "background", P.gradient(self.size, stops, angle))
 
     def texture(self, kind: str, color: str | None = None, alpha: float = 0.16, center=None, **kw) -> None:
+        """بافتِ پس‌زمینه (راه‌راه، نقطه، شبکه، ...) با رنگ و شفافیت."""
         col = color or self.pal.text
         if kind == "halftone":
             self.add("texture halftone", "texture", P.halftone(self.size, col, alpha, spacing=self.u(kw.get("spacing", 22)), angle=kw.get("angle", 30),
@@ -494,6 +506,7 @@ class Ctx:
             pass                                     # the grain is applied to the whole canvas at the end
 
     def _grid(self, color: str, alpha: float) -> Image.Image:
+        """لایهٔ شبکه."""
         img = Image.new("RGBA", self.size, (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         step = max(8, int(self.u(54)))
@@ -505,11 +518,13 @@ class Ctx:
         return img
 
     def auto_texture(self, default: str, **kw) -> None:
+        """بافتِ انتخاب‌شدهٔ مشخصات یا پیش‌فرضِ چیدمان."""
         kind = self.spec["background"]["texture"] or default
         self.texture(kind, **kw)
 
     # --- subject
     def subject_rgba(self, which: int = 1) -> tuple[Image.Image | None, bool]:
+        """تصویرِ شخصیت (اول/دوم) و اینکه بریده (شفاف) است یا نه."""
         img = self.inp.subject if which == 1 else self.inp.subject2
         cut = self.inp.subject_is_cutout if which == 1 else self.inp.subject2_is_cutout
         if img is None:
@@ -589,15 +604,18 @@ class Ctx:
         return self.center_add(name, "photo", ph, (cx, cy))
 
     def _warn_once(self, code: str) -> None:
+        """یک هشدار را فقط یک‌بار ثبت می‌کند."""
         if all(w["code"] != code for w in self.warnings):
             fa, en = WARNINGS[code]
             self.warnings.append({"code": code, "fa": fa, "en": en})
 
     def warn_no_subject(self) -> None:
+        """هشدارِ «شخصیتی داده نشده»."""
         self._warn_once("no_subject")
 
     # --- logo
     def _logo_tile(self, scale: float = 1.0) -> Image.Image:
+        """کاشیِ لوگو (نماد/نامِ کانال) را به اندازهٔ مناسب می‌سازد."""
         side = int(self.W * (0.12 if self.orient != "tall" else 0.16) * scale)
         img = P.crop_to_alpha(self.inp.logo.convert("RGBA"))
         logo = P.contain(img, side, side * 0.8)
@@ -609,6 +627,7 @@ class Ctx:
         return tile
 
     def _logo_xy(self, pos: str, tile: Image.Image) -> tuple[float, float]:
+        """جایگاهِ لوگو بر پایهٔ گوشهٔ انتخابی و ناحیهٔ امن."""
         x0, y0, x1, y1 = self.safe
         cx = {"tl": x0, "bl": x0, "tr": x1 - tile.width, "br": x1 - tile.width, "tc": (self.W - tile.width) / 2, "bc": (self.W - tile.width) / 2}[pos]
         cy = {"tl": y0, "tr": y0, "tc": y0, "bl": y1 - tile.height, "br": y1 - tile.height, "bc": y1 - tile.height}[pos]
@@ -673,6 +692,7 @@ class Ctx:
         fg = self.pal.text if self.pal.dark else self.pal.ink
 
         def tile(scale: float) -> Image.Image:
+            """برچسبِ نامِ کانال را با مقیاس می‌سازد."""
             return typo.label(name, max(8, int(px * scale)), font_key="sahel", weight=800, fill=fg, bg=bg, pad_x=0.8, pad_y=0.3, shadow=False)
 
         order = ("bl", "br", "tl", "tr")
@@ -680,6 +700,7 @@ class Ctx:
         self.comp.add("channel tag", "badge", img, xy)
 
     def put_logo(self) -> None:
+        """لوگو را (در صورتِ فعال بودن) روی کاور می‌گذارد."""
         lg = self.spec["logo"]
         if not lg["show"] or self.inp.logo is None:
             return
@@ -700,6 +721,7 @@ class Ctx:
         self.comp.add("logo", "logo", tile, (cx, cy))
 
     def finish(self, grain_amount: float = 0.0, vign: float = 0.0) -> None:
+        """افکت‌های پایانی (دانه‌ی فیلم و وینیت) را اعمال می‌کند."""
         if vign:
             self.comp.replace(P.vignette(self.comp.canvas, vign))
         if grain_amount or self.spec["background"]["texture"] == "grain":
@@ -722,6 +744,7 @@ def draw_guides(img: Image.Image, fmt: Format) -> Image.Image:
 
 def render(spec: dict, inputs: Inputs | None = None, *, scale: float = 1.0, keep_layers: bool = False, guides: bool | None = None
            ) -> RenderResult:
+    """مشخصات و ورودی‌ها را به `RenderResult` تبدیل می‌کند: قالب را می‌گیرد، `Ctx` می‌سازد، چیدمان را اجرا می‌کند و در صورتِ `scale` کوچک می‌کند."""
     from . import styles
 
     inp = inputs or Inputs()
@@ -761,6 +784,7 @@ def render(spec: dict, inputs: Inputs | None = None, *, scale: float = 1.0, keep
 
 
 def to_jpeg_bytes(img: Image.Image, quality: int = 86, max_kb: int = 0) -> bytes:
+    """تصویر را به JPEG با کیفیتِ داده‌شده می‌نویسد (با سقفِ اختیاریِ حجم)."""
     import io
 
     q = quality

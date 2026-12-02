@@ -1,4 +1,6 @@
-"""Cover ideas: the facts of an episode / series -> clickable titles + a suggested layout + a background prompt.
+"""ایده‌های کاور: واقعیت‌های یک قسمت/سریال ⇐ عنوان‌های قابلِ کلیک + چیدمانِ پیشنهادی + پرامپتِ پس‌زمینه. دو راه به همین ترتیب: (۱) مدلِ متنِ صفحه (`agents.llm`: اول Ollama)، (۲) اگر نبود/خراب بود فرمول‌های قطعیِ `engine/hooks.py`. فراخوان: covers/api.py.
+
+Cover ideas: the facts of an episode / series -> clickable titles + a suggested layout + a background prompt.
 
 Two paths, always in this order:
 
@@ -47,6 +49,7 @@ class AIUnavailable(RuntimeError):
     """The AI did not answer. ``fa`` / ``en`` carry the reason for the user."""
 
     def __init__(self, fa: str, en: str):
+        """دلیلِ دسترس‌ناپذیریِ مدل را به دو زبان نگه می‌دارد."""
         super().__init__(en)
         self.fa, self.en = fa, en
 
@@ -54,6 +57,7 @@ class AIUnavailable(RuntimeError):
 # ───────────────────────────── asking the AI
 
 def _prompt(ctx: hooks.Ctx, fmt_title: str, styles: list[str], count: int) -> tuple[str, str]:
+    """پرامپتِ ایده‌پردازی (زمینه، قالب، چیدمان‌های ممکن، تعداد) را می‌سازد."""
     lang_name = "Persian" if ctx.fa else "English"
     style_lines = "\n".join(f"- {k}: {STYLES[k].title_en} - {STYLES[k].short_en}" for k in styles)
     facts = {k: v for k, v in {"series": ctx.series, "episode_number": ctx.episode_number, "episode_title": ctx.episode_title, "logline": ctx.logline, "hook": ctx.hook,
@@ -69,6 +73,7 @@ def _prompt(ctx: hooks.Ctx, fmt_title: str, styles: list[str], count: int) -> tu
 
 
 def _reason(exc: Exception) -> tuple[str, str]:
+    """خطای مدل را به (متن فارسی، متن انگلیسی) تبدیل می‌کند."""
     raw = str(exc)
     if "402" in raw or "insufficient" in raw.lower() or "credit" in raw.lower():
         return "اعتبارِ سرویسِ ابری تمام شده است (۴۰۲).", "The cloud service is out of credit (402)."
@@ -99,12 +104,14 @@ def _default_ask(page, ctx: hooks.Ctx, fmt_title: str, styles: list[str], count:
 # ───────────────────────────── checking the AI's answer
 
 def _text(text, ctx: hooks.Ctx) -> str:
+    """متنِ مدل را پاک و فشرده می‌کند."""
     t = typo.clean(text)
     t = _EMOJI.sub("", t).strip()
     return typo.to_fa_digits(t) if ctx.fa else t
 
 
 def _risky(text: str, source: str) -> bool:
+    """True اگر عنوانِ پیشنهادی ادعای پرخطر (نیازمندِ منبع) دارد که در منبع نیست."""
     low, src = text.lower(), source.lower()
     return any(w in low and w not in src for w in hooks.RISKY)
 
@@ -139,6 +146,7 @@ def clean_ai_ideas(parsed, *, ctx: hooks.Ctx, fmt: str, source_text: str) -> lis
         style = raw.get("style") if raw.get("style") in STYLES else pref[i % len(pref)]
 
         def field(name: str, limit: int) -> str:
+            """یک فیلدِ ایدهٔ مدل را پاک و کوتاه می‌کند."""
             v = _text(raw.get(name), ctx)
             if len(v) > limit:
                 v = hooks.clip(v, 999, ctx.lang, limit)[0]
@@ -231,6 +239,7 @@ def ideate(ctx_dict: dict, *, fmt: str = "youtube", count: int = 6, use_ai: bool
 # ───────────────────────────── the fake text provider (tests, demo mode, a PC without a model)
 
 def _fake_ideas(meta: dict) -> dict:
+    """پاسخِ جعلیِ نقشِ ایده (برای آزمون و حالتِ نمایشی)."""
     c = meta.get("ctx") or {}
     lang = meta.get("language") or "fa"
     n = int(meta.get("count") or 3)

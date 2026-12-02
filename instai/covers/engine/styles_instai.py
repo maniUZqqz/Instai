@@ -1,4 +1,6 @@
-"""Three cover layouts written for this studio, through exactly the same ``StyleDef`` / ``Ctx`` API as the ported ones (so they can be copied back to NMarketing later):
+"""سه چیدمانِ مخصوصِ این استودیو با همان API ِ `StyleDef` / `Ctx` ی چیدمان‌های برگرفته (تا بشود به NMarketing برگرداند): `episode_card` (نامِ سریال + نشانِ بزرگِ شمارهٔ قسمت)، `cliffhanger` و `choice_split` (داستانِ انتخابی). `build()` آن‌ها را در `STYLES` ثبت می‌کند.
+
+Three cover layouts written for this studio, through exactly the same ``StyleDef`` / ``Ctx`` API as the ported ones (so they can be copied back to NMarketing later):
 
 * ``episode_card``  - the series name, a big episode-number badge and the hook line (the everyday cover of an episode);
 * ``cliffhanger``   - a dark scene, a spot-lit character and a headline that is cut off at its end ("to be continued");
@@ -19,6 +21,7 @@ from .typo import TextStyle
 
 
 def _st():
+    """ماژولِ styles را تنبل import می‌کند (برای پرهیز از import حلقوی)."""
     from . import styles
 
     return styles
@@ -28,6 +31,7 @@ def _fade_end(c: Ctx, frac: float = 0.5):
     """A ``post`` function for ``Ctx.text``: the LAST line of the block dissolves over the last ``frac`` of its width, towards the end of the reading
     direction (left in Persian, right in English) - a headline that is cut off in the dark."""
     def post(img: Image.Image, blk) -> Image.Image:
+        """پس از رسم، لبهٔ تصویر را محو می‌کند (با numpy)."""
         import numpy as np
 
         w, h = img.size
@@ -54,6 +58,7 @@ def _fade_end(c: Ctx, frac: float = 0.5):
 # ───────────────────────────── 1. episode card
 
 def episode_card(c: Ctx) -> None:
+    """چیدمانِ «کارتِ قسمت»."""
     st = _st()
     p = c.pal
     W, H = c.W, c.H
@@ -121,6 +126,7 @@ def episode_card(c: Ctx) -> None:
 # ───────────────────────────── 2. cliffhanger
 
 def cliffhanger(c: Ctx) -> None:
+    """چیدمانِ «کلیف‌هنگر»."""
     st = _st()
     p = c.pal
     W, H = c.W, c.H
@@ -177,6 +183,7 @@ def cliffhanger(c: Ctx) -> None:
 # ───────────────────────────── 3. A / B choice
 
 def choice_split(c: Ctx) -> None:
+    """چیدمانِ «انتخاب»: دو نیمه برای دو گزینهٔ داستان."""
     st = _st()
     p = c.pal
     W, H = c.W, c.H

@@ -1,4 +1,6 @@
-"""The automatic self-tests of the cover maker (rows of ``instai/ops/pcselftest.CHECKS``; the pass checks are in ``docs/selftests/covers.md``).
+"""خودآزمونِ خودکارِ سازندهٔ کاور (ردیف‌های `pcselftest.CHECKS`؛ بررسی‌ها در docs/selftests/covers.md): یک سریالِ مصنوعی در همهٔ قالب‌ها رندر می‌شود، تصویرِ غیرِ یکنواخت و متنِ خارج از ناحیه‌های دوری سنجیده می‌شود.
+
+The automatic self-tests of the cover maker (rows of ``instai/ops/pcselftest.CHECKS``; the pass checks are in ``docs/selftests/covers.md``).
 
 * ``covers`` (CPU, runs by itself on every new version and then weekly): a synthetic series is rendered in EVERY format at its exact size, and EVERY layout in EVERY format at a small
   scale: the picture is not blank, the title was really drawn, it stays inside the canvas, inside the safe area and out of the platform's avoid zones, and the Persian text has ink.
@@ -27,16 +29,19 @@ MIN_STD = 18.0
 
 
 def _stddev(img: Image.Image) -> float:
+    """انحراف‌معیارِ روشنایی تصویر (برای تشخیصِ تصویرِ خالی)."""
     return float(np.asarray(img.convert("L"), dtype=np.float32).std())
 
 
 def _overlap_frac(box, rect) -> float:
+    """نسبتِ هم‌پوشانیِ یک جعبه با یک مستطیل."""
     ix = max(0, min(box[2], rect[2]) - max(box[0], rect[0]))
     iy = max(0, min(box[3], rect[3]) - max(box[1], rect[1]))
     return ix * iy / max(1, (box[2] - box[0]) * (box[3] - box[1]))
 
 
 def sample_inputs(lang: str = "fa") -> R.Inputs:
+    """ورودی‌های تصویریِ مصنوعی (شخصیت، رنگ‌های برند، نامِ کانال)."""
     inp = R.Inputs(brand_colors=list(fixtures.CHAGHER_COLORS), channel_name="Chagher")
     inp.subject, inp.subject_is_cutout = fixtures.person(), True
     inp.subject2, inp.subject2_is_cutout = fixtures.person(skin="#d9a577", shirt="#dc2626", mood="sad"), True
@@ -70,6 +75,7 @@ def judge(res: R.RenderResult, fmt: F.Format, *, size_exact: bool = False) -> li
 
 
 def check_covers(work: Path) -> dict:
+    """همهٔ قالب‌ها رندر می‌شوند و کیفیتِ هر کدام سنجیده می‌شود؛ نتیجهٔ `{verdict, reason, metrics}`."""
     inp = sample_inputs()
     content = fixtures.sample_content("fa")
     bad: list[str] = []
