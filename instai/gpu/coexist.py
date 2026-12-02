@@ -1,4 +1,6 @@
-"""Living next to the NMarketing node agent on the same PC (0.8.0): the same ports, ONE Ollama, ONE ComfyUI, one graphics card.
+"""زندگی کنارِ عاملِ پردازشِ NMarketing روی همین رایانه: درگاه‌های مشترک، یک Ollama و یک ComfyUI و یک کارت گرافیک. فهرستِ پردازش‌ها و درگاه‌ها، گزارشِ VRAM و `release_idle` (بعد از چند دقیقه بی‌کاری حافظهٔ ComfyUI را برای برنامهٔ دیگر آزاد می‌کند). جزئیات: docs/COEXISTENCE.md.
+
+Living next to the NMarketing node agent on the same PC (0.8.0): the same ports, ONE Ollama, ONE ComfyUI, one graphics card.
 
 The rules (written down in docs/COEXISTENCE.md and enforced here):
 * one Ollama (:11434) and one ComfyUI (:8188) per PC. InstAI uses whichever answers; it never starts a second one, never kills a program it did not
@@ -98,6 +100,7 @@ def comfy_booting(comfy_root: str, url: str) -> dict | None:
 # ------------------------------------------------------------------ ports
 
 def port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.4) -> bool:
+    """True اگر روی host:port اتصالِ TCP پذیرفته می‌شود."""
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
@@ -146,6 +149,7 @@ def vram_report() -> dict:
 
 
 def _which(name: str) -> str | None:
+    """مسیرِ یک فایلِ اجرایی در PATH (shutil.which)."""
     import shutil
 
     return shutil.which(name)

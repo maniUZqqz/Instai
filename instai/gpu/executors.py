@@ -1,4 +1,6 @@
-"""Compute tasks that need a GPU, as pure functions of (payload, input files) -> (result, output files).
+"""کارهای GPU به‌صورت توابعِ خالص `(payload, فایل‌های ورودی) -> (نتیجه، فایل‌های خروجی)`: گرافِ ComfyUI، گفتار (TTS)، افکتِ صوتی، موسیقی، دانلود و بنچمارکِ نود. همین توابع هم روی این رایانه و هم روی رایانهٔ دوم (`remote/agent.py`) اجرا می‌شوند. نوعِ کارِ تازه = یک تابع + یک ورودی در `EXECUTORS` و `OCCUPANT`.
+
+Compute tasks that need a GPU, as pure functions of (payload, input files) -> (result, output files).
 
 The same code runs on this PC (called by the router under the local GPU arbiter) and on a paired worker PC (called by the agent under
 its own arbiter). Nothing here touches the database: inputs and outputs are files in two folders.
@@ -30,11 +32,15 @@ INPUT_REF = re.compile(r"^@input:(.+)$")
 
 
 class TaskCancelled(Exception):
+    """بالا می‌رود وقتی کارِ GPU لغو شده است."""
+
     pass
 
 
 @dataclass
 class TaskIO:
+    """پوشه‌های ورودی/خروجی و تابع‌های پیشرفت و لغو که هر executor می‌گیرد."""
+
     in_dir: Path
     out_dir: Path
     progress: Callable[[float, str], None] = lambda f, t="": None
@@ -42,12 +48,14 @@ class TaskIO:
     meta: dict = field(default_factory=dict)
 
     def input(self, name: str) -> Path:
+        """مسیرِ یک فایلِ ورودیِ بسته (نبود ⇐ خطای غیرِ قابلِ تلاش bad_task)."""
         p = self.in_dir / Path(name).name
         if not p.is_file():
             raise ProviderError(f"input file {name} is not in the task package", retryable=False, code="bad_task")
         return p
 
     def check(self) -> None:
+        """اگر لغو خواسته شده TaskCancelled بالا می‌اندازد."""
         if self.cancelled():
             raise TaskCancelled()
 
@@ -74,6 +82,7 @@ def _live(**fields) -> None:
 
 
 def _comfy_label(payload: dict) -> str:
+    """عنوانِ کوتاهِ گردش‌کار برای نمایشِ زنده."""
     wid = payload.get("workflow") or ""
     try:
         from instai.providers.comfy.workflows import WORKFLOWS
@@ -84,6 +93,7 @@ def _comfy_label(payload: dict) -> str:
 
 
 def run_comfy_graph(payload: dict, io: TaskIO) -> dict:
+    """یک گرافِ ComfyUI را اجرا می‌کند (روشن‌کردنِ ComfyUI در صورتِ نیاز، بارگذاریِ ورودی‌ها، اجرا، گرفتنِ خروجی‌ها)."""
     from instai.providers.comfy.client import ComfyCancelled, ComfyClient
 
     from instai.providers.comfy import launcher
@@ -141,6 +151,7 @@ def run_comfy_graph(payload: dict, io: TaskIO) -> dict:
 
 
 def run_voice_tts(payload: dict, io: TaskIO) -> dict:
+    """یک جمله را با موتورِ TTS (و صدای مرجعِ اختیاری) می‌سازد؛ نتیجه شاملِ موتور، صدا، مدت و نرخِ نمونه."""
     from instai.providers.tts import get_tts
 
     tts = get_tts(None if payload.get("engine") in (None, "", "auto") else payload["engine"])
@@ -154,6 +165,7 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
 
 
 def _run_generator(kind: str, payload: dict, io: TaskIO) -> dict:
+    """افکتِ صوتی یا موسیقی را با مولدِ صدای مناسب می‌سازد و فایلِ wav می‌نویسد."""
     from instai.providers.audio import get_generator
 
     gen = get_generator(kind)
@@ -165,10 +177,12 @@ def _run_generator(kind: str, payload: dict, io: TaskIO) -> dict:
 
 
 def run_voice_sfx(payload: dict, io: TaskIO) -> dict:
+    """executor افکتِ صوتی."""
     return _run_generator("sfx", payload, io)
 
 
 def run_voice_music(payload: dict, io: TaskIO) -> dict:
+    """executor موسیقی."""
     return _run_generator("music", payload, io)
 
 
@@ -238,6 +252,7 @@ def run_download(payload: dict, io: TaskIO) -> dict:
     tail: list[str] = []
 
     def reader():
+        """خروجیِ دانلود را می‌خواند و پیشرفت را گزارش می‌کند."""
         for line in p.stdout:  # type: ignore[union-attr]
             line = line.rstrip()
             if not line:
@@ -272,6 +287,7 @@ EXECUTORS: dict[str, Callable[[dict, TaskIO], dict]] = {"comfy.graph": run_comfy
 
 
 def run(kind: str, payload: dict, io: TaskIO) -> dict:
+    """executor مناسبِ `kind` را پیدا و اجرا می‌کند؛ نوعِ ناشناخته ⇐ bad_task."""
     fn = EXECUTORS.get(kind)
     if fn is None:
         raise ProviderError(f"unknown task kind {kind}", retryable=False, code="bad_task")
