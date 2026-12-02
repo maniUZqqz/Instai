@@ -1,4 +1,6 @@
-"""Ready-made mini-series seasons (Persian): a complete season slate (hook, logline, escalation, twist, cliffhanger, the answer to the previous cliffhanger, the threads opened
+"""فصل‌های آمادهٔ مینی‌سریال (فارسی): فهرستِ کاملِ یک فصل (قلاب، لاگ‌لاین، تشدید، پیچش، کلیف‌هنگر، پاسخ به کلیف‌هنگرِ قبل، رشته‌های بازشده و بسته‌شده) با شخصیت‌های اصیلِ تکرارشونده تا مالک بدونِ مدل هم از یک فصلِ واقعی شروع کند: شهرِ ساکت، برج، مربیان چغر.
+
+Ready-made mini-series seasons (Persian): a complete season slate (hook, logline, escalation, twist, cliffhanger, the answer to the previous cliffhanger, the threads opened
 and closed) with ORIGINAL recurring characters, so the owner can start a channel from real episodes even when no text model is reachable (the season planner falls back to
 these instead of placeholder text), and a language model has a worked example of the form.
 
@@ -15,11 +17,13 @@ import copy
 
 
 def E(n: int, title: str, hook: str, logline: str, escalation: str, twist: str, cliff: str, payoff: str, who: list[str], where: str, opens=(), closes=()) -> dict:
+    """یک ردیفِ فهرستِ فصل (شمارهٔ قسمت، عنوان، قلاب، لاگ‌لاین، تشدید، پیچش، کلیف‌هنگر، ...) می‌سازد."""
     return {"number": n, "title": title, "hook": hook, "logline": logline, "escalation": escalation, "twist": twist, "cliffhanger": cliff, "payoff_of_previous": payoff,
             "characters": list(who), "location": where, "opens": list(opens), "closes": list(closes)}
 
 
 def M(name: str, role: str, marker: str, catchphrase: str, appearance: str, **spec) -> dict:
+    """یک بازیگرِ تکرارشونده (نام، نقش، نشانه، جملهٔ تکیه‌کلام، ظاهر، مشخصاتِ آدمک) می‌سازد."""
     return {"name": name, "role": role, "marker": marker, "catchphrase": catchphrase, "appearance": appearance, "spec": spec}
 
 
@@ -133,10 +137,12 @@ BY_KEY: dict[str, dict] = {t["key"]: t for t in TEMPLATES}
 
 
 def get(key: str) -> dict | None:
+    """قالب را با کلید می‌دهد (یا None)."""
     return BY_KEY.get(key)
 
 
 def for_genre(genre: str) -> dict | None:
+    """نخستین قالبِ یک ژانر یا None."""
     for t in TEMPLATES:
         if t["genre"] == genre and not t["key"].startswith("chagher"):
             return t
@@ -152,6 +158,7 @@ def plan_of(template: dict) -> dict:
 
 
 def listing() -> list[dict]:
+    """فهرستِ قالب‌ها (کلید، ژانر، نام‌ها) برای رابط."""
     return [{"key": t["key"], "genre": t["genre"], "title_fa": t["title_fa"], "title_en": t["title_en"], "blurb_fa": t["blurb_fa"], "blurb_en": t["blurb_en"], "episodes": len(t["episodes"]),
              "runtime_sec": t["runtime_sec"], "cast": [{"name": c["name"], "role": c["role"], "marker": c["marker"], "limb": c["spec"].get("limb_colour", "#1f2430")} for c in t["cast"]]}
             for t in TEMPLATES]

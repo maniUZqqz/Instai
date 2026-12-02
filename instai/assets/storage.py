@@ -15,33 +15,49 @@ from .models import Asset
 
 
 class Storage(abc.ABC):
-    @abc.abstractmethod
-    def path_for(self, rel: str) -> Path: ...
+    """پایهٔ انتزاعیِ ذخیره‌سازی (امروز پوشهٔ محلی؛ برای آینده آمادهٔ فضای ابری)."""
 
     @abc.abstractmethod
-    def exists(self, rel: str) -> bool: ...
+    def path_for(self, rel: str) -> Path:
+        """مسیرِ کاملِ فایلِ نسبی."""
+        ...
 
     @abc.abstractmethod
-    def import_file(self, src: Path, rel: str) -> str: ...
+    def exists(self, rel: str) -> bool:
+        """آیا فایل هست؟"""
+        ...
 
     @abc.abstractmethod
-    def url(self, rel: str) -> str: ...
+    def import_file(self, src: Path, rel: str) -> str:
+        """فایلی را در جای نسبی کپی می‌کند؛ مسیرِ نسبی."""
+        ...
+
+    @abc.abstractmethod
+    def url(self, rel: str) -> str:
+        """آدرسِ عمومیِ فایل."""
+        ...
 
 
 class LocalStorage(Storage):
+    """ذخیره‌سازیِ پوشهٔ `MEDIA_ROOT`."""
+
     def __init__(self, root: Path | None = None):
+        """ریشه (پیش‌فرض MEDIA_ROOT)."""
         self.root = Path(root or settings.MEDIA_ROOT)
 
     def path_for(self, rel: str) -> Path:
+        """مسیرِ مطلق را می‌دهد و از خروج از ریشه (path traversal) جلوگیری می‌کند."""
         p = (self.root / rel).resolve()
         if self.root.resolve() not in p.parents and p != self.root.resolve():
             raise ValueError("path escapes the media folder")
         return p
 
     def exists(self, rel: str) -> bool:
+        """True اگر فایل وجود دارد."""
         return self.path_for(rel).is_file()
 
     def import_file(self, src: Path, rel: str) -> str:
+        """فایل را به مقصدِ نسبی می‌برد (فایلِ جایگزین‌شده کنار گذاشته می‌شود، نه پاک)."""
         dst = self.path_for(rel)
         dst.parent.mkdir(parents=True, exist_ok=True)
         if dst.exists():
@@ -57,6 +73,7 @@ class LocalStorage(Storage):
         return rel
 
     def url(self, rel: str) -> str:
+        """آدرسِ `/media/<rel>`."""
         return "/media/" + rel
 
 
@@ -64,6 +81,7 @@ storage = LocalStorage()
 
 
 def sha256_file(p: Path) -> str:
+    """SHA-256 یک فایل."""
     h = hashlib.sha256()
     with open(p, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):

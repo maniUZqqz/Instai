@@ -1,3 +1,4 @@
+"""مدلِ کانال: `Channel` تنظیمِ کانال و فهرستِ فصلِ یک سریال (قسمت‌ها، شخصیت‌های اصیلِ تکرارشونده، قلاب‌ها، ریتمِ ارسال، قاعده‌ها)."""
 from __future__ import annotations
 
 from django.db import models

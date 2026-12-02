@@ -65,6 +65,7 @@ def threads(slate: list[dict]) -> list[dict]:
 
 
 def issue(code: str, episode: int = 0, **detail) -> dict:
+    """یک مشکلِ اعتبارسنجیِ فصل `{code, episode, ...}` می‌سازد."""
     return {"code": code, "episode": episode, **detail}
 
 

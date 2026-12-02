@@ -1,4 +1,6 @@
-"""Channel jobs: plan a season (model, with the skeleton as the fallback)."""
+"""کارهای کانال: `channel.season`: برنامه‌ریزیِ فصل (با مدل، و اسکلتِ قطعی به‌عنوان جایگزین).
+
+Channel jobs: plan a season (model, with the skeleton as the fallback)."""
 from __future__ import annotations
 
 from instai.agents import llm
@@ -14,12 +16,14 @@ describe.KIND_TEXT.update({"channel.season": ("برنامه‌ریزی فصل م
 
 
 def _page(payload: dict):
+    """صفحهٔ سریالِ کار یا None."""
     s = Series.objects.filter(pk=payload.get("series_id")).select_related("page").first()
     return s.page if s else None
 
 
 @handler("channel.season", resource=lambda payload: llm.resource_for(_page(payload), "season_plan"), timeout=1800)
 def season(ctx):
+    """کارِ `channel.season`: فصل را با مدل برنامه‌ریزی می‌کند و در `Channel.slate` می‌نویسد."""
     series = Series.objects.select_related("page").get(pk=ctx.payload["series_id"])
     ch = services.get_channel(series)
     lang = (ctx.payload.get("language") or series.languages or [series.page.language])

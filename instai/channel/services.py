@@ -16,10 +16,12 @@ from .models import Channel
 
 
 def _bad(code: str, fa: str, en: str, status: int = 409, **details) -> DomainError:
+    """DomainError با کد، متنِ فارسی/انگلیسی، کدِ HTTP (پیش‌فرض ۴۰۹) و جزئیات."""
     return DomainError(code, fa, http_status=status, message_en=en, details=details or None)
 
 
 def get_channel(series: Series) -> Channel:
+    """کانالِ سریال را می‌دهد (در صورتِ نبود می‌سازد)."""
     ch = Channel.objects.filter(series=series).first()
     if ch is not None:
         return ch
@@ -35,6 +37,7 @@ def get_channel(series: Series) -> Channel:
 
 
 def update(ch: Channel, data: dict) -> Channel:
+    """تنظیمِ کانال (ژانر، مدت، تعدادِ قسمت، ریتم، بازیگران، قاعده‌ها) را وارسی و ذخیره می‌کند."""
     if data.get("genre") in conventions.GENRES:
         ch.genre = data["genre"]
     g = conventions.genre(ch.genre)
@@ -68,6 +71,7 @@ def update(ch: Channel, data: dict) -> Channel:
 
 
 def set_slate(ch: Channel, rows: list[dict]) -> None:
+    """ردیف‌های فهرستِ فصل را پاک و ذخیره می‌کند."""
     clean = []
     for i, r in enumerate(rows[:60], 1):
         if not isinstance(r, dict):
@@ -85,6 +89,7 @@ def set_slate(ch: Channel, rows: list[dict]) -> None:
 
 
 def apply_season_plan(ch: Channel, plan: dict) -> Channel:
+    """برنامهٔ فصلِ مدل/اسکلت را روی کانال می‌نشاند و پیوندِ قسمت‌های موجود را نگه می‌دارد."""
     for r in plan.get("episodes") or []:      # keep the links to episodes that already exist
         old = next((o for o in ch.slate if o.get("number") == r.get("number")), None)
         if old and old.get("episode_id"):
@@ -117,6 +122,7 @@ def apply_template(ch: Channel, key: str) -> Channel:
 
 
 def report(ch: Channel) -> dict:
+    """گزارشِ بازبینیِ کانال (اعتبارسنجیِ برنامه، ریتم، رشته‌های بازشده)."""
     g = conventions.genre(ch.genre)
     cast_names = [c["name"] for c in ch.cast if c.get("name")]
     v = planner.validate(ch.slate, rules=ch.rules, cast_names=cast_names, runtime=ch.runtime_sec, genre_runtime=(g["runtime"]["min"], g["runtime"]["max"]))
@@ -128,6 +134,7 @@ def report(ch: Channel) -> dict:
 
 
 def approve(ch: Channel) -> Channel:
+    """فصل را تأیید می‌کند (گزارش باید بدونِ خطا باشد)."""
     rep = report(ch)
     if not rep["validation"]["ok"]:
         raise _bad("not_ready", "برنامهٔ فصل هنوز اشکال دارد؛ اول خطاها را رفع کنید.", "The season plan still has errors; fix them first.", errors=[e["code"] for e in rep["validation"]["errors"]][:20])
@@ -137,6 +144,7 @@ def approve(ch: Channel) -> Channel:
 
 
 def revoke(ch: Channel) -> Channel:
+    """تأیید را پس می‌گیرد (برمی‌گردد به planned یا draft)."""
     ch.status = "planned" if ch.slate else "draft"
     ch.save(update_fields=["status", "updated_at"])
     return ch
@@ -203,5 +211,6 @@ def script_context(series: Series, episode_number: int | None = None) -> dict | 
 
 
 def channel_dict(ch: Channel) -> dict:
+    """کانال را برای API می‌سازد."""
     return {"id": ch.pk, "series": ch.series_id, "genre": ch.genre, "runtime_sec": ch.runtime_sec, "episodes_per_season": ch.episodes_per_season, "season": ch.season, "cadence": ch.cadence,
             "cast": ch.cast, "rules": ch.rules, "slate": ch.slate, "season_title": ch.season_title, "season_arc": ch.season_arc, "status": ch.status, "applied": ch.applied, "updated_at": ch.updated_at}

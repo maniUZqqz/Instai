@@ -1,4 +1,6 @@
-"""Source retrieval for explainers. The model never invents sources: only text the SYSTEM fetched (or the owner added) becomes a
+"""بازیابیِ منبع برای توضیح‌گرها (explainers). مدل هرگز منبع نمی‌سازد: فقط متنی که «سیستم» واکشی کرده (یا مالک افزوده) منبع می‌شود. `get_fetcher()` بر پایهٔ تنظیمِ `research_fetch` یکی از `NullFetcher` (خاموش)، `WikipediaFetcher` یا `FakeFetcher` را می‌دهد.
+
+Source retrieval for explainers. The model never invents sources: only text the SYSTEM fetched (or the owner added) becomes a
 Source, and only fetched text is marked verified. Providers: off (owner adds sources by hand), wikipedia, fake (tests)."""
 from __future__ import annotations
 

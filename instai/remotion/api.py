@@ -1,4 +1,6 @@
-"""Remotion page API (code-to-video).
+"""API صفحهٔ Remotion (ویدئو با کد): وضعیتِ زنجیرهٔ ابزار، کدِ ترکیب‌ها، کیتِ سبک، نصب و رندر. فراخوان: `instai/api.py`.
+
+Remotion page API (code-to-video).
 
   GET  /api/remotion/status         the toolchain (Node.js, packages, browser), the setup in progress, the project's size
   GET  /api/remotion/code           the code of every composition and of the shared parts (read from remotion/, what is really installed)
@@ -35,10 +37,12 @@ _STYLE = re.compile(r"^[A-Za-z0-9_\-]{1,64}$")
 
 
 def _bad(field: str, fa: str, en: str) -> DomainError:
+    """خطای اعتبارسنجیِ ۴۰۰ برای یک فیلد."""
     return DomainError("validation_error", fa, http_status=400, details={field: ["invalid"]}, message_en=en)
 
 
 def _text(v, field: str, *, required: bool = False) -> str:
+    """یک ورودیِ متنی را پاک و کوتاه می‌کند (الزامی یا اختیاری)."""
     if v is None:
         v = ""
     if not isinstance(v, str):
@@ -118,22 +122,26 @@ def clean_props(composition: str, raw: dict) -> dict:
 
 @api_view(["GET"])
 def status_view(request):
+    """GET /api/remotion/status ⇐ وضعیتِ Node، بسته‌ها، مرورگر و نصبِ در جریان."""
     return Response(toolchain.status())
 
 
 @api_view(["GET"])
 def code_view(request):
+    """GET /api/remotion/code ⇐ کدِ ترکیب‌ها و بخش‌های مشترک (برای نمایش و کپی)."""
     return Response(toolchain.code_files())
 
 
 @api_view(["GET"])
 def kits_view(request):
+    """GET /api/remotion/kits ⇐ گروه‌های سبک برای انتخابگر."""
     groups = [{"key": k, "fa": v.get("fa", k), "en": v.get("en", k)} for k, v in sorted(getattr(schema, "GROUPS", {}).items(), key=lambda kv: kv[1].get("order", 99))]
     return Response({"kits": kitmod.all_kits(), "default": kitmod.DEFAULT_KEY, "groups": groups})
 
 
 @api_view(["GET"])
 def kit_view(request):
+    """GET /api/remotion/kit?style=&theme= ⇐ «کیتِ سبک» (پالت و حرکت) یک سبک و تم."""
     style, theme = request.query_params.get("style", ""), request.query_params.get("theme", "")
     for v in (style, theme):
         if v and not _STYLE.match(v):
@@ -143,12 +151,14 @@ def kit_view(request):
 
 @api_view(["POST"])
 def setup_view(request):
+    """POST /api/remotion/setup ⇐ نصبِ خودکارِ Node، npm و مرورگر را در صف می‌گذارد."""
     job = queue.enqueue("remotion.setup", {}, title="Remotion setup", idempotency_key=f"remotion-setup:{int(time.time() // 60)}")
     return job_response(job)
 
 
 @api_view(["POST"])
 def render_view(request):
+    """POST /api/remotion/render ⇐ ساختِ یک ترکیب (ویدئو یا تصویر) را با ورودی‌های اعتبارسنجی‌شده در صف می‌گذارد."""
     d = request.data if isinstance(request.data, dict) else {}
     comp = d.get("composition")
     if comp not in toolchain.COMPOSITIONS:
@@ -173,6 +183,7 @@ def render_view(request):
 
 @api_view(["GET"])
 def renders_view(request):
+    """GET /api/remotion/renders ⇐ ویدئوهای ساخته‌شده."""
     rows = []
     for j in Job.objects.filter(kind="remotion.render").order_by("-id")[:30]:
         r = j.result or {}

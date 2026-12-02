@@ -1,11 +1,13 @@
-"""Adapted from Qasem: processing-server/audio/_common.py (same /health + /run protocol as the NMarketing agent).
+r"""بنیادِ مشترکِ سرورهای صدا (برگرفته از Qasem: processing-server/audio/_common.py): کلاسِ `Worker` (بارگذاریِ مدل در پس‌زمینه، `/health` و `/run`، تشخیصِ کمبودِ حافظه، آزاد کردنِ حافظه) و `serve()` که سرورِ HTTP را بالا می‌آورد. همان `--home`، `--models-dir` و `--vendor-dir`.
+
+Adapted from Qasem: processing-server/audio/_common.py (same /health + /run protocol as the NMarketing agent).
 InstAI runs these from its own folder: `--home` is the InstAI root; `--models-dir` / `--vendor-dir` point at the folders model discovery
 chose (InstAI's own, or NMarketing's, which are only read) and `--work-dir` is InstAI's scratch folder.
 
 Shared scaffolding of the GPU audio workers (MOSS-TTS, MOSS-SoundEffect).
 
 Each worker is a tiny local HTTP server started by agent.py inside its own virtual environment
-(venvs\\<name>, made by Download-Models.bat). The port opens at once and the model loads in the background,
+(venvs\<name>, made by Download-Models.bat). The port opens at once and the model loads in the background,
 so the agent can tell "still loading" (GET /health -> status "loading") from "broken" ("error").
 
     GET  /health   {"engine", "status": loading|ready|error, "error", "device", "load_seconds", "busy"}
@@ -32,11 +34,13 @@ class WorkerError(Exception):
     """A failure the agent passes on as is: status 400 (bad request) / 500 / 507 (out of GPU memory)."""
 
     def __init__(self, message, status=500):
+        """پیام و کدِ HTTP خطای کارگر."""
         super().__init__(message)
         self.status = status
 
 
 def parent_alive(pid):
+    """True اگر پردازشِ والد (InstAI) هنوز زنده است (وگرنه سرور خودش را می‌بندد)."""
     if not pid:
         return True
     if sys.platform.startswith("win"):
@@ -68,11 +72,13 @@ def write_wav(path, samples, rate):
 
 
 def fake_tone(seconds, rate=24000, freq=220.0):
+    """یک بوقِ ساده به‌اندازهٔ مدت (برای حالتِ `--fake`)."""
     n = int(max(0.1, float(seconds)) * rate)
     return [0.2 * math.sin(2 * math.pi * freq * i / rate) for i in range(n)]
 
 
 def is_oom(exc):
+    """True اگر خطا از کمبودِ حافظهٔ GPU است."""
     text = "%s %s" % (type(exc).__name__, exc)
     return "OutOfMemory" in text or "out of memory" in text.lower()
 
@@ -83,6 +89,7 @@ class Worker:
     name = "worker"
 
     def __init__(self, args):
+        """آرگومان‌ها و وضعیتِ اولیه (loading) را نگه می‌دارد."""
         self.args = args
         self.status = "loading"
         self.error = ""
@@ -92,7 +99,9 @@ class Worker:
         self.lock = threading.Lock()
 
     def start_loading(self):
+        """بارگذاریِ مدل را در یک رشتهٔ پس‌زمینه شروع می‌کند."""
         def target():
+            """مدل را بار می‌کند و وضعیت را ready یا error می‌گذارد."""
             t0 = time.time()
             try:
                 if self.args.fake:
@@ -110,10 +119,12 @@ class Worker:
         threading.Thread(target=target, daemon=True).start()
 
     def health(self):
+        """وضعیتِ کارگر (موتور، وضعیت، خطا، دستگاه)."""
         return {"engine": self.name, "status": self.status, "error": self.error, "device": self.device,
                 "load_seconds": self.load_seconds, "busy": self.busy, "pid": os.getpid()}
 
     def handle(self, body):
+        """یک درخواستِ `/run` را پردازش می‌کند (۵۰۳ اگر هنوز بار نشده؛ خطای حافظه ⇐ آزادسازی)."""
         if self.status == "loading":
             raise WorkerError("model is still loading", 503)
         if self.status == "error":
@@ -137,6 +148,7 @@ class Worker:
                 self.busy -= 1
 
     def free_memory(self):
+        """حافظهٔ GPU را (با torch) آزاد می‌کند."""
         try:
             import torch
 
@@ -146,18 +158,22 @@ class Worker:
 
     # subclasses
     def load(self, args):  # pragma: no cover - needs a GPU
+        """مدل را بار می‌کند (هر موتور پیاده می‌کند؛ نیازمندِ GPU)."""
         raise NotImplementedError
 
     def run(self, body):  # pragma: no cover - needs a GPU
+        """درخواست را اجرا می‌کند (هر موتور پیاده می‌کند؛ نیازمندِ GPU)."""
         raise NotImplementedError
 
     def fake_run(self, body):
+        """پاسخِ ساختگی (بوقِ تُن) برای حالتِ `--fake` و آزمون."""
         seconds = float(body.get("seconds") or 1.5)
         write_wav(body["out"], fake_tone(seconds), 24000)
         return {"ok": True, "seconds": seconds, "sample_rate": 24000, "fake": True}
 
 
 def serve(worker_cls, default_port, extra_args=None):
+    """خط فرمان (`--port`، `--home`، `--models-dir`، `--fake` ...) را می‌خواند و سرورِ HTTP و نگهبانِ والد را اجرا می‌کند."""
     ap = argparse.ArgumentParser(description="InstAI GPU audio worker: %s" % worker_cls.name)
     ap.add_argument("--port", type=int, default=default_port)
     ap.add_argument("--host", default="127.0.0.1")
@@ -176,12 +192,16 @@ def serve(worker_cls, default_port, extra_args=None):
     worker = worker_cls(args)
 
     class Handler(BaseHTTPRequestHandler):
+        """کنترل‌کنندهٔ HTTP: GET /health و POST /run."""
+
         protocol_version = "HTTP/1.1"
 
         def log_message(self, fmt, *a):
+            """لاگِ درخواست را با نامِ موتور چاپ می‌کند."""
             sys.stdout.write("[%s] %s\n" % (worker.name, fmt % a))
 
         def _send(self, code, obj):
+            """پاسخِ JSON با کدِ داده‌شده می‌فرستد."""
             body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
@@ -190,11 +210,13 @@ def serve(worker_cls, default_port, extra_args=None):
             self.wfile.write(body)
 
         def do_GET(self):
+            """`/health` را پاسخ می‌دهد (وگرنه ۴۰۴)."""
             if self.path.split("?")[0] == "/health":
                 return self._send(200, worker.health())
             return self._send(404, {"error": "unknown path"})
 
         def do_POST(self):
+            """`/run` را با بدنهٔ JSON اجرا می‌کند؛ خطا ⇐ JSON با کد."""
             if self.path.split("?")[0] != "/run":
                 return self._send(404, {"error": "unknown path"})
             try:
@@ -212,6 +234,7 @@ def serve(worker_cls, default_port, extra_args=None):
     worker.start_loading()
 
     def watchdog():
+        """اگر پردازشِ والد مُرد، سرور را می‌بندد."""
         while True:
             time.sleep(5)
             if not parent_alive(args.parent_pid):

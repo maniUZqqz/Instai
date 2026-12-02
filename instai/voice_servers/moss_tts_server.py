@@ -1,11 +1,13 @@
-"""Adapted from Qasem: processing-server/audio/moss_tts_server.py (same /health + /run protocol as the NMarketing agent).
+r"""سرورِ MOSS-TTS با LoRAِ فارسی (گفتار) با همان پروتکلِ `/health` + `/run`: متن را قطعه‌قطعه با صدای مرجع می‌سازد. برگرفته از Qasem.
+
+Adapted from Qasem: processing-server/audio/moss_tts_server.py (same /health + /run protocol as the NMarketing agent).
 InstAI runs these from its own folder: `--home` is the InstAI root (models/ and vendor/ live there).
 
 Persian speech and voice cloning: MOSS-TTS-Realtime (1.7B, Apache-2.0) + the Persian LoRA (Apache-2.0).
 
-Run by agent.py inside venvs\\moss-tts (Download-Models.bat makes it):
+Run by agent.py inside venvs\moss-tts (Download-Models.bat makes it):
 
-    venvs\\moss-tts\\Scripts\\python.exe audio\\moss_tts_server.py --port 5640 [--fake]
+    venvs\moss-tts\Scripts\python.exe audio\moss_tts_server.py --port 5640 [--fake]
 
 POST /run {"text", "reference": <wav path: the voice to speak in>, "out": <wav path>, "seed"?, "temperature"?}
 -> {"ok", "seconds", "chunks", "sample_rate"}
@@ -14,7 +16,7 @@ The model is a zero-shot cloner: the voice always comes from the reference clip 
 shop's own cloned voice). Following the LoRA's serving notes: Persian digits become words, long text is cut
 into ~12 s utterances, each utterance starts with "، " (the model swallows a cold first word otherwise), and
 generation is capped at 1200 tokens (~90 s) per utterance.
-Not exercised on real hardware by the site's tests (they use --fake); first real run: watch logs\\service-moss.log.
+Not exercised on real hardware by the site's tests (they use --fake); first real run: watch logs\service-moss.log.
 """
 import os
 import random
@@ -27,9 +29,12 @@ SR = 24000
 
 
 class MossTTS(Worker):
+    """کارگرِ گفتارِ MOSS-TTS فارسی."""
+
     name = "moss-fa"
 
     def load(self, args):
+        """مدل و LoRAی فارسی را بار می‌کند (با جایگزینیِ بارگذاریِ صدا برای ویندوز)."""
         os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
         import numpy as np
         import soundfile as sf
@@ -65,6 +70,7 @@ class MossTTS(Worker):
         codec = AutoModel.from_pretrained(codec_dir, trust_remote_code=True, torch_dtype=codec_dtype).eval().to(device)
 
         def load_audio(_self, path, target_sample_rate):
+            """صدای مرجع را با soundfile می‌خواند (به‌جای torchaudio)."""
             # torchaudio.load needs torchcodec + FFmpeg DLLs on Windows; soundfile reads WAV/FLAC/OGG without them
             data, sr = sf.read(path, dtype="float32", always_2d=True)
             wav = torch.from_numpy(np.ascontiguousarray(data.T))
@@ -78,6 +84,7 @@ class MossTTS(Worker):
         original_encode = MossTTSRealtimeInference._encode_reference_audio
 
         def encode_cached(_self, path, device):
+            """نشانگرِ صدای مرجع را با کش (بر پایهٔ زمانِ تغییرِ فایل) می‌سازد."""
             st = os.stat(path)
             key = (os.path.abspath(path), st.st_size, int(st.st_mtime))
             if key not in cache:
@@ -96,10 +103,12 @@ class MossTTS(Worker):
         self.device = "%s %s (codec %s)" % (device, str(dtype).replace("torch.", ""), str(codec_dtype).replace("torch.", ""))
 
     def _pieces(self, text):
+        """متن را نرمال و به تکه‌های مناسبِ مدل می‌شکند."""
         pieces = [p.strip() for p in self.chunk(self.normalize(text.strip())) if p.strip()]
         return [p if p[0] in "،.؛!؟…," else "، " + p for p in pieces]
 
     def run(self, body):
+        """هر تکه را با صدای مرجع می‌سازد و به هم می‌چسباند؛ مسیرِ wav را برمی‌گرداند."""
         torch = self.torch
         text = str(body.get("text") or "").strip()
         ref = body.get("reference")
@@ -134,6 +143,7 @@ class MossTTS(Worker):
         return {"ok": True, "seconds": round(len(wav) / SR, 2), "chunks": len(pieces), "sample_rate": SR}
 
     def fake_run(self, body):
+        """صدای ساختگی (متنِ خالی ⇐ خطا)."""
         if not str(body.get("text") or "").strip():
             raise WorkerError("text is empty", 400)
         ref = body.get("reference")

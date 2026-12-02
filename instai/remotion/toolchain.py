@@ -41,6 +41,7 @@ def setup_module():
 
 
 def work_dir() -> Path:
+    """پوشهٔ کارِ Remotion (`data/remotion`)."""
     return Path(settings.DATA_DIR) / "remotion"
 
 
@@ -58,6 +59,7 @@ def _now_cached(m) -> dict:
 
 
 def clear_cache() -> None:
+    """کشِ وضعیت را خالی می‌کند."""
     _NOW.update(val=None, at=0.0)
 
 
@@ -149,10 +151,12 @@ def code_files() -> dict:
 
 
 def job_json_path(job_id: int) -> Path:
+    """مسیرِ `job.json` ی یک کارِ رندر."""
     return work_dir() / "jobs" / str(job_id) / "job.json"
 
 
 def write_job_json(job_id: int, spec: dict) -> Path:
+    """مشخصاتِ کارِ رندر را برای `render.mjs` می‌نویسد؛ مسیرِ فایل."""
     p = job_json_path(job_id)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
