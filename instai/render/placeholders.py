@@ -1,4 +1,6 @@
-"""Generated placeholder images (Pillow only): the keyframes of demo mode and tests, and parallax test layers.
+"""تصویرهای جایگزینِ تولیدشده (فقط Pillow): کیفریم‌های حالتِ نمایشی و آزمون و لایه‌های آزمایشِ پارالاکس. هنر نیست: هر کدام روی خودش می‌نویسد چه چیزی را نشان می‌دهد تا کسی با نتیجهٔ واقعی اشتباهش نگیرد.
+
+Generated placeholder images (Pillow only): the keyframes of demo mode and tests, and parallax test layers.
 Not artwork: every placeholder says what it stands for, so nobody mistakes it for a result."""
 from __future__ import annotations
 

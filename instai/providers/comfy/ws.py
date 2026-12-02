@@ -1,4 +1,6 @@
-"""A tiny WebSocket reader (standard library only) for ComfyUI's /ws: the sampler's "step 8 of 20" and which node is running.
+"""خوانندهٔ WebSocketِ باریک (فقط کتابخانهٔ استاندارد) برای `/ws` ی ComfyUI: «گام k از n» ی سمپلر و نودِ در حال اجرا. پیشرفتِ زنده فقط یک امکانِ جانبی است؛ هر خطا بی‌صدا نادیده گرفته می‌شود.
+
+A tiny WebSocket reader (standard library only) for ComfyUI's /ws: the sampler's "step 8 of 20" and which node is running.
 
 ComfyUI reports sampler progress only on its websocket (the HTTP /history call says nothing until the job is finished). The watcher runs in a
 background thread, never raises, and simply stays silent when the socket cannot be opened (old ComfyUI, proxy ...): the caller then shows

@@ -1,4 +1,6 @@
-"""The catalogue of the studio ladder: every stage of the way from idea to delivery, in the order a real animation studio works, with what each one needs,
+"""کاتالوگِ نردبانِ استودیو: هر مرحله از ایده تا تحویل به ترتیبِ کارِ یک استودیوی واقعی با پیش‌نیاز، سازنده (مدل، مشتق از کارهای دیگر یا پل به چیزی در InstAI) و طرحِ ستون/فیلد. `STAGES` و `BY_KEY`؛ مرحلهٔ تازه = یک ورودی. فراخوان: studio/ladder.py، ladder_api.py.
+
+The catalogue of the studio ladder: every stage of the way from idea to delivery, in the order a real animation studio works, with what each one needs,
 who makes it (model, derived from other work, or a bridge to something InstAI already has) and the fields the review screen shows.
 
 Phases: development (idea -> bible -> look -> characters), pre-production (beats -> script -> dialogue -> shot list -> storyboard -> animatic -> model sheets -> layout),

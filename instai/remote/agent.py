@@ -1,4 +1,6 @@
-"""InstAI worker agent (PC B). Started by START-WORKER.bat:  python -m instai.remote.agent
+"""عاملِ کارگر (PC B) که `START-WORKER.bat` اجرا می‌کند: `python -m instai.remote.agent`. یک‌بار با آدرسِ رایانهٔ اصلی و کدِ یک‌بارمصرف جفت می‌شود، سپس در حلقه: توان‌های این رایانه را گزارش می‌دهد، کار برمی‌دارد، فایل‌های ورودی را می‌گیرد، روی GPUِ همین رایانه اجرا می‌کند و خروجی‌ها را برمی‌گرداند. سمتِ سرور: jobs/workers.py و worker_api.py.
+
+InstAI worker agent (PC B). Started by START-WORKER.bat:  python -m instai.remote.agent
 
 It pairs with the main PC once (address + one-time code), then loops: report what this PC can do, claim a task over HTTP, fetch the input
 files, run it on THIS PC's GPU under THIS PC's own arbiter (one heavy task at a time), upload the output files, report the result.

@@ -1,4 +1,6 @@
-"""Storage abstraction over a local folder (ready for object storage later) + helpers that register files as Assets
+"""ذخیره‌سازیِ فایل‌ها: رابطِ `Storage` (آمادهٔ فضای ابری) با `LocalStorage` روی `MEDIA_ROOT` و `register` که یک فایل را با فراداده و منشأ به‌صورتِ `Asset` ثبت می‌کند. فایلِ کاربر هرگز پاک نمی‌شود: فایلِ جایگزین‌شده کنار گذاشته می‌شود.
+
+Storage abstraction over a local folder (ready for object storage later) + helpers that register files as Assets
 with explicit metadata and provenance. User files are never deleted: replaced files are moved aside under media/_replaced/."""
 from __future__ import annotations
 

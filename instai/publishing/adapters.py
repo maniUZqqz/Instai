@@ -1,4 +1,6 @@
-"""Publishing adapters. The manual-export package is the working default. The Instagram Graph API adapter is a SKELETON behind a feature flag:
+"""آداپتورهای انتشار: بستهٔ دستی (`ManualExport`) پیش‌فرضِ کارآمد است؛ آداپتورِ Instagram Graph API اسکلتی پشتِ پرچمِ ویژگی است (سه فراخوانیِ رسمی: ساختِ کانتینرِ ریلز، انتظار، انتشار). انتشارِ خودکار فقط وقتی همهٔ شرط‌ها برقرار باشد (`can_auto_publish`) و هرگز بی‌اجازه.
+
+Publishing adapters. The manual-export package is the working default. The Instagram Graph API adapter is a SKELETON behind a feature flag:
 it implements the official three calls (create a Reels container from a public video URL, wait until it is processed, publish it) and
 refuses to run unless every requirement is met. Nothing bypasses authentication, rate limits or platform controls, and nothing is ever
 posted without explicit enablement (see `can_auto_publish`).

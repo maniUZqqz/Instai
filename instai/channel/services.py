@@ -1,4 +1,6 @@
-"""Channel mode services: settings, cast, the season slate (plan -> review -> approve -> write into the series' episodes), schedule, and the channel context the
+"""سرویس‌های کانال: تنظیم، بازیگران، فهرستِ فصل (برنامه ⇐ بازبینی ⇐ تأیید ⇐ نوشتن در قسمت‌های سریال)، زمان‌بندی و زمینه‌ای که فیلم‌نامه‌نویس می‌گیرد. تنها جایی که برنامهٔ فصل در دیتابیس نوشته می‌شود.
+
+Channel mode services: settings, cast, the season slate (plan -> review -> approve -> write into the series' episodes), schedule, and the channel context the
 script writer receives. The only place where a season plan is written to the database."""
 from __future__ import annotations
 

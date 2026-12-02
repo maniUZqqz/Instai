@@ -1,4 +1,6 @@
-"""Ladder jobs: write one stage with the page's text model (or derive it), save it as a new version, let the automation level pass what may pass.
+"""کارهای نردبان (`studio.ladder`): یک مرحله را با مدلِ متنِ صفحه می‌نویسد (یا مشتق می‌کند)، نسخهٔ تازه می‌گیرد و سطحِ خودکار بودن اجازه می‌دهد تأیید خودکار بگذرد. `StudioConfig.ready()` این ماژول را بار می‌کند.
+
+Ladder jobs: write one stage with the page's text model (or derive it), save it as a new version, let the automation level pass what may pass.
 Loaded by StudioConfig.ready() (see jobs.py), so the worker, the server and the tests all see the handler."""
 from __future__ import annotations
 

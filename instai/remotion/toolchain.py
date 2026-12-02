@@ -1,4 +1,6 @@
-"""The Remotion toolchain as the app sees it: what is installed (Node.js, npm packages, a browser), the setup run in progress, the project's files.
+"""زنجیرهٔ ابزارِ Remotion آن‌گونه که برنامه می‌بیند: چه چیزی نصب است (Node.js، بسته‌های npm، مرورگر)، نصبِ در جریان و فایل‌های پروژه. نصب را `scripts/setup_remotion.py` انجام می‌دهد؛ این ماژول فقط وضعیت و فهرستِ ترکیب‌ها (`COMPOSITIONS`) را می‌دهد.
+
+The Remotion toolchain as the app sees it: what is installed (Node.js, npm packages, a browser), the setup run in progress, the project's files.
 
 The installing itself is `scripts/setup_remotion.py` (stdlib only, runs before and beside the app); this module loads it by path, so there is one copy
 of that logic, and adds what only the app needs: the page's status, the code files the page shows, and the safe path of every file."""

@@ -1,4 +1,6 @@
-"""Pre-production of one episode, the studio way: script -> storyboard -> animatic -> design sheets -> voice casting -> approval gate.
+"""پیش‌تولیدِ یک قسمت به شیوهٔ استودیو: فیلم‌نامه ⇐ استوری‌بورد ⇐ انیماتیک ⇐ برگه‌های طراحی ⇐ انتخابِ صدا ⇐ دروازهٔ تأیید. تولید (کیفریم، روایت، کلیپ، مونتاژ) فقط پس از دروازه شروع می‌شود، وقتی صفحه «حالتِ استودیو» دارد. فراخوان: studio/api.py، production/automation.py.
+
+Pre-production of one episode, the studio way: script -> storyboard -> animatic -> design sheets -> voice casting -> approval gate.
 
 Production (keyframes, narration, clips, assembly) starts only after the gate when the page has `production.studio_mode` on; the owner can
 still send ONE shot back later with a retake request. Stage state is derived from real content (script, shots, an animatic asset, design

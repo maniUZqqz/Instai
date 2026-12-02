@@ -76,6 +76,7 @@ def iter_defs(tree: ast.AST):
     seen: dict[str, int] = {}
 
     def rec(node: ast.AST, prefix: str):
+        """پیمایشِ بازگشتیِ درخت: برای هر کلاس/تابع کلید و گره را می‌دهد و درونِ آن‌ها (با پیشوندِ نام) ادامه می‌دهد."""
         for child in ast.iter_child_nodes(node):
             if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                 q = prefix + child.name

@@ -1,4 +1,6 @@
-"""LAN access for worker PCs - and nothing else.
+"""دسترسی از شبکهٔ محلی فقط برای رایانه‌های کارگر: `WorkerGate` تنها مسیرهای `/api/worker/` را می‌گذراند و Host را به 127.0.0.1 برمی‌گرداند؛ `LanServer` (waitress در یک رشته) اختیاری است و با تنظیمِ رابط (صفحهٔ «رایانه‌ها») روشن می‌شود. بقیهٔ برنامه فقط روی همین رایانه است.
+
+LAN access for worker PCs - and nothing else.
 
 Security choice (docs/DECISIONS.md): the normal server stays bound to 127.0.0.1 with localhost-only host names. When the owner turns
 "worker PCs" on, a SECOND small listener starts on 0.0.0.0:<port> (default 8766). It serves the same Django app through `WorkerGate`,

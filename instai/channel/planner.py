@@ -1,4 +1,6 @@
-"""Season planning for a mini-series channel (pure Python): a deterministic skeleton, the validator (hooks, cliffhangers, open-thread budget, recurring cast, variety)
+"""برنامه‌ریزیِ فصلِ کانالِ مینی‌سریال (پایتونِ خالص): اسکلتِ قطعی، اعتبارسنج (قلاب، کلیف‌هنگر، بودجهٔ رشته‌های باز، بازیگرانِ ثابت، تنوع) و جدولِ ارسال. مدل محتوای خلاق را می‌نویسد و این ماژول قاعده‌ها را نگه می‌دارد.
+
+Season planning for a mini-series channel (pure Python): a deterministic skeleton, the validator (hooks, cliffhangers, open-thread budget, recurring cast, variety)
 and the posting schedule. The model writes the creative content; this module checks it and is the fallback when no model answers."""
 from __future__ import annotations
 
