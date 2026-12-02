@@ -1,4 +1,6 @@
-"""JSON schemas at every agent boundary. Outputs are validated (and repaired / retried) against these."""
+"""schemaهای JSON در مرزِ هر عامل (استراتژی، برنامهٔ سریال، فیلم‌نامه، استوری‌بورد، پژوهش، پیوستگی، ...). خروجی‌ها با این‌ها اعتبارسنجی (و تعمیر/تکرار) می‌شوند. فنِ تولید `TECHNIQUES` و حرکت‌های دوربین `CAMERA_MOVES` اینجا هستند.
+
+JSON schemas at every agent boundary. Outputs are validated (and repaired / retried) against these."""
 from __future__ import annotations
 
 TECHNIQUES = ["still_kenburns", "parallax_25d", "puppet_2d", "motion_graphics", "wan_i2v", "wan_flf", "talking_video", "three_d"]
@@ -7,10 +9,12 @@ STANCES = ["established", "contested", "speculative"]
 
 
 def _s(min_len: int = 1, **kw) -> dict:
+    """طرحِ رشتهٔ غیرخالی (با حداقل طول)."""
     return {"type": "string", "minLength": min_len, **kw}
 
 
 def _arr(items: dict, **kw) -> dict:
+    """طرحِ آرایه با طرحِ عنصر."""
     return {"type": "array", "items": items, **kw}
 
 

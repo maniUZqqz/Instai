@@ -1,4 +1,6 @@
-"""A tiny JSON-schema subset: validate + deterministic repair. No third-party dependency.
+"""زیرمجموعهٔ کوچکی از JSON-schema (type، enum، required، properties، additionalProperties=false، items، minItems/maxItems، minLength/maxLength، minimum/maximum): اعتبارسنجی + «تعمیرِ قطعی» بدونِ وابستگیِ بیرونی. `validate(data, schema)` فهرستِ خطا می‌دهد و `repair(data, schema)` نوع‌ها را اصلاح و فیلدهای ناشناخته را می‌اندازد.
+
+A tiny JSON-schema subset: validate + deterministic repair. No third-party dependency.
 
 Supported keywords: type, enum, required, properties, additionalProperties(false), items, minItems, maxItems,
 minLength, maxLength, minimum, maximum, default. That is all the agent schemas use.
@@ -13,6 +15,7 @@ _TYPES = {
 
 
 def _is_type(v: Any, t: str) -> bool:
+    """آیا مقدار با نوعِ JSON (string، integer، number، boolean، array، object، null) جور است؟"""
     if t == "integer":
         return isinstance(v, int) and not isinstance(v, bool)
     if t == "number":
@@ -23,6 +26,7 @@ def _is_type(v: Any, t: str) -> bool:
 
 
 def _types(schema: dict) -> list[str]:
+    """نوع(های) یک schema را به فهرست تبدیل می‌کند."""
     t = schema.get("type")
     return [t] if isinstance(t, str) else list(t or [])
 

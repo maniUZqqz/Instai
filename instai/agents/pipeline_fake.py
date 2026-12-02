@@ -1,4 +1,6 @@
-"""Deterministic outputs of the pipeline tasks for the fake text provider (tests, demo mode, the GPU-less dev PC). Schema-valid and clearly a demo."""
+"""خروجیِ قطعیِ وظیفه‌های خطِ استودیو برای ارائه‌دهندهٔ متنِ جعلی (آزمون، حالتِ نمایشی، رایانهٔ بدونِ GPU). با schema سازگار و به‌روشنی «نمایشی».
+
+Deterministic outputs of the pipeline tasks for the fake text provider (tests, demo mode, the GPU-less dev PC). Schema-valid and clearly a demo."""
 from __future__ import annotations
 
 from instai.providers import fake
@@ -7,18 +9,22 @@ TAG_FA, TAG_EN = fake.DEMO_TAG_FA, fake.DEMO_TAG_EN
 
 
 def _fa(meta: dict) -> bool:
+    """True اگر زبانِ متا فارسی است."""
     return (meta.get("language") or "fa").startswith("fa")
 
 
 def _tag(meta: dict) -> str:
+    """برچسبِ «نمایشی» به زبانِ متا."""
     return TAG_FA if _fa(meta) else TAG_EN
 
 
 def _title(meta: dict) -> str:
+    """عنوانِ نمایشی از متا (سریال، عنوان یا نامِ صفحه)."""
     return str(meta.get("series_title") or meta.get("title") or meta.get("page_name") or ("داستان" if _fa(meta) else "the story"))
 
 
 def identity_anchor(meta: dict) -> dict:
+    """لنگرِ هویتِ جعلیِ یک شخصیت."""
     ch = meta.get("character") or {}
     app = str(ch.get("appearance") or "").strip()
     name = ch.get("name") or "hero"
@@ -28,6 +34,7 @@ def identity_anchor(meta: dict) -> dict:
 
 
 def logline(meta: dict) -> dict:
+    """لاگ‌لاینِ جعلی."""
     fa = _fa(meta)
     t = _title(meta)
     ins = str(meta.get("instruction") or "")
@@ -39,6 +46,7 @@ def logline(meta: dict) -> dict:
 
 
 def treatment(meta: dict) -> dict:
+    """تریتمنتِ جعلی."""
     fa = _fa(meta)
     t = _title(meta)
     paras = [f"{_tag(meta)} {t}: " + ("قهرمان در یک موقعیت بسته گیر می‌افتد." if fa else "the hero is stuck in a closed situation."),
@@ -51,6 +59,7 @@ def treatment(meta: dict) -> dict:
 
 
 def beat_sheet(meta: dict) -> dict:
+    """برگهٔ بیت‌های جعلی."""
     fa = _fa(meta)
     secs = float(meta.get("duration_sec") or 45)
     names = (["قلاب", "مقدمه", "مشکل", "تشدید", "نقطهٔ چرخش", "بحران", "پایان باز"] if fa else
@@ -60,6 +69,7 @@ def beat_sheet(meta: dict) -> dict:
 
 
 def dialogue(meta: dict) -> dict:
+    """گفتگوی جعلی از روی فیلم‌نامه."""
     sc = meta.get("script") or {}
     blocks = sc.get("blocks") or []
     lines = [{"speaker": str(b.get("speaker") or ("راوی" if _fa(meta) else "Narrator")), "text": str(b.get("text") or ""), "emotion": str(b.get("emotion") or "neutral"),
@@ -74,6 +84,7 @@ _SIZES = ["WS", "MS", "CU", "MCU", "CU"]
 
 
 def shot_list(meta: dict) -> dict:
+    """فهرستِ نمای جعلی از گفتگو."""
     d = meta.get("dialogue") or {}
     lines = d.get("lines") or (meta.get("script") or {}).get("blocks") or []
     total = float(meta.get("duration_sec") or 30)
@@ -88,6 +99,7 @@ def shot_list(meta: dict) -> dict:
 
 
 def layout(meta: dict) -> dict:
+    """چیدمانِ جعلیِ هر نما."""
     shots = meta.get("shots") or []
     out = []
     for i, s in enumerate(shots or [{}], 1):
@@ -97,6 +109,7 @@ def layout(meta: dict) -> dict:
 
 
 def sound_design(meta: dict) -> dict:
+    """برگهٔ صدای جعلی (فضا، فولی، موسیقی) به‌اندازهٔ مدت."""
     total = float(meta.get("duration_sec") or 30)
     fa = _fa(meta)
     return {"cues": [{"kind": "ambience", "shot": 0, "start_sec": 0, "end_sec": total, "description": "فضای محیط" if fa else "room tone", "prompt": "quiet ambience, low rumble",
@@ -110,6 +123,7 @@ def sound_design(meta: dict) -> dict:
 
 
 def grade(meta: dict) -> dict:
+    """برنامهٔ تصحیحِ رنگِ جعلی برای صحنه‌ها."""
     scenes = meta.get("scenes") or [{"index": 1}]
     presets = ["neutral", "cold_night", "tension", "warm_dusk"]
     return {"scenes": [{"scene": int(s.get("index") or i + 1), "preset": presets[i % len(presets)], "mood": "calm", "palette": ["#1f2430", "#2f7fd1", "#e8a22b"], "notes": ""}
@@ -117,12 +131,14 @@ def grade(meta: dict) -> dict:
 
 
 def choice_plan(meta: dict) -> dict:
+    """برنامهٔ داستانِ انتخابیِ جعلی (از اسکلتِ گراف)."""
     from instai.choice import graph
 
     return graph.skeleton_plan(int(meta.get("post_count") or 14), fa=_fa(meta), title=str(meta.get("title") or ""), tag=_tag(meta))
 
 
 def choice_posts(meta: dict) -> dict:
+    """کپشنِ جعلیِ پست‌های داستانِ انتخابی."""
     fa = _fa(meta)
     out = []
     for p in meta.get("posts") or []:
@@ -136,6 +152,7 @@ def choice_posts(meta: dict) -> dict:
 
 
 def season_plan(meta: dict) -> dict:
+    """برنامهٔ فصلِ جعلی (از اسکلتِ planner)."""
     from instai.channel import planner
 
     return planner.skeleton_season(int(meta.get("episodes_count") or 8), int(meta.get("runtime_sec") or 30), fa=_fa(meta), characters=[str(c) for c in (meta.get("characters") or [])],

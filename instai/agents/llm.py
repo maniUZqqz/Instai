@@ -1,4 +1,6 @@
-"""Text-model choice per page and per task group, with fallback.
+"""انتخابِ مدلِ متن برای هر صفحه و هر «گروهِ وظیفه» (ایده، پژوهش، بایبل، فیلم‌نامه، ترجمه، استراتژی) با جایگزین: پروفایلِ `production.llm` صفحه می‌گوید هر گروه با کدام ارائه‌دهنده (Ollama، API سازگار با OpenAI، جعلی) و مدل کار کند. `resolve(page, task)` ارائه‌دهندهٔ آماده (با `FallbackProvider`) می‌دهد و `resource_for` منبعِ کار (cpu/gpu/net) را برای صف تعیین می‌کند.
+
+Text-model choice per page and per task group, with fallback.
 
 A page's `production.llm` profile says, for each task group (brainstorm, research, bible, script, translate, strategy), which provider
 (Ollama / OpenAI-compatible API / fake) and which model to use; an empty choice means "the global default from Settings". A fallback
@@ -39,6 +41,7 @@ GROUPS = [
 
 
 def group_of(task: str) -> str:
+    """گروهِ وظیفهٔ یک نامِ task (پیش‌فرض script)."""
     return TASK_GROUP.get(task, "script")
 
 
@@ -55,28 +58,35 @@ class FallbackProvider(TextProvider):
     """Tries each provider in order; the first that does not raise ProviderError wins. `used` records which one answered."""
 
     def __init__(self, providers: list[TextProvider]):
+        """فهرستِ ارائه‌دهنده‌ها (اولی اصلی) را نگه می‌دارد."""
         self.providers = providers
         self.used: TextProvider = providers[0]
 
     @property
     def name(self) -> str:  # type: ignore[override]
+        """نامِ ارائه‌دهندهٔ اصلی."""
         return self.providers[0].name
 
     @property
     def resource(self) -> str:  # type: ignore[override]
+        """منبعِ ارائه‌دهندهٔ اصلی."""
         return self.providers[0].resource
 
     @property
     def model(self) -> str:
+        """مدلِ ارائه‌دهندهٔ اصلی."""
         return self.providers[0].model
 
     def effective_model(self) -> str:
+        """مدلِ مؤثرِ ارائه‌دهندهٔ اصلی (برای Ollama مدلِ متناسب با VRAM)."""
         return effective_model(self.providers[0])
 
     def health(self) -> dict:
+        """سلامتِ ارائه‌دهندهٔ اصلی."""
         return self.providers[0].health()
 
     def unload(self) -> None:
+        """همهٔ مدل‌ها را از حافظه بیرون می‌کشد."""
         for p in self.providers:
             try:
                 p.unload()
@@ -84,6 +94,9 @@ class FallbackProvider(TextProvider):
                 pass
 
     def generate(self, messages, **kw) -> LLMResult:
+        """به ترتیبِ ارائه‌دهنده‌ها امتحان می‌کند؛ اگر خطای «در انتظار» (سرویس نیست) بود همان را بالا می‌برد تا کار منتظر بماند، وگرنه سراغِ بعدی
+        می‌رود.
+        """
         last: ProviderError | None = None
         for p in self.providers:
             try:
@@ -98,6 +111,7 @@ class FallbackProvider(TextProvider):
 
 
 def _build(provider: str, model: str, task: str) -> TextProvider:
+    """ارائه‌دهنده را از (نام، مدل) برای یک task می‌سازد (نامِ خالی ⇐ ارائه‌دهندهٔ فعال)."""
     provider = provider or registry.active_provider_name()
     if provider == "fake":
         return FakeProvider()

@@ -1,4 +1,6 @@
-"""The one place that talks to a text provider and returns *validated* JSON.
+"""تنها جایی که با ارائه‌دهندهٔ متن حرف می‌زند و JSONِ «اعتبارسنجی‌شده» برمی‌گرداند. `call_json`: بپرس ⇐ JSON را بیرون بکش ⇐ تعمیر (نوع‌ها، فیلدهای ناشناخته) ⇐ با schema بسنج ⇐ بازرسیِ معنایی ⇐ در صورتِ مشکل فهرستِ خطا را برای مدل بفرست و دوباره بپرس. خطای «سرویس نیست» از ارائه‌دهنده بالا می‌رود تا کار منتظر بماند.
+
+The one place that talks to a text provider and returns *validated* JSON.
 
 call_json: ask -> extract JSON -> repair (types, unknown fields) -> validate against the schema -> run semantic checks ->
 on problems send the list back to the model and retry (max_attempts) -> AgentError. Every agent boundary goes through this.
@@ -22,7 +24,10 @@ _FENCE = re.compile(r"```(?:json)?\s*(.*?)```", re.S | re.I)
 
 
 class AgentError(Exception):
+    """خطای عامل: خروجیِ نامعتبر یا ارائه‌دهندهٔ ناپاسخ (با کد و فهرستِ خطاها)."""
+
     def __init__(self, message: str, *, code: str = "llm_invalid_output", errors: list[str] | None = None):
+        """پیام، کد (پیش‌فرض llm_invalid_output) و فهرستِ خطاهای اعتبارسنجی."""
         super().__init__(message)
         self.code = code
         self.errors = errors or []
@@ -30,6 +35,8 @@ class AgentError(Exception):
 
 @dataclass
 class AgentResult:
+    """نتیجهٔ یک فراخوانیِ عامل: دادهٔ اعتبارسنجی‌شده، تعدادِ تلاش، ارائه‌دهنده، مدل، ثانیه، توکن‌ها و یادداشت‌ها."""
+
     data: dict
     attempts: int = 1
     provider: str = ""
@@ -40,6 +47,7 @@ class AgentResult:
     notes: list[str] = field(default_factory=list)  # e.g. "repaired: ..." for the job log
 
     def meta(self) -> dict:
+        """خلاصهٔ تولید (تلاش‌ها، ارائه‌دهنده، مدل، ثانیه) برای ذخیره کنارِ نتیجه."""
         return {"attempts": self.attempts, "provider": self.provider, "model": self.model, "seconds": round(self.seconds, 2),
                 "prompt_tokens": self.prompt_tokens, "completion_tokens": self.completion_tokens}
 
@@ -88,6 +96,9 @@ def extract_json(text: str) -> Any:
 def call_json(task: str, schema: dict, *, system: str, user: str, meta: dict | None = None, provider: TextProvider | None = None,
               max_attempts: int = 3, temperature: float = 0.4, max_tokens: int = 4096,
               semantic: Callable[[dict], list[str]] | None = None, transform: Callable[[dict], dict] | None = None) -> AgentResult:
+    """مرکزِ عامل‌ها: پرسش ⇐ استخراجِ JSON ⇐ تعمیر ⇐ اعتبارسنجی با schema ⇐ بازرسی‌های معنایی (`semantic`) ⇐ در صورتِ مشکل فهرستِ خطا را به مدل
+    برمی‌گرداند و دوباره می‌پرسد (تا سقفِ تلاش)؛ در پایان `AgentResult` یا `AgentError`.
+    """
     provider = provider or get_text_provider()
     system_full = (system.rstrip() + "\n\nReply with ONLY one JSON object that follows this JSON schema. "
                    "No markdown, no commentary.\nSCHEMA:\n" + json.dumps(schema, ensure_ascii=False, separators=(",", ":")))
@@ -133,6 +144,7 @@ def call_json(task: str, schema: dict, *, system: str, user: str, meta: dict | N
 
 
 def _report_live(**fields) -> None:
+    """وضعیتِ زنده (مدل، تلاش) را به کارِ جاری گزارش می‌کند (اگر کاری در جریان است)."""
     try:
         from instai.jobs.context import report_live
     except Exception:  # noqa: BLE001 - no job queue here (a worker PC)
@@ -141,6 +153,7 @@ def _report_live(**fields) -> None:
 
 
 def _retry_messages(messages: list[dict], bad_text: str, errors: list[str]) -> None:
+    """برای تلاشِ دوباره، خروجیِ بدِ مدل و فهرستِ خطاها را به گفتگو می‌افزاید."""
     messages.append({"role": "assistant", "content": (bad_text or "")[:6000]})
     messages.append({"role": "user", "content": "Your previous answer had these problems:\n- " + "\n- ".join(errors) +
                      "\nReturn ONLY the corrected JSON object."})

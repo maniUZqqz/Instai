@@ -1,4 +1,6 @@
-"""Deterministic script -> shots builder. Used as the storyboard fallback when the model's storyboard does not cover the
+"""سازندهٔ قطعیِ «فیلم‌نامه ⇐ نما». جایگزینِ استوری‌بوردِ مدل وقتی استوری‌بوردِ مدل فیلم‌نامه را نمی‌پوشاند، و در ارائه‌دهندهٔ جعلی. پایتونِ ساده: بدونِ مدل و GPU.
+
+Deterministic script -> shots builder. Used as the storyboard fallback when the model's storyboard does not cover the
 script, and by the fake provider. Plain Python: no model, no GPU."""
 from __future__ import annotations
 
@@ -13,11 +15,13 @@ CHEAPEST_FIRST = ["motion_graphics", "still_kenburns", "puppet_2d", "parallax_25
 
 
 def words(text: str) -> int:
+    """تعدادِ کلماتِ یک متن."""
     return len((text or "").split())
 
 
 def shots_from_script(script: dict, *, fmt: str, language: str, allowed: list[str] | None = None, style: str = "",
                       characters: list[str] | None = None, per_scene: int = 2) -> dict:
+    """فیلم‌نامه را قطعی به نماها تبدیل می‌کند: هر بلوک یک یا چند نما با مدتِ برآوردی، فنِ مجازِ ارزان‌تر اول (از `allowed`) و حرکتِ دوربینِ متناوب."""
     allowed = allowed or []
     techs = [t for t in FORMAT_TECHNIQUES.get(fmt, ["still_kenburns"]) if not allowed or t in allowed]
     if not techs:
