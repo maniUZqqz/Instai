@@ -844,24 +844,25 @@ _مانیفستِ بسته‌های مدل و ابزار._
 
 _سندها._
 
-- `docs/ARCHITECTURE-fa.md` — سند: معماری InstAI (راهنمای توسعه‌دهنده)
-- `docs/BENCHMARKS.md` — سند: Benchmarks (measured on the owner's machine - nothing here is invented)
-- `docs/BRIEF.md` — سند: InstAI — brief for Claude Code
-- `docs/CAPTIONS.md` — سند: Word-by-word captions (0.21.0)
-- `docs/CHOICE_STORIES.md` — سند: Interactive choice stories for Instagram
-- `docs/COEXISTENCE.md` — سند: One PC, two programs: InstAI next to the NMarketing node agent (0.10.0)
-- `docs/CONSISTENCY.md` — سند: Character consistency: one identity on every page, image and video
-- `docs/COVERS.md` — سند: Cover maker (0.17.0)
-- `docs/DECISIONS.md` — سند: Engineering decisions (one line each, with the reason)
-- `docs/DELIVERY.md` — سند: Delivery: loudness, sound check, the nine networks and the package (0.16)
-- `docs/IDEA_BANK.md` — سند: The idea bank (0.7.0)
-- `docs/MINISERIES.md` — سند: Mini-series channel mode
+- `docs/ARCHITECTURE-fa.md` — معماریِ کامل برای توسعه‌دهنده: نمودار، جریان‌ها، تنظیمات، استقرار و «اگر X را عوض کنید ⇐ این فایل‌ها».
+- `docs/BENCHMARKS.md` — عددهای سنجیده‌شده روی رایانهٔ واقعی (بنچمارک)؛ هیچ عددی ساختگی نیست.
+- `docs/BRIEF.md` — شرحِ کاملِ محصول و مهندسی از مالک (پیش از هر کار بخوانید).
+- `docs/CAPTIONS.md` — کپشنِ کلمه‌به‌کلمه (۰٫۲۱): پریست‌ها، پیش‌نمایشِ واقعی و ناحیهٔ امن.
+- `docs/CHOICE_STORIES.md` — داستان‌های انتخابی: گرافِ پست‌ها، رندر و بستهٔ انتشار.
+- `docs/COEXISTENCE.md` — همزیستیِ InstAI با عاملِ NMarketing روی یک رایانه: درگاه‌ها، یک Ollama و یک ComfyUI، حافظهٔ کارت.
+- `docs/CONSISTENCY.md` — ثباتِ شخصیت: قفلِ هویت و استراتژی‌ها.
+- `docs/COVERS.md` — سازندهٔ کاور (۰٫۱۷).
+- `docs/DECISIONS.md` — تصمیم‌های مهندسی (یک‌خطی، هر کدام با دلیل).
+- `docs/DELIVERY.md` — تحویل (۰٫۱۶): بلندی صدا، کنترلِ صدا، ۹ شبکه و بسته.
+- `docs/DOCS-PROGRESS.md` — پیشرفتِ مستندسازیِ کد، اثباتِ «فقط کامنت» و راهِ نگه‌داشتنِ مستندات.
+- `docs/IDEA_BANK.md` — بانکِ ایده (۰٫۷).
+- `docs/MINISERIES.md` — حالتِ کانالِ مینی‌سریال.
 - `docs/MODELS.md` — جدولِ مدل‌ها و مجوزها (تولیدشده از `instai/core/licences.py` با `scripts/gen_docs.py`؛ دست نزنید).
-- `docs/MOTION.md` — سند: Motion graphics: the scene-plan engine (0.18.0)
-- `docs/PLATFORM_AUDIT_fa.md` — سند: ممیزیِ پلتفرم InstAI — صف، کامپیوتر دوم، دانلودها و نسخه
-- `docs/PLATFORM_PROGRESS_fa.md` — سند: پیشرفتِ کارِ پلتفرم (نسخهٔ ۰٫۶٫۰) — یادداشتِ هر بار که چیزی روی گیت‌هاب رفت
-- `docs/STUDIO_PIPELINE.md` — سند: Studio pipeline: how real animation studios work, and how InstAI reproduces it
-- `docs/STYLE_LIBRARY.md` — سند: The art and animation style library (0.7.0)
+- `docs/MOTION.md` — موشن‌گرافیک و موتورِ برنامهٔ صحنه.
+- `docs/PLATFORM_AUDIT_fa.md` — بازرسیِ پلتفرم (فارسی).
+- `docs/PLATFORM_PROGRESS_fa.md` — پیشرفتِ کارِ پلتفرم (فارسی).
+- `docs/STUDIO_PIPELINE.md` — خطِ استودیو: اتاقِ توسعه، پیش‌تولید و «نردبانِ» مرحله‌ها.
+- `docs/STYLE_LIBRARY.md` — کتابخانهٔ سبک و تم.
 
 ## `docs/selftests/`
 
