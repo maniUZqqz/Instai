@@ -1,4 +1,6 @@
-"""Flat vector backgrounds for stick-figure stories (Pillow only): a prison cell, a corridor, a yard, a street at night, a forest, a room, a roof,
+"""پس‌زمینه‌های برداریِ ساده برای داستان‌های آدمک چوبی (فقط Pillow): سلول زندان، راهرو، حیاط، خیابانِ شب، جنگل، اتاق، پشت‌بام، بیابان، غار، آزمایشگاه، فاضلاب، پل و رنگِ ساده. قطعی: یک کلید یک تصویر.
+
+Flat vector backgrounds for stick-figure stories (Pillow only): a prison cell, a corridor, a yard, a street at night, a forest, a room, a roof,
 a desert, a cave, a lab, a sewer, a bridge and a plain colour. Deterministic: the same key and size give the same pixels.
 
 `pick(text)` chooses a background from a location phrase (Persian or English), so a storyboard that only says "in the prison yard" still
@@ -31,10 +33,12 @@ BACKGROUNDS: dict[str, dict] = {
 
 
 def keys() -> list[str]:
+    """کلیدِ همهٔ پس‌زمینه‌ها."""
     return list(BACKGROUNDS)
 
 
 def pick(text: str, default: str = "plain") -> str:
+    """از روی کلمه‌های متنِ صحنه پس‌زمینهٔ مناسب را برمی‌گزیند (پیش‌فرض plain)."""
     low = (text or "").lower()
     best, hit = default, 0
     for k, v in BACKGROUNDS.items():
@@ -45,14 +49,17 @@ def pick(text: str, default: str = "plain") -> str:
 
 
 def _grad(w: int, h: int, top: tuple, bottom: tuple) -> Image.Image:
+    """گرادیانِ عمودی دو رنگ."""
     return ImageOps.colorize(Image.linear_gradient("L").resize((w, h)), top, bottom).convert("RGB")
 
 
 def _rect(d, box, fill, outline=None, width=0):
+    """مستطیل."""
     d.rectangle(box, fill=fill, outline=outline, width=width)
 
 
 def _bars(d, x0, y0, x1, y1, n, col=(70, 78, 96), width=14):
+    """میله‌های زندان/نرده."""
     for i in range(n + 1):
         x = x0 + (x1 - x0) * i / n
         d.rectangle([x - width / 2, y0, x + width / 2, y1], fill=col)
@@ -61,6 +68,7 @@ def _bars(d, x0, y0, x1, y1, n, col=(70, 78, 96), width=14):
 
 
 def _stars(d, w, h, n=34, until=0.5):
+    """ستاره‌های آسمانِ شب."""
     for i in range(n):
         x = (i * 9973 % 1000) / 1000 * w
         y = ((i * 7919) % 1000) / 1000 * h * until
@@ -69,10 +77,12 @@ def _stars(d, w, h, n=34, until=0.5):
 
 
 def _floor(d, w, h, y, col):
+    """کف/زمین."""
     d.rectangle([0, y, w, h], fill=col)
 
 
 def draw(key: str, w: int = 1080, h: int = 1350) -> Image.Image:
+    """پس‌زمینهٔ کلیدِ داده‌شده را با اندازه می‌کشد."""
     key = key if key in BACKGROUNDS else "plain"
     ground = int(h * 0.80)            # where the characters' feet stand (renderer y = 0.93 of the height sits a little below this)
     if key == "plain":

@@ -1,3 +1,4 @@
+"""فیکسچرهای مشترکِ آزمون‌ها: کلاینتِ API (`api`) و ابزارهای کوچکِ ساختِ داده روی دیتابیسِ موقت."""
 from __future__ import annotations
 
 import pytest
@@ -6,6 +7,7 @@ from rest_framework.test import APIClient
 
 @pytest.fixture(autouse=True)
 def _reset_state():
+    """فیکسچرِ pytest «reset state»."""
     from instai.core import discovery, hardware, settings_store
     from instai.providers import registry
 
@@ -20,11 +22,13 @@ def _reset_state():
 
 @pytest.fixture
 def api():
+    """فیکسچرِ pytest «api»."""
     return APIClient()
 
 
 @pytest.fixture
 def worker():
+    """فیکسچرِ pytest «worker»."""
     from instai.jobs.worker import WorkerRunner
 
     return WorkerRunner("test-worker")
@@ -37,6 +41,7 @@ def run_jobs(worker, limit: int = 50) -> int:
 
 @pytest.fixture
 def run(worker):
+    """فیکسچرِ pytest «run»."""
     return lambda: run_jobs(worker)
 
 
@@ -55,6 +60,7 @@ def finish(api, worker, resp, expect: str = "succeeded") -> dict:
 
 @pytest.fixture
 def ffmpeg_available():
+    """فیکسچرِ pytest «ffmpeg available»."""
     from instai.core import runtime
 
     info = runtime.ffmpeg_info()

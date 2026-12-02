@@ -1,3 +1,4 @@
+/** نوع‌های API ی `/api/covers/*` (instai/covers/api.py). ردیف‌های متنی به‌صورتِ جفتِ `<key>_fa`/`<key>_en` می‌آیند و رابط یکی را برمی‌دارد. */
 // Shapes of /api/covers/* (see instai/covers/api.py). Rows that carry text come as `<key>_fa` / `<key>_en` pairs and are read with pick(row, key).
 import type { Job } from '../api/types'
 

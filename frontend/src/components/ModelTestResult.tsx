@@ -1,3 +1,6 @@
+/**
+ * آزمونِ یک‌دکمه‌ایِ مدل‌ها در صفحهٔ «مدل‌ها»: دکمهٔ تست، نشانِ حکم (قبول/هشدار/رد)، معیارها و نمونهٔ خروجی (تصویر/صدا). هر بار یک آزمون (قفلِ `Gate`) تا GPU درگیر نشود. داده از `/api/models/test` و کارِ `models.test`.
+ */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import { api } from '../api/client'
 import type { Job, ModelTestResult } from '../api/types'
@@ -12,11 +15,13 @@ interface Gate {
   busyId: string | null
   setBusyId: Dispatch<SetStateAction<string | null>>
 }
+/** شناسهٔ آزمونِ در حال اجرا را (برای غیرفعال کردنِ بقیه) ثبت می‌کند. */
 const GateCtx = createContext<Gate>({ busyId: null, setBusyId: () => undefined })
 
 /** Wrap the page: a running test blocks the test buttons of every other row. */
 export function ModelTestGate({ children }: { children: ReactNode }) {
   const [busyId, setBusyId] = useState<string | null>(null)
+  /** مقدارِ فعلی را برمی‌گرداند. */
   const value = useMemo(() => ({ busyId, setBusyId }), [busyId])
   return <GateCtx.Provider value={value}>{children}</GateCtx.Provider>
 }
@@ -35,6 +40,7 @@ export function useModelTest(id: string, llm = false) {
     setBusyId((cur) => (busy ? id : cur === id ? null : cur))
   }, [busy, id, setBusyId])
   useEffect(() => () => setBusyId((cur) => (cur === id ? null : cur)), [id, setBusyId])
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = useCallback(() => {
     void startJob(() => api.post<{ job: Job }>('/models/test', { id }))
   }, [startJob, id])
@@ -57,6 +63,7 @@ export function TestButton({ test }: { test: ModelTestHandle }) {
 // ---------------------------------------------------------------- the result box
 const VERDICT_TONE: Record<ModelTestResult['verdict'], Tone> = { pass: 'ok', warn: 'warn', fail: 'err' }
 
+/** نشانِ حکمِ آزمون. */
 function VerdictBadge({ verdict }: { verdict: ModelTestResult['verdict'] }) {
   const { t } = useI18n()
   const tone = VERDICT_TONE[verdict] ?? 'neutral'
@@ -81,6 +88,7 @@ function useMetricText() {
   }
 }
 
+/** جعبهٔ نتیجهٔ آزمون: دلیل، معیارها و نمونه. */
 export function ModelTestBox({ job, offline, llm, onAgain, againDisabled }: { job: Job; offline?: boolean; llm?: boolean; onAgain: () => void; againDisabled?: boolean }) {
   const { t, tr, lang } = useI18n()
   const metricText = useMetricText()

@@ -1,4 +1,6 @@
-"""Studio jobs: every long or model-driven action of the development room and of pre-production.
+"""کارهای studio: هر کنشِ طولانی یا مدل‌محورِ اتاقِ توسعه و پیش‌تولید (ایده، پژوهش، نقشهٔ پیامد، خط زمانی، بایبل، طراحی، صدا، ترجمه، انیماتیک). هر handler از دیتابیس زمینه می‌سازد، یک نقشِ عامل را با مدلِ متنِ همان صفحه صدا می‌زند و با `services.py` ذخیره می‌کند.
+
+Studio jobs: every long or model-driven action of the development room and of pre-production.
 
 Handlers build a context from the database, call an agent role (validated JSON) with the page's own text-model choice, and persist through
 instai/studio/services.py. Loaded by StudioConfig.ready(), so the worker, the server and the tests all see them.
@@ -33,6 +35,7 @@ LANGS = ("fa", "en")
 # ------------------------------------------------------------------ plumbing
 
 def _page_of(payload: dict) -> ContentPage | None:
+    """صفحه‌ای را که کار به آن وابسته است از payload پیدا می‌کند (سریال، قسمت یا صفحه)."""
     if payload.get("series_id"):
         s = Series.objects.filter(pk=payload["series_id"]).select_related("page").first()
         return s.page if s else None
@@ -45,6 +48,7 @@ def _page_of(payload: dict) -> ContentPage | None:
 
 
 def _resource(task: str):
+    """منبعِ کار را از روی مدلِ متنِ صفحه برای این وظیفه می‌سازد."""
     return lambda payload: llm.resource_for(_page_of(payload), task)
 
 
@@ -52,9 +56,11 @@ class _Llm:
     """Resolve the page's provider for `task` and hold the GPU while it runs when the provider is local."""
 
     def __init__(self, ctx, page, task: str):
+        """ارائه‌دهندهٔ متنِ صفحه برای این وظیفه را انتخاب می‌کند."""
         self.ctx, self.provider, self.cm = ctx, llm.resolve(page, task), None
 
     def __enter__(self):
+        """اگر مدل روی GPU است قفلِ GPU را می‌گیرد و ارائه‌دهنده را می‌دهد."""
         if self.provider.resource == "gpu":
             from instai.gpu.arbiter import ARBITER
 
@@ -63,6 +69,7 @@ class _Llm:
         return self.provider
 
     def __exit__(self, *exc):
+        """قفلِ GPU را آزاد می‌کند."""
         return self.cm.__exit__(*exc) if self.cm else False
 
 
@@ -73,6 +80,7 @@ def _lang(payload: dict, page: ContentPage) -> str:
 
 
 def look_summary(series: Series) -> dict:
+    """خلاصهٔ «ظاهر» سریال (واقع‌گرایی، سبک، تم و رنگ‌ها) برای ورودیِ مدل."""
     look = library.look_of(series.page, series)
     st = library.get_style(look["style_key"]) or {}
     th = library.get_theme(look.get("theme_key") or st.get("theme_key", "")) or {}
@@ -81,6 +89,7 @@ def look_summary(series: Series) -> dict:
 
 
 def canon_brief(doc: ResearchDoc | None) -> dict:
+    """از سندِ پژوهشِ canon یک چکیده (خلاصه، شخصیت‌ها و توانایی‌ها) برای مدل می‌سازد."""
     if not doc or not doc.content:
         return {}
     c = doc.content
@@ -91,10 +100,12 @@ def canon_brief(doc: ResearchDoc | None) -> dict:
 
 
 def idea_card(i: Idea) -> dict:
+    """یک ایده را به دیکشنریِ ساده برای مدل تبدیل می‌کند."""
     return {"title": i.title, "logline": i.logline, "why_it_works": i.why, "details": i.details or {}}
 
 
 def dev_meta(series: Series, language: str) -> dict:
+    """ورودیِ پایهٔ همهٔ عامل‌های اتاقِ توسعه: متای سریال + زبان + ظاهر + منبع + ایدهٔ تأییدشده."""
     from instai.jobs.handlers.story import series_meta
 
     m = series_meta(series)
@@ -116,10 +127,12 @@ def dev_meta(series: Series, language: str) -> dict:
 
 
 def _step_key(series: Series, payload: dict, kind: str) -> str:
+    """کلیدِ گامِ مورد نظر از payload یا نخستین گامِ آن نوع."""
     return payload.get("step_key") or services._first_key(series, kind)
 
 
 def _meta(res) -> dict:
+    """متای تولید (مدل، تلاش‌ها) را از نتیجهٔ نقش می‌گیرد."""
     return res.meta()
 
 
@@ -127,6 +140,7 @@ def _meta(res) -> dict:
 
 @handler("studio.source_search", resource="net", timeout=120)
 def source_search(ctx):
+    """کارِ `studio.source_search`: نامِ سریالِ واقعی را در فهرست‌های عمومی جست‌وجو می‌کند."""
     p = ctx.payload
     providers = p.get("providers") or (["fake"] if str(settings_store.effective("research_fetch")) == "fake" else None)
     ctx.progress(0.2, "search")
@@ -137,6 +151,7 @@ def source_search(ctx):
 
 @handler("studio.ideas", resource=_resource("ideas"), timeout=900)
 def ideas_job(ctx):
+    """کارِ `studio.ideas`: برای یک تخته ایده می‌نویسد و ردیف‌های `Idea` می‌سازد."""
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     board = p["board"]
@@ -158,6 +173,7 @@ def ideas_job(ctx):
 
 @handler("studio.idea_refine", resource=_resource("idea_refine"), timeout=600)
 def idea_refine_job(ctx):
+    """کارِ `studio.idea_refine`: یک ایده را بر پایهٔ دستور بازنویسی می‌کند."""
     p = ctx.payload
     idea = Idea.objects.select_related("series__page").get(pk=p["idea_id"])
     series, lang = idea.series, _lang(p, idea.series.page)
@@ -171,6 +187,7 @@ def idea_refine_job(ctx):
 
 @handler("studio.idea_merge", resource=_resource("idea_merge"), timeout=600)
 def idea_merge_job(ctx):
+    """کارِ `studio.idea_merge`: چند ایده را در یکی ادغام می‌کند (کمتر از دو ⇐ خطا)."""
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     cards = list(Idea.objects.filter(series=series, pk__in=p["ids"]))
@@ -189,6 +206,7 @@ def idea_merge_job(ctx):
 
 @handler("studio.research", resource=_resource("canon"), timeout=1800)
 def research_job(ctx):
+    """کارِ `studio.research`: بسته به `mode` پژوهشِ canon یا topic را اجرا می‌کند."""
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     mode = p.get("mode") if p.get("mode") in ("canon", "topic") else "topic"
@@ -201,10 +219,12 @@ def research_job(ctx):
 
 
 def _numbered(fetched: list[dict]) -> list[dict]:
+    """منبع‌های واکشی‌شده را شماره‌دار و با چکیدهٔ کوتاه برای مدل آماده می‌کند."""
     return [{"id": f["id"], "title": f["title"], "extract": f["extract"][:3200]} for f in fetched]
 
 
 def _canon(ctx, series: Series, lang: str, key: str, manual: list[Source], p: dict) -> dict:
+    """پژوهشِ canon: متنِ منبع‌ها را از اینترنت می‌گیرد و مدل از رویِ آن‌ها فقط ادعاهای پشتیبانی‌شده می‌نویسد؛ هیچ منبعی نیامد ⇐ not_ready."""
     src = series.source or {}
     errors: list[str] = []
     fetched: list[dict] = []
@@ -231,6 +251,7 @@ def _canon(ctx, series: Series, lang: str, key: str, manual: list[Source], p: di
 
 
 def _topic(ctx, series: Series, lang: str, key: str, manual: list[Source], p: dict) -> dict:
+    """پژوهشِ موضوعی: منبع‌ها را می‌گیرد و ادعاها و تشبیه‌ها را با ارجاع می‌نویسد؛ ادعای بی‌منبع علامت می‌خورد."""
     topic = str(p.get("topic") or "").strip() or series.title
     meta = dev_meta(series, lang)
     meta["topic"] = topic
@@ -262,12 +283,14 @@ def _topic(ctx, series: Series, lang: str, key: str, manual: list[Source], p: di
 # ------------------------------------------------------------------ consequence map, timeline, character bible
 
 def _divergence(series: Series) -> dict:
+    """ایدهٔ «نقطهٔ انشعاب»ِ تأییدشده (یا نخستین ایدهٔ تأییدشده)."""
     ideas = services.approved_ideas(series, "divergence") or services.approved_ideas(series)
     return idea_card(ideas[0]) if ideas else {}
 
 
 @handler("studio.map", resource=_resource("consequence_map"), timeout=900)
 def map_job(ctx):
+    """کارِ `studio.map`: نقشهٔ پیامدها (ripple) را از ایدهٔ انشعاب می‌نویسد (بدونِ ایدهٔ تأییدشده ⇐ not_ready)."""
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     key = _step_key(series, p, "map")
@@ -287,6 +310,7 @@ def map_job(ctx):
 
 @handler("studio.timeline", resource=_resource("timeline"), timeout=900)
 def timeline_job(ctx):
+    """کارِ `studio.timeline`: خطِ زمانیِ جایگزین را می‌نویسد."""
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     key = _step_key(series, p, "timeline")
@@ -302,6 +326,7 @@ def timeline_job(ctx):
 
 @handler("studio.profile", resource=_resource("character_bible"), timeout=900)
 def profile_job(ctx):
+    """کارِ `studio.profile`: پروفایلِ شخصیت‌ها را از یادداشتِ طراحی می‌نویسد."""
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     key = _step_key(series, p, "profile")
@@ -323,6 +348,7 @@ def profile_job(ctx):
 
 @handler("studio.bible", resource=_resource("bible"), timeout=1200)
 def bible_job(ctx):
+    """کارِ `studio.bible`: بایبلِ سریال را می‌نویسد (با گزینهٔ نگه‌داشتنِ بخش‌های موجود)."""
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     lang = _lang(p, series.page)
@@ -343,12 +369,14 @@ def bible_job(ctx):
 # ------------------------------------------------------------------ pre-production
 
 def _scenes_meta(ep: Episode) -> list[dict]:
+    """صحنه‌های قسمت (عنوان، خلاصه، مکان، شخصیت‌ها) را برای مدل جمع می‌کند."""
     return [{"title": sc.title, "summary": sc.summary, "location": sc.location, "characters": [c.name for c in sc.characters.all()]}
             for sc in ep.scenes.prefetch_related("characters")]
 
 
 @handler("studio.design", resource=_resource("design"), timeout=1200)
 def design_job(ctx):
+    """کارِ `studio.design`: فهرستِ برگه‌های طراحیِ قسمت را می‌نویسد."""
     p = ctx.payload
     ep = Episode.objects.select_related("series__page").get(pk=p["episode_id"])
     page = ep.series.page
@@ -366,6 +394,7 @@ def design_job(ctx):
 
 @handler("studio.casting", resource=_resource("casting"), timeout=600)
 def casting_job(ctx):
+    """کارِ `studio.casting`: برای شخصیت‌ها صدا پیشنهاد می‌دهد."""
     p = ctx.payload
     ep = Episode.objects.select_related("series__page").get(pk=p["episode_id"])
     page = ep.series.page
@@ -394,6 +423,7 @@ def casting_job(ctx):
 
 @handler("studio.translate", resource=_resource("translate"), timeout=1800)
 def translate_job(ctx):
+    """کارِ `studio.translate`: قسمت را به زبانِ دیگر ترجمه می‌کند."""
     p = ctx.payload
     ep = Episode.objects.select_related("series__page").get(pk=p["episode_id"])
     page = ep.series.page
@@ -430,6 +460,7 @@ def translate_job(ctx):
 
 @handler("studio.animatic", resource="cpu", timeout=1800)
 def animatic_job(ctx):
+    """کارِ `studio.animatic`: `animatic.build` را اجرا می‌کند."""
     ep = Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"])
     return animatic_mod.build(ctx, ep)
 

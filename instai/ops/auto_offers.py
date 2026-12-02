@@ -1,4 +1,6 @@
-"""Optional downloads that the owner's own brief depends on are fetched BY THEMSELVES, in the night window, when there is room for them.
+"""دانلودهای اختیاری که کارِ مالک به آن‌ها وابسته است خودکار و در بازهٔ شبانه، وقتی جا هست، انجام می‌شوند (فهرست `AUTO`). با `INSTAI_AUTO_OFFERS=0` یا تنظیمِ `auto_offers` خاموش می‌شود. فراخوان: `auto_queue()` از «تیک» ِ کارگر.
+
+Optional downloads that the owner's own brief depends on are fetched BY THEMSELVES, in the night window, when there is room for them.
 
 The owner asked that nothing be left for him to do once the GPU PC is on. Consistent AI-drawn characters (the open counterpart of IP-Adapter / PuLID: the
 model SEES the approved model sheets) need Qwen-Image-Edit, about 31 GB, Apache-2.0. Until it is on the PC the strategy is "not ready" and its self-test is
@@ -33,6 +35,7 @@ _LAST_AUTO = [0.0]
 
 
 def switched_off() -> bool:
+    """True اگر مالک دانلودِ خودکارِ پیشنهادها را خاموش کرده است."""
     from instai.core import settings_store
 
     return os.environ.get("INSTAI_AUTO_OFFERS", "1") == "0" or settings_store.get_setting("auto_offers", True) in (False, 0, "0")

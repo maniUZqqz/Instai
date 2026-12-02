@@ -1,4 +1,6 @@
-"""Automatic acceptance checks of the animation-studio pipeline (stick-figure kit, character consistency, ladder, choice stories, mini-series, and - when the GPU PC is on - the
+"""بررسی‌های پذیرشِ خودکارِ خطِ استودیو (کیتِ آدمک چوبی، ثباتِ شخصیت، نردبان، داستان‌های انتخابی، مینی‌سریال و ـ وقتی رایانهٔ GPUدار روشن است ـ مدلِ متنِ واقعی، گردش‌کارِ چندمرجعی و بینایی). نتیجه `{verdict, reason_fa/en, metrics}` برای هر بررسی در `data/selftest/studio.json`؛ کارِ `studio.selftest`. فهرستِ بررسی‌ها `CHECKS` و روشِ آزمودن در docs/selftests/studio-pipeline.md.
+
+Automatic acceptance checks of the animation-studio pipeline (stick-figure kit, character consistency, ladder, choice stories, mini-series, and - when the GPU PC is on - the
 real text model, the multi-reference identity workflow and the vision check).
 
 The owner asked that nothing be left for him to do once the GPU PC is on: every feature must start working AND be tested by itself. So:
@@ -43,10 +45,12 @@ CONCLUSIVE = ("ok", "warn", "fail")     # the check really ran; "skip" / "pendin
 
 
 def report_path() -> Path:
+    """مسیرِ گزارشِ `data/selftest/studio.json`."""
     return Path(settings.DATA_DIR) / "selftest" / "studio.json"
 
 
 def load_report() -> dict | None:
+    """گزارشِ ذخیره‌شده یا None."""
     try:
         return json.loads(report_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -54,6 +58,7 @@ def load_report() -> dict | None:
 
 
 def save_report(rep: dict) -> None:
+    """گزارش را اتمیک ذخیره می‌کند."""
     p = report_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
@@ -81,12 +86,14 @@ def _fd(v) -> str:
 
 
 def _r(verdict: str, fa: str, en: str, **metrics) -> dict:
+    """نتیجهٔ یک بررسی (حکم، دلیل فارسی/انگلیسی، معیارها)."""
     return {"verdict": verdict, "reason_fa": fa, "reason_en": en, "metrics": metrics}
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ CPU checks
 
 def _sample_spec(name: str = "رامین") -> dict:
+    """مشخصاتِ یک آدمک چوبیِ نمونه برای آزمون."""
     from instai.choice import story_templates
     from instai.render.stick import spec as stick_spec
 
@@ -95,6 +102,7 @@ def _sample_spec(name: str = "رامین") -> dict:
 
 
 def check_stick_kit(work: Path) -> dict:
+    """برگهٔ مدل و یک صحنهٔ آدمک چوبی را می‌کشد و سالم بودن را می‌سنجد."""
     from PIL import Image
 
     from instai.render.stick import compose
@@ -118,6 +126,7 @@ def check_stick_kit(work: Path) -> dict:
 
 
 def check_identity_colour_key(work: Path) -> dict:
+    """بررسیِ ثباتِ شخصیت با «کلیدِ رنگ»: تصویرِ درست قبول، تصویرِ با رنگِ عوض‌شده رد."""
     from instai.identity import check
     from instai.render.stick import compose, spec as stick_spec
 
@@ -144,6 +153,7 @@ def check_identity_colour_key(work: Path) -> dict:
 
 
 def check_choice_stories(work: Path) -> dict:
+    """همهٔ داستان‌های انتخابیِ آماده گراف معتبر دارند."""
     from instai.choice import graph as G
     from instai.choice import story_templates
 
@@ -165,6 +175,7 @@ def check_choice_stories(work: Path) -> dict:
 
 
 def check_mini_series(work: Path) -> dict:
+    """فصل‌های آمادهٔ مینی‌سریال قاعده‌های ژانر (قلاب، کلیف‌هنگر، ...) را رعایت می‌کنند."""
     from instai.channel import conventions, planner, season_templates
 
     bad: list[str] = []
@@ -183,6 +194,7 @@ def check_mini_series(work: Path) -> dict:
 
 
 def check_ladder(work: Path) -> dict:
+    """همهٔ مرحله‌های نردبان با خروجیِ جعلی ساخته و اعتبارسنجی می‌شوند."""
     from instai.agents import pipeline_fake
     from instai.agents.pipeline_roles import ROLES
     from instai.studio import ladder_stages as S
@@ -204,6 +216,7 @@ def check_ladder(work: Path) -> dict:
 # ------------------------------------------------------------------------------------------------------------------------------ GPU / model checks
 
 def _ollama_ok() -> tuple[bool, list[str]]:
+    """(Ollama روشن است؟، فهرستِ مدل‌ها)."""
     from instai.core import settings_store
     from instai.providers.ollama import OllamaProvider
 
@@ -243,10 +256,14 @@ def check_text_model(ctx, work: Path) -> dict:
 
 
 class _null:
+    """مدیرِ زمینهٔ تهی (جایگزینِ قفلِ GPU وقتی لازم نیست)."""
+
     def __enter__(self):
+        """خودش را برمی‌گرداند."""
         return self
 
     def __exit__(self, *a):
+        """هرگز استثنا را نمی‌بلعد."""
         return False
 
 
@@ -394,6 +411,7 @@ def run(ctx=None, *, gpu: bool = False, only: list[str] | None = None) -> dict:
 
 @handler("studio.selftest", resource=lambda payload: "gpu" if payload.get("gpu") else "cpu", timeout=3 * 3600)
 def selftest_job(ctx):
+    """handlerِ کارِ `studio.selftest`: خودآزمونِ استودیو را اجرا و خلاصه را برمی‌گرداند."""
     rep = run(ctx, gpu=bool(ctx.payload.get("gpu")), only=[str(k) for k in (ctx.payload.get("only") or [])] or None)
     return {"summary": rep["summary"], "ok": rep["ok"], "stamp": rep["stamp"]}
 
@@ -401,17 +419,20 @@ def selftest_job(ctx):
 # ------------------------------------------------------------------------------------------------------------------------------ automatic start
 
 def _text_ready() -> bool:
+    """True اگر Ollama روشن است و مدلی دارد."""
     up, models = _ollama_ok()
     return bool(up and models)
 
 
 def _multiref_ready() -> bool:
+    """True اگر گردش‌کارِ چندمرجعیِ هویت روی یکی از رایانه‌ها آماده است."""
     from instai.gpu import compute
 
     return bool(compute.workflow_available("qwen_image_edit_multiref"))
 
 
 def _vision_ready() -> bool:
+    """True اگر یک مدلِ بینایی برای بررسیِ ثبات هست."""
     from instai.core import settings_store
     from instai.identity import check
 
@@ -440,6 +461,7 @@ def gpu_ready() -> bool:
 
 
 def _age_s(at: str | None, now: datetime) -> float:
+    """سنِ یک مهرِ زمانی به ثانیه (نامعتبر ⇐ خیلی بزرگ)."""
     try:
         return (now - datetime.fromisoformat(at)).total_seconds() if at else 10 ** 9
     except (TypeError, ValueError):

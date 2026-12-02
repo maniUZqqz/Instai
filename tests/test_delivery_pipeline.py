@@ -1,4 +1,6 @@
-"""Delivery in the real pipeline (0.16), with the fake providers: a final render lands within 0.8 LU of its page's target and under -1 dBTP (new pages -14, a page that was saved with
+"""تحویل در خطِ تولید: بلندی پس از مونتاژ و ردیف‌های کیفیت.
+
+Delivery in the real pipeline (0.16), with the fake providers: a final render lands within 0.8 LU of its page's target and under -1 dBTP (new pages -14, a page that was saved with
 -16 keeps -16), the loudness numbers are kept on the final Asset and shown in the quality panel, and the sound checks name nothing on a clean episode. The old pages keep their
 target through the data migration."""
 from __future__ import annotations
@@ -21,15 +23,18 @@ SHORT_SHOTS = {"scenes": [{"title": "s", "shots": [
 
 
 def final_of(api, ep_id):
+    """تابعِ کمکیِ آزمون: final of."""
     ep = api.get(f"/api/episodes/{ep_id}").json()
     return ep, next(v for v in ep["videos"] if v["role"] == "final")
 
 
 def rows(ep):
+    """تابعِ کمکیِ آزمون: rows."""
     return {c["name"]: c for c in ep["qc"]["checks"]}
 
 
 def test_a_final_render_lands_on_the_pages_target_and_the_numbers_are_kept_and_shown(api, worker, ffmpeg_available):
+    """آزمون: a final render lands on the pages target and the numbers are kept and shown."""
     page, sid, ep_id = build_episode(api, worker, fmt="recurring_character")
     assert api.put(f"/api/episodes/{ep_id}/storyboard", SHORT_SHOTS, format="json").status_code == 200
     # a page made now is a -14 page (nothing was saved for its audio profile)
@@ -52,6 +57,7 @@ def test_a_final_render_lands_on_the_pages_target_and_the_numbers_are_kept_and_s
 
 
 def test_a_page_saved_at_minus_16_keeps_minus_16_until_its_owner_changes_it(api, worker, ffmpeg_available):
+    """آزمون: a page saved at minus 16 keeps minus 16 until its owner changes it."""
     page, sid, ep_id = build_episode(api, worker, fmt="recurring_character")
     api.put(f"/api/episodes/{ep_id}/storyboard", SHORT_SHOTS, format="json")
     assert api.put(f"/api/pages/{page['id']}/profiles/audio", {"target_lufs": -16}, format="json").status_code == 200
@@ -67,6 +73,7 @@ def test_a_page_saved_at_minus_16_keeps_minus_16_until_its_owner_changes_it(api,
 
 
 def test_the_switch_off_leaves_the_render_s_own_loudness_and_a_preview_is_not_settled(api, worker, ffmpeg_available):
+    """آزمون: the switch off leaves the render s own loudness and a preview is not settled."""
     page, sid, ep_id = build_episode(api, worker, fmt="recurring_character")
     api.put(f"/api/episodes/{ep_id}/storyboard", SHORT_SHOTS, format="json")
     ep = produce(api, worker, ep_id, "preview")

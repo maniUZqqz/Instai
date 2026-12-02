@@ -1,3 +1,4 @@
+/** کارتِ کپشنِ قسمت: پیش‌فرضِ صفحه یا جایگزینِ همین قسمت (با `CaptionPicker`). داده از `/api/episodes/<id>/captions`. */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { CaptionCatalogue, CaptionConfig, Episode, EpisodeCaptions } from '../../api/types'
@@ -28,12 +29,14 @@ export function CaptionsCard({ ep, locked, onChanged }: { ep: Episode; locked: b
     const row = cat.data?.modes.find((m) => m.key === key)
     return row ? (lang === 'en' ? row.en : row.fa) : key ?? ''
   }
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async (v: CaptionConfig) => {
     const diff: Partial<CaptionConfig> = {}
     for (const k of ['preset', 'mode', 'zone'] as const) if (v[k] !== cap.page[k]) diff[k] = v[k]
     const r = await act.run(() => api.put(`/episodes/${ep.id}/captions`, diff), { success: t('cap.ep_saved') })
     if (r) onChanged()
   }
+  /** مقدارها را به حالتِ اولیه برمی‌گرداند. */
   const reset = async () => {
     const r = await act.run(() => api.del<EpisodeCaptions>(`/episodes/${ep.id}/captions`), { success: t('cap.ep_saved') })
     if (r) onChanged()

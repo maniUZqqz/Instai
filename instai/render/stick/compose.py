@@ -1,4 +1,6 @@
-"""Compose stick-figure pictures and clips: a scene (background + characters in named poses and expressions + speech bubbles + caption)
+"""ترکیبِ تصویر و کلیپِ آدمک چوبی: یک صحنه (پس‌زمینه + شخصیت‌ها در ژست و حالتِ نام‌دار + حبابِ گفتار + کپشن) به PNG (پستِ اینستاگرام، کیفریم، قابِ استوری‌بورد) یا کلیپِ بی‌صدای H.264 (از رندررِ عروسک) تبدیل می‌شود؛ و «برگهٔ مدل» (چرخش و حالت‌ها).
+
+Compose stick-figure pictures and clips: a scene (background + characters in named poses and expressions + speech bubbles + caption)
 becomes a PNG (an Instagram post, a keyframe, a storyboard frame) or a silent H.264 clip through the existing puppet renderer.
 
 The characters come from `spec.py` dictionaries, so the SAME dictionary gives the SAME character on every page, in every pose and in
@@ -25,6 +27,7 @@ INK = (31, 36, 48, 255)
 
 
 def size_for(aspect: str) -> tuple[int, int]:
+    """اندازهٔ تصویر برای یک نسبت (پیش‌فرض اگر ناشناخته)."""
     return SIZES.get(aspect, DEFAULT_SIZE)
 
 
@@ -42,6 +45,7 @@ def _rig_for(spec: dict, expression: str, work: Path) -> dict:
 
 
 def _background(bg, w: int, h: int, work: Path) -> Image.Image:
+    """پس‌زمینه را می‌سازد (رنگِ ساده، کلیدِ صحنه یا فایل)."""
     if isinstance(bg, dict) and bg.get("color"):
         return Image.new("RGB", (w, h), tuple(int(bg["color"].lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)))
     key = bg if isinstance(bg, str) else "plain"
@@ -49,6 +53,7 @@ def _background(bg, w: int, h: int, work: Path) -> Image.Image:
 
 
 def _actor_spec(a: dict, work: Path, w: int, h: int) -> dict:
+    """مشخصاتِ یک بازیگر (شخصیت، ژست، حالت، مکان، مقیاس) را برای رندر آماده می‌کند."""
     expression = a.get("expression") if a.get("expression") in parts._EXPR else "neutral"
     pose = a.get("pose") if a.get("pose") in poses.POSES else "stand"
     shape = parts.expression_parts(expression)[3] if a.get("talk") is not True else "C"
@@ -71,6 +76,7 @@ def head_xy(a: dict, w: int, h: int, rig_size: tuple[int, int] = parts.DESIGN) -
 
 def _bubble(draw: ImageDraw.ImageDraw, canvas_size: tuple[int, int], head: tuple[float, float, float], text: str, kind: str = "say", *, side: str = "auto",
             font_px: int = 46) -> None:
+    """حبابِ گفتار را کنارِ سرِ شخصیت می‌کشد."""
     w, h = canvas_size
     fnt = fa_text.font(font_px, bold=True)
     max_w = int(w * 0.62)
@@ -120,6 +126,7 @@ def _bubble(draw: ImageDraw.ImageDraw, canvas_size: tuple[int, int], head: tuple
 
 
 def _caption(draw: ImageDraw.ImageDraw, canvas_size: tuple[int, int], text: str, position: str = "top", *, font_px: int = 52) -> None:
+    """متنِ کپشن را روی تصویر می‌کشد."""
     w, h = canvas_size
     fnt = fa_text.font(font_px, bold=True)
     margin = 54
@@ -138,6 +145,7 @@ def _caption(draw: ImageDraw.ImageDraw, canvas_size: tuple[int, int], text: str,
 
 
 def _sfx(draw: ImageDraw.ImageDraw, canvas_size: tuple[int, int], item: dict) -> None:
+    """متنِ افکتِ صوتی (مثلاً «بوم!») را به‌صورتِ برچسب می‌کشد."""
     w, h = canvas_size
     fnt = fa_text.font(int(item.get("size", 120)), bold=True)
     x, y = float(item.get("x", 0.5)) * w, float(item.get("y", 0.3)) * h
@@ -198,12 +206,14 @@ def clip_scene(scene: dict, work: Path, duration: float, fps: int = 15) -> dict:
 
 
 def render_clip(scene: dict, out_path: Path, work: Path, duration: float, *, fps: int = 15, ctx=None) -> dict:
+    """صحنه را به کلیپ H.264 با مدتِ مشخص تبدیل می‌کند (از رندررِ عروسک)."""
     return puppet_renderer.PuppetRenderer(clip_scene(scene, work, duration, fps), work).render(out_path, ctx=ctx)
 
 
 # ------------------------------------------------------------------ the model sheet
 
 def _cell(spec: dict, work: Path, size: tuple[int, int], *, expression: str = "neutral", pose: str = "stand", flip: bool = False, zoom_head: bool = False) -> Image.Image:
+    """یک خانهٔ برگهٔ مدل (شخصیت با حالتِ مشخص)."""
     w, h = size
     canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     if zoom_head:
@@ -230,6 +240,7 @@ def model_sheet(spec: dict, out_path: Path, work: Path, *, title: str = "", lang
     fa_text.draw_text(d, (W - 60 if fa else 60, 30), name, fa_text.font(58, True), (255, 255, 255), anchor="ra" if fa else "la")
     fa_text.draw_text(d, (60 if fa else W - 60, 40), "MODEL SHEET" if not fa else "برگهٔ مدل", fa_text.font(36), (200, 206, 220), anchor="la" if fa else "ra")
     def label(x, y, text, size=30, anchor="mt"):
+        """یک برچسبِ متنیِ فارسی/انگلیسی در برگهٔ مدل می‌کشد."""
         fa_text.draw_text(d, (x, y), text, fa_text.font(size, True), (60, 64, 76), anchor=anchor)
 
     # row 1: turnaround (front + mirrored) and the colour key

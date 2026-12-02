@@ -1,4 +1,6 @@
-"""Voice stack API: engines with licence badges, per-character voice casting (fa / en), consented voice references, previews."""
+"""API پشتهٔ صدا: موتورها با نشانِ مجوز، انتخابِ صدای هر شخصیت (فارسی/انگلیسی)، صدای مرجعِ رضایت‌دار و پیش‌شنوش.
+
+Voice stack API: engines with licence badges, per-character voice casting (fa / en), consented voice references, previews."""
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
@@ -21,6 +23,7 @@ LANGS = ("fa", "en")
 
 @api_view(["GET"])
 def voice_engines(request):
+    """GET /api/voices/engines?language= ⇐ موتورهای گفتار با مجوز، سرویس‌های صدا و وضعیتشان."""
     lang = (request.query_params.get("language") or "fa")[:2]
     return Response({"language": lang, "engines": voices.engines_payload(lang), "services": services.describe(), "audio": audio_status(),
                      "consent_templates": {"fa": voices.CONSENT_TEMPLATE_FA, "en": voices.CONSENT_TEMPLATE_EN},
@@ -28,17 +31,20 @@ def voice_engines(request):
 
 
 def _character_payload(ch: Character) -> dict:
+    """بارِ صداهای یک شخصیت (انتخاب‌ها و مرجع‌ها برای هر زبان)."""
     return {"character": {"id": ch.pk, "name": ch.name, "page": ch.page_id}, "languages": list(LANGS),
             "casts": [voices.cast_dict(c) for c in ch.voice_casts.all()], "refs": [voices.ref_dict(r) for r in ch.voice_refs.select_related("asset")]}
 
 
 @api_view(["GET"])
 def character_voices(request, pk):
+    """GET /api/characters/<pk>/voices ⇐ صداهای شخصیت."""
     return Response(_character_payload(get_object_or_404(Character, pk=pk)))
 
 
 @api_view(["PUT", "DELETE"])
 def character_voice(request, pk, lang):
+    """PUT/DELETE /api/characters/<pk>/voices/<lang> ⇐ انتخابِ صدای شخصیت برای زبان (fa/en) یا برداشتنش."""
     ch = get_object_or_404(Character, pk=pk)
     if lang not in LANGS:
         raise DomainError("validation_error", "زبان باید fa یا en باشد.", http_status=400)
@@ -66,6 +72,7 @@ def character_voice(request, pk, lang):
 
 @api_view(["POST"])
 def character_voice_refs(request, pk):
+    """POST /api/characters/<pk>/voice-refs ⇐ یک صدای مرجع (با ثبتِ رضایت) اضافه می‌کند."""
     ch = get_object_or_404(Character, pk=pk)
     d = request.data
     ref = voices.save_reference(ch, language=str(d.get("language") or "fa"), label=str(d.get("label") or ""), person_name=str(d.get("person_name") or ""),
@@ -76,6 +83,7 @@ def character_voice_refs(request, pk):
 
 @api_view(["DELETE"])
 def voice_ref_detail(request, pk):
+    """DELETE /api/voice-refs/<pk> ⇐ مرجع را حذف می‌کند و انتخاب‌هایی که از آن استفاده می‌کردند به «auto» برمی‌گردند."""
     ref = get_object_or_404(VoiceReference, pk=pk)
     VoiceCast.objects.filter(reference=ref).update(engine="auto", reference=None)
     ref.delete()  # the recording is moved aside by nobody: it is a person's voice, so the asset row stays only if referenced elsewhere
@@ -84,6 +92,7 @@ def voice_ref_detail(request, pk):
 
 @api_view(["POST"])
 def voice_preview(request):
+    """POST /api/voices/preview ⇐ پیش‌شنوشِ یک متن با صدا/موتورِ انتخابی را در صف می‌گذارد."""
     d = request.data
     text = str(d.get("text") or "").strip()
     if not text:

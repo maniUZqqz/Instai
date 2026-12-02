@@ -1,4 +1,6 @@
-"""The colour palette of one design: from the colours of the page / series look plus the "mood" of the layout.
+"""پالتِ رنگِ یک طرح: از رنگ‌های ظاهرِ صفحه/سریال به‌علاوهٔ «حالِ‌وهوا»ی چیدمان. قطعی و بدونِ مدل. اگر سریال/صفحه رنگِ برند دارد همهٔ رنگ‌ها از آن ساخته می‌شوند (تیره‌تر، روشن‌تر، چرخیده)؛ کنتراست تضمین می‌شود (`ensure_contrast`).
+
+The colour palette of one design: from the colours of the page / series look plus the "mood" of the layout.
 
 Deterministic, no AI. When the series (or the page) has brand colours every colour is built from them (darker, lighter, complementary);
 otherwise the default colours of each mood are used. The main text always has enough contrast with the background (``ensure_contrast``).
@@ -32,6 +34,8 @@ DEFAULTS = {
 
 @dataclass
 class Palette:
+    """پالتِ یک طرح: پس‌زمینهٔ اول و دوم، تأکیدِ اول و دوم، متن و ..."""
+
     bg1: str            # main background (darker)
     bg2: str            # second background (lighter or complementary)
     accent: str         # accent colour (key word, button, badge)
@@ -43,19 +47,23 @@ class Palette:
     primary: str        # the main brand colour (or the default)
 
     def public(self) -> dict:
+        """پالت را به دیکشنری برای رابط درمی‌آورد."""
         return asdict(self)
 
 
 def _hsl(hex_color: str):
+    """رنگ را به HSL می‌برد."""
     return colorx.to_hsl(hex_color)
 
 
 def _norm(c) -> str | None:
+    """رنگ را به `#rrggbb` کوچک نرمال می‌کند (یا None)."""
     c = str(c or "").strip().lower()
     return c if colorx.is_hex(c) else None
 
 
 def clean_colors(values) -> list[str]:
+    """فهرستِ رنگ‌ها را پاک و بدونِ تکرار برمی‌گرداند."""
     out: list[str] = []
     for v in values or []:
         n = _norm(v)
@@ -92,6 +100,7 @@ def ensure_contrast(fg: str, bg: str, minimum: float = 3.0, *, light: str = "#ff
 
 
 def _rot(color: str, deg: float, s: float | None = None, l: float | None = None) -> str:
+    """فامِ رنگ را به‌اندازهٔ deg می‌چرخاند (با اشباع/روشنایی اختیاری)."""
     h, ss, ll = _hsl(color)
     return colorx.from_hsl(h + deg, ss if s is None else s, ll if l is None else l)
 

@@ -1,4 +1,6 @@
-"""Patch editing: «make the title bigger» changes only that scene / field - the JSON is the source of truth.
+"""ویرایشِ جزئی (patch): «عنوان را بزرگ‌تر کن» فقط همان صحنه/فیلد را عوض می‌کند و JSON منبعِ حقیقت می‌ماند. عملیات (set، remove، add، move، split ...) با اعتبارسنجی؛ `rules_patch` دستورِ متنیِ فارسی/انگلیسی را بدونِ مدل به عملیات تبدیل می‌کند.
+
+Patch editing: «make the title bigger» changes only that scene / field - the JSON is the source of truth.
 
 SOURCE: ported from NMarketing:backend/apps/motion/patch.py @ motion v2, adapted for InstAI: the top-level keys are InstAI's (no brand / audio), errors
 and summaries carry Persian AND English text, and the plain-language rules understand a few English commands next to the Persian ones.
@@ -32,6 +34,7 @@ class PatchError(ValueError):
     """An invalid patch; `str(e)` is Persian, `e.en` the English text."""
 
     def __init__(self, fa: str, en: str = ""):
+        """پیامِ فارسی/انگلیسیِ خطای patch را نگه می‌دارد."""
         super().__init__(fa)
         self.fa = fa
         self.en = en or fa
@@ -40,6 +43,7 @@ class PatchError(ValueError):
 # ───────────────────────────────────────────── path
 
 def _parts(path: str) -> list:
+    """مسیرِ patch (`/scenes/0/title`) را به قطعه‌ها تقسیم می‌کند."""
     if not isinstance(path, str) or not path.strip("/"):
         raise PatchError("مسیر تغییر خالی است.", "The path of the change is empty.")
     out: list = []
@@ -51,6 +55,7 @@ def _parts(path: str) -> list:
 
 
 def _walk(root, parts: list, create: bool):
+    """در ساختار تا والدِ قطعهٔ آخر پایین می‌رود (در صورت `create` ساختارِ میانی را می‌سازد)."""
     cur = root
     for i, p in enumerate(parts[:-1]):
         nxt = parts[i + 1]
@@ -70,6 +75,7 @@ def _walk(root, parts: list, create: bool):
 
 
 def _get(root, parts: list, default=None):
+    """مقدارِ یک مسیر را می‌خواند (یا پیش‌فرض)."""
     cur = root
     for p in parts:
         if isinstance(p, int):
@@ -84,6 +90,7 @@ def _get(root, parts: list, default=None):
 
 
 def _set(root, parts: list, value) -> None:
+    """مقدارِ یک مسیر را می‌نویسد."""
     cur = _walk(root, parts, True)
     last = parts[-1]
     if isinstance(last, int):
@@ -100,6 +107,7 @@ def _set(root, parts: list, value) -> None:
 
 
 def _remove(root, parts: list) -> None:
+    """یک مسیر را حذف می‌کند."""
     cur = _walk(root, parts, False)
     last = parts[-1]
     if isinstance(last, int):
@@ -112,6 +120,7 @@ def _remove(root, parts: list) -> None:
 # ───────────────────────────────────────────── operations
 
 def _idx(plan: dict, v, name="index") -> int:
+    """شاخصِ صحنه/قلم را از مقدارِ ورودی وارسی می‌کند."""
     try:
         i = int(v)
     except (TypeError, ValueError):
@@ -149,6 +158,7 @@ def split_scene(sc: dict) -> list:
 
 
 def _apply_one(plan: dict, op: dict) -> None:
+    """یک عملِ patch (set، remove، add، move، split ...) را روی برنامه اعمال می‌کند."""
     kind = op.get("op")
     if kind == "set":
         _set(plan, _parts(op.get("path")), copy.deepcopy(op.get("value")))
@@ -223,6 +233,7 @@ def apply_patch(spec: dict, ops, *, max_total: float = specs.MAX_TOTAL_S, notes:
 
 
 def _strip(s: dict) -> dict:
+    """کلیدهای محاسباتیِ برنامه (total_s، safe) را برای مقایسه کنار می‌گذارد."""
     return {k: v for k, v in s.items() if k not in ("total_s", "safe")}
 
 
@@ -242,6 +253,7 @@ def diff_summary(before: dict, after: dict) -> list:
 
 
 def diff_text(summary: list, lang: str = "fa") -> str:
+    """خلاصهٔ تغییرها را به یک جملهٔ فارسی/انگلیسی درمی‌آورد."""
     return ("; " if lang == "en" else "؛ ").join(x[lang if lang in ("fa", "en") else "fa"] for x in summary)
 
 
@@ -261,6 +273,7 @@ EN_COLORS = {"red": "#e63946", "orange": "#f77f00", "yellow": "#ffbe0b", "green"
 
 
 def _norm(t: str) -> str:
+    """متنِ دستورِ مالک را نرمال می‌کند (ارقام فارسی به لاتین ...)."""
     t = (t or "").translate(_FA_DIGITS)
     t = t.replace("ي", "ی").replace("ك", "ک").replace("‌", " ").replace("‍", "")
     t = re.sub(r"[ً-ٟ]", "", t)
@@ -290,6 +303,7 @@ def _targets(text: str, n: int) -> list:
 
 
 def _warm(hexc: str, amount: float) -> str:
+    """رنگ را به‌اندازهٔ `amount` گرم‌تر می‌کند."""
     r, g, b = (int(hexc[i:i + 2], 16) / 255 for i in (1, 3, 5))
     h, s, v = colorsys.rgb_to_hsv(r, g, b)
     goal = 0.08 if amount > 0 else 0.55            # warmer = toward orange (hue 0.08); cooler = toward teal (hue 0.55)
@@ -313,6 +327,7 @@ def rules_patch(text: str, plan: dict, lang: str = "fa") -> dict:
     ids = tg or list(range(n))
 
     def per(fn):
+        """یک عمل را برای همهٔ صحنه‌ها/اقلامِ هدف تکرار می‌کند."""
         for i in ids:
             fn(i)
 

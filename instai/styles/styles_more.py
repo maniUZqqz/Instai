@@ -1,4 +1,6 @@
-"""The art/animation style library, part 2: 66 more built-in looks (the owner's list and researched additions).
+"""کتابخانهٔ سبک‌های هنری/انیمیشن، بخشِ ۲: ۶۶ ظاهرِ داخلیِ دیگر (فهرستِ مالک و افزوده‌های پژوهش‌شده). هر ظاهر فقط با ویژگی‌های بصریِ عام توصیف می‌شود؛ هیچ نامِ استودیو، فرانچایز، هنرمند، برند یا شخصیتی نیست. `MORE_STYLES`.
+
+The art/animation style library, part 2: 66 more built-in looks (the owner's list and researched additions).
 
 Every look is described by generic visual traits only. No studio, franchise, artist, brand or character name appears in a prompt, a name or a description
 (tests/test_styles.py scans for them); names people search by ("ghibli", "lego", "ps2" ...) live in `aliases.py`, which is search-only and never reaches a prompt.

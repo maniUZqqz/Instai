@@ -1,5 +1,7 @@
-"""Regenerate docs/MODELS.md from the licence registry (instai/core/licences.py is the single source of truth).
-Usage:  .venv\\Scripts\\python scripts\\gen_docs.py"""
+r"""`docs/MODELS.md` را از جدولِ مجوزها (`instai/core/licences.py`، تنها منبعِ حقیقت) و پیشنهادهای اختیاری دوباره می‌سازد. فایلِ MODELS.md را دستی ویرایش نکنید؛ جدول را عوض و این اسکریپت را اجرا کنید.
+
+Regenerate docs/MODELS.md from the licence registry (instai/core/licences.py is the single source of truth).
+Usage:  .venv\Scripts\python scripts\gen_docs.py"""
 import os
 import sys
 
@@ -55,6 +57,7 @@ are NOT measured yet; the anime video candidates are judged in Production lab > 
 
 
 def offers_markdown() -> str:
+    """بخشِ «پیشنهادهای اختیاری» را از `model_status.offers()` به مارک‌داون درمی‌آورد."""
     from instai.core import model_status
 
     packages, items = model_status.manifests()

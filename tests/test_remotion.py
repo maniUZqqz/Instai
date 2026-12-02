@@ -1,4 +1,6 @@
-"""Code-to-video with Remotion (0.8.0): the style kits that come from the art-style library, the compositions' catalog, the page API, the render job
+"""ویدئو با کد: زنجیرهٔ ابزار، کیت، رندر، API.
+
+Code-to-video with Remotion (0.8.0): the style kits that come from the art-style library, the compositions' catalog, the page API, the render job
 (waits for the toolchain, runs the renderer, registers the file), and the automatic toolchain setup (portable Node.js, npm packages, a browser).
 The Node side is faked by small Python scripts (no Node.js, no browser here); a real end-to-end render runs only where the toolchain exists
 (set INSTAI_REMOTION_REAL=1 on a PC that has run scripts/setup_remotion.py)."""
@@ -30,6 +32,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture(autouse=True)
 def _fresh_toolchain_probe():
+    """فیکسچرِ pytest «fresh toolchain probe»."""
     from instai.remotion import toolchain
 
     toolchain.clear_cache()
@@ -40,10 +43,12 @@ def _fresh_toolchain_probe():
 # ------------------------------------------------------------------ the project's own files
 
 def catalog_ids() -> list[str]:
+    """تابعِ کمکیِ آزمون: catalog ids."""
     return re.findall(r"^\s{4}id: '([A-Za-z]+)',", (REMOTION / "src" / "catalog.ts").read_text(encoding="utf-8"), re.M)
 
 
 def test_the_catalog_the_api_and_the_files_agree():
+    """آزمون: the catalog the api and the files agree."""
     from instai.remotion import toolchain
 
     assert catalog_ids() == list(toolchain.BASE_COMPOSITIONS) == ["TitleCard", "KineticText", "Explainer", "LowerThird"]
@@ -70,6 +75,7 @@ def test_every_animation_style_of_the_library_has_its_own_motion():
 
 
 def test_every_family_of_the_library_has_a_stage_background():
+    """آزمون: every family of the library has a stage background."""
     from instai.styles import schema
 
     stage = (REMOTION / "src" / "kit" / "Stage.tsx").read_text(encoding="utf-8")
@@ -78,6 +84,7 @@ def test_every_family_of_the_library_has_a_stage_background():
 
 
 def _looks_table() -> tuple[dict[str, str], set[str], str]:
+    """تابعِ کمکیِ آزمون: looks table."""
     look = (REMOTION / "src" / "kit" / "Look.tsx").read_text(encoding="utf-8")
     start = look.index("export const LOOKS")
     body = look[look.index("{", start) + 1:look.index("\n}\n", start)]
@@ -116,6 +123,7 @@ def test_every_motif_of_the_library_has_a_drawn_look_or_is_plain_on_purpose():
 
 
 def test_the_kit_carries_the_motif_and_the_stage_draws_the_look():
+    """آزمون: the kit carries the motif and the stage draws the look."""
     from instai.remotion import kit
     from instai.styles.builtin_styles import BUILTIN_STYLES
 
@@ -134,11 +142,13 @@ def test_an_emphasised_word_reads_on_a_light_background():
 
 
 def test_the_font_and_its_licence_are_in_the_project():
+    """آزمون: the font and its licence are in the project."""
     fonts = REMOTION / "public" / "fonts"
     assert (fonts / "Vazirmatn-Regular.woff2").stat().st_size > 10000 and (fonts / "Vazirmatn-Bold.woff2").stat().st_size > 10000 and (fonts / "OFL.txt").is_file()
 
 
 def test_the_package_pins_are_exact_and_agree():
+    """آزمون: the package pins are exact and agree."""
     pkg = json.loads((REMOTION / "package.json").read_text(encoding="utf-8"))
     deps = pkg["dependencies"]
     assert all(re.fullmatch(r"\d+\.\d+\.\d+", v) for v in deps.values()), "exact versions only"
@@ -150,6 +160,7 @@ def test_the_package_pins_are_exact_and_agree():
 # ------------------------------------------------------------------ the style kit
 
 def test_every_style_of_the_library_becomes_a_valid_kit():
+    """آزمون: every style of the library becomes a valid kit."""
     from instai.remotion import kit
     from instai.styles import library, schema
 
@@ -164,6 +175,7 @@ def test_every_style_of_the_library_becomes_a_valid_kit():
 
 
 def test_a_theme_gives_the_typography_and_an_unknown_style_falls_back():
+    """آزمون: a theme gives the typography and an unknown style falls back."""
     from instai.remotion import kit
 
     a = kit.style_kit("noir_bw")
@@ -176,6 +188,7 @@ def test_a_theme_gives_the_typography_and_an_unknown_style_falls_back():
 # ------------------------------------------------------------------ the page API
 
 def test_status_code_and_kits_endpoints(api):
+    """آزمون: status code and kits endpoints."""
     s = api.get("/api/remotion/status").json()
     assert set(s) >= {"ready", "node", "packages", "browser", "state", "project", "auto"} and s["project"] is True
     code = api.get("/api/remotion/code").json()
@@ -196,6 +209,7 @@ def test_status_code_and_kits_endpoints(api):
 
 
 def test_the_code_view_cannot_read_other_files():
+    """آزمون: the code view cannot read other files."""
     from instai.remotion import toolchain
 
     for bad in ("../frontend/package.json", "node_modules/remotion/package.json", "src/../../.env", "/etc/passwd"):
@@ -205,11 +219,13 @@ def test_the_code_view_cannot_read_other_files():
 
 
 def post_render(api, **kw):
+    """تابعِ کمکیِ آزمون: post render."""
     body = {"composition": "TitleCard", "props": {"title": "عنوان"}, "style": "cinematic_realistic", "size": "square", **kw}
     return api.post("/api/remotion/render", body, format="json")
 
 
 def test_render_requests_are_validated_and_cleaned(api):
+    """آزمون: render requests are validated and cleaned."""
     from instai.jobs.models import Job
 
     assert post_render(api, composition="Nope").status_code == 404
@@ -232,6 +248,7 @@ def test_render_requests_are_validated_and_cleaned(api):
 
 
 def test_the_scene_plan_and_the_library_pieces_are_validated_and_cleaned(api):
+    """آزمون: the scene plan and the library pieces are validated and cleaned."""
     from instai.jobs.models import Job
     from instai.remotion import toolchain
 
@@ -275,6 +292,7 @@ ev(event="done", out=job["out"], width=1080, height=1080, fps=30, frames=150, se
 
 @pytest.fixture
 def fake_toolchain(tmp_path, monkeypatch):
+    """فیکسچرِ pytest «fake toolchain»."""
     from instai.remotion import toolchain
     from instai.jobs.handlers import remotion as h
 
@@ -293,6 +311,7 @@ def fake_toolchain(tmp_path, monkeypatch):
 
 
 def test_a_render_waits_for_the_setup_and_then_runs_by_itself(api, worker, fake_toolchain):
+    """آزمون: a render waits for the setup and then runs by itself."""
     from instai.jobs.models import Job
 
     fake_toolchain["ready"]["v"] = False
@@ -310,6 +329,7 @@ def test_a_render_waits_for_the_setup_and_then_runs_by_itself(api, worker, fake_
 
 
 def test_a_render_runs_the_renderer_and_registers_the_video(api, worker, fake_toolchain):
+    """آزمون: a render runs the renderer and registers the video."""
     from instai.assets.models import Asset
 
     r = post_render(api, composition="LowerThird", props={"name": "نام", "role": "سمت"}, style="cinematic_realistic", size="vertical")
@@ -327,6 +347,7 @@ def test_a_render_runs_the_renderer_and_registers_the_video(api, worker, fake_to
 
 
 def test_a_frame_is_rendered_as_a_picture(api, worker, fake_toolchain):
+    """آزمون: a frame is rendered as a picture."""
     j = finish(api, worker, post_render(api, still=30))
     assert j["result"]["kind"] == "png" and j["result"]["url"].endswith(".png")
     from instai.assets.models import Asset
@@ -335,6 +356,7 @@ def test_a_frame_is_rendered_as_a_picture(api, worker, fake_toolchain):
 
 
 def test_a_failed_render_says_why_in_persian(api, worker, fake_toolchain, monkeypatch):
+    """آزمون: a failed render says why in persian."""
     monkeypatch.setenv("FAKE_FAIL", "Failed to launch the browser process: spawn C:\\x ENOENT")
     j = finish(api, worker, post_render(api), expect="failed")
     assert "مرورگر" in j["error"] and "Failed to launch" in j["error"]
@@ -344,6 +366,7 @@ def test_a_failed_render_says_why_in_persian(api, worker, fake_toolchain, monkey
 
 
 def test_the_renders_list_names_files_and_errors(api, worker, fake_toolchain):
+    """آزمون: the renders list names files and errors."""
     finish(api, worker, post_render(api))
     rows = api.get("/api/remotion/renders").json()["renders"]
     assert rows[0]["status"] == "succeeded" and rows[0]["url"].endswith(".mp4") and rows[0]["composition"] == "TitleCard" and rows[0]["bytes"] == 2048
@@ -357,6 +380,7 @@ def test_the_renders_list_names_files_and_errors(api, worker, fake_toolchain):
 
 
 def test_the_setup_job_waits_while_the_background_setup_of_start_bat_runs(api, worker, tmp_path, monkeypatch):
+    """آزمون: the setup job waits while the background setup of start bat runs."""
     from instai.jobs.handlers import remotion as h
     from instai.jobs.models import Job
     from instai.remotion import toolchain
@@ -378,6 +402,7 @@ def test_the_setup_job_waits_while_the_background_setup_of_start_bat_runs(api, w
 
 
 def test_the_job_kinds_have_their_titles(api):
+    """آزمون: the job kinds have their titles."""
     from instai.jobs.describe import KIND_TEXT
 
     assert KIND_TEXT["remotion.render"][1] and KIND_TEXT["remotion.setup"][0]
@@ -404,6 +429,7 @@ def box(tmp_path, monkeypatch):
 
 
 def node_zip(top: str = "node-v24.22.1-win-x64") -> bytes:
+    """تابعِ کمکیِ آزمون: node zip."""
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
         z.writestr(f"{top}/node.exe", "MZ fake")
@@ -413,12 +439,18 @@ def node_zip(top: str = "node-v24.22.1-win-x64") -> bytes:
 
 
 class Mirror:
+    """کلاسِ کمکیِ آزمون: Mirror."""
+
     def __init__(self, files: dict[str, bytes], broken: tuple[str, ...] = ()):
+        """تابعِ کمکیِ آزمون: init."""
         self.hits: list[str] = []
         outer = self
 
         class H(http.server.BaseHTTPRequestHandler):
+            """کلاسِ کمکیِ آزمون: H."""
+
             def do_GET(self):
+                """تابعِ کمکیِ آزمون: do GET."""
                 outer.hits.append(self.path)
                 if any(self.path.startswith(b) for b in broken) or self.path not in files:
                     self.send_response(404)
@@ -431,6 +463,7 @@ class Mirror:
                 self.wfile.write(body)
 
             def log_message(self, *a):
+                """تابعِ کمکیِ آزمون: log message."""
                 pass
 
         self.httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
@@ -438,11 +471,13 @@ class Mirror:
         self.url = f"http://127.0.0.1:{self.httpd.server_address[1]}"
 
     def close(self):
+        """تابعِ کمکیِ آزمون: close."""
         self.httpd.shutdown()
         self.httpd.server_close()
 
 
 def test_the_portable_node_is_downloaded_verified_unpacked_once(box, monkeypatch):
+    """آزمون: the portable node is downloaded verified unpacked once."""
     data = node_zip()
     m = Mirror({"/ok/node.zip": data})
     try:
@@ -461,6 +496,7 @@ def test_the_portable_node_is_downloaded_verified_unpacked_once(box, monkeypatch
 
 
 def test_a_wrong_checksum_is_never_installed_and_a_dead_link_falls_through(box, monkeypatch):
+    """آزمون: a wrong checksum is never installed and a dead link falls through."""
     data = node_zip()
     m = Mirror({"/b/node.zip": data})
     try:
@@ -477,6 +513,7 @@ def test_a_wrong_checksum_is_never_installed_and_a_dead_link_falls_through(box, 
 
 
 def test_the_pcs_own_node_is_used_when_it_exists(box, monkeypatch, tmp_path):
+    """آزمون: the pcs own node is used when it exists."""
     own = tmp_path / "Program Files" / "nodejs"
     own.mkdir(parents=True)
     (own / "node.exe").write_text("x")
@@ -501,6 +538,7 @@ print("added 400 packages")
 
 
 def test_npm_packages_install_once_and_fall_back_to_the_mirror_registry(box, monkeypatch, tmp_path):
+    """آزمون: npm packages install once and fall back to the mirror registry."""
     proj = tmp_path / "proj"
     proj.mkdir()
     (proj / "package.json").write_text('{"name":"x","dependencies":{"remotion":"4.0.538"}}', encoding="utf-8")
@@ -528,6 +566,7 @@ def test_npm_packages_install_once_and_fall_back_to_the_mirror_registry(box, mon
 
 
 def test_the_browser_is_the_pcs_own_chrome_or_edge_else_the_headless_shell(box, monkeypatch, tmp_path):
+    """آزمون: the browser is the pcs own chrome or edge else the headless shell."""
     edge = tmp_path / "Edge" / "msedge.exe"
     edge.parent.mkdir(parents=True)
     edge.write_text("x")
@@ -545,6 +584,7 @@ def test_the_browser_is_the_pcs_own_chrome_or_edge_else_the_headless_shell(box, 
 
 
 def test_status_check_and_the_background_start(box, monkeypatch, capsys):
+    """آزمون: status check and the background start."""
     assert sr.main(["--check"]) == 1 and json.loads(capsys.readouterr().out)["ready"] is False
     spawned = []
     monkeypatch.setattr(sr.subprocess, "Popen", lambda *a, **k: spawned.append(a) or None)
@@ -558,6 +598,7 @@ def test_status_check_and_the_background_start(box, monkeypatch, capsys):
 
 
 def _folders(box: Path) -> dict:
+    """تابعِ کمکیِ آزمون: folders."""
     data = str(box / "data")
     return {"root": str(ROOT), "data": data, "tools": str(box / "tools"), "project": str(REMOTION), "work": os.path.join(data, "remotion"),
             "status": os.path.join(data, "remotion", "status.json"), "log": os.path.join(data, "logs", "remotion-setup.log"), "lock": os.path.join(data, "remotion", "setup.lock")}
@@ -597,6 +638,7 @@ def test_the_whole_setup_end_to_end_with_stand_ins(box, monkeypatch, tmp_path):
 
 
 def test_a_failed_setup_is_written_for_the_page_and_the_next_run_can_continue(box, monkeypatch, tmp_path):
+    """آزمون: a failed setup is written for the page and the next run can continue."""
     monkeypatch.setattr(sr, "folders", lambda: {**_folders(box), "project": str(tmp_path / "proj")})
     monkeypatch.setattr(sr, "ensure_node", lambda: (_ for _ in ()).throw(RuntimeError("Node.js could not be downloaded (no internet)")))
     assert sr.setup() == 1
@@ -609,6 +651,7 @@ def test_a_failed_setup_is_written_for_the_page_and_the_next_run_can_continue(bo
 
 
 def test_start_scripts_start_the_background_setup():
+    """آزمون: start scripts start the background setup."""
     for name in ("START.bat",):
         text = (ROOT / name).read_text(encoding="utf-8")
         assert 'scripts\\setup_remotion.py --background' in text, "START.bat starts the Remotion setup by itself"
@@ -620,6 +663,7 @@ def test_start_scripts_start_the_background_setup():
 @pytest.mark.skipif(os.environ.get("INSTAI_REMOTION_REAL") != "1", reason="set INSTAI_REMOTION_REAL=1 on a PC that has run scripts/setup_remotion.py")
 @pytest.mark.slow
 def test_real_render_of_every_composition(api, worker):
+    """آزمون: real render of every composition."""
     from instai.remotion import toolchain
 
     st = toolchain.status()

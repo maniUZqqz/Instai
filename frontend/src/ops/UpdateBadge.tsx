@@ -1,3 +1,4 @@
+/** نشانِ «نسخهٔ تازه آماده است» در نوارِ بالا و پنجرهٔ نصب (با هشدارِ کارِ در حال اجرا). داده از `/api/update/status`؛ نصب با `/api/update/apply`. */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, errorText } from '../api/client'
@@ -67,6 +68,7 @@ export function UpdateBadge() {
   }, [restarting])
 
   if (!st || !st.available || st.disabled) return null
+  /** به مرحله یا مسیرِ بعدی می‌رود. */
   const go = async () => {
     const jobs = st.running_jobs
     const c = await choose({

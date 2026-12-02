@@ -1,4 +1,6 @@
-"""InstAI worker agent (PC B). Started by START-WORKER.bat:  python -m instai.remote.agent
+"""عاملِ کارگر (PC B) که `START-WORKER.bat` اجرا می‌کند: `python -m instai.remote.agent`. یک‌بار با آدرسِ رایانهٔ اصلی و کدِ یک‌بارمصرف جفت می‌شود، سپس در حلقه: توان‌های این رایانه را گزارش می‌دهد، کار برمی‌دارد، فایل‌های ورودی را می‌گیرد، روی GPUِ همین رایانه اجرا می‌کند و خروجی‌ها را برمی‌گرداند. سمتِ سرور: jobs/workers.py و worker_api.py.
+
+InstAI worker agent (PC B). Started by START-WORKER.bat:  python -m instai.remote.agent
 
 It pairs with the main PC once (address + one-time code), then loops: report what this PC can do, claim a task over HTTP, fetch the input
 files, run it on THIS PC's GPU under THIS PC's own arbiter (one heavy task at a time), upload the output files, report the result.
@@ -33,6 +35,8 @@ HELLO_EVERY = 20.0
 
 
 class AuthError(Exception):
+    """بالا می‌رود وقتی توکنِ کارگر رد شد (باید دوباره جفت‌سازی شود)."""
+
     pass
 
 
@@ -41,10 +45,12 @@ class LogShipper(logging.Handler):
     report page shows and searches them. A bounded buffer: a long outage cannot grow it."""
 
     def __init__(self) -> None:
+        """یک لاگ‌هندلرِ INFO می‌سازد که خط‌های لاگِ برنامه را برای فرستادن به رایانهٔ اصلی نگه می‌دارد."""
         super().__init__(level=logging.INFO)
         self.lines: collections.deque = collections.deque(maxlen=200)
 
     def emit(self, record: logging.LogRecord) -> None:
+        """خطِ لاگِ هر لاگرِ `instai*` را در صف می‌گذارد."""
         if not record.name.startswith("instai"):
             return
         try:
@@ -53,11 +59,13 @@ class LogShipper(logging.Handler):
             pass
 
     def take(self) -> list[dict]:
+        """خط‌های جمع‌شده را برمی‌دارد (برای فرستادن)."""
         out = list(self.lines)
         self.lines.clear()
         return out
 
     def give_back(self, rows: list[dict]) -> None:
+        """خط‌های نفرستاده را به ابتدای صف برمی‌گرداند."""
         self.lines.extendleft(reversed(rows))
 
 
@@ -65,14 +73,17 @@ class Server:
     """Thin HTTP client for the main PC's /api/worker/* endpoints."""
 
     def __init__(self, base: str, token: str = ""):
+        """آدرسِ رایانهٔ اصلی و توکن را نگه می‌دارد."""
         self.base = base.rstrip("/")
         self.token = token
         self.http = requests.Session()
 
     def _headers(self) -> dict:
+        """هدرِ احرازِ هویت `Authorization: Worker <token>`."""
         return {"Authorization": f"Worker {self.token}"} if self.token else {}
 
     def call(self, method: str, path: str, *, json_body=None, data=None, headers=None, timeout=60, stream=False):
+        """یک درخواستِ HTTP به رایانهٔ اصلی می‌زند؛ ۴۰۱ ⇐ AuthError."""
         try:
             r = self.http.request(method, self.base + path, json=json_body, data=data, headers={**self._headers(), **(headers or {})}, timeout=timeout,
                                   stream=stream)
@@ -83,6 +94,7 @@ class Server:
         return r
 
     def pair(self, code: str, name: str, info: dict) -> dict:
+        """با کدِ جفت‌سازی و نامِ این رایانه جفت می‌شود؛ توکن را برمی‌گرداند."""
         r = self.call("POST", "/api/worker/pair", json_body={"code": code, "name": name, "info": info})
         if r.status_code != 200:
             try:
@@ -97,35 +109,44 @@ class AgentCtx:
     """Looks like a JobContext to the GPU arbiter (waiting / check / progress / gpu seconds)."""
 
     def __init__(self, agent: "Agent", task_id: int):
+        """جانشینِ `JobContext` برای executorها روی کارگر (کار با شناسهٔ کارِ راه‌دور)."""
         self.agent, self.job = agent, SimpleNamespace(pk=task_id, priority=0)
         self.gpu_seconds, self.vram_peak_mb = 0.0, 0
 
     def waiting(self, reason: str) -> None:
+        """دلیلِ انتظار را به‌عنوانِ متنِ پیشرفت می‌فرستد."""
         if reason:
             self.agent.set_progress(None, reason)
 
     def check(self) -> None:
+        """اگر لغو رسیده باشد استثنای لغو می‌اندازد."""
         if self.agent.cancel_flag.is_set():
             from instai.gpu.executors import TaskCancelled
 
             raise TaskCancelled()
 
     def sleep(self, seconds: float) -> None:
+        """می‌خوابد ولی هر نیم‌ثانیه `check` می‌کند."""
         end = time.time() + seconds
         while time.time() < end:
             time.sleep(0.5)
             self.check()
 
     def progress(self, fraction: float, text: str = "") -> None:
+        """پیشرفت را در کارگر ثبت می‌کند (با ضربان به رایانهٔ اصلی می‌رود)."""
         self.agent.set_progress(fraction, text)
 
     def add_gpu_seconds(self, seconds: float, vram_peak_mb: int = 0) -> None:
+        """ثانیه‌های GPU را جمع می‌کند."""
         self.gpu_seconds += seconds
         self.vram_peak_mb = max(self.vram_peak_mb, vram_peak_mb)
 
 
 class Agent:
+    """عاملِ کارگر: معرفی، گرفتنِ کار، اجرا، فرستادنِ خروجی و پایان."""
+
     def __init__(self, server: Server, data_dir: Path, name: str):
+        """سرور، پوشهٔ دادهٔ کارگر و نام را نگه می‌دارد و وضعیتِ اولیه را می‌سازد."""
         self.server, self.data_dir, self.name = server, data_dir, name
         self.cancel_flag = threading.Event()
         self.stop = threading.Event()
@@ -138,10 +159,12 @@ class Agent:
 
     # ---- reporting
     def set_progress(self, fraction: float | None, text: str) -> None:
+        """پیشرفتِ فعلی را (برای ضربان) ذخیره می‌کند."""
         f = self._progress[0] if fraction is None else fraction
         self._progress = (f, text)
 
     def _heartbeat_loop(self, task_id: int) -> None:
+        """تا پایانِ کار هر چند ثانیه پیشرفت را می‌فرستد و می‌پرسد لغو شده یا نه."""
         while self._task_id == task_id and not self.stop.is_set():
             try:
                 r = self.server.call("POST", f"/api/worker/tasks/{task_id}/progress", json_body={"progress": self._progress[0], "text": self._progress[1]}, timeout=20)
@@ -154,6 +177,7 @@ class Agent:
             self.stop.wait(8)
 
     def hello(self) -> None:
+        """توان‌های این رایانه (GPU، VRAM، مدل‌ها، نسخه) را به رایانهٔ اصلی معرفی می‌کند."""
         from instai.gpu import capabilities
 
         from instai.core import hardware
@@ -178,6 +202,7 @@ class Agent:
 
     # ---- one task
     def download_inputs(self, task: dict, in_dir: Path) -> None:
+        """فایل‌های ورودیِ کار را از رایانهٔ اصلی می‌گیرد و در `in/` می‌گذارد."""
         in_dir.mkdir(parents=True, exist_ok=True)
         for f in task["inputs"]:
             tmp = in_dir / (f["name"] + ".part")
@@ -201,6 +226,7 @@ class Agent:
                 raise RuntimeError(f"could not download input {f['name']}: {last}")
 
     def upload_outputs(self, task_id: int, out_dir: Path) -> list[str]:
+        """فایل‌های `out/` را (با checksum) به رایانهٔ اصلی می‌فرستد؛ نام‌ها."""
         names = []
         for f in sorted(out_dir.iterdir()):
             if not f.is_file():
@@ -227,6 +253,7 @@ class Agent:
         return names
 
     def execute(self, task: dict) -> None:
+        """یک کار را اجرا می‌کند (ورودی ⇐ executor ⇐ خروجی ⇐ گزارشِ پایان)؛ خطای «سرویس نیست» قابلِ تلاش گزارش می‌شود."""
         from instai.gpu import executors
         from instai.gpu.arbiter import ARBITER
         from instai.providers.base import ProviderError
@@ -286,6 +313,7 @@ class Agent:
 
     # ---- main loop
     def run_forever(self) -> None:
+        """حلقهٔ اصلی: معرفی، برداشتنِ کار، اجرا؛ قطع شدن ⇐ صبرِ فزاینده و تلاشِ دوباره."""
         backoff = 3.0
         from instai.version import read_version
 
@@ -317,12 +345,14 @@ class Agent:
 # ------------------------------------------------------------------ start-up
 
 def config_path() -> Path:
+    """مسیرِ فایلِ تنظیمِ کارگر (`<DATA_DIR>/worker.json`؛ روی رایانهٔ دوم DATA_DIR همان `data-worker` است)."""
     from django.conf import settings
 
     return Path(settings.DATA_DIR) / "worker.json"
 
 
 def load_config() -> dict:
+    """تنظیم را می‌خواند ({} اگر نیست)."""
     try:
         return json.loads(config_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -330,12 +360,14 @@ def load_config() -> dict:
 
 
 def save_config(cfg: dict) -> None:
+    """تنظیم را می‌نویسد."""
     p = config_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(cfg, indent=1), encoding="utf-8")
 
 
 def normalise_server(s: str) -> str:
+    """آدرسِ رایانهٔ اصلی را به شکلِ `http://host:port` تمیز می‌کند."""
     s = s.strip().rstrip("/")
     if not s.startswith("http"):
         s = "http://" + s
@@ -345,6 +377,7 @@ def normalise_server(s: str) -> str:
 
 
 def pair_interactively(args) -> dict:
+    """بارِ اول آدرس و کدِ جفت‌سازی را از کاربر می‌پرسد و جفت می‌شود."""
     print("\n  This PC is not paired with the main InstAI PC yet.")
     print("  On the main PC open InstAI > Workers > 'Show pairing code'. It shows an address and a code.\n")
     server = normalise_server(args.server or input("  Address of the main PC (for example 192.168.1.20:8766): "))
@@ -359,6 +392,7 @@ def pair_interactively(args) -> dict:
 
 
 def main(argv=None) -> int:
+    """ورودیِ خط فرمان: تنظیم را می‌خواند (یا جفت می‌شود) و `Agent.run_forever` را اجرا می‌کند."""
     ap = argparse.ArgumentParser(description="InstAI worker agent")
     ap.add_argument("--server", default="")
     ap.add_argument("--code", default="")

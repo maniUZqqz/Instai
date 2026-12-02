@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «صفِ پردازش»: هر کار با وضعیتِ ساده (در حال اجرا، منتظرِ رایانه، منتظرِ نوبت، زمان‌بندی‌شده)، رایانه‌های پردازش و لاگِ کار. داده از `/api/queue`.
+ */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { JobLogLine } from '../api/types'
@@ -23,11 +26,13 @@ export const STATE_TONE: Record<string, Tone> = {
 
 const STATE_KEY = 'ops.state.'
 
+/** نشانِ وضعیتِ یک کار در صف. */
 export function StateBadge({ state }: { state: QueueState | string }) {
   const { tr } = useI18n()
   return <Badge tone={STATE_TONE[state] ?? 'neutral'}>{tr(STATE_KEY + state, state)}</Badge>
 }
 
+/** نامِ نمایشیِ یک رایانه. */
 export function useNodeName() {
   const { lang } = useI18n()
   return (n: NodeBrief) => (lang === 'en' ? n.name_en : n.name)
@@ -52,6 +57,7 @@ function Computers({ nodes }: { nodes: NodeBrief[] }) {
   )
 }
 
+/** پنجرهٔ لاگِ یک کار. */
 export function JobLogsModal({ job, onClose }: { job: { id: number; title: string }; onClose: () => void }) {
   const { t, f, lang } = useI18n()
   const [lines, setLines] = useState<JobLogLine[]>([])
@@ -59,6 +65,7 @@ export function JobLogsModal({ job, onClose }: { job: { id: number; title: strin
   useEffect(() => {
     let alive = true
     let timer: number | undefined
+    /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
     const tick = async () => {
       try {
         const more = await api.get<JobLogLine[]>(`/jobs/${job.id}/logs?after=${last.current}`)
@@ -99,11 +106,13 @@ function Row({ r, onChanged, onLogs, finished }: { r: QueueRow; onChanged: () =>
   const forText = lang === 'en' ? r.for_en : r.for_fa
   const stateText = lang === 'en' ? r.state_en : r.state_fa
   const ex = r.explain
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = async () => {
     if (!(await confirm({ message: t('ops.q.cancel_ask', { title }), confirmLabel: t('ops.q.cancel'), danger: true }))) return
     await act.run(() => api.post(`/jobs/${r.id}/cancel`, {}), { success: t('mon.cancel_sent') })
     onChanged()
   }
+  /** عمل را دوباره امتحان می‌کند. */
   const retry = async () => {
     await act.run(() => api.post(`/jobs/${r.id}/retry`, {}), { success: t('mon.retried') })
     onChanged()
@@ -163,6 +172,7 @@ function Row({ r, onChanged, onLogs, finished }: { r: QueueRow; onChanged: () =>
   )
 }
 
+/** جدولِ کارها. */
 function Table({ rows, onChanged, onLogs, finished }: { rows: QueueRow[]; onChanged: () => void; onLogs: (r: QueueRow) => void; finished?: boolean }) {
   const { t } = useI18n()
   return (
@@ -186,6 +196,7 @@ function Table({ rows, onChanged, onLogs, finished }: { rows: QueueRow[]; onChan
   )
 }
 
+/** یک زبانهٔ صف (در حال اجرا، منتظر، تمام‌شده). */
 type Tab = 'active' | 'done' | 'problem'
 
 /** «صفِ پردازش»: every job that waits or runs, with the reason it waits. Waiting is not failing. */
@@ -245,6 +256,7 @@ export default function QueuePage() {
   )
 }
 
+/** شمارندهٔ کارها برای نوارِ بالا. */
 function Counter({ n, label, tone }: { n: number; label: string; tone: Tone }) {
   const { f } = useI18n()
   return (

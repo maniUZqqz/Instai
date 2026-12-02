@@ -1,4 +1,6 @@
 @echo off
+REM Restart loop for the InstAI server window opened by START.bat.
+REM Runs python -m instai.serve and starts it again 5 seconds after it stops.
 cd /d "%~dp0.."
 set "IVER=?"
 if exist VERSION set /p IVER=<VERSION

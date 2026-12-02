@@ -1,4 +1,6 @@
-"""Workers screen API (localhost only): devices, pairing code + LAN address, LAN listener switch, enable/disable/remove a worker, per-worker benchmark."""
+"""API صفحهٔ «رایانه‌ها» (فقط از خودِ این رایانه): دستگاه‌ها، کدِ جفت‌سازی و آدرسِ LAN، کلیدِ شنوندهٔ LAN، فعال/غیرفعال/حذفِ یک کارگر و بنچمارکِ هر کارگر. فراخوان: `instai/api.py`.
+
+Workers screen API (localhost only): devices, pairing code + LAN address, LAN listener switch, enable/disable/remove a worker, per-worker benchmark."""
 from __future__ import annotations
 
 from datetime import timedelta
@@ -19,18 +21,21 @@ from .models import RemoteTask, WorkerNode
 
 
 def _lan_status() -> dict:
+    """وضعیتِ شنوندهٔ LAN به‌علاوهٔ روشن/خاموش بودنِ تنظیمش."""
     st = lan.LAN.status()
     st["enabled"] = bool(settings_store.get_setting("lan_worker_enabled"))
     return st
 
 
 def _task_dict(t: RemoteTask) -> dict:
+    """یک کارِ راه‌دور (`RemoteTask`) را برای JSON ساده می‌کند."""
     return {"id": t.pk, "kind": t.kind, "status": t.status, "worker": t.worker.name if t.worker_id else (t.target_worker.name if t.target_worker_id else ""),
             "progress": t.progress, "progress_text": t.progress_text, "seconds": t.seconds, "error": t.error[:200], "created_at": t.created_at,
             "job": t.job_id}
 
 
 def _worker_dict(w: WorkerNode) -> dict:
+    """یک رایانهٔ کارگر را برای JSON ساده می‌کند (آنلاین بودن از روی آخرین دیدار، VRAM، توان‌ها، مشغول بودن)."""
     now = timezone.now()
     online = bool(w.last_seen and (now - w.last_seen).total_seconds() < compute.ONLINE_SECONDS)
     return {"id": w.pk, "name": w.name, "enabled": w.enabled, "online": online, "last_seen": w.last_seen, "address": w.address, "gpu_name": w.gpu_name,
@@ -40,6 +45,7 @@ def _worker_dict(w: WorkerNode) -> dict:
 
 @api_view(["GET"])
 def workers_overview(request):
+    """GET /api/workers ⇐ دستگاه‌های GPU (این رایانه + کارگرها)، کارگرهای جفت‌شده و وضعیتِ LAN."""
     from instai.core import hardware
 
     devices = compute.overview()
@@ -68,6 +74,7 @@ def pairing(request):
 
 @api_view(["POST"])
 def lan_switch(request):
+    """POST /api/workers/lan ⇐ شنوندهٔ LAN را روشن (با درگاه) یا خاموش می‌کند؛ درگاهِ اشغال ⇐ خطای not_ready."""
     enabled = bool(request.data.get("enabled"))
     if enabled:
         port = int(request.data.get("port") or settings_store.get_setting("lan_worker_port") or lan.DEFAULT_PORT)
@@ -82,6 +89,9 @@ def lan_switch(request):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def worker_detail(request, pk):
+    """GET/PATCH/DELETE /api/workers/<id> ⇐ خواندن، تغییرِ نام و فعال بودن، یا حذفِ کارگر (کارهای راه‌دورِ منتظرش لغو می‌شوند؛ نامِ تکراری ⇐
+    conflict).
+    """
     w = get_object_or_404(WorkerNode, pk=pk)
     if request.method == "DELETE":
         RemoteTask.objects.filter(target_worker=w, status__in=(RemoteTask.QUEUED, RemoteTask.RUNNING)).update(status=RemoteTask.CANCELLED, cancel_requested=True,
@@ -116,6 +126,7 @@ def worker_benchmark(request, pk):
 
 @api_view(["GET"])
 def remote_tasks(request):
+    """GET /api/workers/tasks ⇐ آخرین کارهای راه‌دور (با فیلترِ `worker` و `limit`)."""
     qs = RemoteTask.objects.select_related("worker", "target_worker")
     if request.query_params.get("worker"):
         qs = qs.filter(worker_id=request.query_params["worker"])

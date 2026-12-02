@@ -1,9 +1,13 @@
+/**
+ * انتخابگرِ سبک و تم با کارت‌های تصویری، جست‌وجو و فیلتر (گروه، واقع‌گرایی، مناسب‌بودن) و جزئیات؛ در ویزارد، ظاهرِ سریال و کتابخانه استفاده می‌شود. جست‌وجو بدونِ حساسیت به نیم‌فاصله/ارقام (`library.ts` همان قاعده را دارد).
+ */
 import { useMemo, useRef, useState } from 'react'
 import type { Library, StylePreset, Suit, ThemePreset } from '../api/types'
 import { desc, nm, paletteGradient, styleImage, styleMatches, useLibrary, vocab } from '../library'
 import { useI18n } from '../i18n'
 import { Button, ErrorState, Loading, Badge, Segmented } from './ui'
 
+/** ساختارِ «ظاهرِ» انتخاب‌شده (سبک، واقع‌گرایی، تم). */
 export interface Look {
   style_key: string
   realism: string
@@ -52,6 +56,7 @@ export function useStyleFilter(styles: StylePreset[]) {
   const [group, setGroup] = useState('')
   const [suit, setSuit] = useState<'' | Suit>('')
   const [q, setQ] = useState('')
+  /** فهرستِ مورد نیاز را می‌سازد. */
   const list = useMemo(() => styles.filter((s) => (!group || s.group === group) && (!suit || (s.suitability ?? []).includes(suit)) && styleMatches(s, q)), [styles, group, suit, q])
   return { group, setGroup, suit, setSuit, q, setQ, list }
 }
@@ -111,6 +116,7 @@ export function StylePicker({ value, onChange, showTheme = true, name = 'look', 
   if (!lib.data) return <Loading />
   const L = lib.data
   const sel: StylePreset | undefined = styles.find((s) => s.key === value.style_key)
+  /** یک مورد را برمی‌گزیند. */
   const pick = (s: StylePreset) => onChange({ style_key: s.key, realism: s.realism, theme_key: themeTouched.current && value.theme_key ? value.theme_key : s.theme_key })
   const themes = L.themes
   const suggested = suggestAround ? suggestions(styles, suggestAround, value.style_key) : []
@@ -194,6 +200,7 @@ export function suggestions(styles: StylePreset[], around: string, selected: str
 
 const SUIT_KEY: Record<Suit, 'lib.suits_image' | 'lib.suits_video' | 'lib.suits_character'> = { image: 'lib.suits_image', video: 'lib.suits_video', character: 'lib.suits_character' }
 
+/** نمایشِ جزئیاتِ یک سبک (پرامپت، پالت، مناسب‌بودن). */
 export function StyleDetails({ style: s }: { style: StylePreset }) {
   const { t, lang } = useI18n()
   const lib = useLibrary()

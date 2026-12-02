@@ -1,4 +1,6 @@
-"""Persian digits inside a Persian sentence (the owner reads Persian only: «۱۲٫۵ گیگابایت», never «12.5 گیگابایت»).
+"""ارقامِ فارسی داخلِ جملهٔ فارسی («۱۲٫۵ گیگابایت»، نه «12.5 گیگابایت»): تبدیلِ عددهای لاتین به ارقامِ فارسی در متن بدونِ دست‌زدن به نام‌های فنی. فراخوان: متن‌های گزارش و رابط.
+
+Persian digits inside a Persian sentence (the owner reads Persian only: «۱۲٫۵ گیگابایت», never «12.5 گیگابایت»).
 
 `fa_numbers(text)` converts the NUMBERS of a sentence and leaves technical tokens alone: versions (3.10.12), words with digits (x86_64, qwen3:8b),
 paths and addresses (127.0.0.1:9, tools/piper-2), file names, and a number that belongs to a Latin phrase («RTX 3060», «12 GB»). Clock times

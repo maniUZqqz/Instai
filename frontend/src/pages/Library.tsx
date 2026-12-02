@@ -1,3 +1,6 @@
+/**
+ * «کتابخانهٔ سبک و تم»: سبک‌ها، تم‌ها و قالب‌ها؛ ساخت، کپی، ویرایش، صدور/ورود، پیش‌نمایشِ پرامپت و بارگذاریِ تصویرِ کوچک؛ نمونه‌تصویرهای ساخته‌شده با GPU. داده از `/api/library/*`.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { DevTemplate, StepKind, StylePreset, Suit, TemplateStep, ThemePreset, Job } from '../api/types'
@@ -16,6 +19,7 @@ export const STYLE_PAGE = 36
 const TABS = ['styles', 'themes', 'templates'] as const
 type Tab = (typeof TABS)[number]
 
+/** صفحهٔ اصلی با سه زبانه. */
 export default function LibraryPage() {
   const { t } = useI18n()
   useTitle(t('lib.title'))
@@ -38,6 +42,7 @@ function Toolbar({ kind, onNew, extraExport }: { kind: 'style' | 'theme'; onNew:
   const toast = useToast()
   const act = useAction()
   const file = useRef<HTMLInputElement>(null)
+  /** فایلِ انتخاب‌شده را می‌خواند و آماده می‌کند. */
   const onFile = async (f: File | undefined) => {
     if (!f) return
     let bundle: unknown
@@ -66,6 +71,7 @@ function Toolbar({ kind, onNew, extraExport }: { kind: 'style' | 'theme'; onNew:
 
 // ---------------------------------------------------------------- styles
 type StyleDraft = Omit<StylePreset, 'key' | 'kind' | 'builtin' | 'based_on' | 'origin' | 'thumbnail_url' | 'preview_url' | 'search_terms'> & { key?: string }
+/** پیش‌نویسِ خالیِ سبک. */
 const blankStyle = (): StyleDraft => ({
   name_fa: '', name_en: '', description_fa: '', description_en: '', realism: 'anime', family: 'anime', animation: 'limited_2d', fps_feel: 12, image_positive: '', image_negative: '',
   video_positive: '', video_negative: '', palette: ['#EAF2FF', '#3E7BFA', '#FF6F91', '#FFC857', '#243B6B'], lighting: '', mood: '', techniques: ['still_kenburns', 'parallax_25d'],
@@ -74,6 +80,7 @@ const blankStyle = (): StyleDraft => ({
   gen: { model: 'flux_dev', alt_model: '', lora: [], sampler: 'euler', scheduler: 'simple', cfg: 1, guidance: 3.5, steps: 24, aspect: '9:16' },
 })
 
+/** زبانهٔ سبک‌ها. */
 function StylesTab() {
   const { t, lang, f: fmt } = useI18n()
   const lib = useLibrary()
@@ -92,6 +99,7 @@ function StylesTab() {
   if (lib.error) return <ErrorState error={lib.error} onRetry={lib.reload} />
   if (!lib.data) return <Loading />
   const cur = lib.data.styles.find((s) => s.key === sel)
+  /** از مورد یک کپی می‌سازد. */
   const duplicate = async (s: StylePreset) => {
     const r = await act.run(() => api.post<StylePreset>(`/library/style/${s.key}/duplicate`, {}), { success: t('lib.duplicated') })
     if (r) {
@@ -99,6 +107,7 @@ function StylesTab() {
       setSel(r.key)
     }
   }
+  /** یک مورد را حذف می‌کند. */
   const remove = async (s: StylePreset) => {
     if (!(await confirm({ message: t('lib.delete_confirm', { name: nm(s, lang) }), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/library/style/${s.key}`); setSel(''); invalidateLibrary() }, { success: t('common.deleted') })
@@ -155,8 +164,10 @@ function StylesTab() {
 function SamplesBar() {
   const { t, lang } = useI18n()
   const toast = useToast()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const st = useQuery<PreviewStatus>('/library/previews', { interval: (d) => (d && d.pending > 0 ? 8000 : false) })
   const run = useJobRunner({
+    /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
     onFinished: () => {
       st.reload()
       invalidateLibrary()
@@ -165,6 +176,7 @@ function SamplesBar() {
   const d = st.data
   if (!d) return null
   const mins = Math.max(1, Math.round(d.expected_seconds / 60))
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = async () => {
     let queued = true
     await run.start(async () => {
@@ -193,10 +205,12 @@ function SamplesBar() {
   )
 }
 
+/** بارگذاریِ تصویرِ کوچکِ سبک. */
 function ThumbnailUpload({ style }: { style: StylePreset }) {
   const { t } = useI18n()
   const act = useAction()
   const file = useRef<HTMLInputElement>(null)
+  /** فایلِ انتخاب‌شده را می‌خواند و آماده می‌کند. */
   const onFile = async (f: File | undefined) => {
     if (!f) return
     const data = await new Promise<string>((res, rej) => {
@@ -217,15 +231,18 @@ function ThumbnailUpload({ style }: { style: StylePreset }) {
   )
 }
 
+/** ویرایشگرِ سبک. */
 function StyleEditor({ draft, onClose, onSaved }: { draft: StyleDraft; onClose: () => void; onSaved: (key: string) => void }) {
   const { t, lang } = useI18n()
   const lib = useLibrary()
   const act = useAction()
   const [d, setD] = useState<StyleDraft>(draft)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<StyleDraft>) => setD((x) => ({ ...x, ...p }))
   const setGen = (p: Partial<StyleDraft['gen']>) => setD((x) => ({ ...x, gen: { ...x.gen, ...p } }))
   const isNew = !draft.key
   const valid = (d.name_fa.trim() || d.name_en.trim()) && d.image_positive.trim()
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const body = { ...d, tags: d.tags }
     const r = await act.run(() => (isNew ? api.post<StylePreset>('/library/style', body) : api.patch<StylePreset>(`/library/style/${draft.key}`, body)), { success: t('common.saved') })
@@ -297,12 +314,14 @@ function StyleEditor({ draft, onClose, onSaved }: { draft: StyleDraft; onClose: 
 
 // ---------------------------------------------------------------- themes
 type ThemeDraft = Omit<ThemePreset, 'key' | 'kind' | 'builtin' | 'based_on' | 'origin'> & { key?: string }
+/** پیش‌نویسِ خالیِ تم. */
 const blankTheme = (): ThemeDraft => ({
   name_fa: '', name_en: '', description_fa: '', description_en: '', palette: ['#FFF7FB', '#F7A8C4', '#A8E6CF', '#C3B1E1', '#8C7AA9', '#FFFFFF'], lighting: '', mood: '', prompt_fragment: '',
   negative_fragment: '', tags: [], notes: '',
   typography: { title_weight: 'bold', title_case: 'normal', title_animation: 'fade', subtitle_color: '#FFFFFF', subtitle_outline: '#000000', subtitle_position: 'bottom', subtitle_box_opacity: 0, subtitle_size: 64 },
 })
 
+/** زبانهٔ تم‌ها. */
 function ThemesTab() {
   const { t, lang } = useI18n()
   const lib = useLibrary()
@@ -356,16 +375,19 @@ function ThemesTab() {
   )
 }
 
+/** ویرایشگرِ تم. */
 function ThemeEditor({ draft, onClose, onSaved }: { draft: ThemeDraft; onClose: () => void; onSaved: (key: string) => void }) {
   const { t } = useI18n()
   const lib = useLibrary()
   const act = useAction()
   const [d, setD] = useState<ThemeDraft>(draft)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<ThemeDraft>) => setD((x) => ({ ...x, ...p }))
   const ty = d.typography
   const setTy = (p: Partial<typeof ty>) => setD((x) => ({ ...x, typography: { ...x.typography, ...p } }))
   const isNew = !draft.key
   const V = lib.data?.typography
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(() => (isNew ? api.post<ThemePreset>('/library/theme', d) : api.patch<ThemePreset>(`/library/theme/${draft.key}`, d)), { success: t('common.saved') })
     if (r) onSaved(r.key)
@@ -412,6 +434,7 @@ function ThemeEditor({ draft, onClose, onSaved }: { draft: ThemeDraft; onClose: 
 // ---------------------------------------------------------------- development templates
 const FIXED_KINDS: StepKind[] = ['bible', 'composition', 'gate']
 
+/** زبانهٔ قالب‌های توسعه. */
 function TemplatesTab() {
   const { t, lang } = useI18n()
   const tpl = useTemplates()
@@ -450,13 +473,16 @@ function TemplatesTab() {
   )
 }
 
+/** ویرایشگرِ قالب. */
 function TemplateEditor({ draft, onClose, onSaved }: { draft: DevTemplate; onClose: () => void; onSaved: () => void }) {
   const { t, lang } = useI18n()
   const tpl = useTemplates()
   const act = useAction()
   const [d, setD] = useState<DevTemplate>({ ...draft, steps: draft.steps.filter((s) => !FIXED_KINDS.includes(s.kind)) })
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<DevTemplate>) => setD((x) => ({ ...x, ...p }))
   const setStep = (i: number, p: Partial<TemplateStep>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...p, params: { ...s.params, ...(p.params ?? {}) } } : s)) })
+  /** ترتیبِ مورد را جابه‌جا می‌کند. */
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir
     if (j < 0 || j >= d.steps.length) return
@@ -467,6 +493,7 @@ function TemplateEditor({ draft, onClose, onSaved }: { draft: DevTemplate; onClo
   const [kind, setKind] = useState<StepKind>('brainstorm')
   const addStep = () => set({ steps: [...d.steps, { key: '', kind, title_fa: '', title_en: '', help_fa: '', help_en: '', params: kind === 'brainstorm' ? { lens: 'series_concept', count: 6 } : kind === 'research' ? { mode: 'topic' } : {} }] })
   const isNew = !draft.key
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(() => (isNew ? api.post<DevTemplate>('/templates', d) : api.patch<DevTemplate>(`/templates/${draft.key}`, d)), { success: t('common.saved') })
     if (r) onSaved()

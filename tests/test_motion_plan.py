@@ -1,4 +1,6 @@
-"""The scene-plan engine (instai/motion_plan): the component library, the plan format and its validation, the deterministic plan of a narration, versioned patches, the rule checks
+"""موتورِ برنامهٔ صحنه: مؤلفه‌ها، patch، QA، هم‌خوانی با Remotion.
+
+The scene-plan engine (instai/motion_plan): the component library, the plan format and its validation, the deterministic plan of a narration, versioned patches, the rule checks
 (QA), the visual critique, the prompts and the API. Everything here runs without a browser or a model (the fake provider answers); the real renders are in test_motion_pipeline.py.
 
 SOURCE: the tests are ported from NMarketing:backend/apps/motion (tests_lib, tests_specs, tests_plan, tests_patch, tests_qa, tests_critique, tests_promptkit) and adapted to InstAI's
@@ -33,6 +35,7 @@ def ts_keys(file: str, block: str) -> set:
 # ------------------------------------------------------------------ the library: Python = Remotion
 
 def test_python_registry_equals_the_remotion_registry():
+    """آزمون: python registry equals the remotion registry."""
     from instai.motion_plan import components
 
     ts = ts_keys("scenes.tsx", "SCENES") | ts_keys("comp-data.tsx", "DATA_COMPONENTS") | ts_keys("comp-text.tsx", "TEXT_COMPONENTS")
@@ -42,6 +45,7 @@ def test_python_registry_equals_the_remotion_registry():
 
 
 def test_the_shop_vocabulary_was_left_out():
+    """آزمون: the shop vocabulary was left out."""
     from instai.motion_plan import components
 
     for gone in ("product", "price_card", "app", "comparison_table", "testimonial", "rating", "tags", "ticker", "feature_cards", "icon_grid", "progress_ring", "progress_bars", "cta", "compare"):
@@ -67,6 +71,7 @@ def test_the_page_definitions_equal_the_server_library():
 
 
 def test_every_component_has_both_languages_and_a_valid_sample_in_each():
+    """آزمون: every component has both languages and a valid sample in each."""
     from instai.motion_plan import components, specs
 
     for cid, c in components.COMPONENTS.items():
@@ -80,9 +85,11 @@ def test_every_component_has_both_languages_and_a_valid_sample_in_each():
 
 
 def test_every_text_field_has_a_length_cap_and_the_icon_set_is_permissive():
+    """آزمون: every text field has a length cap and the icon set is permissive."""
     from instai.motion_plan import components
 
     def walk(cid, fields):
+        """تابعِ کمکیِ آزمون: walk."""
         for n, f in fields.items():
             assert f["kind"] in ("str", "num", "int", "bool", "enum", "ref", "strs", "objs"), f"{cid}.{n}"
             if f["kind"] == "str":
@@ -99,6 +106,7 @@ def test_every_text_field_has_a_length_cap_and_the_icon_set_is_permissive():
 
 
 def test_the_data_components_all_carry_the_honesty_fields():
+    """آزمون: the data components all carry the honesty fields."""
     from instai.motion_plan import components
 
     assert set(components.DATA_IDS) == {"stat", "counter", "bar_chart", "line_chart", "donut"}
@@ -108,6 +116,7 @@ def test_the_data_components_all_carry_the_honesty_fields():
 
 
 def test_the_public_list_is_json_and_grouped():
+    """آزمون: the public list is json and grouped."""
     from instai.motion_plan import components
 
     pl = components.public_list()
@@ -118,6 +127,7 @@ def test_the_public_list_is_json_and_grouped():
 # ------------------------------------------------------------------ the vocabulary of motion
 
 def test_ease_spring_camera_exit_enter_and_transition_names_match_the_engine():
+    """آزمون: ease spring camera exit enter and transition names match the engine."""
     from instai.motion_plan import motionlib
 
     text = (COMP / "presets.ts").read_text(encoding="utf-8")
@@ -153,6 +163,7 @@ def test_the_adapter_covers_every_animation_and_family_of_the_style_library():
 
 
 def test_platform_safe_zones_exist_for_every_network_in_both_languages():
+    """آزمون: platform safe zones exist for every network in both languages."""
     from instai.motion_plan import motionlib
 
     for pid in ("shorts", "reels", "story", "tiktok"):
@@ -208,6 +219,7 @@ console.log(JSON.stringify(cases.map((c) => m.exports.computeTimeline(c, styles[
 
 
 def test_the_total_of_a_plan_matches_the_timeline():
+    """آزمون: the total of a plan matches the timeline."""
     from instai.motion_plan import specs, timeline
 
     spec = specs.normalize_spec({"style": "cinematic_realistic", "size": "vertical", "scenes": [{"type": "kinetic_title", "duration": 3, "text": "الف"}, {"type": "list", "duration": 3, "items": ["ب", "ج"]}]})
@@ -217,6 +229,7 @@ def test_the_total_of_a_plan_matches_the_timeline():
 # ------------------------------------------------------------------ the colours: Python = the renderer's readableOn / accentOn
 
 def test_colour_rules_match_the_renderers_and_every_palette_role_reads():
+    """آزمون: colour rules match the renderers and every palette role reads."""
     from instai.motion_plan import colors
     from instai.remotion import kit as kitmod
 
@@ -234,10 +247,12 @@ def test_colour_rules_match_the_renderers_and_every_palette_role_reads():
 # ------------------------------------------------------------------ specs: validation and the honesty rule
 
 def spec_of(*scenes, **kw):
+    """تابعِ کمکیِ آزمون: spec of."""
     return {"style": "cinematic_realistic", "size": "vertical", "lang": "fa", "scenes": list(scenes), **kw}
 
 
 def test_a_plan_is_cleaned_and_idempotent():
+    """آزمون: a plan is cleaned and idempotent."""
     from instai.motion_plan import specs
 
     raw = spec_of({"type": "title", "duration": 4, "title": "عنوان", "series": "سریال", "number": 2, "hook": "ادامه دارد", "evil": "<script>"}, {"type": "list", "duration": 5, "items": ["الف", "ب"]})
@@ -248,6 +263,7 @@ def test_a_plan_is_cleaned_and_idempotent():
 
 
 def test_errors_say_why_in_persian_and_english():
+    """آزمون: errors say why in persian and english."""
     from instai.motion_plan import specs
 
     for bad, word in (({"scenes": []}, "صحنه"), (spec_of({"type": "nope", "duration": 3}), "نمی‌شناسم"), (spec_of({"type": "title", "duration": 3}), "title"),
@@ -262,6 +278,7 @@ def test_errors_say_why_in_persian_and_english():
 
 
 def test_silent_corrections_are_reported_in_both_languages():
+    """آزمون: silent corrections are reported in both languages."""
     from instai.motion_plan import specs
 
     notes: list = []
@@ -271,6 +288,7 @@ def test_silent_corrections_are_reported_in_both_languages():
 
 
 def test_an_unknown_style_falls_back_with_a_note_and_never_breaks_a_plan():
+    """آزمون: an unknown style falls back with a note and never breaks a plan."""
     from instai.motion_plan import specs
 
     notes: list = []
@@ -296,6 +314,7 @@ def test_numbers_are_examples_unless_a_verified_source_is_named():
 
 
 def test_pictures_come_only_from_the_episode():
+    """آزمون: pictures come only from the episode."""
     from instai.motion_plan import specs
 
     ok = specs.normalize_scene({"type": "image_hero", "duration": 4, "caption": "ب", "image": "keyframe"}, 0)
@@ -308,6 +327,7 @@ def test_pictures_come_only_from_the_episode():
 
 
 def test_overlays_cues_and_series_are_checked():
+    """آزمون: overlays cues and series are checked."""
     from instai.motion_plan import specs
 
     sc = specs.normalize_scene({"type": "kinetic_title", "duration": 5, "text": "سلام دنیا", "narration": "سلام دنیا",
@@ -322,6 +342,7 @@ def test_overlays_cues_and_series_are_checked():
 
 
 def test_every_template_of_the_page_is_valid_in_both_languages_and_sizes():
+    """آزمون: every template of the page is valid in both languages and sizes."""
     from instai.motion_plan import specs
 
     assert len(specs.TEMPLATES) >= 5
@@ -338,6 +359,7 @@ NARRATION = "آب روی زمین ۷۱ درصد سطح را پوشانده اس�
 
 
 def test_a_plan_comes_from_the_narration_alone_with_no_model():
+    """آزمون: a plan comes from the narration alone with no model."""
     from instai.motion_plan import fallback, specs, timeline
 
     plan = fallback.make_plan(NARRATION, 14.0, lang="fa", style="whiteboard_explainer", size="vertical")
@@ -360,6 +382,7 @@ def test_a_plan_comes_from_the_narration_alone_with_no_model():
 
 
 def test_a_number_is_credited_only_to_a_verified_source_that_contains_it():
+    """آزمون: a number is credited only to a verified source that contains it."""
     from instai.motion_plan import fallback
 
     srcs = [{"title": "اطلس زمین", "extract": "حدود ۷۱ درصد سطح زمین را آب پوشانده است."}, {"title": "منبع بی‌ربط", "extract": "هیچ عددی ندارد."}]
@@ -371,6 +394,7 @@ def test_a_number_is_credited_only_to_a_verified_source_that_contains_it():
 
 
 def test_years_are_not_numbers_and_english_works():
+    """آزمون: years are not numbers and english works."""
     from instai.motion_plan import fallback
 
     plan = fallback.make_plan("In 1969 people walked on the Moon. First they built a rocket, then they flew it, finally they landed.", 12.0, lang="en", style="cinematic_realistic")
@@ -380,6 +404,7 @@ def test_years_are_not_numbers_and_english_works():
 
 
 def test_chunks_are_short_and_a_short_shot_gets_fewer_scenes():
+    """آزمون: chunks are short and a short shot gets fewer scenes."""
     from instai.motion_plan import fallback
 
     long = " ".join(["کلمه"] * 80) + "."
@@ -389,6 +414,7 @@ def test_chunks_are_short_and_a_short_shot_gets_fewer_scenes():
 
 
 def test_an_empty_narration_uses_the_episode_title_else_says_why():
+    """آزمون: an empty narration uses the episode title else says why."""
     from instai.motion_plan import fallback, specs
 
     p = fallback.make_plan("", 4.0, series={"title": "سریال", "episode_title": "نخستین پرواز"})
@@ -398,6 +424,7 @@ def test_an_empty_narration_uses_the_episode_title_else_says_why():
 
 
 def test_word_timings_follow_where_the_words_are_said():
+    """آزمون: word timings follow where the words are said."""
     from instai.motion_plan import fallback
 
     cues = fallback.estimate_cues("یک دو سه چهار", 4.0, start=0.5)
@@ -407,6 +434,7 @@ def test_word_timings_follow_where_the_words_are_said():
 # ------------------------------------------------------------------ patches
 
 def small_plan():
+    """تابعِ کمکیِ آزمون: small plan."""
     from instai.motion_plan import specs
 
     return specs.normalize_spec(spec_of({"type": "kinetic_title", "duration": 4, "text": "تیتر اول"}, {"type": "list", "duration": 6, "title": "نکته‌ها", "items": ["الف", "ب", "ج", "د"]},
@@ -414,6 +442,7 @@ def small_plan():
 
 
 def test_a_patch_changes_only_what_it_names_and_is_all_or_nothing():
+    """آزمون: a patch changes only what it names and is all or nothing."""
     from instai.motion_plan import patch
 
     plan = small_plan()
@@ -432,6 +461,7 @@ def test_a_patch_changes_only_what_it_names_and_is_all_or_nothing():
 
 
 def test_scene_operations_and_the_split_of_a_long_list():
+    """آزمون: scene operations and the split of a long list."""
     from instai.motion_plan import patch
 
     plan = small_plan()
@@ -448,6 +478,7 @@ def test_scene_operations_and_the_split_of_a_long_list():
 
 
 def test_plain_words_become_patches_in_both_languages_without_a_model():
+    """آزمون: plain words become patches in both languages without a model."""
     from instai.motion_plan import patch
 
     plan = small_plan()
@@ -467,6 +498,7 @@ def test_plain_words_become_patches_in_both_languages_without_a_model():
 # ------------------------------------------------------------------ versions: undo, redo, coalescing
 
 def test_every_change_is_a_version_and_undo_redo_only_move_the_cursor():
+    """آزمون: every change is a version and undo redo only move the cursor."""
     from instai.motion_plan import plans, specs
 
     plan = plans.create(small_plan())
@@ -489,6 +521,7 @@ def test_every_change_is_a_version_and_undo_redo_only_move_the_cursor():
 
 
 def test_quick_edits_by_the_owner_are_one_version_and_the_history_is_capped():
+    """آزمون: quick edits by the owner are one version and the history is capped."""
     from instai.motion_plan import plans
     from instai.motion_plan.models import MotionPlanRev
 
@@ -504,6 +537,7 @@ def test_quick_edits_by_the_owner_are_one_version_and_the_history_is_capped():
 
 
 def test_a_plan_of_a_shot_only_accepts_the_verified_sources_of_its_episode(api, worker):
+    """آزمون: a plan of a shot only accepts the verified sources of its episode."""
     from instai.motion_plan import plans
 
     shot = make_shot(api, worker, technique="motion_graphics")
@@ -515,6 +549,7 @@ def test_a_plan_of_a_shot_only_accepts_the_verified_sources_of_its_episode(api, 
 # ------------------------------------------------------------------ QA: the rules, the geometry, the fixes
 
 def test_a_scene_that_is_too_short_to_read_or_to_say_is_made_longer():
+    """آزمون: a scene that is too short to read or to say is made longer."""
     from instai.motion_plan import patch, qa, specs
 
     words = " ".join(["کلمه"] * 14)
@@ -528,6 +563,7 @@ def test_a_scene_that_is_too_short_to_read_or_to_say_is_made_longer():
 
 
 def test_a_crowded_scene_is_split_and_a_missing_platform_is_only_a_hint():
+    """آزمون: a crowded scene is split and a missing platform is only a hint."""
     from instai.motion_plan import qa, specs
 
     plan = specs.normalize_spec(spec_of({"type": "list", "duration": 20, "items": ["یک دو سه چهار پنج شش هفت"] * 6}, {"type": "checklist", "duration": 4, "items": ["الف"]}), max_total=300)
@@ -537,15 +573,18 @@ def test_a_crowded_scene_is_split_and_a_missing_platform_is_only_a_hint():
 
 
 def shot_of(plan, scene, boxes, *, W=1080, H=1920, safe=None, image=None):
+    """تابعِ کمکیِ آزمون: shot of."""
     return {"scene": scene, "kind": "late", "frame": 60, "W": W, "H": H, "scale": 0.5, "safe": safe or {}, "boxes": boxes, "_image": image}
 
 
 def tbox(i, x, y, w, h, text="متن", size=60, **kw):
+    """تابعِ کمکیِ آزمون: tbox."""
     return {"id": i, "kind": "text", "scene": 0, "role": "body", "size": size, "x": x, "y": y, "w": w, "h": h, "color": "#ffffff", "text": text, "overflow": False, "clipped": False,
             "opacity": 1.0, "parent": -1, "overlay": "", "excl": "", **kw}
 
 
 def test_geometry_findings_overflow_overlap_safe_zone_and_small_text():
+    """آزمون: geometry findings overflow overlap safe zone and small text."""
     from instai.motion_plan import qa, specs
 
     plan = specs.normalize_spec(spec_of({"type": "list", "duration": 8, "items": ["الف", "ب", "ج"], "overlays": [{"type": "lower_third", "name": "سارا", "role": "خلبان"}]}), kit=None)
@@ -560,6 +599,7 @@ def test_geometry_findings_overflow_overlap_safe_zone_and_small_text():
 
 
 def test_contrast_is_measured_from_the_pixels_behind_the_text():
+    """آزمون: contrast is measured from the pixels behind the text."""
     from PIL import Image
 
     from instai.motion_plan import qa, specs
@@ -575,12 +615,14 @@ def test_contrast_is_measured_from_the_pixels_behind_the_text():
 
 
 def test_the_loop_measures_fixes_and_measures_again_at_most_three_rounds():
+    """آزمون: the loop measures fixes and measures again at most three rounds."""
     from instai.motion_plan import qa, specs
 
     plan = specs.normalize_spec(spec_of({"type": "kinetic_title", "duration": 1.2, "text": " ".join(["کلمه"] * 14)}, {"type": "quote", "duration": 5, "text": "خوب"}))
     calls = {"n": 0}
 
     def measure(spec):
+        """تابعِ کمکیِ آزمون: measure."""
         calls["n"] += 1
         return []                                   # frames with nothing wrong
 
@@ -589,12 +631,14 @@ def test_the_loop_measures_fixes_and_measures_again_at_most_three_rounds():
     assert qa.summary(rep, "en").startswith("Quality check") and qa.summary(rep, "fa").startswith("کنترل کیفیت")
 
     def never_ok(spec):
+        """تابعِ کمکیِ آزمون: never ok."""
         return [shot_of(spec, 0, [tbox(1, -80, 0, 300, 50, "x")])]
 
     rep2 = qa.run_loop(plan, measure=never_ok, rounds=3, max_total=300)
     assert len(rep2["rounds"]) <= 3 and rep2["remaining"], "an unfixable problem is reported, never looped on"
 
     def boom(spec):
+        """تابعِ کمکیِ آزمون: boom."""
         raise RuntimeError("no browser")
 
     rep3 = qa.run_loop(plan, measure=boom, max_total=300)
@@ -602,6 +646,7 @@ def test_the_loop_measures_fixes_and_measures_again_at_most_three_rounds():
 
 
 def test_key_frames_avoid_the_transitions():
+    """آزمون: key frames avoid the transitions."""
     from instai.motion_plan import qa, specs, timeline
 
     plan = small_plan()
@@ -619,6 +664,7 @@ def test_key_frames_avoid_the_transitions():
 # ------------------------------------------------------------------ prompts
 
 def test_the_prompt_is_bounded_even_for_a_huge_narration_and_the_schema_is_valid():
+    """آزمون: the prompt is bounded even for a huge narration and the schema is valid."""
     from instai.motion_plan import promptkit
     from instai.remotion import kit as kitmod
 
@@ -635,6 +681,7 @@ def test_the_prompt_is_bounded_even_for_a_huge_narration_and_the_schema_is_valid
 
 
 def test_the_components_a_request_asks_for_are_offered():
+    """آزمون: the components a request asks for are offered."""
     from instai.motion_plan import promptkit
 
     assert "bar_chart" in promptkit.pick_components("مقایسه ۳ گزینه با نمودار میله 40 و 65 و 90")
@@ -645,6 +692,7 @@ def test_the_components_a_request_asks_for_are_offered():
 # ------------------------------------------------------------------ the roles (the fake provider answers)
 
 def test_the_role_writes_a_valid_plan_through_the_provider_and_retimes_it_to_the_shot():
+    """آزمون: the role writes a valid plan through the provider and retimes it to the shot."""
     from instai.motion_plan import role, timeline
     from instai.providers.fake import FakeProvider
     from instai.remotion import kit as kitmod
@@ -656,6 +704,7 @@ def test_the_role_writes_a_valid_plan_through_the_provider_and_retimes_it_to_the
 
 
 def test_a_provider_that_fails_or_answers_badly_gives_the_deterministic_plan_not_an_error():
+    """آزمون: a provider that fails or answers badly gives the deterministic plan not an error."""
     from instai.motion_plan import role
     from instai.providers.base import ProviderError
     from instai.providers.fake import FakeProvider
@@ -664,7 +713,10 @@ def test_a_provider_that_fails_or_answers_badly_gives_the_deterministic_plan_not
     kit = kitmod.style_kit("cinematic_realistic")
 
     class Down(FakeProvider):
+        """کلاسِ کمکیِ آزمون: Down."""
+
         def generate(self, *a, **k):
+            """تابعِ کمکیِ آزمون: generate."""
             raise ProviderError("down", code="ollama_down")
 
     plan, info = role.write_plan(NARRATION, seconds=10.0, kit=kit, style=kit["key"], provider=Down())
@@ -674,6 +726,7 @@ def test_a_provider_that_fails_or_answers_badly_gives_the_deterministic_plan_not
 
 
 def test_a_request_is_a_patch_by_the_rules_first_then_by_the_model():
+    """آزمون: a request is a patch by the rules first then by the model."""
     from instai.motion_plan import role
     from instai.providers.fake import FakeProvider
 
@@ -686,15 +739,18 @@ def test_a_request_is_a_patch_by_the_rules_first_then_by_the_model():
 # ------------------------------------------------------------------ the critique (the owner's vision model; the fake stands in)
 
 def make_measure_fake(plan_spec):
+    """تابعِ کمکیِ آزمون: make measure fake."""
     from PIL import Image
 
     def measure(spec):
+        """تابعِ کمکیِ آزمون: measure."""
         return [{"scene": i, "kind": "late", "frame": 30, "W": 1080, "H": 1920, "scale": 0.5, "safe": {}, "boxes": [], "_image": Image.new("RGB", (270, 480), (30, 40, 50)),
                  "image_rel": f"motion/x/s{i}.jpg"} for i in range(len(spec["scenes"]))]
     return measure
 
 
 def test_the_critique_applies_a_valid_patch_per_round_and_stops_when_the_model_sees_nothing():
+    """آزمون: the critique applies a valid patch per round and stops when the model sees nothing."""
     from instai.motion_plan import critique, plans
     from instai.providers.fake import FakeProvider
 
@@ -715,6 +771,7 @@ def test_the_critique_applies_a_valid_patch_per_round_and_stops_when_the_model_s
 
 
 def test_without_ollama_the_critique_waits_and_without_a_vision_model_it_says_so(monkeypatch):
+    """آزمون: without ollama the critique waits and without a vision model it says so."""
     from instai.motion_plan import critique, plans
     from instai.providers import ollama
     from instai.providers.base import ProviderError
@@ -739,6 +796,7 @@ def test_without_ollama_the_critique_waits_and_without_a_vision_model_it_says_so
 # ------------------------------------------------------------------ the API
 
 def make_shot(api, worker, technique="motion_graphics", narration="آب ۷۱ درصد زمین را می‌پوشاند. اقیانوس، دریا و رودخانه."):
+    """تابعِ کمکیِ آزمون: make shot."""
     from instai.story.models import Shot
     from tests.test_pipeline_e2e import build_episode
 
@@ -753,6 +811,7 @@ def make_shot(api, worker, technique="motion_graphics", narration="آب ۷۱ د�
 
 
 def test_the_library_endpoint_lists_every_component_in_both_languages(api):
+    """آزمون: the library endpoint lists every component in both languages."""
     d = api.get("/api/motion/components").json()
     assert len(d["components"]) == 19 and len(d["templates"]) >= 5 and set(d["sizes"]) == {"landscape", "vertical", "square"}
     assert all(c["label_fa"] and c["label_en"] and c["sample_fa"] and c["sample_en"] for c in d["components"])
@@ -760,6 +819,7 @@ def test_the_library_endpoint_lists_every_component_in_both_languages(api):
 
 
 def test_a_plan_can_be_checked_without_saving_it(api):
+    """آزمون: a plan can be checked without saving it."""
     r = api.post("/api/motion/plan/validate", {"spec": spec_of({"type": "kinetic_title", "duration": 1.2, "text": " ".join(["كلمه"] * 14)})}, format="json").json()
     assert r["spec"]["version"] == 1 and r["timeline"]["total"] > 1 and any(f["code"] == "too_short" for f in r["findings"]) and r["summary_en"]
     bad = api.post("/api/motion/plan/validate", {"spec": {"scenes": []}}, format="json", HTTP_X_LANG="en")
@@ -767,12 +827,14 @@ def test_a_plan_can_be_checked_without_saving_it(api):
 
 
 def test_the_deterministic_plan_has_an_endpoint(api):
+    """آزمون: the deterministic plan has an endpoint."""
     r = api.post("/api/motion/plan/fallback", {"narration": NARRATION, "seconds": 12, "style": "whiteboard_explainer", "size": "square", "lang": "fa"}, format="json").json()
     assert r["origin"] == "fallback" and r["spec"]["size"] == "square" and r["spec"]["scenes"]
     assert api.post("/api/motion/plan/fallback", {"narration": "", "seconds": 5}, format="json").status_code == 400
 
 
 def test_a_shots_plan_is_written_by_a_job_edited_by_words_and_undone(api, worker):
+    """آزمون: a shots plan is written by a job edited by words and undone."""
     from tests.conftest import finish
 
     shot = make_shot(api, worker)
@@ -798,6 +860,7 @@ def test_a_shots_plan_is_written_by_a_job_edited_by_words_and_undone(api, worker
 
 
 def test_an_edited_plan_is_never_thrown_away_and_a_generated_one_follows_the_narration(api, worker):
+    """آزمون: an edited plan is never thrown away and a generated one follows the narration."""
     from instai.motion_plan import plans, shots
     from tests.conftest import finish
 
@@ -820,6 +883,7 @@ def test_an_edited_plan_is_never_thrown_away_and_a_generated_one_follows_the_nar
 
 
 def test_the_job_kinds_have_their_titles_in_both_languages(api):
+    """آزمون: the job kinds have their titles in both languages."""
     from instai.jobs import describe
 
     for kind in ("motion.plan", "motion.qa", "motion.critique"):
@@ -828,6 +892,7 @@ def test_the_job_kinds_have_their_titles_in_both_languages(api):
 
 
 def test_the_costs_know_the_technique_and_charge_the_cpu_not_the_gpu():
+    """آزمون: the costs know the technique and charge the cpu not the gpu."""
     from instai.story import costs
 
     assert "motion_graphics" in costs.IMPLEMENTED
@@ -838,6 +903,7 @@ def test_the_costs_know_the_technique_and_charge_the_cpu_not_the_gpu():
 
 
 def test_the_storyboard_gives_every_motion_shot_a_first_plan_that_production_rewrites_when_the_speech_is_known(api, worker):
+    """آزمون: the storyboard gives every motion shot a first plan that production rewrites when the speech is known."""
     from instai.motion_plan import shots
     from tests.conftest import finish
 
@@ -908,15 +974,18 @@ def test_the_three_self_test_rows_judge_what_they_see(monkeypatch, tmp_path):
     assert st.check_motion_frames(tmp_path)["verdict"] == "fail"
 
     def boom(*a, **k):
+        """تابعِ کمکیِ آزمون: boom."""
         raise RuntimeError("no browser")
 
     monkeypatch.setattr(selftest, "run_every_component", boom)
     assert st.check_motion_frames(tmp_path)["verdict"] == "fail"
     # critique: no vision model = skipped (the rules still run), Ollama off = pending, an answer = ok
     def no_model():
+        """تابعِ کمکیِ آزمون: no model."""
         raise ProviderError("none", retryable=False, code="no_vision_model")
 
     def ollama_off():
+        """تابعِ کمکیِ آزمون: ollama off."""
         raise ProviderError("down", code="ollama_down")
 
     monkeypatch.setattr(critique, "vision_provider", no_model)

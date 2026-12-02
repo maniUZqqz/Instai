@@ -1,4 +1,6 @@
-"""Typed provider interfaces. Concrete adapters live next to this file."""
+"""رابط‌های تایپ‌شدهٔ ارائه‌دهندگان: `TextProvider` (تولیدِ متن)، `LLMResult` و `ProviderError` (خطای ارائه‌دهنده با فیلدهای retryable، code، wait و متنِ فارسی). آداپتورهای واقعی کنارِ همین فایل‌اند.
+
+Typed provider interfaces. Concrete adapters live next to this file."""
 from __future__ import annotations
 
 import abc
@@ -13,6 +15,7 @@ class ProviderError(Exception):
     text below it (see `user_text`)."""
 
     def __init__(self, message: str, *, retryable: bool = True, code: str = "provider_unavailable", fa: str = "", wait: str = ""):
+        """پیام، قابلِ‌تلاش بودن، کدِ خطا، متنِ فارسیِ کاربر و `wait` (اگر «سرویس هنوز نیست» است نه خطای واقعی) را نگه می‌دارد."""
         super().__init__(message)
         self.retryable = retryable
         self.code = code
@@ -28,6 +31,8 @@ class ProviderError(Exception):
 
 @dataclass
 class LLMResult:
+    """نتیجهٔ یک فراخوانیِ مدلِ متنی: متن، نامِ ارائه‌دهنده و مدل، ثانیه، شمارِ توکن‌ها."""
+
     text: str
     provider: str
     model: str
@@ -60,6 +65,7 @@ class TextProvider(abc.ABC):
         """{"ok": bool, "detail": str, "models": [str]}  - never raises."""
 
     def list_models(self) -> list[str]:
+        """فهرستِ مدل‌های در دسترس (از `health()`)."""
         return self.health().get("models", [])
 
     def unload(self) -> None:
@@ -67,4 +73,5 @@ class TextProvider(abc.ABC):
 
     @property
     def model(self) -> str:
+        """نامِ مدلِ جاری (پیش‌فرض خالی)."""
         return ""

@@ -1,4 +1,6 @@
-"""Real-series lookup (What-If and any template with a "source" step).
+"""جست‌وجوی سریالِ واقعی (برای What-If و هر قالبی که گامِ «منبع» دارد): مالک نامِ سریال را می‌نویسد؛ از فهرست‌های عمومی (AniList، Jikan/MyAnimeList، ویکی‌پدیا، Fandom) «نامزد» برمی‌گردد تا انتخاب کند و بعد `fetch_material` متنِ مرجع را می‌آورد. هیچ‌چیز کورکورانه اعتماد نمی‌شود و اینترنت ممکن است کند یا بسته باشد؛ هر ارائه‌دهنده جدا خطا می‌خورد. فراخوان: jobs `studio.source_search`، studio/jobs.py.
+
+Real-series lookup (What-If and any template with a "source" step).
 
 The owner types a title; we ask public catalogues and return CANDIDATES to pick from. Nothing is trusted blindly and the internet may be
 slow or blocked, so every provider is optional and manual entry always works. Terms of use (checked 2026-10-28, see docs/STUDIO_PIPELINE.md):
@@ -26,22 +28,27 @@ ALL_PROVIDERS = ["anilist", "wikipedia", "fandom", "jikan", "fake"]
 
 
 class SearchError(Exception):
+    """خطای جست‌وجو (شبکه، سقفِ درخواست، پاسخِ بد) با پیامِ قابلِ فهم."""
+
     pass
 
 
 def http_get(url: str, **kw):
+    """GET با هدرِ User-Agent و مهلتِ پیش‌فرض."""
     kw.setdefault("headers", SEARCH_UA)
     kw.setdefault("timeout", HTTP_TIMEOUT)
     return requests.get(url, **kw)
 
 
 def http_post(url: str, **kw):
+    """POST با هدرِ User-Agent و مهلتِ پیش‌فرض."""
     kw.setdefault("headers", SEARCH_UA)
     kw.setdefault("timeout", HTTP_TIMEOUT)
     return requests.post(url, **kw)
 
 
 def _check(resp, name: str) -> dict:
+    """پاسخ را بررسی می‌کند (۴۲۹ ⇐ «خیلی درخواست»، خطای HTTP ⇐ SearchError) و JSON می‌دهد."""
     if resp.status_code == 429:
         raise SearchError(f"{name}: rate limit reached, try again in a minute")
     if resp.status_code >= 400:
@@ -53,6 +60,7 @@ def _check(resp, name: str) -> dict:
 
 
 def clean_text(s: str | None, limit: int = 0) -> str:
+    """HTML و نشانه‌های اضافه را از متن می‌گیرد و (اختیاری) کوتاه می‌کند."""
     s = re.sub(r"<br\s*/?>|</?(?:p|div|li|ul|ol|h[1-6])\b[^>]*>", "\n", s or "", flags=re.I)
     s = _html.unescape(re.sub(r"<[^>]+>", "", s))  # inline tags (b, i, span ...) vanish without leaving a gap
     s = re.sub(r"[ \t]+", " ", re.sub(r"\n\s*\n+", "\n\n", s)).strip()
@@ -60,10 +68,12 @@ def clean_text(s: str | None, limit: int = 0) -> str:
 
 
 def _norm_title(t: str) -> str:
+    """عنوان را برای مقایسه ساده می‌کند."""
     return re.sub(r"[^a-z0-9؀-ۿ]+", "", (t or "").lower())
 
 
 def _cand(provider: str, id_, title: str, **kw) -> dict:
+    """یک «نامزد» استانداردِ نتیجه (ارائه‌دهنده، شناسه، عنوان، ...) می‌سازد."""
     base = {"provider": provider, "id": str(id_), "title": title, "title_romaji": "", "title_native": "", "year": None, "format": "", "episodes": None,
             "status": "", "genres": [], "description": "", "cover_url": "", "url": "", "score": 0.0}
     base.update(kw)
@@ -81,6 +91,7 @@ ANILIST_DETAIL = ("query ($id: Int) { Media(id: $id, type: ANIME) { id title { r
 
 
 def parse_anilist_media(m: dict) -> dict:
+    """پاسخِ AniList را به نامزدِ استاندارد تبدیل می‌کند."""
     t = m.get("title") or {}
     title = t.get("english") or t.get("romaji") or t.get("native") or ""
     return _cand("anilist", m.get("id"), title, title_romaji=t.get("romaji") or "", title_native=t.get("native") or "", year=m.get("seasonYear"),
@@ -90,6 +101,7 @@ def parse_anilist_media(m: dict) -> dict:
 
 
 def search_anilist(query: str, limit: int = 6) -> list[dict]:
+    """در AniList (GraphQL) سریال می‌جوید."""
     j = _check(http_post(ANILIST_URL, json={"query": ANILIST_SEARCH, "variables": {"s": query, "n": limit}}), "AniList")
     if j.get("errors"):
         raise SearchError("AniList: " + str(j["errors"][0].get("message", "error"))[:120])
@@ -97,6 +109,7 @@ def search_anilist(query: str, limit: int = 6) -> list[dict]:
 
 
 def material_anilist(cand: dict) -> list[dict]:
+    """متنِ توضیحِ یک نامزدِ AniList (خلاصه، شخصیت‌ها) را می‌گیرد."""
     j = _check(http_post(ANILIST_URL, json={"query": ANILIST_DETAIL, "variables": {"id": int(cand["id"])}}), "AniList")
     m = (j.get("data") or {}).get("Media") or {}
     if not m:
@@ -126,6 +139,7 @@ JIKAN = "https://api.jikan.moe/v4"
 
 
 def search_jikan(query: str, limit: int = 6) -> list[dict]:
+    """در Jikan (MyAnimeList) می‌جوید."""
     j = _check(http_get(f"{JIKAN}/anime", params={"q": query, "limit": limit, "sfw": "true"}), "Jikan")
     out = []
     for m in j.get("data") or []:
@@ -138,6 +152,7 @@ def search_jikan(query: str, limit: int = 6) -> list[dict]:
 
 
 def material_jikan(cand: dict) -> list[dict]:
+    """مادهٔ متنیِ یک نامزدِ Jikan را می‌گیرد."""
     j = _check(http_get(f"{JIKAN}/anime/{cand['id']}/full"), "Jikan")
     m = j.get("data") or {}
     out = [{"title": f"MyAnimeList: {cand['title']} (synopsis)", "url": m.get("url", ""), "publisher": "MyAnimeList via Jikan", "verified": True,
@@ -168,10 +183,12 @@ def wiki_sections(text: str, limit: int = 9000) -> str:
 
 
 def _wiki_api(lang: str) -> str:
+    """آدرسِ API ویکی‌پدیای یک زبان."""
     return f"https://{lang if lang in ('fa', 'en', 'ar', 'de', 'fr', 'es', 'ja') else 'en'}.wikipedia.org/w/api.php"
 
 
 def search_wikipedia(query: str, limit: int = 5, language: str = "en") -> list[dict]:
+    """در ویکی‌پدیا می‌جوید."""
     lang = language[:2]
     j = _check(http_get(_wiki_api(lang), params={"action": "query", "list": "search", "srsearch": query, "format": "json", "srlimit": limit}), "Wikipedia")
     out = []
@@ -183,6 +200,7 @@ def search_wikipedia(query: str, limit: int = 5, language: str = "en") -> list[d
 
 
 def material_wikipedia(cand: dict, language: str = "en") -> list[dict]:
+    """متنِ مقاله را (بخش‌بخش) برای پژوهش می‌گیرد."""
     lang = cand.get("lang") or language[:2]
     j = _check(http_get(_wiki_api(lang), params={"action": "query", "prop": "extracts", "explaintext": 1, "titles": cand["id"], "format": "json",
                                                   "formatversion": 2, "redirects": 1}), "Wikipedia")
@@ -197,6 +215,7 @@ def material_wikipedia(cand: dict, language: str = "en") -> list[dict]:
 # ------------------------------------------------------------------ Fandom wikis (MediaWiki api.php per wiki)
 
 def _fandom_api(wiki: str) -> str:
+    """آدرسِ API یک ویکیِ Fandom."""
     return f"https://{re.sub(r'[^a-z0-9-]', '', (wiki or '').lower())}.fandom.com/api.php"
 
 
@@ -214,6 +233,7 @@ def fandom_wikitext_to_text(w: str, limit: int = 9000) -> str:
 
 
 def search_fandom(query: str, wiki: str, limit: int = 4) -> list[dict]:
+    """در یک ویکیِ Fandom می‌جوید."""
     if not wiki:
         raise SearchError("Fandom: the wiki name is needed (for example 'jujutsu-kaisen')")
     j = _check(http_get(_fandom_api(wiki), params={"action": "query", "list": "search", "srsearch": query, "format": "json", "srlimit": limit}), "Fandom")
@@ -223,6 +243,7 @@ def search_fandom(query: str, wiki: str, limit: int = 4) -> list[dict]:
 
 
 def material_fandom(cand: dict) -> list[dict]:
+    """متنِ یک صفحهٔ Fandom را می‌گیرد."""
     wiki, _, title = cand["id"].partition("|")
     j = _check(http_get(_fandom_api(wiki), params={"action": "query", "prop": "revisions", "rvprop": "content", "rvslots": "main", "titles": title,
                                                     "format": "json", "formatversion": 2, "redirects": 1}), "Fandom")
@@ -237,6 +258,7 @@ def material_fandom(cand: dict) -> list[dict]:
 # ------------------------------------------------------------------ fake (tests and demo mode)
 
 def search_fake(query: str, limit: int = 6, language: str = "en") -> list[dict]:
+    """نامزدهای ساختگی برای آزمون و نمایش."""
     fa = language.startswith("fa")
     base = ["سریال نمونه الف" if fa else "Sample Series A", "سریال نمونه ب" if fa else "Sample Series B"]
     return [_cand("fake", f"fake-{i}", f"{t} - {query}", year=2020 + i, format="TV", episodes=12 + i, status="FINISHED", genres=["Action", "Drama"],
@@ -245,6 +267,7 @@ def search_fake(query: str, limit: int = 6, language: str = "en") -> list[dict]:
 
 
 def material_fake(cand: dict, language: str = "en") -> list[dict]:
+    """مادهٔ ساختگی برای آزمون و نمایش."""
     fa = language.startswith("fa")
     t = cand["title"]
     return [{"title": f"Sample overview: {t}", "url": cand.get("url", ""), "publisher": "example.org (demo)", "verified": True,
@@ -257,6 +280,7 @@ def material_fake(cand: dict, language: str = "en") -> list[dict]:
 # ------------------------------------------------------------------ public entry points
 
 def _rank(cands: list[dict], query: str) -> list[dict]:
+    """نامزدها را بر پایهٔ شباهتِ عنوان با پرسش مرتب می‌کند."""
     q = _norm_title(query)
     seen: dict[str, dict] = {}
     for c in cands:
@@ -278,6 +302,7 @@ def search_series(query: str, providers: list[str] | None = None, language: str 
         return {"candidates": [], "errors": [], "tried": providers}
 
     def run(p: str):
+        """جست‌وجو در یک ارائه‌دهنده؛ خطا به فهرستِ خطاها می‌رود نه بیرون."""
         try:
             if p == "anilist":
                 return p, search_anilist(query, limit), None
@@ -305,6 +330,7 @@ def fetch_material(cand: dict, language: str = "en", extra_wikipedia: bool = Tru
     errors: list[str] = []
 
     def attempt(fn, *a):
+        """یک تابعِ دریافتِ ماده را با گرفتنِ خطا اجرا می‌کند."""
         try:
             out.extend(fn(*a))
         except SearchError as e:

@@ -140,6 +140,7 @@ export function exitCss(kind: string, p: number, dir: number): CSSProperties {
 
 export type TransOpts = { W: number; H: number; rtl: boolean; seed: number };
 
+/** حالتِ CSS یک گذار در زمانِ داده‌شده. */
 export function transitionCss(kind: string, t: number, role: "in" | "out", o: TransOpts): CSSProperties {
   const c = clamp(t);
   const dir = o.rtl ? -1 : 1;
@@ -221,6 +222,7 @@ export const ease = {
   back: Easing.out(Easing.back(1.6)),
 };
 
+/** ضربانِ ملایم (تپش) برای تأکید. */
 export function pulse(frame: number, fps: number, hz = 1, amp = 1): number {
   return Math.sin((frame / fps) * Math.PI * 2 * hz) * amp;
 }

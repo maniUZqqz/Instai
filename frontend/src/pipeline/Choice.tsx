@@ -1,3 +1,6 @@
+/**
+ * تبِ «داستانِ انتخابی»: فهرستِ داستان‌ها، ویرایشگرِ گراف (پست‌ها، گزینه‌ها)، نقشهٔ گراف، پیش‌نمایشِ پست‌ها و مسیرِ بازی (پیمایشِ گراف)، تأیید، رندر و بسته. داده از `/api/choice-stories/*`.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -43,6 +46,7 @@ const ISSUE: Record<string, [string, string]> = {
   empty_text: ['متن پست خالی است.', 'The post text is empty.'],
   ending_type_missing: ['نوع پایان مشخص نیست.', 'The ending type is not set.'],
 }
+/** متنِ دو زبانهٔ تبِ داستانِ انتخابی از روی کلید. */
 const tx = (k: string): [string, string] => ISSUE[k] ?? [k, k]
 const KIND_COLOUR: Record<string, string> = { start: '#e8a22b', story: '#78829a', choice: '#2f7fd1', ending: '#2e9e5b' }
 const END_COLOUR: Record<string, string> = { good: '#2e9e5b', bad: '#d94a3d', secret: '#8a4fd1', neutral: '#6b7280' }
@@ -55,6 +59,7 @@ export function ChoiceListTab() {
   const q = useQuery<Story[]>(`/pages/${page.id}/choice-stories`)
   const act = useAction()
   const [f, setF] = useState({ title: '', premise: '', post_count: 14, renderer: 'stick', aspect: '4:5', genre: 'prison_escape' })
+  /** یک مورد تازه می‌سازد. */
   const create = async () => {
     const s = await act.run(() => api.post<Story>(`/pages/${page.id}/choice-stories`, { ...f, language: page.languages[0] ?? 'fa' }))
     if (s) nav(`/choice/${s.id}`)
@@ -129,11 +134,14 @@ export default function ChoiceEditor() {
   if (q.error && !story) return <ErrorState error={q.error} onRetry={q.reload} />
   if (!story) return <Loading />
   const v = rep.data?.validation
+  /** مشکل‌های مربوط به یک مورد را برمی‌گرداند. */
   const issuesOf = (nid: string) => (v ? [...v.errors, ...v.warnings].filter((i) => i.node === nid) : [])
   const errNodes = new Set((v?.errors ?? []).map((i) => i.node))
+  /** یک درخواستِ POST می‌فرستد. */
   const post = async (path: string, body: unknown = {}) => { const s = await act.run(() => api.post<Story>(`/choice-stories/${story.id}${path}`, body)); if (s) { q.setData(s); rep.reload() } return s }
   const op = (body: Record<string, unknown>) => post('/ops', body)
   const cur = byId[sel]
+  /** مقدارِ عددی را می‌خواند. */
   const num = (nid: string) => byId[nid]?.number ?? 0
   return (
     <div className="stack">
@@ -212,6 +220,7 @@ export default function ChoiceEditor() {
   )
 }
 
+/** نقشهٔ بصریِ گراف (گره‌ها و یال‌ها). */
 function GraphMap({ nodes, layout, sel, onSel, errNodes }: { nodes: Node[]; layout: Report['layout']; sel: string; onSel: (id: string) => void; errNodes: Set<string | undefined> }) {
   const { L, n } = usePL()
   const CW = 150, RH = 92, BW = 112, BH = 58, PAD = 16
@@ -243,6 +252,7 @@ function GraphMap({ nodes, layout, sel, onSel, errNodes }: { nodes: Node[]; layo
   )
 }
 
+/** ویرایشگرِ یک پست (متن، گزینه‌ها، ژست، مکان). */
 function PostEditor({ story, node, nodes, opts, issues, op, busy, img, setImg, cast }: { story: Story; node: Node; nodes: Node[]; opts: Opts | undefined; issues: Issue[]; op: (b: Record<string, unknown>) => Promise<Story | undefined>; busy: boolean; img: string; setImg: (u: string) => void; cast: string[] }) {
   const { L, n, lang } = usePL()
   const confirm = useConfirm()
@@ -250,6 +260,7 @@ function PostEditor({ story, node, nodes, opts, issues, op, busy, img, setImg, c
   const [imgBusy, setImgBusy] = useState(false)
   const [imgErr, setImgErr] = useState('')
   const targets = nodes.filter((x) => x.id !== node.id).map((x) => ({ value: x.id, label: `${n(x.number)} · ${x.title || x.id}` }))
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => op({ op: 'update_node', id: node.id, fields: { title: d.title, text: d.text, ending: d.ending, kind: d.kind === 'ending' || d.ending ? 'ending' : d.kind === 'start' ? 'start' : 'story', caption: d.caption, scene: d.scene, hashtags: d.hashtags.split(/\s+/).filter(Boolean) } })
   const preview = async () => {
     setImgBusy(true); setImgErr('')
@@ -308,6 +319,7 @@ function PostEditor({ story, node, nodes, opts, issues, op, busy, img, setImg, c
   )
 }
 
+/** یک ردیفِ داستان در فهرست. */
 function ChoiceRow({ c, targets, onSave, onRemove, maxLabel }: { c: Choice; targets: { value: string; label: string }[]; onSave: (label: string, to: string, loop: boolean) => void; onRemove: () => void; maxLabel: number }) {
   const { L, n } = usePL()
   const [label, setLabel] = useState(c.label)
@@ -324,6 +336,7 @@ function ChoiceRow({ c, targets, onSave, onRemove, maxLabel }: { c: Choice; targ
   )
 }
 
+/** پیمایشِ تعاملیِ گراف مثلِ خواننده. */
 function PlayThrough({ nodes }: { nodes: Node[] }) {
   const { L, n, lang } = usePL()
   const start = nodes.find((x) => x.kind === 'start') ?? nodes[0]

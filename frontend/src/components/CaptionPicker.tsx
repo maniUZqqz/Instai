@@ -1,3 +1,6 @@
+/**
+ * انتخابگرِ سبکِ کپشن (زیرنویسِ کلمه‌به‌کلمه): پریست‌ها با پیش‌نمایشِ واقعی، شکل، ناحیهٔ امن و حاشیه‌ها؛ در صفحهٔ قسمت و پروفایلِ بصریِ صفحه استفاده می‌شود. داده از `/api/captions`.
+ */
 import { useState, type ReactNode } from 'react'
 import type { CaptionCatalogue, CaptionConfig, CaptionMargins, CaptionPreview, CaptionPreviews } from '../api/types'
 import { useQuery } from '../hooks'
@@ -20,6 +23,7 @@ export function CaptionPicker({ scope, value, onChange, disabled, children }: {
   const [guides, setGuides] = useState(true)
   const qs = scope.episode ? `episode=${scope.episode}` : `page=${scope.page}`
   const prev = useQuery<CaptionPreviews>(cat.data ? `/captions/previews?${qs}&shape=${shape}&zone=${encodeURIComponent(value.zone)}` : null)
+  /** یک مورد را برمی‌گزیند. */
   const pick = (row: { fa: string; en: string }) => (lang === 'en' ? row.en : row.fa) || row.fa || row.en
   const hint = (row: { hint_fa: string; hint_en: string }) => (lang === 'en' ? row.hint_en : row.hint_fa) || row.hint_fa || row.hint_en
   if (cat.error) return <ErrorState error={cat.error} onRetry={cat.reload} />
@@ -27,6 +31,7 @@ export function CaptionPicker({ scope, value, onChange, disabled, children }: {
   const c = cat.data
   const rows: CaptionPreview[] | undefined = prev.data?.previews
   const margins: CaptionMargins | undefined = prev.data?.margins
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<CaptionConfig>) => onChange({ ...value, ...patch })
   const zone = c.zones.find((z) => z.key === value.zone)
   const mode = c.modes.find((m) => m.key === value.mode)

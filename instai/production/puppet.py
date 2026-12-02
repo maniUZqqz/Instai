@@ -1,4 +1,6 @@
-"""Puppet-2D shots in the episode pipeline: which rig plays which character, the motion plan of a shot, lip-sync cues and the
+"""نماهای عروسکِ دوبعدی در خطِ تولید: کدام ریگ نقشِ کدام شخصیت را بازی می‌کند، برنامهٔ حرکتِ هر نما، نشانه‌های همگام‌سازیِ لب و توصیفِ صحنه‌ای که به رندرر (`instai/render/puppet`) داده می‌شود. فنِ پیش‌فرضِ شخصیت‌های تکرارشونده.
+
+Puppet-2D shots in the episode pipeline: which rig plays which character, the motion plan of a shot, lip-sync cues and the
 scene description handed to the renderer (instai.render.puppet). Default technique for recurring characters and presenters."""
 from __future__ import annotations
 
@@ -44,6 +46,7 @@ def rig_for_shot(shot, ep):
 
 
 def plan_motion(shot, duration: float, speaking: tuple[float, float] | None) -> list[dict]:
+    """برنامهٔ حرکتِ یک نمای عروسکی را از متنِ توصیف می‌سازد: حرکتِ پایه (راه، دویدن، ...) + ژست‌های گفتار در بازهٔ حرف زدن."""
     text = f"{shot.description} {shot.image_prompt}".lower()
     base = next((m for m, words in BASE_WORDS.items() if any(w in text for w in words)), "idle")
     gestures: list[tuple[str, float]] = []
@@ -109,6 +112,7 @@ def build_scene(shot, ep, *, narration: Asset | None, keyframe: Asset | None, du
 
 
 def spec_hash_parts(puppet: dict | None) -> str:
+    """بخشِ مشخصاتِ عروسک برای هشِ نما (فشرده‌شده؛ خالی اگر عروسکی نیست)."""
     if not puppet:
         return ""
     return re.sub(r"\s+", "", json.dumps(puppet, sort_keys=True, ensure_ascii=False, default=str))

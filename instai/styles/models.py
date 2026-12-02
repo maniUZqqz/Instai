@@ -1,3 +1,4 @@
+"""مدل‌های دیتابیسِ کتابخانهٔ سبک: `UserPreset` (سبک یا تمِ ساخته/کپی/واردشدهٔ مالک؛ داخلی‌ها در کدند) و `StylePreview` (نمونه‌تصویرِ واقعیِ هر سبک)."""
 from __future__ import annotations
 
 from django.db import models
@@ -16,6 +17,8 @@ class UserPreset(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ نوع و شناسه؛ هر (نوع، کلید) یکتاست."""
+
         ordering = ["kind", "id"]
         unique_together = [("kind", "key")]
 
@@ -35,4 +38,6 @@ class StylePreview(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ کلیدِ سبک."""
+
         ordering = ["style_key"]

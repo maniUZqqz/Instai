@@ -1,4 +1,6 @@
-"""Captions of an episode: what the page and the episode choose, the series look they take their colours from, the render options and the soft .srt file.
+"""کپشنِ قسمت: آنچه صفحه و قسمت انتخاب کرده‌اند، «ظاهرِ سریال» که رنگ‌ها را از آن می‌گیرد، گزینه‌های رندر و فایلِ نرمِ `.srt`. موتورِ اصلی (پریست‌ها، زمانِ کلمه‌ها، ASS، SRT، کنتراست، نواحی امن) در `instai/render/captions.py` است.
+
+Captions of an episode: what the page and the episode choose, the series look they take their colours from, the render options and the soft .srt file.
 
 The engine itself (presets, word times, ASS, SRT, contrast, safe zones) is `instai/render/captions.py` and has no Django in it; this module is the glue between that
 engine and the page / episode / series records (the way `mixing.py` is the glue of the audio mix).
@@ -15,6 +17,7 @@ from instai.story.models import Episode
 
 
 def page_config(page) -> dict:
+    """تنظیمِ کپشنِ صفحه (از پروفایلِ بصری) نرمال‌شده."""
     return captions.normalize_config(page.profile("visual").get("caption_style"))
 
 
@@ -34,11 +37,13 @@ def look_for(ep: Episode) -> dict:
 
 
 def position_of(page) -> str:
+    """جایگاهِ زیرنویس در صفحه: top/middle/bottom (پیش‌فرض bottom)."""
     pos = str((page.profile("visual").get("subtitle") or {}).get("position") or "bottom")
     return pos if pos in ("top", "middle", "bottom") else "bottom"
 
 
 def platform_of(page) -> str:
+    """پلتفرمِ انتشارِ صفحه (پیش‌فرض instagram)."""
     return str(page.profile("publishing").get("platform") or "instagram")
 
 

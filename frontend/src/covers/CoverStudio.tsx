@@ -1,3 +1,6 @@
+/**
+ * استودیوی کاور: ساختِ کاور برای یک قسمت/سریال (قالبِ پلتفرم، چیدمان، متن‌ها، رنگ‌ها، شخصیت، لوگو، پس‌زمینهٔ هوشمند)، پیش‌نمایشِ زنده، ایده‌های عنوان، نسخه‌های A/B و دانلود. داده از `/api/covers/*`.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, api, errorText } from '../api/client'
 import { useConfirm } from '../components/feedback'
@@ -14,6 +17,7 @@ const LOGO_POS = ['auto', 'tl', 'tr', 'bl', 'br', 'bc', 'tc']
 const SIDES = ['auto', 'left', 'right', 'center']
 const TEXTURES = ['halftone', 'rays', 'grid', 'stripes', 'grain']
 
+/** یک تصویر را (base64) برای شخصیت/پس‌زمینه/لوگو بارگذاری می‌کند. */
 async function uploadPicture(page: number, kind: 'logo' | 'subject' | 'background', file: File): Promise<number> {
   const fd = new FormData()
   fd.append('page', String(page))
@@ -25,10 +29,12 @@ async function uploadPicture(page: number, kind: 'logo' | 'subject' | 'backgroun
   return data.asset.id
 }
 
+/** بدنهٔ درخواست برای هدفِ کاور (قسمت/سریال/بنر). */
 function targetBody(t: CoverTarget) {
   return { page: t.page, episode: t.episode ?? undefined, series: t.series ?? undefined, kind: t.kind }
 }
 
+/** رشتهٔ query برای هدفِ کاور. */
 function targetQuery(t: CoverTarget, extra: Record<string, string> = {}) {
   const q = new URLSearchParams()
   if (t.episode) q.set('episode', String(t.episode))
@@ -59,6 +65,7 @@ function ColorPick({ label, value, onChange }: { label: string; value: string; o
   )
 }
 
+/** دکمهٔ بارگذاریِ تصویر. */
 function UploadButton({ page, kind, label, onDone }: { page: number; kind: 'logo' | 'subject' | 'background'; label: string; onDone: (id: number) => void }) {
   const { t } = useI18n()
   const ref = useRef<HTMLInputElement>(null)
@@ -101,6 +108,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
   const [useAsCover, setUseAsCover] = useState(true)
   const [about, setAbout] = useState(false)
   const covers = useQuery<CCover[]>(`/covers?${targetQuery(target)}`, {
+    /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
     interval: (d) => (d?.some((c) => c.status === 'waiting_bg' || c.status === 'rendering' || c.status === 'draft') ? 4000 : false),
   })
   const ideasQ = useAction()
@@ -109,6 +117,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
   const [pv, setPv] = useState<CPreview | null>(null)
   const [pvBusy, setPvBusy] = useState(false)
   const [pvErr, setPvErr] = useState('')
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const maker = useJobRunner({ onFinished: () => { covers.reload(); onChanged?.() } })
   const act = useAction()
 
@@ -152,6 +161,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
   const style = m.styles.find((s) => s.key === spec.style) as CStyle
   const format = m.formats.find((x) => x.key === spec.format) ?? m.formats[0]
   const arche = m.archetypes.find((a) => a.style === spec.style)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (fn: (s: CSpec) => CSpec) => setSpec((s) => (s ? fn(s) : s))
   const setContent = (key: string, v: string) => set((s) => ({ ...s, content: { ...s.content, [key]: v } }))
   const subjectRow = c.subjects.find((x) => x.id === spec.subject.character)
@@ -166,6 +176,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
     const r = await ideasQ.run(() => api.post<CIdeas>('/covers/ideas', { ...targetBody(target), format: spec.format, lang: spec.lang, use_ai: useAi, count: 6, variation: ideas ? Math.floor(Math.random() * 90) : 0 }))
     if (r) setIdeas(r)
   }
+  /** مقدارِ مورد نیاز را می‌سازد. */
   const make = async () => {
     const r = await maker.start(() => api.post<CMakeResponse>('/covers', { ...targetBody(target), spec, variants: Number(variants), use: useAsCover, parent: parent ?? undefined }))
     if (r) covers.reload()
@@ -190,6 +201,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
     setParent(cv.id)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
+  /** یک مورد را حذف می‌کند. */
   const remove = async (cv: CCover) => {
     if (!(await confirm({ message: t('cv.history_delete_confirm'), danger: true, confirmLabel: t('cv.history_delete') }))) return
     await act.run(async () => {

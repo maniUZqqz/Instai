@@ -1,4 +1,6 @@
-"""SubRip (.srt) files: the "soft" copy of the captions that travels next to the video. A platform that takes a subtitle file (YouTube, for one) shows it as the video's own
+"""فایل‌های SubRip (`.srt`): نسخهٔ «نرمِ» کپشن که کنارِ ویدئو می‌رود؛ پلتفرمی که فایلِ زیرنویس بپذیرد (مثلاً یوتیوب) آن را زیرنویسِ خودِ ویدئو نشان می‌دهد و بیننده خاموشش می‌کند. قاعده‌های خط (حداکثرِ طول، مدتِ کمینه/بیشینه) رعایت می‌شود.
+
+SubRip (.srt) files: the "soft" copy of the captions that travels next to the video. A platform that takes a subtitle file (YouTube, for one) shows it as the video's own
 subtitles and lets the viewer switch it off; it is also what accessibility checks ask for.
 
 SOURCE: ported from NMarketing:backend/services/video/subtitles.py (wrap, tidy, to_srt, write_srt) @ v3.02 (c23f861), adapted for InstAI: the NM scene /
@@ -20,6 +22,8 @@ MAX_CUE = 7.0
 
 @dataclass
 class SrtCue:
+    """یک نشانهٔ زیرنویس (شماره، شروع، پایان، متن)."""
+
     index: int
     start: float
     end: float
@@ -27,10 +31,12 @@ class SrtCue:
 
     @property
     def seconds(self) -> float:
+        """مدتِ نشانه (≥ ۰)."""
         return max(0.0, self.end - self.start)
 
 
 def _stamp(seconds: float) -> str:
+    """ثانیه را به `HH:MM:SS,mmm` تبدیل می‌کند."""
     seconds = max(0.0, seconds)
     ms_total = int(round(seconds * 1000))
     hours, rest = divmod(ms_total, 3600 * 1000)
@@ -60,6 +66,7 @@ def wrap(text: str, width: int = MAX_LINE) -> str:
 
 
 def _join(first: SrtCue, second: SrtCue) -> SrtCue:
+    """دو نشانه را در یکی ادغام می‌کند."""
     first.end = second.end
     first.text = wrap(f"{first.text} {second.text}".replace("\n", " "))
     return first
@@ -95,11 +102,13 @@ def tidy(cues: list[SrtCue]) -> list[SrtCue]:
 
 
 def to_srt(cues: list[SrtCue]) -> str:
+    """فهرستِ نشانه‌ها را به متنِ SRT درمی‌آورد."""
     blocks = [f"{c.index}\n{_stamp(c.start)} --> {_stamp(c.end)}\n{c.text}\n" for c in cues]
     return "\n".join(blocks)
 
 
 def write_srt(cues: list[SrtCue], out_path) -> Path:
+    """متنِ SRT را در فایل می‌نویسد."""
     out = Path(out_path)
     out.parent.mkdir(parents=True, exist_ok=True)
     # UTF-8 with a BOM: some players still guess the encoding of a subtitle file, and a Persian subtitle guessed as cp1256 is unreadable mojibake.

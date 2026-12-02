@@ -1,4 +1,6 @@
-"""GPU arbiter: one heavy job at a time, with explicit unloading when the occupant changes.
+"""داورِ GPU: هر لحظه فقط یک کارِ سنگین روی کارت، و هنگامِ عوض شدنِ «ساکن» (LLM، ComfyUI، صدا) مدلِ قبلی صریحاً از حافظه خارج می‌شود. بارِ برنامه‌های دیگرِ رایانه را هم می‌سنجد و اگر کارت اشغالِ بیرونی دارد کار را منتظر می‌گذارد (`gpu_busy`). نمونهٔ مشترک: `ARBITER`.
+
+GPU arbiter: one heavy job at a time, with explicit unloading when the occupant changes.
 
 Adapted from the idea of Qasem processing-server/agent.py ServiceManager.prepare_for (Ollama keep_alive 0, ComfyUI /free, stop idle
 voice servers). Rules from the brief:
@@ -24,7 +26,10 @@ BUSY_FRACTION = 0.25
 
 
 class Lease:
+    """«اجاره»ٔ GPU برای یک کار: اوجِ VRAM و مدتِ نگه‌داری را می‌شمارد."""
+
     def __init__(self, arbiter: "GPUArbiter", ctx):
+        """داور و ctx را می‌گیرد و شمارنده‌ها و رشتهٔ نمونه‌گیری را آماده می‌کند."""
         self.arbiter, self.ctx = arbiter, ctx
         self.t0 = time.time()
         self.peak_mb = 0
@@ -42,10 +47,12 @@ class Lease:
         self.occupant, self.model = occupant, model
 
     def start_sampling(self) -> None:
+        """اگر GPU قابلِ سنجش است رشتهٔ نمونه‌گیریِ مصرف را راه می‌اندازد."""
         if self.arbiter.probe() is None:
             return
 
         def loop():
+            """هر ۲ ثانیه مصرفِ VRAM را می‌خواند و بیشینه را نگه می‌دارد."""
             while not self._stop.wait(2.0):
                 g = self.arbiter.probe()
                 if g and g.get("used_mb"):
@@ -55,13 +62,17 @@ class Lease:
         self._sampler.start()
 
     def stop(self) -> float:
+        """نمونه‌گیری را می‌ایستاند و مدتِ نگه‌داری (ثانیه) را برمی‌گرداند."""
         self._stop.set()
         return time.time() - self.t0
 
 
 class GPUArbiter:
+    """داور: یک قفلِ کلی، خروجی‌دادنِ مدل‌های دیگر و انتظار تا آزاد شدنِ کارت."""
+
     def __init__(self, probe: Callable[[], dict | None] | None = None, unloaders: dict[str, Callable[[], None]] | None = None,
                  poll: float = 5.0, ours: Callable[[], int] | None = None):
+        """تابعِ سنجشِ GPU، تابع‌های خارج‌کننده، مدلِ «مالِ خودمان» و فاصلهٔ سرکشی را می‌گیرد (برای آزمون قابلِ تزریق است)."""
         self._lock = threading.Lock()
         self._probe = probe
         self._unloaders = unloaders
@@ -77,6 +88,7 @@ class GPUArbiter:
 
     # --- injectable pieces (tests replace them)
     def probe(self) -> dict | None:
+        """وضعیتِ فعلیِ GPU (مصرف، حافظه) یا None."""
         if self._probe is not None:
             return self._probe()
         from instai.core import hardware
@@ -84,6 +96,7 @@ class GPUArbiter:
         return hardware.gpu_status()
 
     def unloaders(self) -> dict[str, Callable[[], None]]:
+        """توابعِ خارج‌کردنِ مدل‌ها از GPU: `llm` (Ollama)، `comfy` (ComfyUI.free) و `voice` (سرورهای صدایی که خودمان راه انداخته‌ایم)."""
         if self._unloaders is not None:
             return self._unloaders
         from instai.core import runtime
@@ -91,14 +104,17 @@ class GPUArbiter:
         from instai.providers.ollama import OllamaProvider
 
         def llm():
+            """همهٔ مدل‌های Ollama را از حافظه بیرون می‌کشد."""
             OllamaProvider(runtime.ollama_url()).unload()
 
         def comfy():
+            """اگر ComfyUI روشن است مدل‌هایش را آزاد می‌کند (`free`)."""
             c = ComfyClient(runtime.comfyui_url())
             if c.is_up():
                 c.free()
 
         def voice():  # the voice servers this process started (never a server another program runs)
+            """سرورهای صدایی را که همین برنامه شروع کرده آزاد می‌کند (هرگز سروری را که برنامهٔ دیگری راه انداخته)."""
             from instai.providers.audio import services
 
             services.unload_voice()
@@ -106,6 +122,7 @@ class GPUArbiter:
         return {"llm": llm, "comfy": comfy, "voice": voice}
 
     def unload_others(self, occupant: str) -> None:
+        """همهٔ ساکنان به‌جز `occupant` را از GPU بیرون می‌کشد (گفتار/افکت/موسیقی یک ساکن‌اند: «voice»)."""
         unloaders = self.unloaders()
         if occupant in ("tts", "sfx", "music") and "voice" in unloaders:
             occupant = "voice"                      # speech, effects and music all live in the voice servers
@@ -163,6 +180,7 @@ class GPUArbiter:
         return other if other > limit else 0
 
     def wait_until_free(self, ctx, timeout: float = 7200) -> None:
+        """تا وقتی برنامهٔ دیگری از کارت استفاده می‌کند منتظر می‌ماند (و دلیل را به کار نشان می‌دهد)؛ بعد از `timeout` خطای قابلِ‌تلاشِ gpu_busy."""
         t0 = time.time()
         while True:
             used = self.foreign_load_mb()

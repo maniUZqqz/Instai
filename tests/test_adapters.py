@@ -1,4 +1,6 @@
-"""Real HTTP adapters (Ollama, OpenAI-compatible, ComfyUI, MOSS-TTS, Piper) tested against in-process fake servers."""
+"""آداپتورهای انتشار: بستهٔ دستی، اسکلتِ Instagram Graph و شرطِ انتشارِ خودکار.
+
+Real HTTP adapters (Ollama, OpenAI-compatible, ComfyUI, MOSS-TTS, Piper) tested against in-process fake servers."""
 from __future__ import annotations
 
 import logging
@@ -25,6 +27,7 @@ MSG = [{"role": "user", "content": "hi"}]
 # ------------------------------------------------------------------ Ollama
 
 def test_ollama_structured_output_and_think_flag():
+    """آزمون: ollama structured output and think flag."""
     with fakes.ollama_server() as srv:
         p = OllamaProvider(srv.url, "qwen3:8b")
         r = call_json("strategy", schemas.STRATEGY, system="s", user="u", provider=p)
@@ -37,6 +40,7 @@ def test_ollama_structured_output_and_think_flag():
 
 
 def test_ollama_think_rejected_retries_without_it_and_strips_think_tags():
+    """آزمون: ollama think rejected retries without it and strips think tags."""
     with fakes.ollama_server(reject_think=True, thinking_prefix=True) as srv:
         p = OllamaProvider(srv.url, "qwen3:8b")
         res = p.generate(MSG, schema=schemas.CONTINUITY)
@@ -46,6 +50,7 @@ def test_ollama_think_rejected_retries_without_it_and_strips_think_tags():
 
 
 def test_ollama_health_picks_model_and_unloads():
+    """آزمون: ollama health picks model and unloads."""
     with fakes.ollama_server(models=("gemma3:12b", "qwen3.5:9b"), loaded=("gemma3:12b",)) as srv:
         p = OllamaProvider(srv.url)
         h = p.health()
@@ -57,6 +62,7 @@ def test_ollama_health_picks_model_and_unloads():
 
 
 def test_ollama_missing_model_is_not_retryable_and_down_is():
+    """آزمون: ollama missing model is not retryable and down is."""
     with fakes.ollama_server() as srv:
         with pytest.raises(ProviderError) as e:
             OllamaProvider(srv.url, "nope:1b").generate(MSG)
@@ -70,6 +76,7 @@ def test_ollama_missing_model_is_not_retryable_and_down_is():
 # ------------------------------------------------------------------ OpenAI-compatible
 
 def test_openai_compat_modes_key_and_url_normalisation(monkeypatch):
+    """آزمون: openai compat modes key and url normalisation."""
     with fakes.openai_server() as srv:
         base = srv.url + "/v1/chat/completions"
         assert normalize_base_url(base + "/") == srv.url + "/v1"
@@ -87,6 +94,7 @@ def test_openai_compat_modes_key_and_url_normalisation(monkeypatch):
 
 
 def test_openai_compat_wrong_key_is_not_retryable_and_never_logged(caplog):
+    """آزمون: openai compat wrong key is not retryable and never logged."""
     with fakes.openai_server() as srv:
         p = OpenAICompatProvider(srv.url + "/v1", "gpt-test", api_key="wrong-key-should-not-leak-1234")
         with pytest.raises(ProviderError) as e:
@@ -102,6 +110,7 @@ def test_openai_compat_wrong_key_is_not_retryable_and_never_logged(caplog):
 
 
 def test_openai_compat_retries_overloaded_and_falls_back_from_json_schema(monkeypatch):
+    """آزمون: openai compat retries overloaded and falls back from json schema."""
     monkeypatch.setattr("time.sleep", lambda s: None)
     with fakes.openai_server(fail_times=2, reject_json_schema=True, reply='{"ok": true}') as srv:
         p = OpenAICompatProvider(srv.url + "/v1", "m", json_mode="json_schema", api_key=srv.key)
@@ -112,6 +121,7 @@ def test_openai_compat_retries_overloaded_and_falls_back_from_json_schema(monkey
 
 
 def test_provider_key_comes_only_from_env_and_settings_api_masks_it(api, monkeypatch, tmp_path):
+    """آزمون: provider key comes only from env and settings api masks it."""
     from instai import envfile
 
     monkeypatch.setattr(envfile, "ENV_PATH", tmp_path / ".env")
@@ -130,6 +140,7 @@ def test_provider_key_comes_only_from_env_and_settings_api_masks_it(api, monkeyp
 # ------------------------------------------------------------------ ComfyUI
 
 def test_workflow_input_validation_and_bindings():
+    """آزمون: workflow input validation and bindings."""
     w = get_workflow("flux_dev_fp8_t2i")
     g = w.build({"prompt": "hello", "seed": 7, "width": 640, "height": 1152})
     assert g["4"]["inputs"]["text"] == "hello" and g["2"]["inputs"]["seed"] == 7
@@ -146,6 +157,7 @@ def test_workflow_input_validation_and_bindings():
 
 
 def test_every_template_is_a_wellformed_graph():
+    """آزمون: every template is a wellformed graph."""
     for w in WORKFLOWS.values():
         assert w.template_file.exists()
         graph = w.build({"prompt": "x", "image": "i.png", "image_end": "e.png", "folder": "f", "lora_name": "l.safetensors"})
@@ -153,6 +165,7 @@ def test_every_template_is_a_wellformed_graph():
 
 
 def test_workflow_availability_checks_nodes_and_model_files():
+    """آزمون: workflow availability checks nodes and model files."""
     with fakes.comfy_server() as full, fakes.comfy_server(missing_models=("wan_2.1_vae.safetensors",)) as part:
         ok = {w["id"]: w for w in workflow_availability(full.object_info())}
         assert all(w["available"] for w in ok.values())
@@ -168,6 +181,7 @@ def test_workflow_availability_checks_nodes_and_model_files():
 
 
 def test_comfy_client_runs_graph_downloads_and_frees(tmp_path):
+    """آزمون: comfy client runs graph downloads and frees."""
     with fakes.comfy_server(polls=2) as srv:
         c = ComfyClient(srv.url)
         assert c.is_up() and "KSampler" in c.object_info()
@@ -185,6 +199,7 @@ def test_comfy_client_runs_graph_downloads_and_frees(tmp_path):
 
 
 def test_comfy_errors_are_clear_and_cancel_interrupts(tmp_path):
+    """آزمون: comfy errors are clear and cancel interrupts."""
     graph = get_workflow("flux_dev_fp8_t2i").build({"prompt": "x"})
     with fakes.comfy_server(reject=True) as srv:
         with pytest.raises(ProviderError) as e:
@@ -205,6 +220,7 @@ def test_comfy_errors_are_clear_and_cancel_interrupts(tmp_path):
 # ------------------------------------------------------------------ TTS
 
 def test_fake_tts_duration_follows_reading_speed(tmp_path):
+    """آزمون: fake tts duration follows reading speed."""
     text = "این یک جمله‌ی آزمایشی برای سنجش مدت گفتار است و کمی بلند است"
     r = FakeTTS().synthesize(text, tmp_path / "a.wav", language="fa")
     assert abs(r.seconds - estimate_seconds(text, "fa")) < 0.05 and abs(wav_duration(r.path) - r.seconds) < 0.05
@@ -212,6 +228,7 @@ def test_fake_tts_duration_follows_reading_speed(tmp_path):
 
 
 def test_moss_tts_adapter_and_engine_selection(tmp_path, monkeypatch):
+    """آزمون: moss tts adapter and engine selection."""
     ref = tmp_path / "ref.wav"
     FakeTTS().synthesize("نمونه", ref, language="fa")
     with fakes.moss_server() as srv:
@@ -229,6 +246,7 @@ def test_moss_tts_adapter_and_engine_selection(tmp_path, monkeypatch):
 
 
 def test_piper_reports_missing_engine_and_auto_selection_fails_clearly(monkeypatch, tmp_path):
+    """آزمون: piper reports missing engine and auto selection fails clearly."""
     from instai.core import settings_store
 
     settings_store.set_setting("tts_engine", "auto")

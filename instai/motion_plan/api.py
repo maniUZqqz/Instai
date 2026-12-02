@@ -1,4 +1,6 @@
-"""Motion plan API (the scene-plan engine behind the `motion_graphics` technique and the Remotion page).
+"""API برنامهٔ صحنه (پشتِ فنِ motion_graphics و صفحهٔ Remotion): کتابخانهٔ مؤلفه‌ها، اعتبارسنجی و برنامهٔ قطعیِ بدونِ مدل، برنامهٔ هر نما، تاریخچه (undo/redo/restore)، patch با دستورِ متنی، بازرسی (QA) و نقدِ بصری. فراخوان: `instai/api.py`.
+
+Motion plan API (the scene-plan engine behind the `motion_graphics` technique and the Remotion page).
 
   GET  /api/motion/components                      the component library (labels fa+en, fields, samples), the quick-start templates, the platforms, the sizes
   POST /api/motion/plan/validate   {spec, kit?}    a stand-alone check: the cleaned plan, the silent corrections, the timeline, the rule findings (no browser)
@@ -28,10 +30,12 @@ from .models import MotionPlan
 
 
 def _bad(field: str, fa: str, en: str) -> DomainError:
+    """خطای اعتبارسنجیِ ۴۰۰ برای یک فیلد."""
     return DomainError("validation_error", fa, http_status=400, details={field: ["invalid"]}, message_en=en)
 
 
 def _plan(pk) -> MotionPlan:
+    """برنامهٔ صحنه را با شناسه می‌گیرد (۴۰۴ اگر نبود)."""
     p = MotionPlan.objects.select_related("shot__scene__episode__series__page").filter(pk=pk).first()
     if p is None:
         raise DomainError("not_found", "این طرح پیدا نشد.", http_status=404, message_en="Plan not found")
@@ -39,6 +43,7 @@ def _plan(pk) -> MotionPlan:
 
 
 def _shot(pk):
+    """نمای داستان را با شناسه می‌گیرد."""
     from instai.story.models import Shot
 
     s = Shot.objects.select_related("scene__episode__series__page").filter(pk=pk).first()
@@ -48,11 +53,13 @@ def _shot(pk):
 
 
 def _plan_error(e: Exception) -> DomainError:
+    """خطای برنامه را به DomainError ۴۰۰ تبدیل می‌کند."""
     return DomainError("validation_error", str(e), http_status=400, message_en=getattr(e, "en", str(e)))
 
 
 @api_view(["GET"])
 def components_view(request):
+    """GET /api/motion/components ⇐ مؤلفه‌ها، قالب‌های شروع، اندازه‌ها و پلتفرم‌ها."""
     return Response({"components": components.public_list(), "templates": specs.TEMPLATES, "sizes": list(specs.SIZES), "default_size": specs.DEFAULT_SIZE,
                      "platforms": [{"key": k, "fa": v["fa"], "en": v["en"], "size": v["size"], "safe": v["safe"]} for k, v in motionlib.PLATFORMS.items() if k],
                      "limits": {"max_scenes": specs.MAX_SCENES, "scene_s": [specs.MIN_SCENE_S, specs.MAX_SCENE_S], "total_s": specs.MAX_TOTAL_S}, "icons": list(components.ICON_NAMES)})
@@ -60,6 +67,7 @@ def components_view(request):
 
 @api_view(["POST"])
 def validate_view(request):
+    """POST /api/motion/plan/validate ⇐ یک برنامه را وارسی و پاک می‌کند و برنامهٔ نرمال و یادداشت‌ها را می‌دهد."""
     d = request.data if isinstance(request.data, dict) else {}
     notes: list = []
     kit = kitmod.style_kit((d.get("spec") or {}).get("style") or None, (d.get("spec") or {}).get("theme") or None) if isinstance(d.get("spec"), dict) else None
@@ -78,6 +86,7 @@ def validate_view(request):
 
 @api_view(["POST"])
 def fallback_view(request):
+    """POST /api/motion/plan/fallback ⇐ از روی متنِ روایت یک برنامهٔ قطعی (بدونِ مدل) می‌سازد."""
     d = request.data if isinstance(request.data, dict) else {}
     narration = str(d.get("narration") or "")[:2000]
     try:
@@ -95,6 +104,7 @@ def fallback_view(request):
 
 
 def shot_state(shot) -> dict:
+    """وضعیتِ برنامهٔ صحنهٔ یک نمای قسمت (برنامه، کلیپ، آماده بودن)."""
     ep = shot.scene.episode
     plan = shots.latest_plan(shot)
     clip = shots.current_clip(shot)
@@ -109,6 +119,7 @@ def shot_state(shot) -> dict:
 
 @api_view(["GET", "POST"])
 def shot_motion_view(request, pk: int):
+    """GET/POST /api/shots/<pk>/motion ⇐ وضعیتِ برنامه/کلیپِ نما؛ POST برنامه را (با مدل یا قطعی) می‌نویسد."""
     shot = _shot(pk)
     if request.method == "GET":
         return Response(shot_state(shot))
@@ -132,6 +143,7 @@ def shot_motion_view(request, pk: int):
 
 @api_view(["GET", "PUT"])
 def plan_view(request, pk: int):
+    """GET/PUT /api/motion/plans/<pk> ⇐ خواندن یا جایگزینیِ برنامه."""
     plan = _plan(pk)
     if request.method == "PUT":
         d = request.data if isinstance(request.data, dict) else {}
@@ -144,6 +156,7 @@ def plan_view(request, pk: int):
 
 @api_view(["POST"])
 def plan_patch_view(request, pk: int):
+    """POST /api/motion/plans/<pk>/patch ⇐ ویرایشِ جزئی با دستورِ متنی («عنوان را بزرگ‌تر کن») یا عملیاتِ patch."""
     plan = _plan(pk)
     d = request.data if isinstance(request.data, dict) else {}
     lang = d.get("lang") if d.get("lang") in ("fa", "en") else "fa"
@@ -175,6 +188,7 @@ def plan_patch_view(request, pk: int):
 
 @api_view(["POST"])
 def plan_undo_view(request, pk: int):
+    """POST /api/motion/plans/<pk>/undo ⇐ یک نسخه به عقب."""
     try:
         return Response(plans.plan_dict(plans.step(_plan(pk), -1)))
     except plans.PlanError as e:
@@ -183,6 +197,7 @@ def plan_undo_view(request, pk: int):
 
 @api_view(["POST"])
 def plan_redo_view(request, pk: int):
+    """POST /api/motion/plans/<pk>/redo ⇐ یک نسخه به جلو."""
     try:
         return Response(plans.plan_dict(plans.step(_plan(pk), 1)))
     except plans.PlanError as e:
@@ -191,6 +206,7 @@ def plan_redo_view(request, pk: int):
 
 @api_view(["POST"])
 def plan_restore_view(request, pk: int):
+    """POST /api/motion/plans/<pk>/restore ⇐ بازگشت به نسخهٔ شمارهٔ n."""
     d = request.data if isinstance(request.data, dict) else {}
     try:
         return Response(plans.plan_dict(plans.restore(_plan(pk), int(d.get("n") or 0))))
@@ -200,6 +216,7 @@ def plan_restore_view(request, pk: int):
 
 @api_view(["POST"])
 def plan_qa_view(request, pk: int):
+    """POST /api/motion/plans/<pk>/qa ⇐ بازرسیِ قاعده‌ای (و اندازه‌گیریِ فریم‌ها) را اجرا می‌کند."""
     plan = _plan(pk)
     ep = plan.shot.scene.episode if plan.shot_id else None
     return job_response(queue.enqueue("motion.qa", {"plan_id": plan.pk}, episode=ep, page=ep.series.page if ep else None, title="motion check", max_attempts=1))
@@ -207,6 +224,7 @@ def plan_qa_view(request, pk: int):
 
 @api_view(["POST"])
 def plan_critique_view(request, pk: int):
+    """POST /api/motion/plans/<pk>/critique ⇐ نقدِ بصریِ برنامه با مدلِ بینایی را در صف می‌گذارد."""
     plan = _plan(pk)
     ep = plan.shot.scene.episode if plan.shot_id else None
     return job_response(queue.enqueue("motion.critique", {"plan_id": plan.pk}, episode=ep, page=ep.series.page if ep else None, title="motion critique", max_attempts=1))

@@ -1,3 +1,4 @@
+/** زبانهٔ «تولید» در ویرایشگرِ قسمت: شروعِ تولید (پیش‌نویس/نهایی)، برآوردِ زمان، پیشرفتِ کارها، ویدئو و کنترلِ کیفیت. */
 import { api } from '../../api/client'
 import type { Episode, EpisodeEstimate, Job, PageDetail, Shot } from '../../api/types'
 import { useChoose, useConfirm } from '../../components/feedback'
@@ -11,9 +12,11 @@ import { Icon } from '../../components/Icon'
 import { VideoPlayer, topVideo } from './Player'
 import { CaptionsCard } from './CaptionsCard'
 
+/** True اگر کارِ تولید فعال است. */
 const isActive = (j: Job) => j.status === 'queued' || j.status === 'running'
 const EDIT_STATES = ['storyboarding', 'asset_generation', 'quality_review', 'ready_for_approval', 'failed']
 
+/** کارهای تولیدِ فعالِ قسمت. */
 export function activeProdJobs(ep: Episode): Job[] {
   return ep.jobs.filter((j) => isActive(j) && j.kind.startsWith('prod.'))
 }
@@ -28,6 +31,7 @@ export function EstimateCard({ ep, page, fold, open }: { ep: Episode; page: Page
   const done = ep.jobs.filter((j) => j.kind.startsWith('prod.') && j.status === 'succeeded')
   const doneSec = done.reduce((n, j) => n + (j.duration_sec ?? 0), 0)
   const doneGpu = done.reduce((n, j) => n + (j.gpu_seconds ?? 0), 0)
+  /** یک ردیف را می‌سازد/نشان می‌دهد. */
   const row = (k: 'preview' | 'final') => {
     const m = est.modes[k]
     return m ? (
@@ -83,6 +87,7 @@ export function EstimateCard({ ep, page, fold, open }: { ep: Episode; page: Page
   return fold ? <Fold title={t('prod.estimate_title')} badge={sourceBadge} open={open} testid="fold-estimate">{body}</Fold> : <Card title={t('prod.estimate_title')} actions={sourceBadge}>{body}</Card>
 }
 
+/** زبانهٔ تولید: شروع (پیش‌نویس/نهایی)، پیشرفتِ کارها، ویدئو و کنترل کیفیت. */
 export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; page: PageDetail | undefined; onChanged: () => void; onProduced: () => void }) {
   const { t, f, tr } = useI18n()
   const confirm = useConfirm()
@@ -95,6 +100,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
   const est = ep.estimate as EpisodeEstimate | undefined
   const stale = ep.stale ?? {}
 
+  /** تولید را شروع می‌کند. */
   const produce = async (mode: 'preview' | 'final') => {
     if (mode === 'final' && est?.modes?.final) {
       const ok = await confirm({ message: t('prod.final_confirm', { g: f.duration(est.modes.final.gpu_seconds) }), confirmLabel: t('prod.make_final') })
@@ -108,6 +114,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
       onProduced()
     }
   }
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = (j: Job) => act.run(async () => { await api.post(`/jobs/${j.id}/cancel`, {}); onChanged() })
   const m = (k: 'keyframes_preview' | 'keyframes_final' | 'narration') => stale[k] ?? 0
   const total = stale.shots ?? shots.length
@@ -192,6 +199,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
   )
 }
 
+/** کارتِ ویدئوی ساخته‌شده. */
 function VideoCard({ ep }: { ep: Episode }) {
   const { t, f } = useI18n()
   const above = topVideo(ep)          // the newest video is already playing at the top of the page: here only its facts, no second player
@@ -240,6 +248,7 @@ function VideoCard({ ep }: { ep: Episode }) {
   )
 }
 
+/** کارتِ کنترلِ کیفیت. */
 function QcCard({ ep }: { ep: Episode }) {
   const { t, tr, lang } = useI18n()
   const checks = ep.qc?.checks ?? []

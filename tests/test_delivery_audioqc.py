@@ -1,4 +1,6 @@
-"""The sound checks on a rendered mix (0.16): a doubled narration reports the echo, a clean mix reports nothing, music as loud as the voice is named by shot and track, an
+"""کنترلِ کیفیتِ صدای میکس: پژواک، پوشانیدنِ موسیقی، وارونگیِ کانال.
+
+The sound checks on a rendered mix (0.16): a doubled narration reports the echo, a clean mix reports nothing, music as loud as the voice is named by shot and track, an
 out-of-phase mix is found. Calibrated on InstAI's own mixes: narration + side-chain-ducked music/ambience + effects (production/mixing.py, render/assemble.py);
 the numbers are in docs/BENCHMARKS.md. numpy is the one requirement; without it the checks say so and the render goes on."""
 from __future__ import annotations
@@ -15,6 +17,7 @@ SR = fx.SR
 
 
 def ff():
+    """تابعِ کمکیِ آزمون: ff."""
     return ffmpeg.binaries()[0]
 
 
@@ -22,18 +25,21 @@ def ff():
 
 @pytest.mark.parametrize("seed", [1, 2, 5, 9, 14])
 def test_clean_speech_never_reports_an_echo(seed):
+    """آزمون: clean speech never reports an echo."""
     r = audioqc.echo_report(fx.speechlike(10.0, seed=seed))
     assert r["doubled"] is False and r["strength"] < audioqc.ECHO_R * 0.6, r        # measured about 0.06 against the 0.16 line
 
 
 @pytest.mark.parametrize("delay,gain", [(0.15, 1.0), (0.15, 0.5), (0.30, 0.5), (0.50, 0.3)])
 def test_the_same_speech_twice_is_found_with_its_offset(delay, gain):
+    """آزمون: the same speech twice is found with its offset."""
     x = fx.delayed_copy(fx.speechlike(10.0, seed=3), delay, gain)
     r = audioqc.echo_report(x)
     assert r["doubled"] is True and abs(r["lag_s"] - delay) <= 0.012 and r["share"] >= audioqc.ECHO_SHARE and r["spans"], r
 
 
 def test_a_copy_that_is_not_close_is_another_sentence_not_an_echo():
+    """آزمون: a copy that is not close is another sentence not an echo."""
     r = audioqc.echo_report(fx.delayed_copy(fx.speechlike(10.0, seed=3), 2.5, 1.0))        # 2.5 s apart: beyond MAX_LAG
     assert r["doubled"] is False
 
@@ -55,6 +61,7 @@ def test_a_synthetic_tone_is_not_a_voice_and_is_never_called_an_echo():
 
 
 def test_silence_and_short_signals_are_not_judged():
+    """آزمون: silence and short signals are not judged."""
     assert audioqc.echo_report(np.zeros(10 * SR, dtype=np.float32))["doubled"] is False
     assert audioqc.echo_report(fx.speechlike(1.0, seed=1))["windows"] == 0
 
@@ -62,6 +69,7 @@ def test_silence_and_short_signals_are_not_judged():
 # ------------------------------------------------------------------------------------------------------------------------------ phase and levels
 
 def test_out_of_phase_channels_are_found_and_normal_stereo_is_not():
+    """آزمون: out of phase channels are found and normal stereo is not."""
     x = fx.speechlike(4.0, seed=2)
     assert audioqc.channel_report(x, -x)["out_of_phase"] is True
     assert audioqc.channel_report(x, x)["out_of_phase"] is False
@@ -70,6 +78,7 @@ def test_out_of_phase_channels_are_found_and_normal_stereo_is_not():
 
 
 def test_level_helpers():
+    """آزمون: level helpers."""
     t = np.full(SR, 0.1, dtype=np.float32)
     assert audioqc.level_db(t) == -20.0 and audioqc.peak_db(t) == -20.0 and audioqc.level_db(np.zeros(0, dtype=np.float32)) == -120.0
 
@@ -77,6 +86,7 @@ def test_level_helpers():
 # ------------------------------------------------------------------------------------------------------------------------------ music over the voice
 
 def test_the_voice_must_stand_above_the_bed_while_it_speaks():
+    """آزمون: the voice must stand above the bed while it speaks."""
     voice = fx.speechlike(6.0, seed=4, level_db=-22.0)
     windows = [{"shot": 1, "from": 0.0, "to": 3.0}, {"shot": 2, "from": 3.0, "to": 6.0}]
     loud = fx.pulse_music(6.0, level_db=-24.0)                                            # 2 dB under the voice
@@ -90,6 +100,7 @@ def test_the_voice_must_stand_above_the_bed_while_it_speaks():
 
 
 def test_pauses_inside_a_narration_do_not_count_as_a_quiet_voice():
+    """آزمون: pauses inside a narration do not count as a quiet voice."""
     voice = fx.speechlike(8.0, seed=4, level_db=-22.0, pause_every=2, pause_s=1.2)       # a lot of silence in the window
     bed = fx.pulse_music(8.0, level_db=-40.0)
     row = audioqc.masking_by_window(voice, bed, [{"shot": 1, "from": 0.0, "to": 8.0}])[0]
@@ -142,6 +153,7 @@ def final_mix(tmp_path, shots, timeline, tracks, narr, total, name="final"):
 
 
 def test_a_clean_episode_mix_reports_nothing(tmp_path, ffmpeg_available):
+    """آزمون: a clean episode mix reports nothing."""
     shots, timeline, tracks, narr, total = episode_parts(tmp_path)
     mp4 = final_mix(tmp_path, shots, timeline, tracks, narr, total)
     rep = audioqc.analyze_episode(mp4, shots, timeline, tracks, tmp_path / "w")
@@ -154,6 +166,7 @@ def test_a_clean_episode_mix_reports_nothing(tmp_path, ffmpeg_available):
 
 
 def test_a_loud_effect_over_the_voice_names_the_shot_and_the_track(tmp_path, ffmpeg_available):
+    """آزمون: a loud effect over the voice names the shot and the track."""
     shots, timeline, tracks, narr, total = episode_parts(tmp_path, sfx_db=-1.0, sfx_duck=False)       # «door slam» in shot 2 at nearly full level, not ducked
     mp4 = final_mix(tmp_path, shots, timeline, tracks, narr, total)
     rep = audioqc.analyze_episode(mp4, shots, timeline, tracks, tmp_path / "w")
@@ -166,6 +179,7 @@ def test_a_loud_effect_over_the_voice_names_the_shot_and_the_track(tmp_path, ffm
 
 
 def test_a_music_bed_that_is_too_loud_even_after_ducking_is_named(tmp_path, ffmpeg_available):
+    """آزمون: a music bed that is too loud even after ducking is named."""
     shots, timeline, tracks, narr, total = episode_parts(tmp_path, music_db=12.0)       # the bed is far too loud: ducking cannot save the words
     rep = audioqc.analyze_episode(final_mix(tmp_path, shots, timeline, tracks, narr, total), shots, timeline, tracks, tmp_path / "w")
     assert rep["masking"]["masked"], rep["masking"]
@@ -176,6 +190,7 @@ def test_a_music_bed_that_is_too_loud_even_after_ducking_is_named(tmp_path, ffmp
 
 
 def test_a_doubled_narration_is_found_and_the_shot_is_named(tmp_path, ffmpeg_available):
+    """آزمون: a doubled narration is found and the shot is named."""
     shots, timeline, tracks, narr, total = episode_parts(tmp_path, doubled_narration=True, seconds_per_shot=7.0)
     mp4 = final_mix(tmp_path, shots, timeline, tracks, narr, total)
     rep = audioqc.analyze_episode(mp4, shots, timeline, tracks, tmp_path / "w")
@@ -202,6 +217,7 @@ def test_a_track_that_carries_speech_is_named_when_the_narration_alone_is_fine(t
 
 
 def test_an_episode_without_tracks_has_nothing_to_mask_and_a_doubled_narration_is_the_narration(tmp_path, ffmpeg_available):
+    """آزمون: an episode without tracks has nothing to mask and a doubled narration is the narration."""
     shots, timeline, tracks, narr, total = episode_parts(tmp_path, doubled_narration=True, seconds_per_shot=7.0)
     mp4 = final_mix(tmp_path, shots, timeline, [], narr, total)
     rep = audioqc.analyze_episode(mp4, shots, timeline, [], tmp_path / "w")
@@ -211,6 +227,7 @@ def test_an_episode_without_tracks_has_nothing_to_mask_and_a_doubled_narration_i
 
 
 def test_a_phase_inverted_file_is_found_by_the_file_check(tmp_path, ffmpeg_available):
+    """آزمون: a phase inverted file is found by the file check."""
     import subprocess
 
     wav = fx.write_wav(tmp_path / "s.wav", fx.speechlike(3.0, seed=2))
@@ -226,6 +243,7 @@ def test_a_phase_inverted_file_is_found_by_the_file_check(tmp_path, ffmpeg_avail
 # ------------------------------------------------------------------------------------------------------------------------------ degrade
 
 def test_without_numpy_the_checks_say_so_and_nothing_fails(monkeypatch, tmp_path):
+    """آزمون: without numpy the checks say so and nothing fails."""
     monkeypatch.setattr(audioqc, "np", None)
     assert audioqc.available() is False
     rep = audioqc.analyze_file(tmp_path / "x.mp4")
@@ -235,6 +253,7 @@ def test_without_numpy_the_checks_say_so_and_nothing_fails(monkeypatch, tmp_path
 
 
 def test_a_file_without_sound_or_a_missing_file_never_raises(tmp_path, ffmpeg_available):
+    """آزمون: a file without sound or a missing file never raises."""
     import subprocess
 
     silent = tmp_path / "silent.mp4"

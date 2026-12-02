@@ -1,3 +1,4 @@
+/** اجزای مشترکِ «دامنه»: نشانِ وضعیتِ قسمت و کار، پیامِ خطای قابلِ فهم، متنِ فعالیتِ زندهٔ کار، نماهای کار (JobView) و شمارنده‌ی GPU. */
 import { useEffect, useState, type ReactNode } from 'react'
 import type { EpisodeState, GpuInfo, Job, JobActivity } from '../api/types'
 import { useI18n } from '../i18n'
@@ -22,11 +23,13 @@ const STATE_TONE: Record<string, Tone> = {
 }
 export const BUSY_STATES: EpisodeState[] = ['scripting', 'asset_generation', 'animation', 'assembly']
 
+/** نشانِ رنگیِ وضعیتِ قسمت. */
 export function StateBadge({ state, label }: { state: string; label?: string }) {
   const { tr } = useI18n()
   return <Badge tone={STATE_TONE[state] ?? 'neutral'}>{tr('state.' + state, label ?? state)}</Badge>
 }
 
+/** نشانِ وضعیتِ کار. */
 export function JobStatusBadge({ status }: { status: string }) {
   const { tr } = useI18n()
   const tone: Tone = status === 'succeeded' ? 'ok' : status === 'failed' ? 'err' : status === 'running' ? 'info' : status === 'queued' ? 'warn' : 'neutral'
@@ -184,6 +187,7 @@ export function JobView({ job, offline, onCancel, compact, extra }: { job: Job; 
   )
 }
 
+/** شمارنده‌ی مصرفِ GPU. */
 export function GpuMeter({ gpu, busyReason }: { gpu: Pick<GpuInfo, 'present' | 'name' | 'total_mb' | 'used_mb' | 'utilization'> | null; busyReason?: string }) {
   const { t, f } = useI18n()
   if (!gpu || !gpu.present) {

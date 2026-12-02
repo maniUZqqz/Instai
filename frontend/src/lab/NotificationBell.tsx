@@ -1,3 +1,4 @@
+/** زنگِ اعلان‌ها در نوارِ بالا: شمارِ خوانده‌نشده و فهرستِ کشوییِ آخرین اعلان‌ها (`/api/notifications`). */
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
@@ -8,6 +9,7 @@ import type { NotificationRow, NotificationsPayload } from './api2'
 import { useL } from './useL'
 import './lab.css'
 
+/** رنگِ نشانِ اعلان بر پایهٔ سطح. */
 export function levelTone(l: NotificationRow['level']): 'ok' | 'warn' | 'err' | 'info' {
   return l === 'ok' ? 'ok' : l === 'warn' ? 'warn' : l === 'error' ? 'err' : 'info'
 }
@@ -23,9 +25,11 @@ export function NotificationBell() {
   useEffect(() => setOpen(false), [loc.pathname])
   useEffect(() => {
     if (!open) return
+    /** رویدادِ سندِ مرورگر را پردازش می‌کند. */
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    /** کلیدِ فشرده‌شده را پردازش می‌کند. */
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)

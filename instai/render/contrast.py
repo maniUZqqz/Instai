@@ -1,4 +1,6 @@
-"""Colour contrast for text that must stay readable (WCAG relative luminance).
+"""کنتراستِ رنگ برای متنی که باید خوانا بماند (روشناییِ نسبیِ WCAG). همتای پایتونیِ `readableOn/accentOn/mix` در `remotion/src/kit/theme.ts`: هرگز رنگِ متنی بدونِ بررسیِ کنتراست در برابرِ زمینهٔ خودش.
+
+Colour contrast for text that must stay readable (WCAG relative luminance).
 
 A Python twin of `readableOn` / `accentOn` / `mix` in remotion/src/kit/theme.ts (the code-to-video kit has the same rule: never a text colour without a check
 against its own surface). The caption engine uses it so that whatever look a series has, the word being spoken, the plain words and the box behind them
@@ -26,12 +28,14 @@ def norm(value, default: str) -> str:
 
 
 def channels(c: str) -> tuple[int, int, int]:
+    """رنگِ `#rrggbb` را به سه عددِ ۰ تا ۲۵۵ تبدیل می‌کند."""
     return int(c[1:3], 16), int(c[3:5], 16), int(c[5:7], 16)
 
 
 def luminance(c: str) -> float:
     """Relative luminance of a '#RRGGBB' colour, 0 (black) .. 1 (white)."""
     def f(v: int) -> float:
+        """یک کانال را به نورِ خطی تبدیل می‌کند."""
         s = v / 255
         return s / 12.92 if s <= 0.03928 else ((s + 0.055) / 1.055) ** 2.4
 
@@ -40,6 +44,7 @@ def luminance(c: str) -> float:
 
 
 def contrast(a: str, b: str) -> float:
+    """نسبتِ کنتراستِ دو رنگ (۱ تا ۲۱)."""
     hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
     return (hi + 0.05) / (lo + 0.05)
 

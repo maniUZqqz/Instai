@@ -1,3 +1,4 @@
+/** گامِ «پژوهش» اتاقِ توسعه: پژوهشِ canon (سریالِ واقعی) یا موضوعی، با منبع و ادعاهای ارجاع‌دار. */
 import { useState } from 'react'
 import { api } from '../../../api/client'
 import type { ResearchDocT } from '../../../api/types'
@@ -17,6 +18,7 @@ interface CanonContent {
   caveats?: string[]
 }
 
+/** گامِ پژوهش (canon یا موضوعی). */
 export function ResearchStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, step, reload } = p
@@ -24,7 +26,9 @@ export function ResearchStep(p: StepProps) {
   const doc: ResearchDocT | undefined = dev.research[mode]
   const [topic, setTopic] = useState(doc?.content.topic ?? dev.series.title)
   const [version, setVersion] = useState(0)
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onSucceeded: () => { reload(); setVersion((v) => v + 1) } })
+  /** عمل را اجرا می‌کند. */
   const run = () => runner.start(() => api.post(`/series/${dev.series.id}/research`, { mode, topic, language: lang }))
   const fetchErrors: string[] = doc?.meta?.fetch_errors ?? []
   return (
@@ -60,13 +64,16 @@ export function ResearchStep(p: StepProps) {
   )
 }
 
+/** نمایشِ پژوهشِ canon. */
 function CanonView({ dev, doc, reload }: StepProps & { doc: ResearchDocT }) {
   const { t } = useI18n()
   const c = doc.content as CanonContent
   const [summary, setSummary] = useState(c.summary ?? '')
   const act = useAction()
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = (content: CanonContent) => act.run(async () => { await api.patch(`/research-docs/${doc.id}`, { content }); reload() }, { success: t('common.saved') })
   const drop = (group: keyof CanonContent, i: number) => save({ ...c, [group]: ((c[group] as unknown[]) ?? []).filter((_, j) => j !== i) })
+  /** یک مورد را حذف می‌کند (درخواست DELETE). */
   const del = (group: keyof CanonContent, i: number) => (
     <Button size="sm" variant="ghost" iconOnly icon="trash" aria-label={t('common.remove')} onClick={() => drop(group, i)} />
   )
@@ -125,6 +132,7 @@ function CanonView({ dev, doc, reload }: StepProps & { doc: ResearchDocT }) {
   )
 }
 
+/** گروهِ ادعاها/نکته‌ها در نمایشِ پژوهش. */
 function Group({ title, n, children }: { title: string; n?: number; children: React.ReactNode }) {
   return (
     <div className="stack-sm">
@@ -134,6 +142,7 @@ function Group({ title, n, children }: { title: string; n?: number; children: Re
   )
 }
 
+/** نمایشِ پژوهشِ موضوعی. */
 function TopicView({ dev, doc }: StepProps & { doc: ResearchDocT }) {
   const { t } = useI18n()
   const c = doc.content as { claims?: { claim: string; stance: string; source_ids: number[]; unsupported?: boolean }[]; analogies?: string[]; visual_metaphors?: string[]; caveats?: string[]; unsupported_count?: number }

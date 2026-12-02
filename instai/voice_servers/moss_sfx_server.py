@@ -1,11 +1,13 @@
-"""Adapted from Qasem: processing-server/audio/moss_sfx_server.py (same /health + /run protocol as the NMarketing agent).
+r"""سرورِ MOSS-SoundEffect (افکت و فضای صوتی) با همان پروتکلِ `/health` + `/run`. برگرفته از Qasem.
+
+Adapted from Qasem: processing-server/audio/moss_sfx_server.py (same /health + /run protocol as the NMarketing agent).
 InstAI runs these from its own folder: `--home` is the InstAI root (models/ and vendor/ live there).
 
 Ambience and sound effects: MOSS-SoundEffect v2.0 (DiT + DAC + Qwen3 text encoder, Apache-2.0).
 
-Run by agent.py inside venvs\\moss-sfx (Download-Models.bat makes it):
+Run by agent.py inside venvs\moss-sfx (Download-Models.bat makes it):
 
-    venvs\\moss-sfx\\Scripts\\python.exe audio\\moss_sfx_server.py --port 5641 [--fake]
+    venvs\moss-sfx\Scripts\python.exe audio\moss_sfx_server.py --port 5641 [--fake]
 
 POST /run {"prompt": English description, "seconds": 0.5-30, "out": <wav path>, "steps"?, "cfg_scale"?, "seed"?}
 -> {"ok", "seconds", "sample_rate"}   (48 kHz mono)
@@ -24,9 +26,12 @@ MAX_SECONDS = 30.0
 
 
 class MossSFX(Worker):
+    """کارگرِ افکتِ صوتی با مدلِ MOSS-SoundEffect."""
+
     name = "moss-sfx"
 
     def load(self, args):
+        """مدل را از پوشهٔ models/vendor بار می‌کند."""
         os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
         os.environ.setdefault("TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD", "1")
         import soundfile as sf
@@ -48,6 +53,7 @@ class MossSFX(Worker):
 
     @staticmethod
     def _params(body):
+        """پرامپت و مدتِ (محدودشده) را از بدنه می‌خواند (پرامپتِ خالی ⇐ خطا)."""
         prompt = str(body.get("prompt") or "").strip()
         if not prompt:
             raise WorkerError("prompt is empty", 400)
@@ -60,6 +66,7 @@ class MossSFX(Worker):
         return prompt, seconds
 
     def run(self, body):
+        """صدا را با مدل می‌سازد و مسیرِ wav را برمی‌گرداند."""
         prompt, seconds = self._params(body)
         seed = int(body.get("seed") or 0)
         with self.torch.inference_mode():
@@ -75,6 +82,7 @@ class MossSFX(Worker):
         return {"ok": True, "seconds": seconds, "sample_rate": self.pipe.sample_rate, "seed": seed}
 
     def fake_run(self, body):
+        """صدای ساختگی با همان مدت."""
         _prompt, seconds = self._params(body)
         write_wav(body["out"], fake_tone(seconds, 16000, 440.0), 16000)
         return {"ok": True, "seconds": seconds, "sample_rate": 16000, "fake": True}

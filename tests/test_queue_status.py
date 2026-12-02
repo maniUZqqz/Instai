@@ -1,4 +1,6 @@
-"""The queue says exactly what is happening: what step, what it is for (page / series / episode / shot), which model on which device, the live line
+"""وضعیتِ ساده‌شدهٔ صف (در حال اجرا، منتظر، زمان‌بندی).
+
+The queue says exactly what is happening: what step, what it is for (page / series / episode / shot), which model on which device, the live line
 (tokens so far, sampler step x of y), an estimate - in plain Persian and English. Plus the Persian error line of a failed job."""
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ GB = 1024 ** 3
 
 
 def make_episode():
+    """تابعِ کمکیِ آزمون: make episode."""
     from instai.pages.models import ContentPage
     from instai.story.models import Episode, Series
 
@@ -21,6 +24,7 @@ def make_episode():
 
 
 def job(kind="story.script", status="running", live=None, episode=None, resource="gpu", **kw):
+    """تابعِ کمکیِ آزمون: job."""
     from instai.jobs.models import Job
     from django.utils import timezone
 
@@ -29,6 +33,7 @@ def job(kind="story.script", status="running", live=None, episode=None, resource
 
 
 def act(j):
+    """تابعِ کمکیِ آزمون: act."""
     from instai.jobs.describe import activity
 
     j.refresh_from_db()
@@ -36,6 +41,7 @@ def act(j):
 
 
 def test_llm_job_says_step_target_model_device_and_tokens():
+    """آزمون: llm job says step target model device and tokens."""
     ep = make_episode()
     a = act(job(live={"phase": "generating", "model": "qwen3:8b", "device": "gpu", "gpu_pct": 100, "tokens": 120, "tps": 18.2}, episode=ep))
     assert a["title_fa"] == "نوشتن فیلم‌نامه" and a["title_en"] == "Writing the script"
@@ -47,6 +53,7 @@ def test_llm_job_says_step_target_model_device_and_tokens():
 
 
 def test_a_model_partly_on_the_cpu_is_flagged_as_slow():
+    """آزمون: a model partly on the cpu is flagged as slow."""
     a = act(job(live={"phase": "generating", "model": "qwq:32b", "device": "mixed", "gpu_pct": 38, "tokens": 5}))
     assert a["device"] == "mixed" and a["warn"] is True
     assert "۳۸٪" in a["device_fa"] and "CPU" in a["device_fa"] and "کند" in a["device_fa"] and "38%" in a["device_en"]
@@ -57,6 +64,7 @@ def test_a_model_partly_on_the_cpu_is_flagged_as_slow():
 
 
 def test_comfyui_shot_job_shows_step_of_steps_and_the_shot():
+    """آزمون: comfyui shot job shows step of steps and the shot."""
     ep = make_episode()
     a = act(job(kind="prod.keyframes", live={"phase": "sampling", "step": 8, "steps": 20, "eta_sec": 95, "shot": 3, "shots": 8, "model": "FLUX.1 [dev] FP8",
                                               "device": "gpu"}, episode=ep))
@@ -66,6 +74,7 @@ def test_comfyui_shot_job_shows_step_of_steps_and_the_shot():
 
 
 def test_phases_before_the_first_token_or_step_are_explained():
+    """آزمون: phases before the first token or step are explained."""
     texts = {p: act(job(live={"phase": p}))["line_fa"] for p in ("loading_model", "prefill", "starting_comfy", "speaking", "retry")}
     assert "بارگذاری" in texts["loading_model"] and "اولین کلمه" in texts["prefill"] and "ComfyUI" in texts["starting_comfy"]
     assert "صدا" in texts["speaking"] and "تلاش" in texts["retry"]
@@ -73,18 +82,21 @@ def test_phases_before_the_first_token_or_step_are_explained():
 
 
 def test_waiting_for_the_gpu_is_translated():
+    """آزمون: waiting for the gpu is translated."""
     a = act(job(waiting_reason="GPU busy: another program uses 8.1 GB of VRAM"))
     assert a["phase"] == "waiting_gpu" and "۸٫۱ گیگابایت" in a["line_fa"] and a["line_en"].startswith("GPU busy")
     assert "منتظر" in act(job(waiting_reason="waiting for another GPU job of InstAI"))["line_fa"]
 
 
 def test_queued_job_and_planned_device():
+    """آزمون: queued job and planned device."""
     q = act(job(status="queued", resource="gpu"))
     assert q["phase"] == "queued" and "در صف" in q["line_fa"] and q["device"] == "gpu" and "قرار است" in q["device_fa"]
     assert act(job(status="queued", resource="net"))["device"] == "net"
 
 
 def test_finished_job_keeps_what_it_used_but_makes_no_promise():
+    """آزمون: finished job keeps what it used but makes no promise."""
     done = act(job(status="succeeded", live={"model": "qwen3:8b", "device": "gpu", "tokens": 900}))
     assert done["model"] == "qwen3:8b" and done["device"] == "gpu" and done["line_fa"] == ""
     bare = act(job(status="failed", resource="gpu"))
@@ -92,6 +104,7 @@ def test_finished_job_keeps_what_it_used_but_makes_no_promise():
 
 
 def test_estimate_when_the_code_has_none_comes_from_the_job_estimate():
+    """آزمون: estimate when the code has none comes from the job estimate."""
     from datetime import timedelta
 
     from django.utils import timezone
@@ -103,6 +116,7 @@ def test_estimate_when_the_code_has_none_comes_from_the_job_estimate():
 
 
 def test_job_api_carries_live_and_activity_and_does_not_query_per_job(api, django_assert_max_num_queries):
+    """آزمون: job api carries live and activity and does not query per job."""
     ep = make_episode()
     ids = [job(episode=ep, live={"phase": "generating", "tokens": i, "model": "m", "device": "gpu"}).pk for i in range(1, 9)]
     d = api.get(f"/api/jobs/{ids[0]}").json()
@@ -114,6 +128,7 @@ def test_job_api_carries_live_and_activity_and_does_not_query_per_job(api, djang
 
 
 def test_live_is_throttled_and_flushed(monkeypatch):
+    """آزمون: live is throttled and flushed."""
     from instai.jobs import queue
     from instai.jobs.context import JobContext
     from instai.jobs.models import Job
@@ -138,11 +153,13 @@ def test_live_is_throttled_and_flushed(monkeypatch):
 
 
 def test_a_provider_error_is_stored_with_its_persian_line_first(worker):
+    """آزمون: a provider error is stored with its persian line first."""
     from instai.jobs import queue, registry
     from instai.jobs.models import Job
     from instai.providers.base import ProviderError
 
     def boom(ctx):
+        """تابعِ کمکیِ آزمون: boom."""
         raise ProviderError("Ollama sent nothing for 900 s (model qwq:32b)", retryable=False, code="llm_timeout",
                             fa="مدل «qwq:32b» تا ۹۰۰ ثانیه هیچ پاسخی نداد. مدل کوچک‌تری انتخاب کنید.")
 

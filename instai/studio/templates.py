@@ -1,4 +1,6 @@
-"""Format templates: which development steps a series goes through before episodes are written.
+"""قالب‌های محتوا (Format templates): سریال پیش از نوشتنِ قسمت‌ها از کدام گام‌های توسعه می‌گذرد. قالب داده است نه کد؛ سه قالبِ آغازین داخلی (`BUILTIN_TEMPLATES`) و مالک می‌تواند هر قالب را کپی یا قالبِ تازه بنویسد (جدولِ `FormatTemplate`). نوع‌های گام در `STEP_KINDS`.
+
+Format templates: which development steps a series goes through before episodes are written.
 
 A template is data, not code. The three launch formats ship as built-in templates; the owner can duplicate any template or write a
 new one in the UI (pick steps, titles, the brainstorm lens of each board). `base_format` supplies the policy flags (fan notice,
@@ -42,6 +44,7 @@ PROFILE_MODES = ["character"]
 
 
 def _step(key, kind, fa, en, help_fa, help_en, **params) -> dict:
+    """یک گامِ قالب (کلید، نوع، عنوان و راهنما به دو زبان، پارامترها) می‌سازد."""
     return {"key": key, "kind": kind, "title_fa": fa, "title_en": en, "help_fa": help_fa, "help_en": help_en, "params": params}
 
 
@@ -156,10 +159,12 @@ _KEY = re.compile(r"[^a-z0-9_]+")
 
 
 def slug(text: str) -> str:
+    """متنی را به کلیدِ انگلیسیِ کوتاه (حروف/عدد/_) تبدیل می‌کند."""
     return _KEY.sub("_", (text or "").lower().strip()).strip("_")[:40] or "template"
 
 
 def normalize_step(raw: Any, used: set[str]) -> dict | None:
+    """یک گامِ خامِ قالبِ مالک را وارسی و تمیز می‌کند (نوعِ ناشناخته ⇐ None؛ کلیدِ تکراری یکتا می‌شود)."""
     if not isinstance(raw, dict) or raw.get("kind") not in STEP_KINDS:
         return None
     kind = raw["kind"]
@@ -194,6 +199,7 @@ def normalize_step(raw: Any, used: set[str]) -> dict | None:
 
 
 def normalize_template(data: dict | None, *, key: str = "") -> dict:
+    """قالبِ مالک را به شکلِ کامل و امن درمی‌آورد (فرمتِ پایه، گام‌ها، نام‌ها)."""
     d = data or {}
     base = d.get("base_format") if d.get("base_format") in formats.FORMATS else formats.CUSTOM
     used: set[str] = set()
@@ -220,6 +226,7 @@ def normalize_template(data: dict | None, *, key: str = "") -> dict:
 # ------------------------------------------------------------------ lookup (built-ins + database)
 
 def _user_templates() -> dict[str, dict]:
+    """قالب‌های مالک از دیتابیس (خطا ⇐ خالی)."""
     from .models import FormatTemplate
 
     try:
@@ -229,10 +236,12 @@ def _user_templates() -> dict[str, dict]:
 
 
 def all_templates() -> list[dict]:
+    """همهٔ قالب‌ها: داخلی + مالک."""
     return [copy.deepcopy(t) for t in BUILTIN_TEMPLATES.values()] + list(_user_templates().values())
 
 
 def get_template(key: str | None) -> dict:
+    """قالب را با کلید می‌گیرد؛ ناشناخته ⇐ قالبِ پیش‌فرض."""
     key = key or ""
     if key in BUILTIN_TEMPLATES:
         return copy.deepcopy(BUILTIN_TEMPLATES[key])
@@ -243,8 +252,10 @@ def get_template(key: str | None) -> dict:
 
 
 def template_for_page(page) -> dict:
+    """قالبِ یک صفحه (کلیدِ قالب یا فرمتش)."""
     return get_template(page.template_key or page.format)
 
 
 def template_for_series(series) -> dict:
+    """قالبِ یک سریال (کلیدِ خودش، یا صفحه، یا فرمتِ صفحه)."""
     return get_template(series.template_key or series.page.template_key or series.page.format)

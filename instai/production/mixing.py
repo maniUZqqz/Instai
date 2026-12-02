@@ -1,4 +1,6 @@
-"""Music, ambience and sound effects of an episode: planning (from the page's audio settings, the scenes' locations and the shots' `sfx` text),
+"""موسیقی، فضا و افکت‌های صوتیِ قسمت: طرح‌ریزی (از تنظیمِ صدای صفحه، مکانِ صحنه‌ها و متنِ `sfx` نماها)، ساخت (موسیقی با ACE-Step و فضا/افکت با MOSS-SoundEffect از طریقِ مسیریابیِ GPU) و نشانی‌یابیِ ترک‌ها برای مونتاژ. فراخوان: production/api_post.py، production/pipeline.py.
+
+Music, ambience and sound effects of an episode: planning (from the page's audio settings, the scenes' locations and the shots' `sfx` text),
 generation (ACE-Step music, MOSS-SoundEffect ambience/SFX through the GPU router - a worker PC can make them), and resolution to absolute
 timeline positions for the FFmpeg mix (ducking under dialogue, fades, gains). The filter maths lives in render/assemble.py."""
 from __future__ import annotations
@@ -23,6 +25,7 @@ SFX_MAX = 30.0
 
 
 def music_prompt(page) -> str:
+    """پرامپتِ موسیقیِ زمینه از حالِ‌وهوای تنظیمِ صدای صفحه (آرام، پرانرژی، ...)."""
     aud = page.profile("audio")
     mood = (aud.get("music_mood") or "calm").lower()
     return f"{MOOD_PROMPTS.get(mood, mood)}, instrumental background music for a short video, no vocals, steady tempo"
@@ -133,5 +136,6 @@ def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
 
 
 def mix_hash_parts(ep) -> list:
+    """اجزای هشِ میکس (ترک‌ها، زمان‌ها، بلندی‌ها، دارایی‌ها) تا تغییرِ میکس شناخته شود."""
     return [[t.pk, t.kind, t.start_sec, t.end_sec, t.gain_db, t.duck, t.fade_in, t.fade_out, t.asset.sha256 if t.asset_id else ""]
             for t in ep.mix_tracks.select_related("asset").all()]

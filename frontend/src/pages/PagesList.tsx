@@ -1,3 +1,4 @@
+/** فهرستِ صفحه‌های محتوایی (کارت‌ها) و دکمهٔ «صفحهٔ تازه». */
 import { useState } from 'react'
 import type { PageBrief } from '../api/types'
 import { PageCard } from '../components/PageCard'
@@ -5,6 +6,7 @@ import { Async, CardSkeletons, Empty, LinkButton, PageHead, Segmented } from '..
 import { useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
 
+/** فهرستِ صفحه‌های محتوایی (کارت‌ها) و دکمهٔ «صفحهٔ تازه». */
 export default function PagesList() {
   const { t } = useI18n()
   useTitle(t('nav.pages'))

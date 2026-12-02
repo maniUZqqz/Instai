@@ -1,4 +1,6 @@
-"""The delivery package of a publication: one file per network the page posts to, the caption after its check, the hashtags, the subtitles and the cover when they exist.
+"""بستهٔ تحویلِ یک انتشار: یک فایل برای هر شبکه‌ای که صفحه در آن پست می‌گذارد، کپشنِ وارسی‌شده، هشتگ‌ها، زیرنویس و کاور (در صورتِ وجود). محتوا طبقِ docs/DELIVERY.md. فراخوان: publishing/services.export_package.
+
+The delivery package of a publication: one file per network the page posts to, the caption after its check, the hashtags, the subtitles and the cover when they exist.
 
 What goes in (docs/DELIVERY.md):
 * the finished episode (`episode-NN.mp4`, as before) - always;
@@ -62,10 +64,12 @@ def tags_for(pub, page, series=None, episode=None) -> tuple[list[str], list[str]
 
 
 def tags_text(tags: list[str]) -> str:
+    """هشتگ‌ها را به یک خط «#a #b» تبدیل می‌کند."""
     return " ".join("#" + t for t in tags if t)
 
 
 def lint_for(pub, caption: str | None = None, tags: list | None = None, networks: list[str] | None = None) -> list[dict]:
+    """کپشن (و هشتگ‌ها) را برای شبکه‌های انتخابی وارسی می‌کند؛ هشدارها."""
     ep = pub.episode
     page = ep.series.page
     page_nets, _ = page_networks(page)
@@ -145,6 +149,7 @@ def plan_for(pub, video: Asset | None = None, info: dict | None = None) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------------- building
 
 def _readme(pub, plan: dict, results: dict[str, dict], srt_name: str | None = None) -> str:
+    """متنِ راهنمای داخلِ بسته (هر فایل برای کدام شبکه، هشدارها)."""
     ep = pub.episode
     page = ep.series.page
     schedule = pub.scheduled_at.strftime("%Y-%m-%d %H:%M UTC") if pub.scheduled_at else "not scheduled"
@@ -243,6 +248,7 @@ def build(pub, video: Asset, tmp: Path, ctx=None) -> tuple[list[tuple[str, Path 
 
 
 def write_zip(entries: list[tuple[str, Path | bytes]], zip_path: Path) -> None:
+    """فهرستِ (نام، مسیر/بایت) را در یک zip می‌نویسد."""
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as z:
         for name, data in entries:
             if isinstance(data, (bytes, bytearray)):
@@ -252,8 +258,10 @@ def write_zip(entries: list[tuple[str, Path | bytes]], zip_path: Path) -> None:
 
 
 def make_workdir() -> Path:
+    """پوشهٔ موقتِ ساختِ بسته در media."""
     return Path(tempfile.mkdtemp(prefix="exp-", dir=settings.MEDIA_ROOT))
 
 
 def cleanup(path: Path) -> None:
+    """پوشهٔ موقت را پاک می‌کند."""
     shutil.rmtree(path, ignore_errors=True)

@@ -1,6 +1,7 @@
 # InstAI - working rules
 
 Full product and engineering brief: `docs/BRIEF.md` (read it first in every new session).
+Developer docs in Persian (architecture, every file, where to change what): `docs/ARCHITECTURE-fa.md`, `docs/FILES-fa.md`, `docs/DOCS-PROGRESS.md`; every file and function carries a Persian comment. After adding a file run `python scripts/gen_files_doc.py`; comment-only changes are proven with `python scripts/check_comments_only.py`.
 Decisions made so far: `docs/DECISIONS.md`. Measured numbers: `docs/BENCHMARKS.md`. Models and licences: `docs/MODELS.md`.
 
 ## Working with the owner (brief section 0)

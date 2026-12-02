@@ -1,3 +1,4 @@
+/** هشدارِ فضای دیسک پیش از دانلودِ بزرگ. */
 import { useConfirm } from '../components/feedback'
 import { Notice } from '../components/ui'
 import { useI18n } from '../i18n'

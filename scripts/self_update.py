@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""InstAI self-update: START.bat / START-WORKER.bat call this first so the next double-click brings the latest version from GitHub (main).
+r"""به‌روزرسانیِ خودکار: `START.bat` و `START-WORKER.bat` اول این را اجرا می‌کنند تا دوبار کلیکِ بعدی آخرین `main` را از GitHub بگیرد. با git (فقط fast-forward) اگر پوشه کلون است، وگرنه با ZIP. هر فایلِ عوض‌شده پیش از رونویسی در `data/update/backup-*.zip` می‌رود و اگر وسطِ کپی خطا بیاید همه برمی‌گردد. پوشه‌های کاربر در `PROTECTED` هرگز دست نمی‌خورند؛ نسخهٔ پایین‌تر نصب نمی‌شود؛ بی‌اینترنت بی‌صدا ادامه می‌دهد. کدِ خروج ۱۰ = خودِ START.bat عوض شده. فراخوان: START*.bat، scripts/apply_update.py.
+
+InstAI self-update: START.bat / START-WORKER.bat call this first so the next double-click brings the latest version from GitHub (main).
 Python 3.8+ standard library only (it runs with the project's venv, or any Python, before anything else is installed). Console text is
-English / ASCII on purpose (the Windows console garbles Persian); everything is also written to data\\logs\\update.log.
+English / ASCII on purpose (the Windows console garbles Persian); everything is also written to data\logs\update.log.
 
   python scripts/self_update.py             update when GitHub's main is newer (never blocks start-up: every problem ends with "continuing")
   python scripts/self_update.py --check     only say whether an update is available
@@ -14,7 +16,7 @@ How (the owner's folder is usually a GitHub "Download ZIP", not a git clone):
   * anything else -> the codeload ZIP of main (the same file as "Code > Download ZIP"), unpacked in memory, checked
     (VERSION, manage.py, every .py compiles), then copied over the folder.
   Never touched, never deleted: data, data-worker, .env, .venv*, models, tools, vendor, venvs, media, logs, .git, node_modules.
-  Every file that is replaced is first copied into data\\update\\backup-<time>.zip (the last 3 are kept); if copying fails half-way
+  Every file that is replaced is first copied into data\update\backup-<time>.zip (the last 3 are kept); if copying fails half-way
   everything is put back. A file that was shipped by an earlier update and is gone upstream is removed (backed up first); files InstAI
   never shipped are never deleted. The server is not touched while it runs (replacing code under a running server window is what
   breaks things): "already running" -> the update waits for the next STOP.bat + START.bat.
@@ -55,10 +57,12 @@ UPDATED_SCRIPTS = 10
 # ------------------------------------------------------------------ small helpers
 
 def data_dir() -> str:
+    """پوشهٔ data (نه INSTAI_DATA_DIR: رایانهٔ دوم data-worker دارد و این اسکریپت جداگانه است)."""
     return os.path.join(ROOT, "data")                  # not INSTAI_DATA_DIR: the worker PC has its own data folder but the same code folder
 
 
 def say(tag: str, msg: str) -> None:
+    """یک خطِ کنسولِ ASCII را چاپ و در `data/logs/update.log` می‌نویسد."""
     line = f"  [{tag}] {msg}"
     try:
         print(line, flush=True)
@@ -73,6 +77,7 @@ def say(tag: str, msg: str) -> None:
 
 
 def read_env_file() -> dict:
+    """فایلِ `.env` را به دیکشنری می‌خواند."""
     out: dict = {}
     try:
         with open(os.path.join(ROOT, ".env"), encoding="utf-8-sig") as f:
@@ -87,10 +92,12 @@ def read_env_file() -> dict:
 
 
 def setting(name: str, default: str = "") -> str:
+    """مقدارِ یک تنظیم از محیط، `.env` یا پیش‌فرض."""
     return os.environ.get(name) or read_env_file().get(name) or default
 
 
 def parse_version(text: str) -> tuple:
+    """رشتهٔ نسخه را به چندتایی عدد برای مقایسه تبدیل می‌کند."""
     try:
         return tuple(int(x) for x in text.strip().splitlines()[0].strip().split("."))
     except (ValueError, IndexError):
@@ -98,6 +105,7 @@ def parse_version(text: str) -> tuple:
 
 
 def local_version() -> str:
+    """نسخهٔ نصب‌شده از فایلِ VERSION."""
     try:
         with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as f:
             return f.read().strip().splitlines()[0].strip()
@@ -106,10 +114,12 @@ def local_version() -> str:
 
 
 def sha256_bytes(b: bytes) -> str:
+    """SHA-256 یک بایت‌رشته."""
     return hashlib.sha256(b).hexdigest()
 
 
 def sha256_file(path: str) -> str:
+    """SHA-256 یک فایل."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -118,10 +128,12 @@ def sha256_file(path: str) -> str:
 
 
 def state_path() -> str:
+    """مسیرِ `data/update/state.json`."""
     return os.path.join(data_dir(), "update", "state.json")
 
 
 def load_state() -> dict:
+    """وضعیتِ به‌روزرسانی (commit، فایل‌ها) را می‌خواند."""
     try:
         with open(state_path(), encoding="utf-8") as f:
             return json.load(f)
@@ -130,6 +142,7 @@ def load_state() -> dict:
 
 
 def save_state(state: dict) -> None:
+    """وضعیت را ذخیره می‌کند."""
     os.makedirs(os.path.dirname(state_path()), exist_ok=True)
     tmp = state_path() + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -138,6 +151,7 @@ def save_state(state: dict) -> None:
 
 
 def is_protected(rel: str) -> bool:
+    """True اگر مسیر در پوشه‌های محافظت‌شده (data، models، tools، `.env`، .venv ...) است و نباید دست بخورد."""
     parts = rel.replace("\\", "/").split("/")
     # `node_modules` at ANY depth belongs to the owner's PC (frontend/node_modules after an `npm install`): the repository once held a symlink of
     # that name, which a ZIP turns into a 39-byte file that cannot replace a directory (the whole update then failed for ever)
@@ -145,6 +159,7 @@ def is_protected(rel: str) -> bool:
 
 
 def server_running() -> bool:
+    """True اگر سرورِ InstAI روشن است (نباید وسطِ اجرا کد را عوض کرد)."""
     env = {**read_env_file(), **{k: v for k, v in os.environ.items() if k.startswith("INSTAI_")}}
     host = env.get("INSTAI_HOST", "127.0.0.1")
     host = "127.0.0.1" if host in ("0.0.0.0", "::") else host
@@ -158,6 +173,7 @@ def server_running() -> bool:
 # ------------------------------------------------------------------ talking to GitHub
 
 def http_get(url: str, timeout: float, headers: dict | None = None) -> bytes:
+    """یک آدرس را می‌خواند (با User-Agent و مهلت)."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, **(headers or {})})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.read()
@@ -174,6 +190,7 @@ def remote_commit(repo: str, branch: str) -> str:
 
 
 def zip_urls(repo: str, branch: str) -> list[str]:
+    """آدرس‌های دانلودِ zipِ شاخه (GitHub، آینه‌ها یا `INSTAI_UPDATE_ZIP`)."""
     custom = setting("INSTAI_UPDATE_ZIP")
     if custom:
         return [custom]
@@ -181,6 +198,7 @@ def zip_urls(repo: str, branch: str) -> list[str]:
 
 
 def download_zip(urls: list[str], dest: str) -> bool:
+    """zip را از اولین آدرسِ در دسترس می‌گیرد؛ True اگر موفق."""
     for url in urls:
         for attempt in (1, 2, 3):
             try:
@@ -336,6 +354,7 @@ def update_with_git(branch: str, check_only: bool, force: bool) -> tuple[str, in
         return "skip", 0
 
     def run(*args, timeout=120):
+        """یک فرمانِ git را در پوشهٔ پروژه اجرا می‌کند."""
         return subprocess.run([git, "-C", ROOT, *args], capture_output=True, text=True, timeout=timeout)
 
     try:
@@ -376,6 +395,7 @@ def update_with_git(branch: str, check_only: bool, force: bool) -> tuple[str, in
 
 
 def update_with_zip(repo: str, branch: str, args) -> int:
+    """به‌روزرسانی با ZIP: دانلود، بررسی، پشتیبان‌گیری و کپیِ فایل‌ها (به‌جز محافظت‌شده‌ها)؛ کدِ خروج (۱۰ = خودِ START.bat عوض شده)."""
     state = load_state()
     sha = remote_commit(repo, branch)
     lv = local_version()
@@ -426,6 +446,7 @@ def update_with_zip(repo: str, branch: str, args) -> int:
 
 
 def main(argv=None) -> int:
+    """خط فرمان: مسیرِ git یا zip را انتخاب می‌کند؛ نسخهٔ پایین‌تر هرگز نصب نمی‌شود؛ بی‌اینترنت بی‌صدا ادامه می‌دهد."""
     ap = argparse.ArgumentParser(description="InstAI self-update from GitHub")
     ap.add_argument("--check", action="store_true", help="only say whether an update is available")
     ap.add_argument("--force", action="store_true", help="re-apply and allow a lower version")

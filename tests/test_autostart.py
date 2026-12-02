@@ -1,4 +1,6 @@
-"""Start at Windows logon (0.12.0): START.bat puts a shortcut in the owner's Startup folder by itself (no administrator), there is an off switch,
+"""راه‌اندازیِ خودکار با ورود به ویندوز (میان‌بُر Startup، خاموش‌کردن).
+
+Start at Windows logon (0.12.0): START.bat puts a shortcut in the owner's Startup folder by itself (no administrator), there is an off switch,
 START.bat updates itself from GitHub first (it already did), and the updater can no longer be broken by a `node_modules` symlink in the repository.
 Windows is replaced by a fake Startup folder and a fake PowerShell that creates the .lnk file."""
 from __future__ import annotations
@@ -21,6 +23,7 @@ class Home:
     """A pretend InstAI folder and a pretend Windows user."""
 
     def __init__(self, tmp: Path):
+        """تابعِ کمکیِ آزمون: init."""
         self.root = tmp / "Instai folder (v2)"
         (self.root / "scripts").mkdir(parents=True)
         (self.root / "scripts" / "START-AUTO.bat").write_text("@echo off\r\n", encoding="utf-8")
@@ -31,6 +34,7 @@ class Home:
 
     @property
     def folder(self) -> Path:
+        """تابعِ کمکیِ آزمون: folder."""
         return self.appdata / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 
     def run(self, cmd, **kw):
@@ -42,15 +46,18 @@ class Home:
         return subprocess.CompletedProcess(cmd, 0)
 
     def ensure(self, **kw):
+        """تابعِ کمکیِ آزمون: ensure."""
         return au.ensure(str(self.root), env=self.env, run=self.run, plat_windows=True, **kw)
 
 
 @pytest.fixture
 def home(tmp_path):
+    """فیکسچرِ pytest «home»."""
     return Home(tmp_path)
 
 
 def test_the_first_start_registers_a_minimized_shortcut_in_the_users_startup_folder(home):
+    """آزمون: the first start registers a minimized shortcut in the users startup folder."""
     res = home.ensure()
     assert res["state"] == "registered"
     assert Path(res["path"]) == home.folder / "InstAI.lnk" and Path(res["path"]).is_file()
@@ -60,6 +67,7 @@ def test_the_first_start_registers_a_minimized_shortcut_in_the_users_startup_fol
 
 
 def test_it_is_idempotent_and_a_moved_folder_gets_its_shortcut_rewritten(home):
+    """آزمون: it is idempotent and a moved folder gets its shortcut rewritten."""
     assert home.ensure()["state"] == "registered"
     assert home.ensure()["state"] == "unchanged" and len(home.ps_calls) == 1
     rec = home.root / "data" / "autostart.json"                                   # the folder was moved: the record still names the old place
@@ -71,11 +79,13 @@ def test_it_is_idempotent_and_a_moved_folder_gets_its_shortcut_rewritten(home):
 
 
 def test_no_autostart_when_the_launcher_is_missing_and_never_an_error(home):
+    """آزمون: no autostart when the launcher is missing and never an error."""
     (home.root / "scripts" / "START-AUTO.bat").unlink()
     assert home.ensure()["state"] == "failed"
 
 
 def test_the_off_switches_remove_the_shortcut_and_are_obeyed(home, monkeypatch):
+    """آزمون: the off switches remove the shortcut and are obeyed."""
     home.ensure()
     # 1. Autostart-Off.bat (the marker)
     assert home.ensure(enabled=False)["state"] == "removed"
@@ -95,6 +105,7 @@ def test_the_off_switches_remove_the_shortcut_and_are_obeyed(home, monkeypatch):
 
 
 def test_a_powershell_that_cannot_make_the_shortcut_falls_back_to_a_small_cmd_file(home):
+    """آزمون: a powershell that cannot make the shortcut falls back to a small cmd file."""
     home.ps_works = False
     res = home.ensure()
     assert res["state"] == "registered" and res["path"].endswith("InstAI.cmd")
@@ -103,12 +114,14 @@ def test_a_powershell_that_cannot_make_the_shortcut_falls_back_to_a_small_cmd_fi
 
 
 def test_nothing_is_done_on_a_system_that_is_not_windows(home):
+    """آزمون: nothing is done on a system that is not windows."""
     assert au.ensure(str(home.root), env=home.env, plat_windows=False)["state"] == "unsupported"
     assert au.ensure(str(home.root), env={}, plat_windows=True)["state"] == "unsupported"      # no APPDATA
     assert not home.folder.exists()
 
 
 def test_the_command_line_entry_never_stops_start_bat(home, monkeypatch, capsys):
+    """آزمون: the command line entry never stops start bat."""
     monkeypatch.setattr(au, "ROOT", str(home.root))
     monkeypatch.setattr(au, "startup_folder", lambda env=None: str(home.folder))
     monkeypatch.setattr(au, "is_windows", lambda: True)
@@ -124,6 +137,7 @@ def test_the_command_line_entry_never_stops_start_bat(home, monkeypatch, capsys)
 
 
 def test_the_batch_files_are_wired_the_way_the_docs_say():
+    """آزمون: the batch files are wired the way the docs say."""
     start = (ROOT / "START.bat").read_bytes().decode("utf-8")
     assert "\r\n" in start and "scripts\\autostart.py --ensure" in start
     assert start.index("scripts\\self_update.py") < start.index("scripts\\autostart.py") < start.index("wait_ready.py --once"), \
@@ -138,6 +152,7 @@ def test_the_batch_files_are_wired_the_way_the_docs_say():
 
 
 def test_start_bat_still_updates_itself_from_github_before_anything_else():
+    """آزمون: start bat still updates itself from github before anything else."""
     start = (ROOT / "START.bat").read_text(encoding="utf-8")
     line = next(ln for ln in start.splitlines() if "self_update.py" in ln and "errorlevel 10" in ln)
     assert 'call "%~dp0START.bat" & exit /b' in line, "the one-line re-run trick must stay on ONE line"
@@ -147,6 +162,7 @@ def test_start_bat_still_updates_itself_from_github_before_anything_else():
 # ------------------------------------------------------------------ the updater keeps working for the owner's folder
 
 def test_node_modules_at_any_depth_is_never_touched_by_the_updater():
+    """آزمون: node modules at any depth is never touched by the updater."""
     assert su.is_protected("frontend/node_modules")
     assert su.is_protected("frontend/node_modules/react/index.js")
     assert su.is_protected("node_modules/x")
@@ -155,6 +171,7 @@ def test_node_modules_at_any_depth_is_never_touched_by_the_updater():
 
 
 def test_a_folder_where_the_update_has_a_file_never_fails_the_update(tmp_path, monkeypatch):
+    """آزمون: a folder where the update has a file never fails the update."""
     monkeypatch.setattr(su, "ROOT", str(tmp_path))
     monkeypatch.setattr(su, "data_dir", lambda: str(tmp_path / "data"))
     (tmp_path / "frontend" / "dist").mkdir(parents=True)
@@ -167,6 +184,7 @@ def test_a_folder_where_the_update_has_a_file_never_fails_the_update(tmp_path, m
 
 
 def test_the_repository_holds_no_symlink_and_ignores_node_modules_in_every_form():
+    """آزمون: the repository holds no symlink and ignores node modules in every form."""
     out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-s"], capture_output=True, text=True)
     if out.returncode != 0:
         pytest.skip("not a git checkout")

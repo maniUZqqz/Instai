@@ -1,4 +1,6 @@
-"""Build a rig spec from separate layer images: a ZIP of PNGs, a PSD (optional `psd-tools`) or already-cut part images.
+"""ساختِ مشخصاتِ ریگ از تصویرهای لایه‌ای جدا: zip از PNGها، PSD (اختیاری با `psd-tools`) یا قطعه‌های بریده‌شده. نامِ لایه نقش را تعیین می‌کند (`body`، `head`، `arm_l`، `arm_r`، `leg_l`، `leg_r`، `eyes_open`، `eyes_closed`، `brow_*`، `mouth_A..H/X` ...). فراخوان: production/api_rigs.py.
+
+Build a rig spec from separate layer images: a ZIP of PNGs, a PSD (optional `psd-tools`) or already-cut part images.
 
 Layer names decide the role (`body`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `eyes_open`, `eyes_closed`, `brows_*`, `mouth_A` ... `mouth_X`,
 `prop_*`). If every layer has the same size (a full-canvas export, what PSD/Procreate/Krita "export layers" gives) the position of each
@@ -42,12 +44,14 @@ def classify(name: str) -> tuple[str, str | None, str | None]:
 
 
 def _pivot(name: str, size: tuple[int, int]) -> tuple[float, float]:
+    """نقطهٔ لولا (pivot) پیش‌فرضِ یک قطعه بر پایهٔ نامش (بازو از شانه، ...)."""
     key = name.split("_")[0]
     fx, fy = PIVOT_FRAC.get(key, (0.5, 0.5))
     return round(size[0] * fx, 1), round(size[1] * fy, 1)
 
 
 def _parent(name: str, group: str | None, have: set[str]) -> str | None:
+    """والدِ یک قطعه در سلسله‌مراتب (دهان/چشم/ابرو و مو/کلاه/عینک به سر)."""
     if group in ("mouth", "eyes", "brows") or name.startswith(("hair", "hat", "glasses")):
         return "head" if "head" in have else ("body" if "body" in have else None)
     if name in ROLE_PARENT:
@@ -109,6 +113,7 @@ def rig_from_layers(layers: dict[str, Image.Image], out_dir: Path, media_root: P
 
 
 def layers_from_zip(data: bytes) -> tuple[dict[str, Image.Image], dict]:
+    """لایه‌های PNG را از یک zip می‌خواند؛ (تصویرها، فراداده)."""
     layers: dict[str, Image.Image] = {}
     extra: dict = {}
     try:

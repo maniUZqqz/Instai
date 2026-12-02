@@ -1,4 +1,6 @@
-"""The short progress line of a running job («shot clip 3/5», «encoding», «keyframe 2/5») in Persian (audit «ia_core», second pass: the home page and the
+"""خطِ کوتاهِ پیشرفتِ کارِ در حال اجرا («نمای ۳ از ۵»، «کدگذاری»، «کیفریم ۲ از ۵») به فارسی: متنِ انگلیسیِ handlerها را با جدولِ `EXACT` و قاعده‌های `RULES` فارسی می‌کند. فراخوان: `jobs/describe.py`.
+
+The short progress line of a running job («shot clip 3/5», «encoding», «keyframe 2/5») in Persian (audit «ia_core», second pass: the home page and the
 queue showed these English words to an owner who reads Persian only).
 
 The code that runs a job keeps writing plain English into `Job.progress_text` (it is a log of what the program does, stored as it was); this module is the

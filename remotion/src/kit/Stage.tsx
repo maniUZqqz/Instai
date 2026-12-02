@@ -1,3 +1,6 @@
+/**
+ * «صحنه»: پس‌زمینهٔ مشترکِ هر ترکیب (دنیای سبک: خانوادهٔ پس‌زمینه + `Look`) و آماده‌سازیِ فونتِ Vazirmatn پیش از رندر (delayRender/continueRender) تا متنِ فارسی در هر رندر یکسان باشد.
+ */
 import React, { useEffect, useState } from 'react'
 import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
 import { motionFor, pose, push, rand } from './motion'
@@ -42,6 +45,7 @@ export const Stage: React.FC<Props> = ({ kit, children, backdrop = true, zoom = 
   const drift = m.drift ? Math.sin(f / 90) : 0
 
   const layers: React.ReactNode[] = []
+  /** کلیدِ مورد را می‌سازد. */
   const key = (n: string) => n
   // the style's own drawn surface (pixel skyline, chalkboard, stained glass ...); a look that is a whole surface replaces the family backdrop
   const look = backdrop ? lookFor(kit, { kit, p, u, w: width, h: height, frame, f }) : null

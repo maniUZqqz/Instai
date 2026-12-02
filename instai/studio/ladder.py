@@ -1,4 +1,6 @@
-"""The studio ladder engine: every stage's output is versioned and has to be approved before the stages that need it can be approved.
+"""موتورِ «نردبانِ استودیو»: خروجیِ هر مرحله نسخه‌دار است و پیش از تأییدِ مرحله‌های بعدی باید تأیید شود (قاعده‌ها: docs/STUDIO_PIPELINE.md بخش «نردبان»): مرحله `empty/draft/approved/stale`، ورودیِ تأییدشده، بازگردانیِ نسخه، مقایسه (diff) و عبورِ خودکار بر پایهٔ سطحِ خودکار بودنِ صفحه. فراخوان: `ladder_api.py`، `ladder_jobs.py`.
+
+The studio ladder engine: every stage's output is versioned and has to be approved before the stages that need it can be approved.
 
 Rules (see docs/STUDIO_PIPELINE.md, "The ladder"):
   * a stage is `empty` (nothing yet), `draft` (a version exists, not approved), `approved`, or `stale` (approved, but a stage it was approved on top of has a newer approved
@@ -23,16 +25,19 @@ from .models import StageDoc, StageVersion
 
 
 def _bad(code: str, fa: str, en: str, status: int = 409, **details) -> DomainError:
+    """DomainError با کد، متنِ فارسی و انگلیسی، کدِ HTTP (پیش‌فرض ۴۰۹) و جزئیات."""
     return DomainError(code, fa, http_status=status, message_en=en, details=details or None)
 
 
 def stage(key: str) -> dict:
+    """تعریفِ مرحله را با کلید برمی‌گرداند؛ ناشناخته ⇐ ۴۰۴."""
     if key not in BY_KEY:
         raise DomainError("not_found", http_status=404)
     return BY_KEY[key]
 
 
 def _scope_ep(st: dict, ep):
+    """برای مرحله‌ای که به قسمت تعلق دارد قسمت را الزامی می‌کند (و برای مرحلهٔ سریال None می‌دهد)."""
     if st["scope"] == "episode":
         if ep is None:
             raise _bad("validation_error", "این مرحله به یک قسمت نیاز دارد.", "This stage needs an episode.", 400)
@@ -41,6 +46,7 @@ def _scope_ep(st: dict, ep):
 
 
 def doc(series, ep, key: str, *, create: bool = False) -> StageDoc | None:
+    """سندِ `StageDoc` ِ یک مرحله برای سریال/قسمت را برمی‌گرداند (با `create=True` می‌سازد)."""
     st = stage(key)
     e = _scope_ep(st, ep)
     d = StageDoc.objects.filter(series=series, key=key, episode=e).first()
@@ -50,19 +56,23 @@ def doc(series, ep, key: str, *, create: bool = False) -> StageDoc | None:
 
 
 def latest(d: StageDoc | None) -> StageVersion | None:
+    """آخرین نسخهٔ سند یا None."""
     return d.versions.order_by("-number").first() if d else None
 
 
 def version(d: StageDoc | None, number: int) -> StageVersion | None:
+    """نسخهٔ شمارهٔ داده‌شده یا None."""
     return d.versions.filter(number=number).first() if d else None
 
 
 def has_versions(series, ep, key: str) -> bool:
+    """True اگر مرحله دست‌کم یک نسخه دارد."""
     d = doc(series, ep, key)
     return bool(d and d.current_version)
 
 
 def _live(st: dict, series, ep) -> dict | None:
+    """عکسِ زندهٔ یک مرحلهٔ «پل» (از بخش‌های دیگرِ InstAI) یا None."""
     key = "look" if st.get("live") == "look" else st["key"]
     return bridge.live(key, series, ep) if (st["source"] == "bridge" or st.get("live")) else None
 
@@ -117,6 +127,7 @@ def rows(series, ep=None) -> dict[str, dict]:
 
 
 def _sync_version(series, ep, st: dict, lv: dict) -> StageDoc:
+    """برای مرحلهٔ پل اگر محتوای زنده عوض شده نسخهٔ تازه می‌سازد."""
     d = doc(series, ep, st["key"], create=True)
     last = latest(d)
     if last is None or last.content_hash != lv["hash"]:
@@ -126,6 +137,7 @@ def _sync_version(series, ep, st: dict, lv: dict) -> StageDoc:
 
 
 def _add_version(d: StageDoc, st: dict, data: dict, author: str, note: str, inputs: dict, content_hash: str, provenance: dict) -> StageVersion:
+    """یک نسخهٔ تازه (شماره، داده، نویسنده، یادداشت، ورودی‌ها، هش) به سند اضافه می‌کند."""
     n = d.current_version + 1
     content_hash = content_hash or bridge.h(data)
     v = StageVersion.objects.create(doc=d, number=n, data=bridge.json_safe(data), author=author, note=note[:300], inputs=bridge.json_safe(inputs), content_hash=content_hash,
@@ -136,6 +148,7 @@ def _add_version(d: StageDoc, st: dict, data: dict, author: str, note: str, inpu
 
 
 def _approved_inputs(series, ep, st: dict) -> dict:
+    """نسخه‌های تأییدشدهٔ مرحله‌های پیش‌نیاز را جمع می‌کند."""
     out = {}
     for n in st["needs"]:
         dn = doc(series, ep, n)
@@ -222,6 +235,7 @@ def save_version(series, ep, key: str, data: dict, *, author: str = "human", not
 
 
 def restore(series, ep, key: str, number: int) -> StageVersion:
+    """نسخهٔ قدیمی را به‌صورت نسخهٔ تازه برمی‌گرداند (نبودنِ نسخه ⇐ ۴۰۴)."""
     d = doc(series, ep, key)
     old = version(d, number)
     if old is None:
@@ -232,6 +246,7 @@ def restore(series, ep, key: str, number: int) -> StageVersion:
 # ------------------------------------------------------------------ approval
 
 def approve(series, ep, key: str, number: int | None = None, *, auto: bool = False) -> dict:
+    """نسخهٔ جاری (یا شمارهٔ داده‌شده) را تأیید می‌کند؛ پیش‌نیازِ تأییدنشده یا مرحلهٔ بی‌خروجی ⇐ not_ready؛ نتیجه سطرِ مرحله."""
     st = stage(key)
     _scope_ep(st, ep)
     table = rows(series, ep)
@@ -281,6 +296,7 @@ def _side_effects(series, ep, key: str) -> None:
 
 
 def revoke(series, ep, key: str) -> dict:
+    """تأییدِ مرحله را پس می‌گیرد (مرحله‌های وابسته کهنه می‌شوند)."""
     st = stage(key)
     _scope_ep(st, ep)
     d = doc(series, ep, key)
@@ -315,6 +331,7 @@ def auto_pass(series, ep=None) -> list[str]:
 
 
 def preproduction_blockers(series, ep) -> list[str]:
+    """مرحله‌های دروازهٔ پیش‌تولید که هنوز تأیید نشده‌اند."""
     table = rows(series, ep)
     return [k for k in PREPRODUCTION_GATE if table[k]["status"] != "approved"]
 
@@ -326,6 +343,7 @@ def diff(a: dict, b: dict) -> list[dict]:
     out: list[dict] = []
 
     def walk(x, y, path: str) -> None:
+        """دو ساختارِ JSON را بازگشتی می‌گردد و تفاوت‌ها را (مسیر، قبل، بعد) جمع می‌کند."""
         if isinstance(x, dict) and isinstance(y, dict):
             for k in sorted(set(x) | set(y)):
                 walk(x.get(k), y.get(k), f"{path}.{k}" if path else k)
@@ -340,6 +358,7 @@ def diff(a: dict, b: dict) -> list[dict]:
 
 
 def version_dict(v: StageVersion, *, data: bool = False) -> dict:
+    """یک نسخه را برای API می‌سازد (با `data=True` محتوا هم می‌آید)."""
     out = {"number": v.number, "author": v.author, "note": v.note, "created_at": v.created_at, "inputs": v.inputs, "provenance": v.provenance}
     if data:
         out["data"] = v.data

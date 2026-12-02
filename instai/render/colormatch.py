@@ -1,4 +1,6 @@
-"""Colour matching of a generated clip to a reference image (Pillow + ffmpeg pipes, no numpy).
+"""هم‌رنگ‌سازیِ کلیپِ ساخته‌شده با تصویرِ مرجع (Pillow و لوله‌های ffmpeg، بدونِ numpy): مدل‌های تصویر⇐ویدئو در رنگ و روشنایی می‌لغزند؛ میانگین/انحرافِ هر کانال در چند فریمِ لنگر سنجیده و به مرجع نزدیک می‌شود. فراخوان: production/hero.py.
+
+Colour matching of a generated clip to a reference image (Pillow + ffmpeg pipes, no numpy).
 
 Image-to-video models drift in colour and brightness over a clip. We measure per-channel mean/std at a few anchor frames, pull them
 towards the reference's statistics (gain + offset per channel, limited to a gentle range, scaled by `strength`) and interpolate the
@@ -19,12 +21,14 @@ MAX_OFFSET = 28.0
 
 
 def stats(img: Image.Image) -> tuple[list[float], list[float]]:
+    """میانگین و انحراف‌معیارِ هر کانالِ تصویر (روی تصویرِ ۹۶×۹۶)."""
     small = img.convert("RGB").resize((96, 96), Image.BILINEAR)
     st = ImageStat.Stat(small)
     return list(st.mean), [max(1.0, s) for s in st.stddev]
 
 
 def correction(frame_stats, ref_stats, strength: float) -> tuple[list[float], list[float]]:
+    """بهره و جابه‌جاییِ هر کانال برای نزدیک شدنِ فریم به مرجع (با قدرت و سقفِ مجاز)."""
     (fm, fs), (rm, rs) = frame_stats, ref_stats
     gains, offs = [], []
     for c in range(3):
@@ -44,6 +48,7 @@ def colour_distance(a: Image.Image, b: Image.Image) -> float:
 
 
 def read_frames(path: Path, width: int, height: int):
+    """فریم‌های یک ویدئو را با ffmpeg (لوله) به‌صورتِ تصویر می‌خواند."""
     ff, _ = ffmpeg.binaries()
     p = subprocess.Popen([ff, "-hide_banner", "-loglevel", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], stdout=subprocess.PIPE,
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -74,6 +79,7 @@ def match_clip(src: Path, reference: Path, out: Path, *, strength: float = 0.85,
     before = colour_distance(frames[-1], ref)
 
     def at(i: int) -> tuple[list[float], list[float]]:
+        """تصحیحِ درون‌یابی‌شده برای فریمِ شمارهٔ i از لنگرها."""
         lo = max(k for k in idx if k <= i)
         hi = min(k for k in idx if k >= i)
         if lo == hi:

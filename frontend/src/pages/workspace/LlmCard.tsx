@@ -1,3 +1,4 @@
+/** کارتِ «مدلِ متنِ هر وظیفه» در پروفایلِ تولیدِ صفحه: برای هر گروهِ وظیفه (ایده، پژوهش، بایبل، فیلم‌نامه، ترجمه، استراتژی) ارائه‌دهنده و مدل. */
 import type { LlmConfig, LlmSpec, ProviderInfo, SettingsPayload } from '../../api/types'
 import { Badge, Notice, SelectField, TextField } from '../../components/ui'
 import { useQuery } from '../../hooks'
@@ -34,6 +35,7 @@ export function TextModelsCard({ value, onChange }: { value: LlmConfig | undefin
   )
 }
 
+/** یک ردیفِ گروهِ وظیفه. */
 function SpecRow({ label, hint, spec, providers, onChange, global, inheritLabel, id }: {
   label: string
   hint?: string

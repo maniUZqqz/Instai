@@ -1,4 +1,6 @@
-"""Production jobs: keyframes, narration, video clips, assembly. Each finishes by calling pipeline.advance(), which enqueues
+"""کارهای تولیدِ قسمت: کیفریم‌ها، گفتار، کلیپ‌ها و مونتاژ. هر کار بعد از موفقیت توسطِ کارگر `pipeline.advance()` را می‌زند تا گامِ بعد در صف برود.
+
+Production jobs: keyframes, narration, video clips, assembly. Each finishes by calling pipeline.advance(), which enqueues
 the next missing step or moves the episode forward - so the chain is resumable and re-runnable at any point."""
 from __future__ import annotations
 
@@ -10,14 +12,17 @@ from instai.story.models import Episode
 
 
 def _ep(ctx) -> tuple[Episode, str]:
+    """قسمت و حالتِ (پیش‌نویس/نهایی) کارِ تولید را از payload برمی‌دارد."""
     return Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"]), ctx.payload.get("mode", "final")
 
 
 def _image_resource(payload: dict) -> str:
+    """منبعِ ساختِ تصویر: `cpu` برای موتورِ placeholder، وگرنه `gpu`."""
     return "cpu" if str(settings_store.effective("image_engine")) == "placeholder" else "gpu"
 
 
 def _tts_resource(payload: dict) -> str:
+    """منبعِ گفتار از روی موتورِ انتخاب‌شده: fake/piper/pocket ⇐ cpu، edge ⇐ net، بقیه ⇐ gpu یا منبعِ خودِ موتور."""
     eng = str(settings_store.effective("tts_engine") or "auto")
     if eng in ("fake", "piper", "pocket"):
         return "cpu"
@@ -35,24 +40,28 @@ def _tts_resource(payload: dict) -> str:
 
 @handler("prod.keyframes", resource=_image_resource, timeout=6 * 3600)
 def keyframes(ctx):
+    """مرحلهٔ «کیفریم‌ها»ی تولید (`pipeline.step_keyframes`)."""
     ep, mode = _ep(ctx)
     return pipeline.step_keyframes(ctx, ep, mode)  # the worker calls pipeline.advance() once this job is marked done
 
 
 @handler("prod.tts", resource=_tts_resource, timeout=3600)
 def tts(ctx):
+    """مرحلهٔ «روایت/گفتار» (`pipeline.step_tts`)."""
     ep, mode = _ep(ctx)
     return pipeline.step_tts(ctx, ep, mode)
 
 
 @handler("prod.clips", resource="gpu", timeout=12 * 3600)
 def clips(ctx):
+    """مرحلهٔ «کلیپ‌های ویدئویی» (`pipeline.step_clips`، GPU، تا ۱۲ ساعت)."""
     ep, mode = _ep(ctx)
     return pipeline.step_clips(ctx, ep, mode)
 
 
 @handler("prod.assemble", resource="cpu", timeout=3 * 3600)
 def assemble(ctx):
+    """مرحلهٔ «مونتاژ» (`pipeline.step_assemble`) و سپس کنترلِ کیفیتِ ویدئو؛ نتیجه با `qc_ok` و هشدارها برمی‌گردد."""
     from instai.assets.models import Asset
 
     ep, mode = _ep(ctx)

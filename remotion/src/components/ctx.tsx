@@ -38,6 +38,7 @@ export type Ctx = {
 };
 
 export const CtxC = createContext<Ctx | null>(null);
+/** زمینهٔ مؤلفه (رنگ، حرکت، متن، ناحیهٔ امن) را می‌خواند. */
 export function useCtx(): Ctx {
   const c = useContext(CtxC);
   if (!c) throw new Error("instai-motion: no style context (render inside <ScenePlan>)");
@@ -90,6 +91,7 @@ export function paletteFromKit(kit: StyleKit): Pal {
   };
 }
 
+/** سبکِ ترکیب را از کیتِ سبک می‌سازد. */
 export function styleFromKit(kit: StyleKit, fps: number): StyleDef {
   const m = motionFor(kit.animation, kit.fps_feel, fps);
   const pers = PERSONALITIES[m.id] ?? PERSONALITIES.motion_graphics;
@@ -121,6 +123,7 @@ export function styleFromKit(kit: StyleKit, fps: number): StyleDef {
 export function fontFamily(_key: string): string {
   return "Vazirmatn";
 }
+/** فهرستِ فونت‌ها برای یک خانواده. */
 export function fontStack(_latin: string, _fa: string): string {
   return `"Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif`;
 }
@@ -183,6 +186,7 @@ export function safePx(spec: Spec, W: number, H: number): { top: number; right: 
   return { top: f(s.top) * H, right: f(s.right) * W, bottom: f(s.bottom) * H, left: f(s.left) * W };
 }
 
+/** زمینهٔ کاملِ یک صحنه را از برنامه و کیت می‌سازد. */
 export function buildCtx(kit: StyleKit, spec: Spec, W: number, H: number, fps: number): Omit<Ctx, "scene"> {
   const style = styleFromKit(kit, fps);
   const rtl = (spec.lang || "fa") === "fa";
@@ -210,6 +214,7 @@ export function buildCtx(kit: StyleKit, spec: Spec, W: number, H: number, fps: n
   };
 }
 
+/** نوارِ کپشن (جایگاه و ارتفاع) برای ناحیهٔ امن. */
 function captionBand(base: Omit<Ctx, "scene">, sc: any, nCues: number): { top: number; bottom: number } {
   const cap = base.spec.captions;
   const own = Array.isArray(sc?.overlays) && sc.overlays.some((o: any) => o && o.type === "captions");

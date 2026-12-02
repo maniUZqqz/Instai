@@ -1,4 +1,6 @@
-"""Job log lines in the interface language (audit 2026-11-14: the report and the queue showed «started (attempt 1/3) by <host>» in English).
+"""متنِ فارسی/انگلیسیِ خط‌های لاگِ کار از روی «کد + پارامتر» (جدولِ `TEXT` و قاعده‌های `NOTE_RULES`)، تا گزارش و صف به زبانِ رابط نشان داده شوند. فراخوان: `jobs/api.py`، `ops/report.py`.
+
+Job log lines in the interface language (audit 2026-11-14: the report and the queue showed «started (attempt 1/3) by <host>» in English).
 
 A line written with a CODE and PARAMETERS (`queue.log_job(job, text, code="started", params={...})`) is rendered here in Persian or English
 by the API (`text_fa` / `text_en`); the stored `message` stays the technical English text (search, old rows, free text). Old rows are never
@@ -61,7 +63,10 @@ def note_fa(note: str) -> str:
 
 
 class _Safe(dict):
+    """دیکشنریِ قالب‌بندی که کلیدِ گم‌شده را رشتهٔ خالی می‌دهد (پارامترِ گم‌شده هرگز صفحه را خراب نکند)."""
+
     def __missing__(self, key):          # a missing parameter must never break the page
+        """برای هر کلیدِ ناموجود رشتهٔ خالی برمی‌گرداند."""
         return ""
 
 

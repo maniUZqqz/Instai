@@ -1,4 +1,6 @@
-"""Helpers of the Production lab screen tests: a browser context per language/size with problem collection, readiness waits, a tone WAV."""
+"""کمک‌های مشترکِ آزمون‌های صفحه‌های آزمایشگاه.
+
+Helpers of the Production lab screen tests: a browser context per language/size with problem collection, readiness waits, a tone WAV."""
 from __future__ import annotations
 
 import io
@@ -36,10 +38,12 @@ def digits(text: str) -> str:
 
 
 def hscroll(page) -> tuple[int, int]:
+    """تابعِ کمکیِ آزمون: hscroll."""
     return tuple(page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]"))
 
 
 def tone_wav(seconds: float = 4.0, rate: int = 16000) -> bytes:
+    """تابعِ کمکیِ آزمون: tone wav."""
     buf = io.BytesIO()
     with wave.open(buf, "wb") as w:
         w.setnchannels(1)

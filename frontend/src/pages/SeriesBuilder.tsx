@@ -1,3 +1,4 @@
+/** سازندهٔ سریال: زبانه‌های اطلاعات، قوس‌ها، قسمت‌ها، برنامه‌ریزی با مدل و حافظهٔ داستان. داده از `/api/series/<id>`. */
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -17,6 +18,7 @@ import { ChannelTab } from '../pipeline/Channel'
 const TABS = ['develop', 'ladder', 'channel', 'info', 'arcs', 'episodes', 'plan', 'memory', 'sources'] as const
 type Tab = (typeof TABS)[number]
 
+/** صفحهٔ اصلی. */
 export default function SeriesBuilder() {
   const { t, lang } = useI18n()
   const { id } = useParams()
@@ -72,10 +74,12 @@ function InfoTab({ s, isAnime, onSaved }: { s: SeriesDetail; isAnime: boolean; o
   useEffect(() => setD(init), [s.title, s.premise, s.branch_point, s.alternative_timeline, s.is_fan_content, s.franchise, s.target_episodes, JSON.stringify(s.content_rules)]) // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(d) !== JSON.stringify(init)
   const act = useAction()
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(() => api.patch<SeriesDetail>(`/series/${s.id}`, d), { success: t('common.saved') })
     if (r) onSaved(r)
   }
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ message: t('sb.delete_confirm', { title: s.title }), danger: true, confirmLabel: t('common.delete') }))) return
     const ok = await act.run(async () => {
@@ -128,6 +132,7 @@ function InfoTab({ s, isAnime, onSaved }: { s: SeriesDetail; isAnime: boolean; o
 function ArcsTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   const { t } = useI18n()
   const act = useAction()
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = () => act.run(async () => { await api.post(`/series/${s.id}/arcs`, { title: t('sb.arc_n', { n: s.arcs.length + 1 }) }); reload() })
   return (
     <div className="stack">
@@ -145,6 +150,7 @@ function ArcsTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   )
 }
 
+/** کارتِ یک قوس. */
 function ArcCard({ a, reload }: { a: Arc; reload: () => void }) {
   const { t } = useI18n()
   const confirm = useConfirm()
@@ -182,6 +188,7 @@ function EpisodesTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   const [title, setTitle] = useState('')
   const [logline, setLogline] = useState('')
   const act = useAction()
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const r = await act.run(async () => { await api.post(`/series/${s.id}/episodes`, { title: title.trim(), logline }); return true }, { success: t('sb.ep_added') })
     if (r) {
@@ -219,6 +226,7 @@ function EpisodesTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   )
 }
 
+/** کارتِ یک قسمت. */
 function EpisodeCard({ e, arcs, reload }: { e: EpisodeBrief; arcs: Arc[]; reload: () => void }) {
   const { t, f } = useI18n()
   const confirm = useConfirm()
@@ -264,6 +272,7 @@ export function PlanTab({ s, isAnime, onApplied }: { s: SeriesDetail; isAnime: b
   const [count, setCount] = useState<number | null>(s.target_episodes)
   const [plan, setPlan] = useState<SeriesPlan | null>(null)
   const runner = useJobRunner<{ plan: SeriesPlan }>({
+    /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
     onSucceeded: (j) => {
       const p = j.result.plan as SeriesPlan | undefined
       if (p) setPlan({ ...p, arcs: p.arcs ?? [], episodes: p.episodes ?? [] })
@@ -271,6 +280,7 @@ export function PlanTab({ s, isAnime, onApplied }: { s: SeriesDetail; isAnime: b
   })
   const apply = useAction()
   const valid = !!plan && plan.title.trim() && plan.premise.trim() && plan.arcs.length > 0 && plan.arcs.every((a) => a.title.trim() && a.summary.trim()) && plan.episodes.length > 0 && plan.episodes.every((e) => e.title.trim() && e.logline.trim())
+  /** تغییر را اعمال می‌کند. */
   const doApply = async () => {
     if (!plan) return
     if (!(await confirm({ message: t('sb.apply_confirm'), confirmLabel: t('sb.apply') }))) return
@@ -326,6 +336,7 @@ export function PlanTab({ s, isAnime, onApplied }: { s: SeriesDetail; isAnime: b
 // ---------------------------------------------------------------- continuity (story memory)
 const KINDS: MemoryKind[] = ['fact', 'character_state', 'relationship', 'timeline', 'open_thread', 'episode_summary', 'future_goal']
 
+/** زبانهٔ حافظهٔ داستان. */
 function MemoryTab({ s }: { s: SeriesDetail }) {
   const { t, f, tr } = useI18n()
   const confirm = useConfirm()
@@ -334,6 +345,7 @@ function MemoryTab({ s }: { s: SeriesDetail }) {
   const [subject, setSubject] = useState('')
   const [text, setText] = useState('')
   const act = useAction()
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const r = await act.run(() => api.post<Memory>(`/series/${s.id}/memory`, { kind, subject, text: text.trim() }), { success: t('mem.added') })
     if (r) {
@@ -342,6 +354,7 @@ function MemoryTab({ s }: { s: SeriesDetail }) {
       setSubject('')
     }
   }
+  /** یک مورد را حذف می‌کند (درخواست DELETE). */
   const del = async (id: number) => {
     if (!(await confirm({ message: t('mem.delete_confirm'), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/memory-entries/${id}`); q.reload() }, { success: t('mem.deleted') })

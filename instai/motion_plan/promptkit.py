@@ -1,4 +1,6 @@
-"""The prompt kit for the text model: a compact motion-design guide + the tokens of the chosen style + only the components that fit the request + a few examples
+"""جعبه‌ابزارِ پرامپتِ مدلِ متن: راهنمای فشردهٔ طراحیِ حرکت + توکن‌های سبکِ انتخاب‌شده + فقط مؤلفه‌های مرتبط + چند مثال + طرحِ JSON برای خروجیِ محدودشده (Ollama format=schema).
+
+The prompt kit for the text model: a compact motion-design guide + the tokens of the chosen style + only the components that fit the request + a few examples
 + the JSON schema for the constrained output (Ollama format=schema).
 
 SOURCE: ported from NMarketing:backend/apps/motion/promptkit.py @ motion v2, adapted for InstAI: the request is the NARRATION of one shot of an episode (not a shop
@@ -54,6 +56,7 @@ EXAMPLES = [
 
 
 def style_tokens(kit: dict) -> str:
+    """توکن‌های سبکِ کیت (رنگ‌ها، حرکت) را برای پرامپت به متنِ کوتاه تبدیل می‌کند."""
     if not kit:
         return ""
     p = colors.palette_from_kit(kit)
@@ -63,6 +66,7 @@ def style_tokens(kit: dict) -> str:
 
 
 def _tokens(text: str) -> set:
+    """واژه‌های یک متن را برای رتبه‌بندیِ مؤلفه‌ها جدا می‌کند."""
     t = (text or "").lower().replace("‌", " ")
     return set(w for w in re.findall(r"[\w؀-ۿ]{2,}", t))
 
@@ -97,6 +101,7 @@ def pick_components(idea: str, *, limit: int = MAX_COMPONENTS, must=("kinetic_ti
 
 
 def catalogue(ids: list) -> str:
+    """فهرستِ مؤلفه‌های انتخاب‌شده را به متنِ فشرده برای مدل درمی‌آورد."""
     lines = []
     for cid in ids:
         c = components.COMPONENTS[cid]
@@ -106,6 +111,7 @@ def catalogue(ids: list) -> str:
 
 
 def _examples_for(ids: list, n: int = 2) -> list:
+    """دو مثالِ مرتبط با مؤلفه‌های انتخاب‌شده."""
     ranked = sorted(EXAMPLES, key=lambda e: -len(set(e["uses"]) & set(ids)))
     out = []
     for e in ranked[:n]:
@@ -117,6 +123,7 @@ def _examples_for(ids: list, n: int = 2) -> list:
 # ───────────────────────────────────────────── the JSON schema (constrained output)
 
 def _prop(spec: dict) -> dict:
+    """طرحِ JSON یک فیلدِ مؤلفه (برای خروجیِ محدودشدهٔ Ollama)."""
     k = spec["kind"]
     if k == "str":
         return {"type": "string"}
@@ -161,12 +168,14 @@ def json_schema(ids: list, *, max_scenes: int = 5) -> dict:
 
 
 def patch_max() -> int:
+    """سقفِ تعدادِ عملیاتِ patch در هر درخواست."""
     from . import patch
 
     return patch.MAX_OPS
 
 
 def patch_schema() -> dict:
+    """طرحِ JSONِ خروجیِ مدل برای ویرایشِ برنامه (ops)."""
     return {"type": "object", "properties": {
         "say": {"type": "string"},
         "ops": {"type": "array", "maxItems": patch_max(), "items": {"type": "object", "properties": {
@@ -221,6 +230,7 @@ camera{move,amount}, transition, emphasis[], overlays[], narration, plus the com
 
 
 def compact_plan(spec: dict) -> str:
+    """برنامه را فشرده (بدونِ کلیدهای محاسباتی) به JSON متن می‌کند."""
     keep = {k: v for k, v in spec.items() if k not in ("total_s", "safe", "assets")}
     sc = []
     for i, s in enumerate(keep.get("scenes") or []):
@@ -231,5 +241,6 @@ def compact_plan(spec: dict) -> str:
 
 
 def build_patch_prompt(spec: dict, request: str) -> dict:
+    """پرامپتِ «برنامه + درخواستِ ویرایش» را برای مدل می‌سازد."""
     user = f"PLAN:\n{compact_plan(spec)}\n\nREQUEST: {(request or '').strip()[:500]}"
     return {"system": PATCH_GUIDE, "user": user, "schema": patch_schema(), "chars": len(PATCH_GUIDE) + len(user)}

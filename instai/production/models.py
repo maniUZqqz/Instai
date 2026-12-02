@@ -1,4 +1,6 @@
-"""Phase 3/4 production models. They live in this app and point at the story/pages models with foreign keys:
+"""مدل‌های دیتابیسِ فاز ۳/۴ (برنامهٔ production): ریگ، صدای مرجع و انتخابِ صدا، تنظیمِ تولیدِ صفحه، رندرِ نما، LoRA، مقایسهٔ مدل‌های انیمه، ترکِ میکس و بازگرفت. با کلیدِ خارجی به مدل‌های pages/story وصل‌اند و چیزی در آن‌ها عوض نمی‌کنند.
+
+Phase 3/4 production models. They live in this app and point at the story/pages models with foreign keys:
 nothing here changes a model of the pages/story apps."""
 from __future__ import annotations
 
@@ -21,6 +23,8 @@ class CharacterRig(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ شخصیت و نسخه (تازه‌ترین اول)؛ هر نسخه برای هر شخصیت یکتاست."""
+
         ordering = ["character_id", "-version"]
         unique_together = [("character", "version")]
 
@@ -41,6 +45,8 @@ class VoiceReference(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
@@ -57,6 +63,8 @@ class VoiceCast(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """برای هر (شخصیت، زبان) یک انتخاب."""
+
         unique_together = [("character", "language")]
         ordering = ["character_id", "language"]
 
@@ -95,6 +103,8 @@ class ShotRender(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
@@ -114,6 +124,8 @@ class CharacterLora(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
@@ -131,10 +143,14 @@ class AnimeComparison(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
 class ComparisonClip(models.Model):
+    """یک کلیپِ مقایسه (تصویر، seed، نامزد، وضعیت، دارایی)."""
+
     comparison = models.ForeignKey(AnimeComparison, related_name="clips", on_delete=models.CASCADE)
     still_index = models.IntegerField(default=0)
     seed = models.BigIntegerField(default=1)
@@ -146,10 +162,14 @@ class ComparisonClip(models.Model):
     error = models.TextField(blank=True, default="")
 
     class Meta:
+        """به ترتیبِ تصویر، نامزد و seed."""
+
         ordering = ["still_index", "candidate", "seed"]
 
 
 class ComparisonVote(models.Model):
+    """یک رأیِ مالک برای یک نامزد (و تصویرِ مشخص)."""
+
     comparison = models.ForeignKey(AnimeComparison, related_name="votes", on_delete=models.CASCADE)
     still_index = models.IntegerField(null=True, blank=True)
     candidate = models.CharField(max_length=20)
@@ -177,6 +197,8 @@ class MixTrack(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ قسمت و زمانِ شروع."""
+
         ordering = ["episode_id", "start_sec", "id"]
 
 
@@ -197,4 +219,6 @@ class Retake(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]

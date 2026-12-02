@@ -1,4 +1,6 @@
-"""Development-room services: steps, brainstorm boards, research documents, the series bible and the development approval.
+"""سرویس‌های اتاقِ توسعه: گام‌ها، تخته‌های ایده، سندهای پژوهش، بایبلِ سریال و تأییدِ توسعه. مانندِ story/services.py: عامل‌ها دیکشنریِ اعتبارسنجی‌شده برمی‌گردانند و فقط همین ماژول آن‌ها را در دیتابیس می‌نویسد. فراخوان: `studio/api.py`، `studio/jobs.py`.
+
+Development-room services: steps, brainstorm boards, research documents, the series bible and the development approval.
 
 Same rule as story/services.py: agents return validated dicts, only this module writes them to the database.
 """
@@ -30,12 +32,14 @@ IDEA_STATUSES = ["proposed", "liked", "approved", "rejected"]
 
 
 def bad(msg: str, en: str | None = None, **details) -> DomainError:
+    """خطای اعتبارسنجیِ ۴۰۰ با پیامِ فارسی/انگلیسی."""
     return DomainError("validation_error", msg, http_status=400, details=details or None, message_en=en)
 
 
 # ------------------------------------------------------------------ steps
 
 def template_of(series: Series) -> dict:
+    """قالبِ توسعهٔ سریال."""
     return templates.template_for_series(series)
 
 
@@ -60,6 +64,7 @@ def ensure_steps(series: Series) -> list[DevStep]:
 
 
 def step_def(series: Series, key: str) -> dict:
+    """تعریفِ گامی از قالبِ سریال با کلید (نبود ⇐ ۴۰۴)."""
     for st in template_of(series)["steps"]:
         if st["key"] == key:
             return st
@@ -67,12 +72,14 @@ def step_def(series: Series, key: str) -> dict:
 
 
 def get_step(series: Series, key: str) -> DevStep:
+    """ردیفِ `DevStep` ِ یک کلید را می‌دهد (گام‌ها را در صورتِ نیاز می‌سازد)."""
     ensure_steps(series)
     step_def(series, key)
     return series.dev_steps.get(key=key)
 
 
 def has_content(series: Series, step: DevStep, sdef: dict | None = None) -> bool:
+    """True اگر آن گام خروجیِ واقعی دارد (منبع، ایده، سند، بایبل، ...)."""
     k, sdef = step.kind, sdef or step_def(series, step.key)
     if k == "source":
         return bool((series.source or {}).get("title"))
@@ -100,6 +107,7 @@ def has_content(series: Series, step: DevStep, sdef: dict | None = None) -> bool
 
 
 def _can_complete(series: Series, step: DevStep, sdef: dict) -> tuple[bool, str]:
+    """آیا گام را می‌شود «تمام» کرد و اگر نه چرا (خروجی ندارد، ایدهٔ تأییدشده کم است، ...)."""
     k = step.kind
     if not has_content(series, step, sdef) and k != "gate":
         return False, "این مرحله هنوز خروجی ندارد."
@@ -122,6 +130,7 @@ def _can_complete(series: Series, step: DevStep, sdef: dict) -> tuple[bool, str]
 
 @transaction.atomic
 def set_step_status(series: Series, key: str, status: str, *, auto: bool = False) -> DevStep:
+    """وضعیتِ گام را عوض می‌کند (todo/active/review/done/skipped) با قاعدهٔ تمام‌شدن؛ نشدنی ⇐ not_ready."""
     if status not in STEP_STATUSES:
         raise bad("وضعیت مرحله نامعتبر است.", "Invalid step status.", status=["invalid"])
     step = get_step(series, key)
@@ -160,6 +169,7 @@ def step_touched(series: Series, key: str) -> DevStep:
 
 
 def save_step_data(series: Series, key: str, data: dict) -> DevStep:
+    """دادهٔ گام را با `normalize_step_data` پاک و ذخیره می‌کند."""
     step = get_step(series, key)
     clean = normalize_step_data(step.kind, data, step.data or {})
     step.data = clean
@@ -172,10 +182,12 @@ def save_step_data(series: Series, key: str, data: dict) -> DevStep:
 
 
 def _s(v: Any, n: int = 4000) -> str:
+    """مقدار را به رشتهٔ تمیز و کوتاه‌شده تبدیل می‌کند."""
     return "" if v is None else str(v).strip()[:n]
 
 
 def normalize_step_data(kind: str, data: dict, current: dict) -> dict:
+    """دادهٔ گام را (بسته به نوع: map، timeline، profile، ...) به شکلِ استاندارد درمی‌آورد."""
     data = data if isinstance(data, dict) else {}
     if kind == "map":
         nodes, ids = [], set()
@@ -232,6 +244,7 @@ def set_source(series: Series, src: dict) -> Series:
 
 
 def _first_key(series: Series, kind: str) -> str:
+    """کلیدِ نخستین گامِ یک نوع در قالب (نبود ⇐ ۴۰۴)."""
     for st in template_of(series)["steps"]:
         if st["kind"] == kind:
             return st["key"]
@@ -241,16 +254,19 @@ def _first_key(series: Series, kind: str) -> str:
 # ------------------------------------------------------------------ ideas
 
 def idea_dict(i: Idea) -> dict:
+    """یک ایده را برای API می‌سازد."""
     return {"id": i.pk, "series": i.series_id, "board": i.board, "title": i.title, "logline": i.logline, "why": i.why, "details": i.details or {}, "tags": i.tags or [],
             "author": i.author, "status": i.status, "rating": i.rating, "parent": i.parent_id, "notes": i.notes, "language": i.language, "position": i.position,
             "created_at": i.created_at, "updated_at": i.updated_at}
 
 
 def _clean_details(d: Any) -> dict:
+    """جزئیاتِ ایده را به دیکشنریِ رشته‌ایِ کوتاه تبدیل می‌کند."""
     return {str(k)[:60]: _s(v, 1200) for k, v in (d or {}).items() if _s(v)} if isinstance(d, dict) else {}
 
 
 def add_idea(series: Series, board: str, data: dict, *, author: str = "human", parent: Idea | None = None, language: str = "") -> Idea:
+    """ایدهٔ تازه در یک تخته می‌سازد (عنوان لازم است؛ نویسنده human یا ai)."""
     title = _s(data.get("title"), 200)
     if not title:
         raise bad("عنوان ایده لازم است.", "The idea needs a title.", title=["required"])
@@ -268,6 +284,7 @@ def add_idea(series: Series, board: str, data: dict, *, author: str = "human", p
 
 
 def step_for_board(series: Series, board: str) -> str:
+    """کلیدِ گامِ brainstorm که این تخته را دارد."""
     for st in template_of(series)["steps"]:
         if st["kind"] == "brainstorm" and st["params"].get("board", st["key"]) == board:
             return st["key"]
@@ -276,6 +293,7 @@ def step_for_board(series: Series, board: str) -> str:
 
 @transaction.atomic
 def save_ai_ideas(series: Series, board: str, ideas: list[dict], *, language: str, parent: Idea | None = None) -> list[Idea]:
+    """ایده‌های ساخته‌شدهٔ مدل را (اتمیک) ذخیره می‌کند."""
     rows = [add_idea(series, board, i, author="ai", parent=parent, language=language) for i in ideas]
     key = step_for_board(series, board)
     if key:
@@ -287,6 +305,7 @@ def save_ai_ideas(series: Series, board: str, ideas: list[dict], *, language: st
 
 
 def update_idea(idea: Idea, data: dict) -> Idea:
+    """فیلدهای ایده را ویرایش می‌کند (عنوان لازم است)."""
     for f, n in (("title", 200), ("logline", 4000), ("why", 4000), ("notes", 4000)):
         if f in data:
             setattr(idea, f, _s(data[f], n))
@@ -305,6 +324,7 @@ def update_idea(idea: Idea, data: dict) -> Idea:
 
 
 def set_idea_status(idea: Idea, status: str) -> Idea:
+    """وضعیتِ ایده را عوض می‌کند (proposed/approved/rejected/...)."""
     if status not in IDEA_STATUSES:
         raise bad("وضعیت ایده نامعتبر است.", "Invalid idea status.", status=["invalid"])
     idea.status = status
@@ -313,6 +333,7 @@ def set_idea_status(idea: Idea, status: str) -> Idea:
 
 
 def rate_idea(idea: Idea, rating: int) -> Idea:
+    """امتیازِ ۰ تا ۵ را ذخیره می‌کند."""
     idea.rating = max(0, min(5, int(rating)))
     idea.save(update_fields=["rating", "updated_at"])
     return idea
@@ -320,6 +341,7 @@ def rate_idea(idea: Idea, rating: int) -> Idea:
 
 @transaction.atomic
 def merge_ideas(series: Series, ids: list[int], merged: dict, *, language: str = "") -> Idea:
+    """چند ایده را در یک ایدهٔ ادغام‌شده می‌گذارد و منبع‌ها را «ادغام‌شده» علامت می‌زند (کمتر از دو ⇐ خطا)."""
     srcs = list(Idea.objects.filter(series=series, pk__in=ids))
     if len(srcs) < 2:
         raise bad("برای ادغام حداقل دو ایده لازم است.", "Merging needs at least two ideas.", ids=["too_few"])
@@ -346,22 +368,26 @@ def local_merge(ideas: list[Idea]) -> dict:
 
 
 def approved_ideas(series: Series, board: str | None = None) -> list[Idea]:
+    """ایده‌های تأییدشدهٔ سریال (اختیاری برای یک تخته)."""
     qs = series.ideas.filter(status="approved")
     return list(qs.filter(board=board) if board else qs)
 
 
 def board_summary(series: Series, board: str) -> list[dict]:
+    """ایده‌های یک تخته به صورتِ فهرستِ دیکشنری."""
     return [idea_dict(i) for i in series.ideas.filter(board=board)]
 
 
 # ------------------------------------------------------------------ research documents
 
 def _doc_dict(d: ResearchDoc) -> dict:
+    """سندِ پژوهش را برای API می‌سازد."""
     return {"id": d.pk, "series": d.series_id, "kind": d.kind, "title": d.title, "content": d.content, "status": d.status, "language": d.language,
             "meta": d.meta, "updated_at": d.updated_at}
 
 
 def doc_dict(d: ResearchDoc) -> dict:
+    """همان (نمای عمومی)."""
     return _doc_dict(d)
 
 
@@ -386,6 +412,7 @@ def store_research_doc(series: Series, kind: str, fetched: list[dict], content: 
 
 
 def _remap_source_ids(content: Any, id_map: dict[int, int]) -> Any:
+    """شناسهٔ منبع‌ها را در محتوای سند بر پایهٔ نگاشتِ جدید عوض می‌کند."""
     if isinstance(content, dict):
         return {k: ([id_map[i] for i in v if i in id_map] if k == "source_ids" and isinstance(v, list) else _remap_source_ids(v, id_map)) for k, v in content.items()}
     if isinstance(content, list):
@@ -410,6 +437,7 @@ def normalize_topic_content(content: dict) -> dict:
 
 
 def update_research_doc(doc: ResearchDoc, data: dict) -> ResearchDoc:
+    """محتوای سندِ پژوهش را (ویرایشِ دستی) به‌روز و نرمال می‌کند."""
     if "content" in data and isinstance(data["content"], dict):
         doc.content = normalize_topic_content(data["content"]) if doc.kind == "topic" else data["content"]
     if data.get("status") in ("draft", "reviewed"):
@@ -425,6 +453,7 @@ BIBLE_LISTS = ("world_rules", "themes", "content_rules")
 
 
 def normalize_bible(data: dict) -> dict:
+    """دادهٔ بایبل را به قالبِ استاندارد (فیلدهای متنی و فهرست‌ها) درمی‌آورد."""
     d = data if isinstance(data, dict) else {}
     out: dict[str, Any] = {k: _s(d.get(k)) for k in BIBLE_TEXT}
     for k in BIBLE_LISTS:
@@ -443,12 +472,14 @@ def normalize_bible(data: dict) -> dict:
 
 
 def bible_dict(series: Series) -> dict:
+    """بایبلِ سریال با وضعیت و نسخه."""
     b = SeriesBible.objects.filter(series=series).first()
     return {"data": normalize_bible(b.data if b else {}), "status": b.status if b else "draft", "version": b.version if b else 0,
             "approved_at": b.approved_at if b else None, "exists": bool(b)}
 
 
 def save_bible(series: Series, data: dict, *, by_ai: bool = False) -> SeriesBible:
+    """بایبل را (دستی یا خروجیِ مدل) ذخیره و نسخه را بالا می‌برد."""
     clean = normalize_bible({**(SeriesBible.objects.filter(series=series).values_list("data", flat=True).first() or {}), **(data or {})}
                             if not by_ai else data)
     b, created = SeriesBible.objects.get_or_create(series=series)
@@ -465,6 +496,7 @@ def save_bible(series: Series, data: dict, *, by_ai: bool = False) -> SeriesBibl
 
 @transaction.atomic
 def approve_bible(series: Series, *, auto: bool = False) -> dict:
+    """بایبل را تأیید می‌کند (بدونِ premise ⇐ not_ready)."""
     b = SeriesBible.objects.filter(series=series).first()
     if not b or not normalize_bible(b.data).get("premise"):
         raise DomainError("not_ready", "کتاب سریال هنوز نوشته نشده است.", message_en="The series bible has not been written yet.")
@@ -479,6 +511,7 @@ def approve_bible(series: Series, *, auto: bool = False) -> dict:
 
 
 def revoke_bible(series: Series) -> dict:
+    """تأییدِ بایبل را پس می‌گیرد."""
     b = SeriesBible.objects.filter(series=series).first()
     if b:
         b.status, b.approved_at = "draft", None
@@ -536,6 +569,7 @@ def sync_profile_characters(series: Series, step: DevStep) -> int:
 
 @transaction.atomic
 def approve_development(series: Series, *, auto: bool = False) -> Series:
+    """اتاقِ توسعه را تأیید می‌کند (باید همهٔ گام‌ها آماده باشند، وگرنه not_ready)."""
     ensure_steps(series)
     ok, why = _can_complete(series, get_step(series, _first_key(series, "gate")), {"params": {}})
     if not ok:
@@ -557,6 +591,7 @@ def approve_development(series: Series, *, auto: bool = False) -> Series:
 
 
 def reopen_development(series: Series) -> Series:
+    """اتاقِ توسعه را به حالتِ «در حال توسعه» برمی‌گرداند."""
     series.dev_status, series.dev_approved_at = "developing", None
     series.save(update_fields=["dev_status", "dev_approved_at", "updated_at"])
     gate = get_step(series, _first_key(series, "gate"))

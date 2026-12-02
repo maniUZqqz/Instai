@@ -1,3 +1,4 @@
+/** زبانهٔ «پژوهش» قسمت: منبع‌ها و ادعاها، نسخه‌های فیلم‌نامه/استوری‌بورد با بازگردانی و تاریخچهٔ رویدادها. */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { Episode, EpisodeEvent, EpisodeVersion, ResearchClaim } from '../../api/types'
@@ -11,9 +12,11 @@ import { eventReason } from '../../api/eventReason'
 
 const STANCES = ['established', 'contested', 'speculative'] as const
 
+/** زبانهٔ پژوهشِ قسمت: منبع‌ها، ادعاها و راستی‌آزمایی. */
 export function Research({ ep, onChanged }: { ep: Episode; onChanged: () => void }) {
   const { t, f, tr } = useI18n()
   const [topic, setTopic] = useState(ep.research?.topic || ep.title)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => onChanged() })
   const claims: ResearchClaim[] = ep.research?.claims ?? []
   const byId = new Map(ep.sources.map((s) => [s.id, s]))

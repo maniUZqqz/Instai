@@ -1,4 +1,6 @@
-"""Retake: regenerate one time range of a rendered episode and stitch it back without touching the rest.
+"""بازگرفت: یک بازهٔ زمانیِ قسمتِ ساخته‌شده را دوباره می‌سازد و بی‌دست‌زدن به بقیه به ویدئو می‌چسباند (ایده از ابزارِ regen در NMarketing: فریمِ پیش از برش و اولین فریمِ بعد از آن مدلِ مرجع‌اند). `plan_range` بازه را به فریم، `fit_piece` تکه را همقد، `stitch` می‌چسباند، `verify` درستیِ مدت و درز را می‌سنجد. فراخوان: production/retakes.py.
+
+Retake: regenerate one time range of a rendered episode and stitch it back without touching the rest.
 
 Idea from NMarketing's regen tool (Qasem services/video/regen: the frame before the cut and the first frame after it are the model's first and
 last frame; colour match; seam blending; exact A/V sync; audio replace / mute / cut), reimplemented here with ffmpeg + Pillow only:
@@ -30,11 +32,15 @@ AUDIO_MODES = ("keep", "mute", "replace", "cut")
 
 
 class RetakeError(ValueError):
+    """خطای برنامه‌ریزی/چسباندنِ بازگرفت."""
+
     pass
 
 
 @dataclass
 class Plan:
+    """برنامهٔ بازگرفت (fps، ابعاد، کلِ فریم‌ها، فریمِ شروع و پایان، حالتِ صدا)."""
+
     fps: float
     width: int
     height: int
@@ -46,22 +52,27 @@ class Plan:
 
     @property
     def n(self) -> int:
+        """تعدادِ فریم‌های بازه."""
         return self.end - self.start
 
     @property
     def t_start(self) -> float:
+        """زمانِ شروع (ثانیه)."""
         return self.start / self.fps
 
     @property
     def t_end(self) -> float:
+        """زمانِ پایان (ثانیه)."""
         return self.end / self.fps
 
     @property
     def seconds(self) -> float:
+        """مدتِ بازه (ثانیه)."""
         return self.n / self.fps
 
 
 def plan_range(info: dict, start_sec: float, end_sec: float, *, cut: bool = False) -> Plan:
+    """بازهٔ ثانیه‌ای را بر پایهٔ fps ویدئو به فریم تبدیل می‌کند (با گزینهٔ `cut` برای بریدن)."""
     fps = float(info["fps"] or 0)
     if fps <= 0 or not info.get("has_video"):
         raise RetakeError("the source has no video stream")
@@ -82,6 +93,7 @@ def plan_range(info: dict, start_sec: float, end_sec: float, *, cut: bool = Fals
 
 
 def extract_frame(video: Path, index: int, fps: float, out_png: Path) -> Path:
+    """فریمِ شمارهٔ index را در PNG می‌نویسد."""
     ffmpeg.run(["-i", str(video), "-vf", f"select=eq(n\\,{index})", "-vsync", "0", "-frames:v", "1", str(out_png)])
     if not out_png.exists():
         raise RetakeError(f"could not read frame {index}")
@@ -89,6 +101,7 @@ def extract_frame(video: Path, index: int, fps: float, out_png: Path) -> Path:
 
 
 def extract_frames(video: Path, first: int, count: int, folder: Path) -> list[Path]:
+    """چند فریمِ پشتِ هم را در پوشه می‌نویسد."""
     folder.mkdir(parents=True, exist_ok=True)
     ffmpeg.run(["-i", str(video), "-vf", f"select=between(n\\,{first}\\,{first + count - 1})", "-vsync", "0", str(folder / "f%03d.png")])
     return sorted(folder.glob("f*.png"))

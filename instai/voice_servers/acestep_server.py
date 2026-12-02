@@ -1,14 +1,16 @@
-"""Adapted from Qasem: processing-server/audio/acestep_server.py (same /health + /run protocol as the NMarketing agent).
+r"""سرورِ ACE-Step 1.5 (موسیقی) با همان پروتکلِ `/health` + `/run`: پشتِ آن یک API ِ ACE-Step (از پوشهٔ vendor) اجرا می‌شود؛ حالتِ `--fake` یک تُنِ ساختگی می‌دهد. `main()` خط فرمان را می‌خواند. برگرفته از Qasem.
+
+Adapted from Qasem: processing-server/audio/acestep_server.py (same /health + /run protocol as the NMarketing agent).
 InstAI runs these from its own folder: `--home` is the InstAI root (models/ and vendor/ live there).
 
 Background music: ACE-Step 1.5 (MIT; its output may be used commercially) through its own REST API.
 
-Run by agent.py inside venvs\\acestep (Download-Models.bat makes it):
+Run by agent.py inside venvs\acestep (Download-Models.bat makes it):
 
-    venvs\\acestep\\Scripts\\python.exe audio\\acestep_server.py --port 5642
+    venvs\acestep\Scripts\python.exe audio\acestep_server.py --port 5642
 
 This only prepares ACE-Step's own API server (acestep/api_server.py, as its start_api_server.bat does) for this
-node: the checkpoints downloaded into models\\acestep\\checkpoints, no 5Hz language model (instrumental beds do
+node: the checkpoints downloaded into models\acestep\checkpoints, no 5Hz language model (instrumental beds do
 not need it and it would take 4 GB more of VRAM), no flash-attention (no Windows wheel for Python 3.12), no
 automatic downloads, and the models load at start-up so an open port means "ready". The agent then speaks the
 documented API: POST /release_task, POST /query_result, GET /v1/audio?path=..., GET /health.
@@ -38,12 +40,16 @@ def run_fake(port, parent_pid):
     tmp = tempfile.mkdtemp(prefix="acestep-fake-")
 
     class H(BaseHTTPRequestHandler):
+        """کنترل‌کنندهٔ HTTPِ حالتِ ساختگی."""
+
         protocol_version = "HTTP/1.1"
 
         def log_message(self, *a):
+            """لاگ را خاموش می‌کند."""
             pass
 
         def _json(self, obj, code=200):
+            """پاسخِ JSON با کد."""
             body = json.dumps(obj).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", "application/json")
@@ -52,6 +58,7 @@ def run_fake(port, parent_pid):
             self.wfile.write(body)
 
         def do_GET(self):
+            """`/health` و مسیرهای فایلِ خروجی را پاسخ می‌دهد."""
             u = urlparse(self.path)
             if u.path == "/health":
                 return self._json({"data": {"status": "ok"}, "code": 200})
@@ -68,6 +75,7 @@ def run_fake(port, parent_pid):
             return self._json({"error": "unknown path"}, 404)
 
         def do_POST(self):
+            """`/run` را با تُنِ ساختگی پاسخ می‌دهد."""
             n = int(self.headers.get("Content-Length") or 0)
             body = json.loads(self.rfile.read(n).decode("utf-8") or "{}")
             u = urlparse(self.path)
@@ -90,6 +98,7 @@ def run_fake(port, parent_pid):
     server = ThreadingHTTPServer(("127.0.0.1", port), H)
     if parent_pid:
         def watchdog():
+            """با مرگِ والد سرور را می‌بندد."""
             while True:
                 time.sleep(5)
                 if not parent_alive(parent_pid):
@@ -100,6 +109,7 @@ def run_fake(port, parent_pid):
 
 
 def main():
+    """آرگومان‌ها را می‌خواند و سرورِ ACE-Step (یا حالتِ ساختگی) را راه می‌اندازد."""
     ap = argparse.ArgumentParser(description="InstAI: ACE-Step 1.5 API server")
     ap.add_argument("--port", type=int, default=5642)
     ap.add_argument("--home", default=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
@@ -137,6 +147,7 @@ def main():
     sys.path.insert(0, repo)
     if args.parent_pid:
         def watchdog():
+            """با مرگِ والد سرور را می‌بندد."""
             while True:
                 time.sleep(5)
                 if not parent_alive(args.parent_pid):

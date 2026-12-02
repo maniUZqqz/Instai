@@ -1,3 +1,6 @@
+"""مدل‌های دیتابیسِ صفِ کار: `Job` (کارِ صف)، `JobLog` (لاگِ هر کار)، `Worker` (فرایندِ کارگرِ همین رایانه)، `WorkerNode` و `PairingCode` (رایانهٔ
+دوم)، `RemoteTask` (کارِ GPU که به رایانهٔ دوم سپرده شده).
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -55,15 +58,20 @@ class Job(models.Model):
     parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.SET_NULL, related_name="children")
 
     class Meta:
+        """تازه‌ترین اول؛ شاخص روی (وضعیت، منبع، اولویت، زمان) برای برداشتنِ سریعِ کارِ بعدی."""
+
         ordering = ["-id"]
         indexes = [models.Index(fields=["status", "resource", "priority", "run_after"])]
 
     @property
     def active(self) -> bool:
+        """True اگر کار در صف یا در حال اجراست."""
         return self.status in (self.QUEUED, self.RUNNING)
 
 
 class JobLog(models.Model):
+    """یک خطِ لاگِ کار (زمان، سطح، متنِ فنی، کدِ ترجمه‌پذیر و پارامترها)."""
+
     job = models.ForeignKey(Job, related_name="logs", on_delete=models.CASCADE)
     at = models.DateTimeField(auto_now_add=True)
     level = models.CharField(max_length=8, default="info")
@@ -72,6 +80,8 @@ class JobLog(models.Model):
     params = models.JSONField(default=dict, blank=True)
 
     class Meta:
+        """به ترتیبِ ثبت."""
+
         ordering = ["id"]
 
 
@@ -106,6 +116,8 @@ class WorkerNode(models.Model):
     current_task = models.IntegerField(null=True, blank=True)
 
     class Meta:
+        """به ترتیبِ نام."""
+
         ordering = ["name"]
 
 
@@ -149,5 +161,7 @@ class RemoteTask(models.Model):
     seconds = models.FloatField(null=True, blank=True)
 
     class Meta:
+        """بر پایهٔ اولویت (بیشتر اول) و شناسه؛ شاخصِ برداشتن."""
+
         ordering = ["-priority", "id"]
         indexes = [models.Index(fields=["status", "priority", "id"])]

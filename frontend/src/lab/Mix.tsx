@@ -1,3 +1,4 @@
+/** میکسِ صدای قسمت: ترک‌های موسیقی، فضا و افکت، طرح‌ریزیِ خودکار، ساخت و بلندی/محو. داده از `/api/episodes/<id>/mix`. */
 import { useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
@@ -17,6 +18,7 @@ interface MixPayload {
 
 type Draft = Partial<Pick<MixTrackRow, 'prompt' | 'gain_db' | 'start_sec' | 'end_sec' | 'duck'>>
 
+/** یک ردیفِ ترکِ میکس. */
 function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -24,8 +26,10 @@ function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => v
   const [draft, setDraft] = useState<Draft>({})
   const val = <K extends keyof Draft>(k: K): Draft[K] => (k in draft ? draft[k] : (track[k] as Draft[K]))
   const dirty = Object.keys(draft).length > 0
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () =>
     act.run(async () => { await api.patch(`/mix-tracks/${track.id}`, draft); setDraft({}); onChanged() }, { success: s('mx.saved') })
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ title: s('mx.delete'), message: s('mx.delete_confirm', { name: track.label }), confirmLabel: s('mx.delete'), danger: true }))) return
     await act.run(async () => { await api.del(`/mix-tracks/${track.id}`); onChanged() })
@@ -58,6 +62,7 @@ function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => v
   )
 }
 
+/** فرمِ افزودنِ ترک. */
 function AddTrack({ episodeId, onAdded }: { episodeId: number; onAdded: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -65,6 +70,7 @@ function AddTrack({ episodeId, onAdded }: { episodeId: number; onAdded: () => vo
   const [prompt, setPrompt] = useState('')
   const [gain, setGain] = useState<number | null>(-20)
   const [start, setStart] = useState<number | null>(0)
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = () =>
     act.run(async () => {
       await api.post(`/episodes/${episodeId}/mix`, { kind, prompt, label: prompt.slice(0, 60), gain_db: gain ?? -18, start_sec: start ?? 0 })
@@ -86,12 +92,16 @@ function AddTrack({ episodeId, onAdded }: { episodeId: number; onAdded: () => vo
   )
 }
 
+/** پنلِ میکسِ یک قسمت. */
 export function MixPanel({ episodeId }: { episodeId: number }) {
   const { s } = useL()
   const act = useAction()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const mix = useQuery<MixPayload>(`/episodes/${episodeId}/mix`, { interval: (d) => (d && d.tracks.some((t) => t.status === 'generating') ? 2500 : false) })
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => mix.reload() })
   const plan = () => act.run(async () => { await api.post(`/episodes/${episodeId}/mix/plan`, {}); mix.reload() }, { success: s('mx.planned') })
+  /** تولید با مدل را در صف می‌گذارد. */
   const generate = () => runner.start(async () => api.post<{ job: Job }>(`/episodes/${episodeId}/mix/generate`, {}))
   return (
     <div className="stack-lg" data-testid="mix-panel">
@@ -130,6 +140,7 @@ export function MixPanel({ episodeId }: { episodeId: number }) {
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Mix() {
   const { s } = useL()
   useTitle(s('title.mix'))

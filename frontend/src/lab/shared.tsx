@@ -1,3 +1,4 @@
+/** اجزای مشترکِ صفحه‌های آزمایشگاه: ساعتِ زنده، تبدیلِ فایل به base64، دکمهٔ کپی، رنگِ نشانِ مجوز و انتخابگرِ شخصیت. */
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -17,6 +18,7 @@ export function useTicker(ms = 1000): number {
   return now
 }
 
+/** یک فایلِ مرورگر را به base64 تبدیل می‌کند. */
 export function fileToBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const r = new FileReader()
@@ -29,10 +31,12 @@ export function fileToBase64(file: File): Promise<string> {
   })
 }
 
+/** دکمهٔ کپیِ متن. */
 export function CopyButton({ text, label }: { text: string; label?: string }) {
   const { s } = useL()
   const toast = useToast()
   const [done, setDone] = useState(false)
+  /** متن را در حافظهٔ موقتِ سیستم کپی می‌کند. */
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
@@ -59,6 +63,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
   )
 }
 
+/** رنگِ نشانِ مجوز بر پایهٔ تجاری بودن. */
 export function licenceTone(commercial: string): 'ok' | 'warn' | 'err' | 'neutral' {
   return commercial === 'yes' ? 'ok' : commercial === 'no' ? 'err' : commercial === 'unknown' ? 'warn' : 'neutral'
 }
@@ -86,6 +91,7 @@ export function PageCharacterPicker({ children }: { children: (p: Picked & { rel
   const act = useAction()
   const [newName, setNewName] = useState('')
 
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = useCallback(
     (next: { page?: number | null; character?: number | null }) => {
       const p = new URLSearchParams(params)

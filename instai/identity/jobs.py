@@ -1,4 +1,6 @@
-"""Identity jobs: write the identity anchor with the text model; make the model sheets (turnaround and expressions) with the image model."""
+"""کارهای هویت: نوشتنِ «لنگرِ هویت» با مدلِ متن و ساختِ برگه‌های مدل (چرخش و حالت‌ها) با مدلِ تصویر.
+
+Identity jobs: write the identity anchor with the text model; make the model sheets (turnaround and expressions) with the image model."""
 from __future__ import annotations
 
 import shutil
@@ -26,16 +28,19 @@ EXPRESSIONS = "character expression sheet: six head studies of the same characte
 
 
 def _char(payload: dict) -> Character | None:
+    """شخصیتِ کار را از payload می‌گیرد."""
     return Character.objects.filter(pk=payload.get("character_id")).select_related("page").first()
 
 
 def _anchor_resource(payload: dict) -> str:
+    """منبعِ نوشتنِ لنگر از روی مدلِ متنِ صفحه."""
     c = _char(payload)
     return llm.resource_for(c.page if c else None, "identity_anchor")
 
 
 @handler("identity.anchor", resource=_anchor_resource, timeout=900)
 def anchor(ctx):
+    """کارِ `identity.anchor`: لنگرِ هویتِ شخصیت را می‌نویسد و ذخیره می‌کند."""
     c = Character.objects.select_related("page").get(pk=ctx.payload["character_id"])
     lock = service.ensure_lock(c)
     from instai.styles import library
@@ -56,6 +61,7 @@ def anchor(ctx):
 
 
 def _resource(payload: dict) -> str:
+    """منبعِ ساختِ برگه: cpu برای placeholder وگرنه gpu."""
     return "cpu" if str(settings_store.effective("image_engine")) == "placeholder" else "gpu"
 
 

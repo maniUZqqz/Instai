@@ -1,4 +1,6 @@
-"""Captions API: the catalogue of the presets, real preview pictures made by the engine, and an episode's own caption setting.
+"""API کپشن‌ها: فهرستِ پریست‌ها، تصویرهای نمونهٔ واقعی که خودِ موتور می‌سازد و تنظیمِ کپشنِ هر قسمت. پیش‌فرضِ صفحه در پروفایلِ بصری (`visual.caption_style`) می‌ماند.
+
+Captions API: the catalogue of the presets, real preview pictures made by the engine, and an episode's own caption setting.
 
 The page's default lives in its visual profile (`visual.caption_style`, saved through the normal profile API); an episode overrides it key by key
 (`PUT /api/episodes/<id>/captions`, `{}` clears the override).
@@ -25,15 +27,18 @@ PREVIEW_URL = "/media/captions/previews"
 
 
 def preview_dir() -> Path:
+    """پوشهٔ تصویرهای پیش‌نمایشِ کپشن در media."""
     return Path(settings.MEDIA_ROOT) / "captions" / "previews"
 
 
 def fonts_info() -> list[dict]:
+    """فونت‌های عنوانِ در دسترس با مجوز (SIL OFL 1.1)."""
     return [{"key": k, "fa": v["fa"], "en": v["en"], "family": v["family"], "licence": "SIL OFL 1.1"} for k, v in titles_ass.FONTS.items()]
 
 
 @api_view(["GET"])
 def captions_catalogue(request):
+    """GET /api/captions ⇐ پریست‌ها، پیش‌فرض، فونت‌ها، نمونه‌ها، شکل‌ها و اینکه libass در ffmpeg هست یا نه."""
     return Response({**captions.catalogue(), "default": captions.DEFAULT_CONFIG, "fonts": fonts_info(), "samples": caption_previews.SAMPLES,
                      "shapes": list(caption_previews.SHAPES), "libass": bool((runtime.ffmpeg_info().get("features") or {}).get("ass"))})
 
@@ -68,6 +73,7 @@ def captions_previews(request):
 
 @api_view(["GET", "PUT", "DELETE"])
 def episode_captions(request, pk):
+    """GET/PUT/DELETE /api/episodes/<pk>/captions ⇐ تنظیمِ کپشنِ همان قسمت (جایگزینِ پیش‌فرضِ صفحه؛ DELETE برمی‌دارد)."""
     ep = get_object_or_404(Episode, pk=pk)
     if request.method == "DELETE":
         return Response(ep_captions.set_override(ep, {}))

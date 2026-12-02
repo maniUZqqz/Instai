@@ -1,3 +1,6 @@
+"""مدلِ دارایی: `Asset` یک فایل با فراداده و منشأ صریح. نسخه‌ها: ساختِ دوباره یک ردیفِ تازه می‌سازد که `parent` آن قبلی است و `is_current` جاری را
+علامت می‌زند؛ فایلِ کاربر هرگز پاک نمی‌شود.
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -42,9 +45,12 @@ class Asset(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول؛ شاخص روی (نما، نقش، جاری) و (قسمت، نقش)."""
+
         ordering = ["-id"]
         indexes = [models.Index(fields=["shot", "role", "is_current"]), models.Index(fields=["episode", "role", "is_current"])]
 
     @property
     def url(self) -> str:
+        """آدرسِ فایل زیرِ `/media/`."""
         return "/media/" + self.path

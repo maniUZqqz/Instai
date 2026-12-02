@@ -1,3 +1,6 @@
+"""مدل‌های دیتابیسِ صفحه: `SettingsProfile` (بستهٔ تنظیمِ قابلِ استفادهٔ مجدد؛ قالب‌ها `page=None`)، `ContentPage` (صفحهٔ محتوایی و پروفایل‌هایش)،
+`Character` و `CharacterReference`.
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -17,9 +20,12 @@ class SettingsProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ نوع، نام و شناسه."""
+
         ordering = ["kind", "name", "id"]
 
     def save(self, *args, **kwargs):
+        """داده را پیش از ذخیره با `profiles.normalize` نرمال می‌کند."""
         self.data = profiles.normalize(self.kind, self.data)
         super().save(*args, **kwargs)
 
@@ -49,16 +55,21 @@ class ContentPage(models.Model):
     publishing_profile = models.ForeignKey(SettingsProfile, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
     def __str__(self) -> str:
+        """نامِ صفحه."""
         return self.name
 
     @property
     def language(self) -> str:
+        """زبانِ اصلیِ صفحه (اولین زبان؛ پیش‌فرض fa)."""
         return (self.languages or ["fa"])[0]
 
     def profile(self, kind: str) -> dict:
+        """دادهٔ نرمال‌شدهٔ پروفایلِ یک نوع (visual، audio، production، ...) برای صفحه."""
         p = getattr(self, f"{kind}_profile")
         return profiles.normalize(kind, p.data if p else None)
 
@@ -75,12 +86,15 @@ class ContentPage(models.Model):
         return p
 
     def ensure_profiles(self) -> None:
+        """برای هر نوع پروفایل یک ردیف می‌سازد اگر نیست."""
         for kind in profiles.KINDS:
             if getattr(self, f"{kind}_profile") is None:
                 self.set_profile(kind, {})
 
 
 class Character(models.Model):
+    """یک شخصیتِ صفحه: نام، نقش، پروفایل، شخصیت، ظاهر، توانایی‌ها، انگیزه، اصیل بودن، فرانچایز، تأیید."""
+
     page = models.ForeignKey(ContentPage, related_name="characters", on_delete=models.CASCADE)
     name = models.CharField(max_length=120)
     role = models.CharField(max_length=120, blank=True, default="")
@@ -96,13 +110,18 @@ class Character(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ شناسه."""
+
         ordering = ["id"]
 
     def __str__(self) -> str:
+        """نامِ شخصیت."""
         return self.name
 
 
 class CharacterReference(models.Model):
+    """مرجعِ بصری/صوتیِ شخصیت (برگه، تصویر، LoRA، ژست، حالت، صدا) با دارایی و تأیید."""
+
     KINDS = [("sheet", "sheet"), ("image", "image"), ("lora", "lora"), ("pose", "pose"), ("expression", "expression"),
              ("voice", "voice")]
     character = models.ForeignKey(Character, related_name="references", on_delete=models.CASCADE)
@@ -114,4 +133,6 @@ class CharacterReference(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ شناسه."""
+
         ordering = ["id"]

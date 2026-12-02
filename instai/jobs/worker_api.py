@@ -1,4 +1,6 @@
-"""The HTTP API a worker PC (PC B) uses: /api/worker/*  - the ONLY part of InstAI reachable from the LAN (see instai/lan.py).
+"""API رایانهٔ دوم (PC B) زیرِ /api/worker/*: تنها بخشی از InstAI که از شبکهٔ محلی در دسترس است (دروازه: instai/lan.py). جفت‌سازی، معرفی (hello)، برداشتنِ کار (claim)، فایلِ ورودی/خروجی، پیشرفت و پایانِ کار. احراز هویت با توکنِ جفت‌سازی؛ منطقِ اصلی در `jobs/workers.py`.
+
+The HTTP API a worker PC (PC B) uses: /api/worker/*  - the ONLY part of InstAI reachable from the LAN (see instai/lan.py).
 
 Auth: `Authorization: Worker <token>` (token from pairing). Pairing itself is authenticated by the one-time code. Plain Django views
 (not DRF) so uploads and downloads of large files stream instead of being loaded into memory.
@@ -41,6 +43,7 @@ def lock_safe(view):
     "try again", so a busy database never fails or loses a worker's task."""
     @functools.wraps(view)
     def wrapper(request, *args, **kwargs):
+        """نمای پیچیده‌شده را با ۳ بار تلاش روی قفلِ SQLite اجرا می‌کند؛ اگر هنوز قفل بود ۵۰۳ + Retry-After می‌دهد."""
         try:
             return call_with_retry(view, request, *args, _tries=3, _what=view.__name__, **kwargs)
         except OperationalError as e:
@@ -53,10 +56,12 @@ def lock_safe(view):
 
 
 def _client(request) -> str:
+    """نشانیِ IPِ درخواست‌دهنده (برای محدودیتِ تلاش‌های ناموفقِ جفت‌سازی)."""
     return request.META.get("REMOTE_ADDR", "?")
 
 
 def _json(request) -> dict:
+    """بدنهٔ JSON را به دیکشنری می‌خواند؛ نامعتبر ⇐ {}."""
     try:
         d = json.loads(request.body.decode("utf-8") or "{}") if request.body else {}
     except (ValueError, UnicodeDecodeError):
@@ -65,6 +70,7 @@ def _json(request) -> dict:
 
 
 def _error(code: str, message: str, status: int):
+    """پاسخِ خطای JSON با کد و پیام."""
     return JsonResponse({"error": {"code": code, "message": message}}, status=status)
 
 
@@ -83,6 +89,7 @@ def _auth(request):
 
 @csrf_exempt
 def pair(request):
+    """POST /api/worker/pair ⇐ جفت‌سازیِ رایانهٔ دوم با کدِ جفت‌سازی؛ توکن برمی‌گرداند. تلاشِ ناموفقِ زیاد ⇐ ۴۲۹."""
     if request.method != "POST":
         return _error("method_not_allowed", "POST only", 405)
     client = _client(request)
@@ -112,6 +119,7 @@ def _record(w: WorkerNode, data: dict) -> None:
 @csrf_exempt
 @lock_safe
 def hello(request):
+    """POST /api/worker/hello ⇐ کارگر خودش را معرفی می‌کند (GPU، VRAM، توان‌ها، مدل‌ها، نسخه) و آخرین دیدارش ثبت می‌شود."""
     w, err = _auth(request)
     if err:
         return err
@@ -125,6 +133,7 @@ def hello(request):
 @csrf_exempt
 @lock_safe
 def claim(request):
+    """POST /api/worker/claim ⇐ کارگر یک کارِ مناسبِ GPU را به‌صورت اتمیک با اجاره برمی‌دارد؛ کاری نبود `{"task": null}`."""
     w, err = _auth(request)
     if err:
         return err
@@ -150,6 +159,7 @@ def claim(request):
 
 
 def _task(request, pk: int):
+    """کارِ راه‌دورِ داده‌شده را در صورتی که به همین کارگر سپرده شده برمی‌گرداند؛ وگرنه پاسخ خطا."""
     w, err = _auth(request)
     if err:
         return None, None, err
@@ -161,6 +171,7 @@ def _task(request, pk: int):
 
 @csrf_exempt
 def task_input(request, pk: int, name: str):
+    """GET /api/worker/tasks/<id>/inputs/<name> ⇐ فایلِ ورودیِ کار را برای کارگر می‌فرستد."""
     w, t, err = _task(request, pk)
     if err:
         return err
@@ -175,6 +186,7 @@ def task_input(request, pk: int, name: str):
 @csrf_exempt
 @lock_safe
 def task_progress(request, pk: int):
+    """POST /api/worker/tasks/<id>/progress ⇐ پیشرفت و متن را ثبت می‌کند و می‌گوید لغو خواسته شده یا نه."""
     w, t, err = _task(request, pk)
     if err:
         return err
@@ -185,6 +197,7 @@ def task_progress(request, pk: int):
 
 @csrf_exempt
 def task_output(request, pk: int, name: str):
+    """PUT /api/worker/tasks/<id>/outputs/<name> ⇐ فایلِ خروجی را از کارگر می‌گیرد (حداکثر `MAX_UPLOAD`، با کنترلِ checksum)."""
     w, t, err = _task(request, pk)
     if err:
         return err
@@ -220,6 +233,7 @@ def task_output(request, pk: int, name: str):
 @csrf_exempt
 @lock_safe
 def task_finish(request, pk: int):
+    """POST /api/worker/tasks/<id>/finish ⇐ پایانِ کار (موفق/ناموفق، قابلِ تلاش یا نه، نتیجه، ثانیه‌ها) را ثبت می‌کند."""
     w, t, err = _task(request, pk)
     if err:
         return err

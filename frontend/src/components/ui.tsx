@@ -1,3 +1,6 @@
+/**
+ * کتابخانهٔ کوچکِ اجزای رابط که همهٔ صفحه‌ها می‌گیرند: دکمه، لینک، نشان، اسپینر، بارگذاری/اسکلت، حالتِ خالی و خطا، کارت، سربرگ، تب، بخش‌بندی، نوارِ پیشرفت، فیلدهای فرم و ... همه RTL-سازگار و با کلاس‌های `styles.css`. جزئیاتِ ظاهری را فقط اینجا عوض کنید.
+ */
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, NavLink, type LinkProps } from 'react-router-dom'
 import { useI18n } from '../i18n'
@@ -17,10 +20,12 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   wrap?: boolean
 }
 
+/** کلاسِ CSS دکمه بر پایهٔ نوع و اندازه. */
 function btnClass(v: BtnProps['variant'], size: BtnProps['size'], extra: string) {
   return ['btn', v && v !== 'default' ? v : '', size === 'sm' ? 'sm' : '', extra].filter(Boolean).join(' ')
 }
 
+/** دکمهٔ استاندارد (نوع primary/ghost/danger، حالتِ در حال کار). */
 export function Button({ variant = 'default', size = 'md', busy, icon, iconOnly, solid, block, wrap, className, children, disabled, type = 'button', ...rest }: BtnProps) {
   const cls = btnClass(variant, size, [iconOnly ? 'icon' : '', solid ? 'solid' : '', block ? 'block' : '', wrap ? 'wrap' : '', className ?? ''].filter(Boolean).join(' '))
   return (
@@ -31,6 +36,7 @@ export function Button({ variant = 'default', size = 'md', busy, icon, iconOnly,
   )
 }
 
+/** پیوندی که شبیهِ دکمه است (مسیر داخلی). */
 export function LinkButton({ variant = 'default', size = 'md', icon, className, children, ...rest }: LinkProps & { variant?: BtnProps['variant']; size?: BtnProps['size']; icon?: IconName }) {
   return (
     <Link {...rest} className={btnClass(variant, size, className ?? '')}>
@@ -40,6 +46,7 @@ export function LinkButton({ variant = 'default', size = 'md', icon, className, 
   )
 }
 
+/** پیوندِ بیرونی که در برگهٔ تازه باز می‌شود. */
 export function ExtLink({ href, children, download, className }: { href: string; children: ReactNode; download?: boolean; className?: string }) {
   return (
     <a href={href} className={className} {...(download ? { download: true } : { target: '_blank', rel: 'noreferrer noopener' })}>
@@ -52,6 +59,7 @@ export { Link, NavLink }
 
 // ---------------------------------------------------------------- badges and small blocks
 export type Tone = 'neutral' | 'ok' | 'warn' | 'err' | 'info' | 'primary'
+/** نشانِ رنگیِ کوچک (tone). */
 export function Badge({ tone = 'neutral', children, title }: { tone?: Tone; children: ReactNode; title?: string }) {
   return (
     <span className={'badge' + (tone !== 'neutral' ? ' ' + tone : '')} title={title}>
@@ -60,6 +68,7 @@ export function Badge({ tone = 'neutral', children, title }: { tone?: Tone; chil
   )
 }
 
+/** جعبهٔ اعلانِ درون‌صفحه (info/warn/error). */
 export function Notice({ tone = 'info', children, icon, role }: { tone?: 'info' | 'warn' | 'err' | 'ok'; children: ReactNode; icon?: IconName; role?: 'alert' | 'status' }) {
   return (
     <div className={'notice ' + tone} role={role ?? (tone === 'err' ? 'alert' : undefined)}>
@@ -69,6 +78,7 @@ export function Notice({ tone = 'info', children, icon, role }: { tone?: 'info' 
   )
 }
 
+/** چرخانندهٔ بارگذاری. */
 export function Spinner({ label }: { label?: string }) {
   return (
     <span className="row" role="status">
@@ -78,6 +88,7 @@ export function Spinner({ label }: { label?: string }) {
   )
 }
 
+/** نمای «در حال بارگذاری». */
 export function Loading({ label }: { label?: string }) {
   const { t } = useI18n()
   return (
@@ -88,6 +99,7 @@ export function Loading({ label }: { label?: string }) {
   )
 }
 
+/** جانشینِ خاکستریِ محتوا. */
 export function Skeleton({ lines = 3, height }: { lines?: number; height?: number }) {
   return (
     <div className="stack-sm" aria-hidden="true">
@@ -98,6 +110,7 @@ export function Skeleton({ lines = 3, height }: { lines?: number; height?: numbe
   )
 }
 
+/** چند کارتِ اسکلت. */
 export function CardSkeletons({ n = 3 }: { n?: number }) {
   const { t } = useI18n()
   return (
@@ -111,6 +124,7 @@ export function CardSkeletons({ n = 3 }: { n?: number }) {
   )
 }
 
+/** حالتِ خالی با پیام و دکمهٔ اقدام. */
 export function Empty({ icon = 'info', title, text, action }: { icon?: IconName; title: string; text?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
@@ -122,6 +136,7 @@ export function Empty({ icon = 'info', title, text, action }: { icon?: IconName;
   )
 }
 
+/** حالتِ خطا با دکمهٔ «دوباره». */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n()
   const isNotFound = error instanceof ApiError && error.code === 'not_found'
@@ -152,6 +167,7 @@ export function Async<T>({ q, skeleton, children }: { q: Query<T>; skeleton?: Re
   return <>{skeleton ?? <CardSkeletons />}</>
 }
 
+/** نوارِ پیشرفتِ ساده (۰ تا ۱). */
 export function Progress({ value, tone, indeterminate, label }: { value?: number; tone?: 'ok' | 'warn' | 'err'; indeterminate?: boolean; label?: string }) {
   const pct = Math.max(0, Math.min(1, value ?? 0)) * 100
   return (
@@ -168,6 +184,7 @@ export function Progress({ value, tone, indeterminate, label }: { value?: number
   )
 }
 
+/** سربرگِ صفحه (عنوان، توضیح، دکمه‌های کنارِ عنوان). */
 export function PageHead({ title, children, crumbs }: { title: ReactNode; children?: ReactNode; crumbs?: { label: string; to?: string }[] }) {
   return (
     <>
@@ -180,6 +197,7 @@ export function PageHead({ title, children, crumbs }: { title: ReactNode; childr
   )
 }
 
+/** مسیرِ ناوبری (نان‌ریزه‌ها). */
 export function Breadcrumbs({ items }: { items: { label: string; to?: string }[] }) {
   const { t } = useI18n()
   return (
@@ -194,6 +212,7 @@ export function Breadcrumbs({ items }: { items: { label: string; to?: string }[]
   )
 }
 
+/** کارتِ استاندارد با عنوان و محتوا. */
 export function Card({ title, actions, children, className, soft }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; soft?: boolean }) {
   return (
     <section className={'card' + (soft ? ' soft' : '') + (className ? ' ' + className : '')}>
@@ -217,6 +236,7 @@ interface FieldBase {
   className?: string
 }
 
+/** پوستهٔ مشترکِ فیلدهای فرم (برچسب، راهنما، خطا). */
 function FieldShell({ label, hint, error, required, className, children, id }: FieldBase & { children: ReactNode; id: string }) {
   return (
     <div className={'field' + (className ? ' ' + className : '')}>
@@ -231,11 +251,13 @@ function FieldShell({ label, hint, error, required, className, children, id }: F
   )
 }
 
+/** ویژگی‌های دسترس‌پذیریِ یک فیلد را از شناسه می‌سازد. */
 const aria = (id: string, hint: unknown, error: unknown) => ({
   'aria-describedby': [hint ? id + '-h' : '', error ? id + '-e' : ''].filter(Boolean).join(' ') || undefined,
   'aria-invalid': error ? true : undefined,
 })
 
+/** فیلدِ متنِ یک‌خطی. */
 export function TextField({
   label, hint, error, required, className, value, onChange, ltr, ...rest
 }: FieldBase & { value: string; onChange: (v: string) => void; ltr?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
@@ -247,6 +269,7 @@ export function TextField({
   )
 }
 
+/** فیلدِ عدد (با حداقل و حداکثر). */
 export function NumberField({
   label, hint, error, required, className, value, onChange, min, max, step, ...rest
 }: FieldBase & { value: number | null | undefined; onChange: (v: number | null) => void; min?: number; max?: number; step?: number } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'min' | 'max' | 'step'>) {
@@ -270,6 +293,7 @@ export function NumberField({
   )
 }
 
+/** فیلدِ متنِ چندخطی. */
 export function AreaField({
   label, hint, error, required, className, value, onChange, compact, ...rest
 }: FieldBase & { value: string; onChange: (v: string) => void; compact?: boolean } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'>) {
@@ -286,6 +310,7 @@ export interface Option {
   label: string
   disabled?: boolean
 }
+/** فهرستِ کشویی. */
 export function SelectField({
   label, hint, error, required, className, value, onChange, options, ...rest
 }: FieldBase & { value: string; onChange: (v: string) => void; options: Option[] } & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'>) {
@@ -303,6 +328,7 @@ export function SelectField({
   )
 }
 
+/** چک‌باکس با برچسب. */
 export function CheckField({ label, hint, checked, onChange, disabled }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <label className="check">
@@ -315,6 +341,7 @@ export function CheckField({ label, hint, checked, onChange, disabled }: { label
   )
 }
 
+/** کلیدِ روشن/خاموش. */
 export function SwitchField({ label, hint, checked, onChange, disabled }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <label className="switch">
@@ -359,6 +386,7 @@ export function TagsField({ label, hint, value, onChange, placeholder, ltr }: { 
   const { t } = useI18n()
   const id = useId()
   const [draft, setDraft] = useState('')
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = () => {
     const parts = draft.split(/[,،\n]/).map((s) => s.trim()).filter(Boolean)
     if (parts.length) onChange([...value, ...parts.filter((p) => !value.includes(p))])
@@ -436,6 +464,7 @@ export function StringListField({ label, hint, value, onChange, addLabel, rows =
   )
 }
 
+/** زبانه‌ها (با پیوند یا حالت). */
 export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { key: T; label: ReactNode; badge?: ReactNode }[]; value: T; onChange: (k: T) => void; label: string }) {
   return (
     <div className="tabs" role="tablist" aria-label={label}>
@@ -449,6 +478,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
   )
 }
 
+/** انتخابِ بخش‌بخش (چند دکمهٔ هم‌گروه). */
 export function Segmented<T extends string>({ options, value, onChange, label }: { options: { key: T; label: ReactNode }[]; value: T; onChange: (k: T) => void; label: string }) {
   return (
     <div className="seg" role="group" aria-label={label}>

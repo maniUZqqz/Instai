@@ -1,4 +1,6 @@
-"""Conventions of the short stick-figure mini-series genre (survival / escape / choices): FORMAT, LENGTH, PACING and HOOKS only.
+"""قراردادهای ژانرِ مینی‌سریال‌های کوتاهِ آدمک چوبی (بقا/فرار/انتخاب): فقط قالب، طول، ضرباهنگ و قلاب‌ها؛ از شکلِ کلیِ ژانر در ریلز، شورت و تیک‌تاک نوشته شده است. `GENRES` و `HOOK_TYPES`/`CLIFFHANGER_TYPES`/`CAST_ROLES`.
+
+Conventions of the short stick-figure mini-series genre (survival / escape / choices): FORMAT, LENGTH, PACING and HOOKS only.
 
 Written from the general shape of the genre on Instagram Reels, YouTube Shorts and TikTok, as seen by the owner's list of channels (zombie stickman, ended survived, persianstickverse,
 thebinaqsh, plunk_guy, akumadub, stickchoicex). Nothing here is copied from any of them: no character, story, title, catchphrase or joke. This module holds the structural
@@ -64,6 +66,7 @@ CAST_ROLES_FA = {"protagonist": "قهرمان", "rival": "رقیب", "ally": "ه
 
 
 def genre(key: str) -> dict:
+    """تعریفِ یک ژانر (پیش‌فرض اگر ناشناخته)."""
     return GENRES.get(key) or GENRES[DEFAULT_GENRE]
 
 
@@ -78,5 +81,6 @@ def beat_plan(genre_key: str, runtime_sec: int) -> list[dict]:
 
 
 def public() -> dict:
+    """قراردادها برای رابط (ژانرها با نام و ضرباهنگ)."""
     return {"genres": [{"key": k, **{kk: vv for kk, vv in v.items() if kk != "beats"}, "beats": [{"name": n, "from": a, "to": b} for n, a, b in v["beats"]]} for k, v in GENRES.items()],
             "conventions": CONVENTIONS, "hook_types": HOOK_TYPES, "cliffhanger_types": CLIFFHANGER_TYPES, "cast_roles": CAST_ROLES, "default_genre": DEFAULT_GENRE}

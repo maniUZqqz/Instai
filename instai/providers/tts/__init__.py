@@ -1,4 +1,6 @@
-"""Text-to-speech adapters: MOSS-TTS server (GPU), Piper (CPU, offline), Pocket-TTS (voice-kit gateway), Edge TTS (online)
+"""آداپتورهای گفتار (TTS): سرورِ MOSS-TTS (GPU)، Piper (CPU و آفلاین)، Pocket-TTS (دروازهٔ جعبه‌ابزارِ صدا) و Edge TTS (آنلاین) و `FakeTTS` برای آزمون. همه از رابطِ `TTSProvider.synthesize(text, out_path, ...)` پیروی می‌کنند؛ `get_tts(engine)` موتورِ مناسب را برمی‌گرداند و `tts_status()` وضعیتِ همه را برای صفحهٔ «مدل‌ها» می‌دهد. مجوزِ هر موتور در `LICENCE_INFO`.
+
+Text-to-speech adapters: MOSS-TTS server (GPU), Piper (CPU, offline), Pocket-TTS (voice-kit gateway), Edge TTS (online)
 and a fake engine for tests/demo.
 
 MOSS server protocol adapted from Qasem processing-server/audio/_common.py + moss_tts_server.py
@@ -64,6 +66,8 @@ def licence_of(engine_id: str) -> dict:
 
 @dataclass
 class TTSResult:
+    """نتیجهٔ ساختِ گفتار: مسیر، مدت، موتور، صدا، نرخِ نمونه و زمانِ رندر."""
+
     path: Path
     seconds: float
     engine: str
@@ -74,20 +78,25 @@ class TTSResult:
 
     @property
     def licence(self) -> dict:
+        """اطلاعاتِ مجوزِ موتورِ ساخته‌کننده."""
         return licence_of(self.engine)
 
 
 def estimate_seconds(text: str, language: str = "fa") -> float:
+    """مدتِ تقریبیِ گفتارِ یک متن (تعدادِ کلمه ÷ کلمه در ثانیهٔ زبان + ۰٫۳)."""
     words = max(1, len(text.split()))
     return round(words / WORDS_PER_SECOND.get(language[:2], 2.5) + 0.3, 2)
 
 
 def wav_duration(path: Path) -> float:
+    """مدتِ یک فایلِ wav به ثانیه."""
     with wave.open(str(path), "rb") as w:
         return w.getnframes() / float(w.getframerate())
 
 
 class TTSProvider(abc.ABC):
+    """پایهٔ انتزاعیِ موتورِ گفتار (id، label، resource، licence)."""
+
     id = "base"
     label = ""
     resource = "cpu"
@@ -101,15 +110,18 @@ class TTSProvider(abc.ABC):
         return []
 
     def licence_info(self) -> dict:
+        """مجوزِ همین موتور (`licence_of(id)`)."""
         return licence_of(self.id)
 
     @abc.abstractmethod
     def available(self) -> tuple[bool, str]:
+        """(آماده است؟، توضیح) را برمی‌گرداند."""
         ...
 
     @abc.abstractmethod
     def synthesize(self, text: str, out_path: Path, *, voice: str | None = None, language: str = "fa",
                    seed: int | None = None, reference: str | None = None) -> TTSResult:
+        """متن را به گفتار تبدیل و در `out_path` می‌نویسد؛ `TTSResult` برمی‌گرداند."""
         ...
 
 
@@ -119,12 +131,15 @@ class FakeTTS(TTSProvider):
     id, label, resource, licence = "fake", "Fake (آزمایشی)", "cpu", "n/a"
 
     def available(self) -> tuple[bool, str]:
+        """همیشه آماده (صدای ساختگی برای آزمون)."""
         return True, "synthetic audio for tests"
 
     def voices(self, language: str = "fa") -> list[dict]:
+        """یک صدای ساختگی."""
         return [{"id": "fake", "label": "Fake", "gender": "", "language": language}]
 
     def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
+        """بوقِ ساختگی به‌اندازهٔ مدتِ تخمینی می‌نویسد."""
         t0 = time.time()
         rate = 24000
         words = max(1, len(text.split()))
@@ -148,9 +163,12 @@ class FakeTTS(TTSProvider):
 
 
 class PiperTTS(TTSProvider):
+    """موتورِ Piper (آفلاین، CPU): فایلِ اجراییِ piper و مدلِ .onnx هر صدا لازم است."""
+
     id, label, resource, licence = "piper", "Piper (آفلاین، CPU)", "cpu", "MIT (engine); each voice has its own licence - see docs/MODELS.md"
 
     def __init__(self, voice: str | None = None):
+        """صدای پیش‌فرض را از تنظیم `piper_voice` می‌گیرد."""
         self.voice = voice or str(settings_store.effective("piper_voice"))
 
     @staticmethod
@@ -166,6 +184,7 @@ class PiperTTS(TTSProvider):
         return out
 
     def _model(self, voice: str) -> Path:
+        """مسیرِ مدلِ .onnx یک صدا را در پوشه‌های جست‌وجو پیدا می‌کند (پیش‌فرض models/piper)."""
         for folder in self._folders():
             p = folder / f"{voice}.onnx"
             if p.exists():
@@ -173,6 +192,7 @@ class PiperTTS(TTSProvider):
         return runtime.models_root() / "piper" / f"{voice}.onnx"
 
     def voices(self, language: str = "fa") -> list[dict]:
+        """صداهای نصب‌شده (هر .onnx که فایلِ .onnx.json دارد)."""
         out, seen = [], set()
         for folder in self._folders():
             for f in sorted(folder.glob("*.onnx")) if folder.is_dir() else []:
@@ -186,6 +206,7 @@ class PiperTTS(TTSProvider):
         return out
 
     def available(self) -> tuple[bool, str]:
+        """وجودِ piper.exe و مدلِ صدا را می‌سنجد؛ توضیحِ کمبود را برمی‌گرداند."""
         exe = runtime.find_tool("piper")
         if not exe:
             return False, "piper.exe not found (tools\\piper)"
@@ -195,6 +216,7 @@ class PiperTTS(TTSProvider):
         return True, f"{exe} / {self.voice}"
 
     def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
+        """piper را با متن اجرا می‌کند و wav می‌گیرد؛ نبودن یا خطا ⇐ ProviderError با پیام فارسی."""
         voice = voice or self.voice
         ok, detail = self.available() if voice == self.voice else (True, "")
         exe = runtime.find_tool("piper")
@@ -216,11 +238,14 @@ class PiperTTS(TTSProvider):
 
 
 class MossTTS(TTSProvider):
+    """موتورِ MOSS-TTS با LoRAِ فارسی (GPU) از طریقِ سرور؛ به یک فایلِ صدای مرجع نیاز دارد."""
+
     id, label, resource, licence = "moss", "MOSS-TTS + LoRA فارسی (GPU)", "gpu", "Apache-2.0 (per Qasem manifest); verify - docs/MODELS.md"
 
     needs_reference = True
 
     def __init__(self, url: str | None = None):
+        """آدرسِ سرور را از تنظیم می‌گیرد؛ اگر تنظیم نشده InstAI سرورِ خودش را در لحظهٔ نیاز اجرا می‌کند (`managed`)."""
         from instai.providers.audio import services
 
         configured = url or runtime.moss_tts_url()
@@ -228,9 +253,11 @@ class MossTTS(TTSProvider):
         self.url = (configured or services.service_url("moss")).rstrip("/")
 
     def voices(self, language: str = "fa") -> list[dict]:
+        """تنها صدای «LoRA فارسی»."""
         return [{"id": "lora", "label": "Persian LoRA default voice", "gender": "female", "language": language}]
 
     def available(self) -> tuple[bool, str]:
+        """سرور را با `/health` می‌سنجد؛ آماده، یا نصب‌شده و در لحظهٔ نیاز روشن می‌شود، یا راهنمای نصب."""
         try:
             j = requests.get(self.url + "/health", timeout=2).json()
             if j.get("status") == "ready":
@@ -247,6 +274,7 @@ class MossTTS(TTSProvider):
         return False, detail
 
     def default_reference(self) -> str | None:
+        """مسیرِ صدای مرجعِ پیش‌فرضِ LoRA فارسی (`moss-tts/persian-lora/ref.wav`) یا None."""
         from instai.providers.audio import services
 
         for base in (Path(services.paths("moss")["models_dir"]), runtime.models_root()):
@@ -256,6 +284,7 @@ class MossTTS(TTSProvider):
         return None
 
     def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
+        """متن و صدای مرجع را به سرورِ MOSS می‌فرستد (و در صورتِ نیاز سرور را روشن می‌کند) و wav می‌گیرد؛ بدونِ مرجع ⇐ خطا."""
         ref = reference or (voice[4:] if voice and voice.startswith("ref:") else None) or self.default_reference()
         if not ref:
             raise ProviderError("MOSS-TTS needs a reference voice file", retryable=False, fa="MOSS-TTS یک فایلِ صدای نمونه می‌خواهد؛ در «آزمایشگاه تولید ← صداها» یکی اضافه کنید.")
@@ -283,14 +312,17 @@ class PocketTTS(TTSProvider):
     languages = ("fa",)
 
     def __init__(self, url: str | None = None):
+        """آدرسِ دروازهٔ Pocket-TTS را از تنظیمات می‌گیرد."""
         self.url = (url or runtime.pocket_url()).rstrip("/")
 
     def _engines(self) -> dict:
+        """فهرستِ موتورهای دروازه (`/api/voice/engines`)."""
         r = requests.get(self.url + "/api/voice/engines", timeout=3)
         r.raise_for_status()
         return r.json()
 
     def available(self) -> tuple[bool, str]:
+        """دروازه روشن است و مدلِ Pocket-TTS دارد؟"""
         if not self.url:
             return False, "Pocket-TTS gateway URL not set (Settings)"
         try:
@@ -301,6 +333,7 @@ class PocketTTS(TTSProvider):
         return ok, "gateway up" if ok else "gateway up but the Pocket-TTS model is missing"
 
     def voices(self, language: str = "fa") -> list[dict]:
+        """صداهای دروازه (`/api/voice/voices`)؛ خطا ⇐ []."""
         try:
             r = requests.get(self.url + "/api/voice/voices", timeout=3)
             rows = r.json() if r.status_code == 200 else []
@@ -311,6 +344,7 @@ class PocketTTS(TTSProvider):
                 for v in rows if isinstance(v, dict) and v.get("id")]
 
     def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
+        """متن (و صدا/seed) را به دروازه می‌فرستد و wav را می‌گیرد؛ ناپاسخ ⇐ ProviderError."""
         body = {"text": text}
         if voice:
             body["voice"] = voice
@@ -345,6 +379,7 @@ class EdgeTTS(TTSProvider):
     online = True
 
     def available(self) -> tuple[bool, str]:
+        """آماده اگر بستهٔ `edge-tts` نصب است (به اینترنت نیاز دارد)."""
         try:
             import edge_tts  # noqa: F401
         except ImportError:
@@ -352,9 +387,11 @@ class EdgeTTS(TTSProvider):
         return True, "edge-tts installed (needs internet)"
 
     def voices(self, language: str = "fa") -> list[dict]:
+        """صداهای از پیش‌تعریف‌شدهٔ هر زبان (`EDGE_VOICES`)."""
         return [{"id": v, "label": n, "gender": g, "language": language[:2]} for v, n, g in EDGE_VOICES.get(language[:2], [])]
 
     def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
+        """با edge-tts یک mp3 می‌سازد و با ffmpeg به wav (۲۴ کیلوهرتز، تک‌کاناله) تبدیل می‌کند؛ نبودنِ بسته ⇐ خطای not_ready."""
         import asyncio
         import shutil
         import tempfile
@@ -384,6 +421,9 @@ ENGINE_IDS = ("moss", "piper", "pocket", "edge", "fake")
 
 
 def get_tts(engine: str | None = None) -> TTSProvider:
+    """موتورِ گفتارِ انتخاب‌شده (تنظیم `tts_engine`) را می‌سازد؛ در حالتِ «auto» فقط موتورهای با مجوزِ تجاریِ آزاد (MOSS، بعد Piper) را اگر آماده
+    باشند برمی‌دارد (Pocket و Edge هرگز خودکار انتخاب نمی‌شوند)؛ هیچ‌کدام آماده نبود ⇐ ProviderError not_ready.
+    """
     engine = engine or str(settings_store.effective("tts_engine") or "auto")
     if engine == "fake":
         return FakeTTS()
@@ -405,6 +445,7 @@ def get_tts(engine: str | None = None) -> TTSProvider:
 
 
 def all_engines() -> list[TTSProvider]:
+    """نمونهٔ همهٔ موتورها (MOSS، Piper، Pocket، Edge)."""
     return [MossTTS(), PiperTTS(), PocketTTS(), EdgeTTS()]
 
 
@@ -430,6 +471,7 @@ def detail_fa(ok: bool, detail: str) -> str:
 
 
 def tts_status() -> list[dict]:
+    """وضعیتِ هر موتور (آماده، توضیح، مجوز، راه‌حل) را برای صفحهٔ «مدل‌ها» می‌سازد."""
     out = []
     for p in all_engines():
         ok, detail = p.available()

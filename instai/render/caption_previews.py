@@ -1,4 +1,6 @@
-"""Real pictures of the caption presets for the picker: one frame of a gradient in the series' own colours with a sample line burned in by the SAME engine that
+"""تصویرِ واقعیِ پریست‌های کپشن برای انتخابگر: یک فریم از گرادیان با رنگ‌های خودِ سریال و یک جملهٔ نمونه که با «همان موتورِ رندر» (ASS با ffmpeg/libass) سوخته می‌شود، نه تقلیدِ CSS. کش‌شده با هش؛ فراخوان: production/api_captions.py.
+
+Real pictures of the caption presets for the picker: one frame of a gradient in the series' own colours with a sample line burned in by the SAME engine that
 renders the episode (ASS through ffmpeg / libass) - never a CSS imitation, so the picker shows exactly what the video will have.
 
 The picture is made with a one-frame lavfi source (`gradients`, or a plain `color` when this ffmpeg lacks it) and the `ass` filter; it is cached on disk under a hash of
@@ -21,12 +23,14 @@ VERSION = "captions-preview@1"
 
 
 def _hash(preset: str, look: dict | None, language: str, shape: str, zone: str, platform: str, position: str) -> str:
+    """هشِ ورودی‌های پیش‌نمایش (پریست، ظاهر، زبان، شکل، ناحیه، پلتفرم) برای نامِ فایلِ کش."""
     blob = json.dumps([preset, captions.palette_of(look), ((look or {}).get("typography") or {}), language, shape, zone, platform, position, VERSION], sort_keys=True,
                       ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()[:20]
 
 
 def sample_segments(language: str) -> list[dict]:
+    """قطعه‌های نمونهٔ کلمه‌به‌کلمه برای پیش‌نمایش به زبانِ داده‌شده."""
     return [{"text": SAMPLES["en" if language == "en" else "fa"], "start": 0.0, "duration": SAMPLE_SECONDS}]
 
 
@@ -42,6 +46,7 @@ def _frame_time(plan: dict, segments: list[dict]) -> float:
 
 
 def _source(w: int, h: int, look: dict | None, gradient: bool) -> str:
+    """منبعِ lavfi فریمِ پس‌زمینه (گرادیان یا رنگِ ساده) با رنگ‌های ظاهر."""
     pal = captions.palette_of(look)
     a, b = pal["background"], pal["primary"]
     if gradient:

@@ -1,4 +1,6 @@
-"""Silent downgrades made visible (audit 2026-11-14, batch ia_core).
+"""تنزل‌های بی‌صدا را آشکار می‌کند: نمایی که فنِ برنامه‌ریزی‌شده‌اش ساخته نمی‌شود (مثلاً بدونِ ریگ یا بدونِ GPU) به تصویرِ ثابت با حرکتِ دوربین تنزل می‌کند؛ این درست است ولی مالک باید ببیند. `episode_fallbacks` فهرستِ آن‌ها با دلیل و راه‌حل است. فراخوان: production/pipeline.py، رابطِ قسمت.
+
+Silent downgrades made visible (audit 2026-11-14, batch ia_core).
 
 A shot whose planned technique cannot be rendered is made as a still picture with a camera move instead (Ken Burns). That is fine as a
 fallback, but the owner must be told: before it happens (the shot list), when he starts production (pre-flight) and in the quality check
@@ -42,6 +44,7 @@ def _character_name(shot, ep) -> str:
 
 
 def _entry(shot, code: str, fa: str, en: str, **extra) -> dict:
+    """یک ردیفِ «تنزل» (نما، صحنه، فنِ برنامه‌ریزی‌شده، کد، متنِ فارسی/انگلیسی) می‌سازد."""
     return {"shot": shot.pk, "scene": shot.scene.index, "index": shot.index, "technique": shot.technique, "code": code, "fa": fa, "en": en, **extra}
 
 
@@ -132,6 +135,7 @@ def ensure_stick_rigs(ep) -> list[dict]:
 
 
 def _rig_only(ch) -> None:
+    """شخصیت را به‌صورتِ «فقط ریگِ عروسکِ دوبعدی» (در پوشهٔ آزمایشگاه) ثبت می‌کند تا نماهای عروسکی ساخته شوند."""
     from pathlib import Path
 
     from django.conf import settings

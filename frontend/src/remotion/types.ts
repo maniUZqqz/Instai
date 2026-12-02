@@ -1,3 +1,4 @@
+/** نوع‌های API صفحهٔ Remotion و برنامهٔ صحنه (`/api/remotion/*` و `/api/motion/*`). */
 export interface RmStatus {
   ready: boolean
   node: { path: string; version: string; source: string } | null

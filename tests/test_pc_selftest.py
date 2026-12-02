@@ -1,4 +1,6 @@
-"""The automatic self-test of THIS PC (0.14.0): real small checks, each judged on its own; what cannot run yet WAITS with a reason and runs by itself the moment it can;
+"""خودآزمونِ همین رایانه.
+
+The automatic self-test of THIS PC (0.14.0): real small checks, each judged on its own; what cannot run yet WAITS with a reason and runs by itself the moment it can;
 the report is kept, the API shows and starts it, and it queues itself per version and when a requirement appears."""
 from __future__ import annotations
 
@@ -20,6 +22,7 @@ GPU_KEYS = ["gpu_card", "nvenc", "ollama_run", "comfyui"]
 
 @pytest.fixture(autouse=True)
 def _clean(monkeypatch):
+    """فیکسچرِ pytest «clean»."""
     shutil.rmtree(st.report_path().parent, ignore_errors=True)
     st._LAST_AUTO[0] = 0.0
     monkeypatch.setattr(st, "_remote_version", lambda timeout=8.0: "")          # never the network in the test suite
@@ -33,14 +36,17 @@ def _clean(monkeypatch):
 
 
 def rows(rep):
+    """تابعِ کمکیِ آزمون: rows."""
     return {r["key"]: r for r in rep["checks"]}
 
 
 def ctx():
+    """تابعِ کمکیِ آزمون: ctx."""
     return SimpleNamespace(check=lambda: None, progress=lambda *a, **k: None, live=lambda *a, **k: None)
 
 
 def no_gpu(monkeypatch):
+    """تابعِ کمکیِ آزمون: no gpu."""
     from instai.core import gpu_diag, hardware
 
     monkeypatch.setattr(hardware, "gpu_status", lambda: None)
@@ -53,6 +59,7 @@ GPU = {"name": "NVIDIA GeForce RTX 3060", "total_mb": 12288, "used_mb": 900, "fr
 # ------------------------------------------------------------------------------------------------------------------------------ the cheap checks
 
 def test_the_cheap_checks_run_for_real_and_say_what_they_saw(ffmpeg_available, monkeypatch):
+    """آزمون: the cheap checks run for real and say what they saw."""
     monkeypatch.setattr(st, "_remote_version", lambda timeout=8.0: st.stamp())      # GitHub has the same version
     rep = st.run(ctx(), gpu=False, only=PC_KEYS)
     r = rows(rep)
@@ -72,6 +79,7 @@ def test_the_cheap_checks_run_for_real_and_say_what_they_saw(ffmpeg_available, m
 
 
 def test_the_persian_reasons_write_their_numbers_in_persian_digits(monkeypatch):
+    """آزمون: the persian reasons write their numbers in persian digits."""
     from instai.core import hardware
 
     monkeypatch.setattr(hardware, "disk_info", lambda p: {"free_gb": 12.5, "total_gb": 100})
@@ -86,6 +94,7 @@ def test_the_persian_reasons_write_their_numbers_in_persian_digits(monkeypatch):
 
 
 def test_a_missing_ffmpeg_is_a_failure_with_the_fix(monkeypatch, tmp_path):
+    """آزمون: a missing ffmpeg is a failure with the fix."""
     from instai.core import runtime
 
     monkeypatch.setattr(runtime, "ffmpeg_info", lambda: {"ffmpeg": None, "ffprobe": None, "version": None, "features": {}})
@@ -94,6 +103,7 @@ def test_a_missing_ffmpeg_is_a_failure_with_the_fix(monkeypatch, tmp_path):
 
 
 def test_ffmpeg_that_cannot_encode_is_a_failure_and_one_without_features_a_warning(monkeypatch, tmp_path):
+    """آزمون: ffmpeg that cannot encode is a failure and one without features a warning."""
     from instai.core import runtime
 
     feats = {"libx264": True, "ass": True, "zoompan": True, "xfade": True}
@@ -102,6 +112,7 @@ def test_ffmpeg_that_cannot_encode_is_a_failure_and_one_without_features_a_warni
     assert st.check_ffmpeg_encode(tmp_path)["verdict"] == "fail"
 
     def good(ff, out, codec, timeout=90):
+        """تابعِ کمکیِ آزمون: good."""
         out.write_bytes(b"x" * 4000)
         return True, "", 0.31
 
@@ -114,6 +125,7 @@ def test_ffmpeg_that_cannot_encode_is_a_failure_and_one_without_features_a_warni
 
 
 def test_a_missing_persian_font_fails_the_text_check(monkeypatch, tmp_path):
+    """آزمون: a missing persian font fails the text check."""
     from PIL import ImageFont
 
     from instai.render import fa_text
@@ -126,6 +138,7 @@ def test_a_missing_persian_font_fails_the_text_check(monkeypatch, tmp_path):
 # ------------------------------------------------------------------------------------------------------------------------------ the update channel
 
 def test_an_old_folder_whose_start_bat_cannot_update_is_told_what_to_do(monkeypatch, tmp_path):
+    """آزمون: an old folder whose start bat cannot update is told what to do."""
     monkeypatch.setattr(st, "_read_start_bat", lambda: "@echo off\r\ncall scripts\\bootstrap.py\r\n")             # an old Download-ZIP START.bat: no updater line
     row = st.check_update_channel(tmp_path)
     assert row["verdict"] == "warn" and row["metrics"]["start_bat_has_updater"] is False
@@ -135,6 +148,7 @@ def test_an_old_folder_whose_start_bat_cannot_update_is_told_what_to_do(monkeypa
 
 
 def test_the_update_channel_compares_with_github_in_every_direction(monkeypatch, tmp_path):
+    """آزمون: the update channel compares with github in every direction."""
     local = st.stamp()
     major, minor, patch = (int(x) for x in local.split("."))
     newer, older = f"{major}.{minor + 1}.0", f"{major}.{max(minor - 1, 0)}.{patch + 5}" if minor else f"{major}.0.0"
@@ -153,18 +167,23 @@ def test_the_update_channel_compares_with_github_in_every_direction(monkeypatch,
 
 
 def test_the_remote_version_is_read_from_a_raw_file_and_garbage_is_ignored(monkeypatch):
+    """آزمون: the remote version is read from a raw file and garbage is ignored."""
     import http.server
     import threading
 
     class H(http.server.BaseHTTPRequestHandler):
+        """کلاسِ کمکیِ آزمون: H."""
+
         body = b"1.2.3\n"
 
         def do_GET(self):
+            """تابعِ کمکیِ آزمون: do GET."""
             self.send_response(200)
             self.end_headers()
             self.wfile.write(self.body)
 
         def log_message(self, *a):
+            """تابعِ کمکیِ آزمون: log message."""
             pass
 
     srv = http.server.HTTPServer(("127.0.0.1", 0), H)
@@ -184,6 +203,7 @@ def test_the_remote_version_is_read_from_a_raw_file_and_garbage_is_ignored(monke
 # ------------------------------------------------------------------------------------------------------------------------------ Remotion
 
 def test_remotion_waits_while_it_installs_and_starts_the_install_by_itself(monkeypatch, tmp_path):
+    """آزمون: remotion waits while it installs and starts the install by itself."""
     from instai.remotion import toolchain
 
     base = {"ready": False, "node": None, "packages": False, "browser": None, "state": "idle", "phase": "", "message_fa": "", "message_en": "", "error": "", "auto": True}
@@ -201,6 +221,7 @@ def test_remotion_waits_while_it_installs_and_starts_the_install_by_itself(monke
 
 
 def test_the_remotion_render_check_judges_the_frame(monkeypatch, tmp_path):
+    """آزمون: the remotion render check judges the frame."""
     from instai.jobs.handlers import remotion as rh
     from instai.remotion import toolchain
 
@@ -210,6 +231,7 @@ def test_the_remotion_render_check_judges_the_frame(monkeypatch, tmp_path):
     mode = {"ok": True}
 
     def fake_run(cmd, **kw):
+        """تابعِ کمکیِ آزمون: fake run."""
         import json as _j
 
         spec = _j.loads(open(cmd[2], encoding="utf-8").read())
@@ -231,6 +253,7 @@ def test_the_remotion_render_check_judges_the_frame(monkeypatch, tmp_path):
 # ------------------------------------------------------------------------------------------------------------------------------ the GPU checks
 
 def test_without_a_gpu_pc_every_gpu_check_waits_with_a_reason_and_nothing_fails(monkeypatch):
+    """آزمون: without a gpu pc every gpu check waits with a reason and nothing fails."""
     no_gpu(monkeypatch)
     rep = st.run(ctx(), gpu=True, only=GPU_KEYS)
     r = rows(rep)
@@ -241,6 +264,7 @@ def test_without_a_gpu_pc_every_gpu_check_waits_with_a_reason_and_nothing_fails(
 
 
 def test_the_gpu_checks_pass_on_a_working_gpu_pc(monkeypatch, tmp_path):
+    """آزمون: the gpu checks pass on a working gpu pc."""
     from instai.core import gpu_diag, hardware, runtime
     from instai.providers.comfy import launcher
 
@@ -281,6 +305,7 @@ def test_the_gpu_checks_pass_on_a_working_gpu_pc(monkeypatch, tmp_path):
 
 
 def test_comfyui_that_works_on_the_cpu_fails_and_one_that_will_not_start_waits(monkeypatch, tmp_path):
+    """آزمون: comfyui that works on the cpu fails and one that will not start waits."""
     from instai.core import hardware
     from instai.providers.base import ProviderError
     from instai.providers.comfy import launcher
@@ -288,6 +313,7 @@ def test_comfyui_that_works_on_the_cpu_fails_and_one_that_will_not_start_waits(m
     monkeypatch.setattr(hardware, "gpu_status", lambda: GPU)
 
     def cpu(progress=None, cancelled=None, timeout=420):
+        """تابعِ کمکیِ آزمون: cpu."""
         raise ProviderError("ComfyUI runs on the CPU", retryable=False, code="comfy_on_cpu", fa="ComfyUI روی پردازنده کار می‌کند.")
 
     monkeypatch.setattr(launcher, "ensure_running", cpu)
@@ -295,6 +321,7 @@ def test_comfyui_that_works_on_the_cpu_fails_and_one_that_will_not_start_waits(m
     assert r["verdict"] == "fail" and "پردازنده" in r["reason_fa"]
 
     def down(progress=None, cancelled=None, timeout=420):
+        """تابعِ کمکیِ آزمون: down."""
         raise ProviderError("not found", retryable=False, code="not_ready", wait="comfy_down", fa="ComfyUI روشن نیست.")
 
     monkeypatch.setattr(launcher, "ensure_running", down)
@@ -306,7 +333,9 @@ def test_comfyui_that_works_on_the_cpu_fails_and_one_that_will_not_start_waits(m
 
 
 def test_a_broken_check_is_a_result_not_a_crash(monkeypatch):
+    """آزمون: a broken check is a result not a crash."""
     def boom(work):
+        """تابعِ کمکیِ آزمون: boom."""
         raise RuntimeError("kaput")
 
     monkeypatch.setitem(st.BY_KEY["disk"], "fn", boom)
@@ -316,6 +345,7 @@ def test_a_broken_check_is_a_result_not_a_crash(monkeypatch):
 
 
 def test_a_run_without_the_gpu_keeps_the_gpu_rows_and_a_partial_run_keeps_the_rest(monkeypatch):
+    """آزمون: a run without the gpu keeps the gpu rows and a partial run keeps the rest."""
     no_gpu(monkeypatch)
     first = st.run(None, gpu=True, only=["gpu_card", "database"])
     again = st.run(None, gpu=False, only=["gpu_card", "database"])                  # gpu=False: the old GPU row is kept as it was, the cheap one is made again
@@ -328,6 +358,7 @@ def test_a_run_without_the_gpu_keeps_the_gpu_rows_and_a_partial_run_keeps_the_re
 # ------------------------------------------------------------------------------------------------------------------------------ by itself
 
 def test_due_rules_per_check():
+    """آزمون: due rules per check."""
     cur = st.stamp()
     now = datetime.now(timezone.utc)
     at = lambda s: (now - timedelta(seconds=s)).isoformat(timespec="seconds")                       # noqa: E731
@@ -353,6 +384,7 @@ def test_due_rules_per_check():
 
 
 def test_it_queues_itself_once_per_version_and_again_when_a_requirement_appears(monkeypatch):
+    """آزمون: it queues itself once per version and again when a requirement appears."""
     from instai.jobs.models import Job
 
     no_gpu(monkeypatch)
@@ -374,6 +406,7 @@ def test_it_queues_itself_once_per_version_and_again_when_a_requirement_appears(
 
 
 def test_it_can_be_switched_off(monkeypatch):
+    """آزمون: it can be switched off."""
     from instai.core import settings_store
 
     monkeypatch.setattr(st, "ready_keys", lambda: PC_KEYS)
@@ -389,6 +422,7 @@ def test_it_can_be_switched_off(monkeypatch):
 
 
 def test_the_automation_tick_calls_it():
+    """آزمون: the automation tick calls it."""
     import inspect
 
     from instai.production import automation
@@ -399,6 +433,7 @@ def test_the_automation_tick_calls_it():
 # ------------------------------------------------------------------------------------------------------------------------------ API and job
 
 def test_the_api_shows_the_report_and_runs_the_checks_as_one_job(api, worker, monkeypatch):
+    """آزمون: the api shows the report and runs the checks as one job."""
     no_gpu(monkeypatch)
     monkeypatch.setattr(st, "_remote_version", lambda timeout=8.0: st.stamp())
     d = api.get("/api/system/selftest").json()
@@ -421,6 +456,7 @@ def test_the_api_shows_the_report_and_runs_the_checks_as_one_job(api, worker, mo
 
 
 def test_the_job_kind_has_a_plain_name_and_the_handler_is_registered():
+    """آزمون: the job kind has a plain name and the handler is registered."""
     from instai.jobs import describe, registry
 
     registry.load_handlers()
@@ -429,6 +465,7 @@ def test_the_job_kind_has_a_plain_name_and_the_handler_is_registered():
 
 
 def test_the_checks_that_load_a_model_wait_for_a_quiet_card(monkeypatch):
+    """آزمون: the checks that load a model wait for a quiet card."""
     from instai.core import hardware, runtime
     from instai.providers import ollama_fit
     from instai.providers.comfy import launcher

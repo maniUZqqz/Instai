@@ -1,4 +1,6 @@
-"""Pre-production of one episode, the studio way: script -> storyboard -> animatic -> design sheets -> voice casting -> approval gate.
+"""پیش‌تولیدِ یک قسمت به شیوهٔ استودیو: فیلم‌نامه ⇐ استوری‌بورد ⇐ انیماتیک ⇐ برگه‌های طراحی ⇐ انتخابِ صدا ⇐ دروازهٔ تأیید. تولید (کیفریم، روایت، کلیپ، مونتاژ) فقط پس از دروازه شروع می‌شود، وقتی صفحه «حالتِ استودیو» دارد. فراخوان: studio/api.py، production/automation.py.
+
+Pre-production of one episode, the studio way: script -> storyboard -> animatic -> design sheets -> voice casting -> approval gate.
 
 Production (keyframes, narration, clips, assembly) starts only after the gate when the page has `production.studio_mode` on; the owner can
 still send ONE shot back later with a retake request. Stage state is derived from real content (script, shots, an animatic asset, design
@@ -29,14 +31,17 @@ NARRATORS = {"narrator", "راوی", "راوي", ""}
 # ------------------------------------------------------------------ small helpers
 
 def _studio(ep: Episode) -> dict:
+    """دیکشنریِ حالتِ استودیوی قسمت (`ep.studio`)."""
     return dict(ep.studio or {})
 
 
 def approvals(ep: Episode) -> dict:
+    """تأییدهای ثبت‌شدهٔ مرحله‌های پیش‌تولیدِ قسمت."""
     return dict(_studio(ep).get("approvals") or {})
 
 
 def _save(ep: Episode, **changes: Any) -> None:
+    """تغییرها را در `ep.studio` می‌نویسد و ذخیره می‌کند."""
     st = _studio(ep)
     for k, v in changes.items():
         if v is None:
@@ -48,6 +53,7 @@ def _save(ep: Episode, **changes: Any) -> None:
 
 
 def clear_approval(ep: Episode, *stages: str) -> None:
+    """تأییدِ مرحله‌های داده‌شده (یا همه) را پاک می‌کند."""
     ap = approvals(ep)
     changed = False
     for s in stages + ("gate",):
@@ -57,16 +63,19 @@ def clear_approval(ep: Episode, *stages: str) -> None:
 
 
 def studio_mode(ep: Episode) -> bool:
+    """True اگر صفحه «حالتِ استودیو» را روشن کرده (تولید فقط بعد از دروازه)."""
     return bool(ep.series.page.profile("production").get("studio_mode"))
 
 
 # ------------------------------------------------------------------ animatic
 
 def keyframe_for(shot: Shot) -> Asset | None:
+    """دارایی کیفریمِ جاریِ یک نما."""
     return Asset.objects.filter(shot=shot, role="keyframe", is_current=True).order_by("-version").first()
 
 
 def animatic_hash(ep: Episode) -> str:
+    """هشِ ورودی‌های انیماتیک (تا کهنه شدنِ آن شناخته شود)."""
     rows = []
     for s in story_services.all_shots(ep):
         kf = keyframe_for(s)
@@ -83,10 +92,12 @@ def animatic_shape_hash(ep: Episode) -> str:
 
 
 def animatic_asset(ep: Episode) -> Asset | None:
+    """دارایی انیماتیکِ جاریِ قسمت یا None."""
     return Asset.objects.filter(episode=ep, shot__isnull=True, role="animatic", is_current=True).order_by("-version").first()
 
 
 def animatic_info(ep: Episode) -> dict:
+    """وضعیتِ انیماتیک: missing / fresh / stale با دارایی."""
     a = animatic_asset(ep)
     if not a:
         return {"status": "missing", "asset": None}
@@ -131,16 +142,19 @@ def voice_options(language: str = "") -> list[dict]:
 
 
 def _language(character: Character, language: str = "") -> str:
+    """زبانِ دو حرفیِ شخصیت (پیش‌فرض زبانِ صفحه)."""
     return (language or character.page.language or "fa")[:2]
 
 
 def _cast(character: Character, language: str):
+    """ردیفِ انتخابِ صدای شخصیت برای یک زبان."""
     from instai.production.models import VoiceCast
 
     return VoiceCast.objects.filter(character=character, language=language).first()
 
 
 def casting_rows(ep: Episode) -> list[dict]:
+    """ردیف‌های «انتخابِ صدا» برای شخصیت‌های قسمت."""
     from instai.production.models import VoiceCast
 
     rows = []
@@ -175,12 +189,14 @@ def set_voice(character: Character, option_id: str, language: str = "") -> Chara
 # ------------------------------------------------------------------ design sheets
 
 def sheet_dict(s: DesignSheet) -> dict:
+    """یک برگهٔ طراحی را برای API می‌سازد."""
     return {"id": s.pk, "episode": s.episode_id, "series": s.series_id, "character": s.character_id, "kind": s.kind, "subject": s.subject, "prompt": s.prompt,
             "negative": s.negative, "notes": s.notes, "palette": s.palette, "approved": s.approved, "status": s.status, "last_error": s.last_error, "author": s.author,
             "image_url": s.asset.url if s.asset_id else None, "updated_at": s.updated_at}
 
 
 def add_sheet(ep: Episode, data: dict, *, author: str = "human") -> DesignSheet:
+    """برگهٔ طراحیِ تازه می‌سازد (موضوع لازم است)."""
     kind = data.get("kind") if data.get("kind") in dict(DesignSheet.KINDS) else "character"
     subject = str(data.get("subject") or "").strip()
     if not subject:
@@ -194,6 +210,7 @@ def add_sheet(ep: Episode, data: dict, *, author: str = "human") -> DesignSheet:
 
 
 def update_sheet(sheet: DesignSheet, data: dict) -> DesignSheet:
+    """فیلدهای متنی/تأیید یک برگه را به‌روز می‌کند."""
     for f in ("subject", "prompt", "negative", "notes"):
         if f in data:
             setattr(sheet, f, str(data[f] or "").strip())
@@ -222,6 +239,7 @@ def save_ai_sheets(ep: Episode, sheets: list[dict]) -> list[DesignSheet]:
 # ------------------------------------------------------------------ retakes
 
 def retake_dict(r: RetakeRequest) -> dict:
+    """یک درخواستِ بازگرفت را برای API می‌سازد."""
     return {"id": r.pk, "episode": r.episode_id, "shot": r.shot_id, "scope": r.scope, "reason": r.reason, "status": effective_retake_status(r),
             "requested_by": r.requested_by, "created_at": r.created_at, "resolved_at": r.resolved_at,
             "shot_label": f"{r.shot.scene.index}.{r.shot.index}" if r.shot_id else ""}
@@ -238,6 +256,7 @@ def effective_retake_status(r: RetakeRequest) -> str:
 
 
 def request_retake(shot: Shot, scope: str, reason: str, *, mode: str = "preview", actor: str = "user") -> tuple[RetakeRequest, list]:
+    """درخواستِ بازگرفتِ یک نما را ثبت و کارهای لازم را در صف می‌گذارد؛ (درخواست، کارها)."""
     ep = shot.scene.episode
     scope = scope if scope in dict(RetakeRequest.SCOPES) else "keyframe"
     r = RetakeRequest.objects.create(episode=ep, shot=shot, scope=scope, reason=str(reason or "").strip()[:2000], requested_by=actor)
@@ -249,6 +268,7 @@ def request_retake(shot: Shot, scope: str, reason: str, *, mode: str = "preview"
 # ------------------------------------------------------------------ stage report and gate
 
 def _content_ready(ep: Episode, stage: str, shots: list[Shot]) -> bool:
+    """True اگر محتوای مرحله (فیلم‌نامه، استوری‌بورد، انیماتیک، طراحی ...) آماده است."""
     if stage == "script":
         return len((ep.script or {}).get("blocks", [])) >= 3
     if stage == "storyboard":
@@ -264,6 +284,7 @@ def _content_ready(ep: Episode, stage: str, shots: list[Shot]) -> bool:
 
 
 def stage_report(ep: Episode) -> dict:
+    """گزارشِ مرحله‌های پیش‌تولید: وضعیتِ هر مرحله و دروازه (تأیید لازم؟، آماده؟، تأییدشده؟)."""
     page = ep.series.page
     shots = story_services.all_shots(ep)
     ap = approvals(ep)
@@ -292,6 +313,7 @@ def stage_report(ep: Episode) -> dict:
 
 
 def approve_stage(ep: Episode, key: str) -> dict:
+    """یک مرحله را تأیید می‌کند؛ برای دروازه همهٔ مرحله‌ها باید تأیید یا لازم‌نباشند (وگرنه not_ready)."""
     if key not in gates.PREPROD_STAGES:
         raise DomainError("not_found", http_status=404)
     rep = stage_report(ep)
@@ -312,6 +334,7 @@ def approve_stage(ep: Episode, key: str) -> dict:
 
 
 def revoke_stage(ep: Episode, key: str) -> dict:
+    """تأییدِ یک مرحله (یا دروازه) را پس می‌گیرد."""
     clear_approval(ep, key) if key != "gate" else clear_approval(ep)
     return stage_report(ep)
 
@@ -332,6 +355,7 @@ def assert_gate(ep: Episode) -> None:
 
 
 def studio_payload(ep: Episode) -> dict:
+    """بارِ کاملِ صفحهٔ استودیوی قسمت (گزارش، انیماتیک، برگه‌ها، صدا، بازگرفت‌ها)."""
     return {"report": stage_report(ep), "animatic": animatic_info(ep), "design_sheets": [sheet_dict(s) for s in ep.design_sheets.select_related("asset")],
             "casting": casting_rows(ep), "voices": voice_options(ep.series.page.language), "retakes": [retake_dict(r) for r in ep.retake_requests.select_related("shot__scene")[:50]],
             "translations": {k: {"at": v.get("at"), "provider": v.get("provider"), "model": v.get("model"), "shots": len(v.get("shots") or {})}

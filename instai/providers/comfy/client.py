@@ -1,4 +1,6 @@
-"""Thin ComfyUI HTTP client (queue a prompt, wait for the result, download outputs, free VRAM, interrupt).
+"""مشتریِ باریکِ HTTP برای ComfyUI: گذاشتنِ گراف در صف، انتظار برای نتیجه، دانلودِ خروجی‌ها، آزادسازیِ VRAM و قطعِ کار. پیشرفتِ زنده از `ws.py` می‌آید.
+
+Thin ComfyUI HTTP client (queue a prompt, wait for the result, download outputs, free VRAM, interrupt).
 
 Polling only (no websocket dependency). Adapted from the call pattern of Qasem processing-server/upmarket_comfyui_flask/app.py.
 """
@@ -17,6 +19,8 @@ from instai.providers.base import ProviderError
 
 @dataclass
 class OutputFile:
+    """یک فایلِ خروجیِ ComfyUI (نام، زیرپوشه، نوع، نودِ تولیدکننده)."""
+
     filename: str
     subfolder: str
     type: str
@@ -25,16 +29,22 @@ class OutputFile:
 
 
 class ComfyCancelled(Exception):
+    """بالا می‌رود وقتی کار هنگامِ انتظار لغو شد."""
+
     pass
 
 
 class ComfyClient:
+    """مشتریِ یک نمونهٔ ComfyUI با شناسهٔ مشتری."""
+
     def __init__(self, base_url: str, client_id: str | None = None):
+        """آدرسِ پایه و شناسهٔ مشتری (تصادفی) را نگه می‌دارد."""
         self.base_url = base_url.rstrip("/")
         self.client_id = client_id or f"instai-{uuid.uuid4().hex[:8]}"
 
     # ---- small helpers
     def _get(self, path: str, timeout: float = 10, **kw):
+        """درخواستِ GET؛ خطای شبکه ⇐ ProviderError."""
         try:
             r = requests.get(self.base_url + path, timeout=timeout, **kw)
             r.raise_for_status()
@@ -43,12 +53,14 @@ class ComfyClient:
             raise ProviderError(f"ComfyUI GET {path} failed: {type(e).__name__}") from e
 
     def _post(self, path: str, timeout: float = 30, **kw):
+        """درخواستِ POST؛ خطای شبکه ⇐ ProviderError."""
         try:
             return requests.post(self.base_url + path, timeout=timeout, **kw)
         except requests.RequestException as e:
             raise ProviderError(f"ComfyUI POST {path} failed: {type(e).__name__}") from e
 
     def is_up(self) -> bool:
+        """True اگر `/system_stats` پاسخ می‌دهد."""
         try:
             requests.get(self.base_url + "/system_stats", timeout=2).raise_for_status()
             return True
@@ -56,9 +68,11 @@ class ComfyClient:
             return False
 
     def object_info(self) -> dict:
+        """فهرستِ نودها و گزینه‌های آن‌ها (`/object_info`)."""
         return self._get("/object_info", timeout=30).json()
 
     def system_stats(self) -> dict:
+        """آمارِ سیستم و دستگاه (`/system_stats`)."""
         return self._get("/system_stats", timeout=5).json()
 
     # ---- running graphs
@@ -73,6 +87,7 @@ class ComfyClient:
             return graph
 
     def queue_prompt(self, graph: dict) -> str:
+        """گراف را (پس از سازگارسازی) در صف می‌گذارد و `prompt_id` می‌دهد؛ ردِ گراف ⇐ ProviderError با جزئیات."""
         graph = self.adapt(graph)
         r = self._post("/prompt", json={"prompt": graph, "client_id": self.client_id})
         if r.status_code != 200:
@@ -90,10 +105,12 @@ class ComfyClient:
         return r.json()["prompt_id"]
 
     def history(self, prompt_id: str) -> dict | None:
+        """تاریخچهٔ اجرای یک prompt (یا None اگر هنوز نیست)."""
         j = self._get(f"/history/{prompt_id}", timeout=10).json()
         return j.get(prompt_id)
 
     def interrupt(self, prompt_id: str | None = None) -> None:
+        """اجرای جاری (و prompt) را متوقف می‌کند؛ خطا نادیده گرفته می‌شود."""
         try:
             if prompt_id:
                 self._post("/queue", json={"delete": [prompt_id]}, timeout=5)
@@ -117,6 +134,7 @@ class ComfyClient:
         self._post("/free", json={"unload_models": True, "free_memory": True}, timeout=30)
 
     def upload_image(self, path: Path, name: str | None = None) -> str:
+        """یک تصویر را برای ورودیِ گراف در ComfyUI بارگذاری می‌کند و نامِ آن را برمی‌گرداند."""
         with open(path, "rb") as f:
             r = self._post("/upload/image", files={"image": (name or path.name, f, "image/png")}, data={"overwrite": "true"}, timeout=60)
         if r.status_code != 200:
@@ -127,6 +145,7 @@ class ComfyClient:
     def wait(self, prompt_id: str, *, timeout: float = 3600, poll: float = 1.0,
              on_tick: Callable[[float], None] | None = None, cancel: Callable[[], bool] | None = None,
              watcher=None, on_progress: Callable[[dict], None] | None = None) -> list[OutputFile]:
+        """تا پایانِ کار می‌پرسد؛ لغو ⇐ interrupt و ComfyCancelled، خطای اجرا ⇐ ProviderError، موفق ⇐ فهرستِ خروجی‌ها."""
         t0 = time.time()
         while True:
             if cancel and cancel():
@@ -157,6 +176,7 @@ class ComfyClient:
 
     @staticmethod
     def _collect(outputs: dict) -> list[OutputFile]:
+        """خروجی‌های نوعِ `output` (تصویر، gif، ویدئو، صدا) را از نتیجه جمع می‌کند."""
         files: list[OutputFile] = []
         for node_id, out in outputs.items():
             for kind in ("images", "gifs", "video", "audio"):
@@ -166,6 +186,7 @@ class ComfyClient:
         return files
 
     def download(self, f: OutputFile, dest: Path) -> Path:
+        """یک خروجی را با `/view` در `dest` می‌گیرد (ابتدا .part و سپس تغییرِ نام)."""
         r = self._get("/view", timeout=120, params={"filename": f.filename, "subfolder": f.subfolder, "type": f.type}, stream=True)
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(dest.suffix + ".part")
@@ -206,6 +227,7 @@ def _live_reporter(ctx) -> Callable[[dict], None]:
     mem = {"steps": None, "t0": None, "k0": 0, "last": -1}
 
     def report(st: dict) -> None:
+        """پیامِ «گام k از n» ی ComfyUI را به گزارشِ زندهٔ کار تبدیل می‌کند (برآوردِ زمانِ باقی‌مانده)."""
         step, steps = int(st["step"] or 0), int(st["steps"])
         now = time.time()
         if mem["steps"] != steps or step < mem["last"] or mem["t0"] is None:

@@ -1,4 +1,6 @@
-"""Delivery on screen (0.16), in Persian (RTL) and English (LTR), desktop and phone: the audio settings (loudness profiles), the networks of a page, the delivery plan and the caption
+"""صفحه‌های تحویل.
+
+Delivery on screen (0.16), in Persian (RTL) and English (LTR), desktop and phone: the audio settings (loudness profiles), the networks of a page, the delivery plan and the caption
 check under a publication, and the sound rows of the quality panel. The server of these tests has fake services and no GPU; the seeded anime episode has a rendered preview."""
 from __future__ import annotations
 
@@ -12,10 +14,12 @@ from tests_ui.test_screens import PERSIAN, SHOTS, open_page  # noqa: E402
 
 
 def api_of(seeded):
+    """تابعِ کمکیِ آزمون: api of."""
     return seeded["api"]
 
 
 def episode_ready(seeded) -> int:
+    """تابعِ کمکیِ آزمون: episode ready."""
     a = seeded["anime_whatif"]
     ep = api_of(seeded).get(f"/api/episodes/{a['episodes'][0]}")
     if ep["state"] not in ("ready_for_approval", "approved", "scheduled", "published"):
@@ -36,6 +40,7 @@ def publication(server, seeded):
 
 
 def no_scroll(page):
+    """تابعِ کمکیِ آزمون: no scroll."""
     sw, iw = page.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
     assert sw <= iw + 1, f"horizontal scroll {sw} > {iw}"
 
@@ -43,6 +48,7 @@ def no_scroll(page):
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_publishing_tab_shows_the_networks_the_plan_and_the_caption_check(browser, server, publication, lang, size):
+    """آزمون: the publishing tab shows the networks the plan and the caption check."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     ctx, page, problems = open_page(browser, server, size, f"/pages/{publication['page']}/publishing", lang)
     try:
@@ -76,6 +82,7 @@ def test_the_publishing_tab_shows_the_networks_the_plan_and_the_caption_check(br
 
 
 def test_a_network_is_added_switched_and_the_whole_frame_option_is_saved(browser, server, publication, seeded):
+    """آزمون: a network is added switched and the whole frame option is saved."""
     api = api_of(seeded)
     ctx, page, problems = open_page(browser, server, "desktop", f"/pages/{publication['page']}/publishing", "fa")
     try:
@@ -105,6 +112,7 @@ def test_a_network_is_added_switched_and_the_whole_frame_option_is_saved(browser
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_the_audio_settings_have_the_loudness_profiles(browser, server, seeded, lang):
+    """آزمون: the audio settings have the loudness profiles."""
     page_id = seeded["anime_whatif"]["page"]
     ctx, page, problems = open_page(browser, server, "desktop", f"/pages/{page_id}/settings", lang)
     try:
@@ -135,6 +143,7 @@ def test_the_audio_settings_have_the_loudness_profiles(browser, server, seeded, 
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_the_quality_panel_has_the_sound_rows_in_the_readers_language(browser, server, publication, lang):
+    """آزمون: the quality panel has the sound rows in the readers language."""
     ctx, page, problems = open_page(browser, server, "desktop", f"/episodes/{publication['episode']}#production", lang)
     try:
         for name in ("loudness", "audio_echo", "audio_masking", "audio_phase"):

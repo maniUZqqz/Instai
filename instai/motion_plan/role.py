@@ -1,4 +1,6 @@
-"""The agent role that writes a SCENE PLAN from the narration of one shot, and the one that edits a plan from a request («make the title bigger»).
+"""نقشِ عاملی که از روایتِ یک نما «برنامهٔ صحنه» می‌نویسد و نقشی که برنامه را از یک درخواست ویرایش می‌کند. مانندِ agents/roles.py: یک `call_json` با خروجیِ اعتبارسنجی‌شده؛ خروجیِ جعلی برای آزمون ثبت می‌شود.
+
+The agent role that writes a SCENE PLAN from the narration of one shot, and the one that edits a plan from a request («make the title bigger»).
 
 Same rules as agents/roles.py: a role is ONE validated call_json that returns a plain dict and never touches the database. The answer is NOT trusted: it goes
 through specs.normalize_spec (known components only, every text limited, every colour a hex, the honesty rule applied) - and when the model is weak or
@@ -32,6 +34,7 @@ def _fake_plan(meta: dict) -> dict:
 
 
 def _fake_patch(meta: dict) -> dict:
+    """خروجیِ جعلیِ نقشِ ویرایش: از «قاعده‌های متنی» (`rules_patch`) استفاده می‌کند."""
     r = patch_mod.rules_patch(str(meta.get("request") or ""), meta.get("plan") or {"scenes": [{}]}, meta.get("lang") or "fa")
     return {"say": r["say"], "ops": r["ops"]}
 

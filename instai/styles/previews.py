@@ -1,4 +1,6 @@
-"""Real sample images of the styles, made by the GPU (ComfyUI) one by one and stored as `StylePreview`.
+"""نمونه‌تصویرِ واقعیِ سبک‌ها که GPU (ComfyUI) یکی‌یکی می‌سازد و به‌صورتِ `StylePreview` ذخیره می‌شود. گالری همیشه نمونهٔ برداریِ داخلی دارد و این ماژول آن را با تصویرِ واقعیِ مدلِ مالک عوض می‌کند. `auto_queue` در شبِ بی‌کاری خودکار کار در صف می‌گذارد.
+
+Real sample images of the styles, made by the GPU (ComfyUI) one by one and stored as `StylePreview`.
 
 The gallery always has a built-in swatch (`preview_svg.py`); this module replaces it with a picture the owner's own image model made from the
 style's sample prompt, so he sees what the look really gives. Rules:
@@ -30,6 +32,7 @@ def prompt_for(style: dict) -> tuple[str, str]:
 
 
 def steps_for(style: dict) -> int:
+    """تعدادِ گام‌های نمونه‌سازیِ یک سبک (از تنظیمِ تولید)."""
     try:
         n = int((style.get("gen") or {}).get("steps") or 24)
     except (TypeError, ValueError):
@@ -38,15 +41,18 @@ def steps_for(style: dict) -> int:
 
 
 def prompt_hash(style: dict, workflow: str) -> str:
+    """هشِ پرامپتِ نمونه (برای دانستنِ کهنه شدن)."""
     pos, neg = prompt_for(style)
     return hashlib.sha256(f"{workflow}|{pos}|{neg}|{steps_for(style)}|{SIZE}".encode()).hexdigest()[:20]
 
 
 def seed_for(key: str) -> int:
+    """seedِ پایدار برای نمونهٔ یک سبک."""
     return int(hashlib.sha256(key.encode()).hexdigest()[:8], 16) % (2 ** 31 - 1) + 1
 
 
 def builtin_styles() -> list[dict]:
+    """سبک‌های داخلی."""
     return [s for s in library.list_presets("style") if s["builtin"]]
 
 
@@ -66,6 +72,7 @@ def pending(workflow: str, keys: list[str] | None = None, force: bool = False) -
 
 
 def status(workflow: str, expected_seconds: float = 60.0) -> dict:
+    """وضعیتِ نمونه‌سازی (چند تا مانده، زمانِ تقریبی) برای گردش‌کارِ داده‌شده."""
     todo = pending(workflow)
     total = len(builtin_styles())
     return {"total": total, "done": total - len(todo), "pending": len(todo), "pending_keys": todo, "workflow": workflow,

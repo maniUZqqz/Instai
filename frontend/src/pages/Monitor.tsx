@@ -1,3 +1,4 @@
+/** پایشِ کارها: فهرستِ کارها با فیلتر، پیشرفت، لغو/تلاشِ دوباره و لاگِ زنده. داده از `/api/jobs/*`. */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Job, JobLogLine, Monitor as MonitorData } from '../api/types'
@@ -7,6 +8,7 @@ import { Async, Badge, Button, Card, CardSkeletons, Empty, Link, Notice, PageHea
 import { useAction, useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
 
+/** صفحهٔ اصلی. */
 export default function Monitor() {
   const { t, f, lang } = useI18n()
   const jobTitle = useJobTitle()
@@ -15,7 +17,9 @@ export default function Monitor() {
   const [logJob, setLogJob] = useState<Job | null>(null)
   const [filter, setFilter] = useState<'all' | 'failed'>('all')
   const act = useAction()
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = (j: Job) => act.run(async () => { await api.post(`/jobs/${j.id}/cancel`, {}); q.reload() }, { success: t('mon.cancel_sent') })
+  /** عمل را دوباره امتحان می‌کند. */
   const retry = (j: Job) => act.run(async () => { await api.post(`/jobs/${j.id}/retry`, {}); q.reload() }, { success: t('mon.retried') })
   return (
     <div className="stack-lg">
@@ -151,6 +155,7 @@ export default function Monitor() {
   )
 }
 
+/** پیوندهای یک کار به قسمت/صفحه. */
 function JobLinks({ j }: { j: Job }) {
   const { t } = useI18n()
   return j.episode ? <Link to={`/episodes/${j.episode}`} className="small">{t('mon.open_episode')}</Link> : j.page ? <Link to={`/pages/${j.page}`} className="small">{t('mon.open_page')}</Link> : null
@@ -174,6 +179,7 @@ function LogViewer({ job, onClose }: { job: Job; onClose: () => void }) {
     stick.current = true
     let alive = true
     let timer: number | undefined
+    /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
     const tick = async () => {
       try {
         const more = await api.get<JobLogLine[]>(`/jobs/${job.id}/logs?after=${last.current}`)

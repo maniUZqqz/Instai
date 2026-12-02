@@ -19,6 +19,7 @@ export function area(ctx: Ctx, full = false): { x: number; y: number; w: number;
   return { x: left, y: top, w: W - left - right, h: H - top - bottom };
 }
 
+/** صحنهٔ ناحیهٔ امن که محتوای مؤلفه‌ها را در آن می‌گذارد. */
 export const Stage: React.FC<{ children?: React.ReactNode; gap?: number; row?: boolean; justify?: CSSProperties["justifyContent"] }> = ({ children, gap = 36, row, justify = "center" }) => {
   const ctx = useCtx();
   const { u, rtl } = ctx;
@@ -41,6 +42,7 @@ export const Pop: React.FC<{ delay?: number; children?: React.ReactNode; style?:
   return <div style={{ ...enterCss(kind ?? ctx.enter, p, { u: ctx.u, rtl: ctx.rtl, i, qf, fps: ctx.fps }), ...style }}>{children}</div>;
 };
 
+/** خطِ تزئینی. */
 export const Rule: React.FC<{ delay?: number; w?: number }> = ({ delay = 8, w = 260 }) => {
   const { pal, u, style } = useCtx();
   return (
@@ -50,6 +52,7 @@ export const Rule: React.FC<{ delay?: number; w?: number }> = ({ delay = 8, w = 
   );
 };
 
+/** نشانِ کوچک. */
 export const Badge: React.FC<{ n: string; size?: number }> = ({ n, size = 76 }) => {
   const { pal, u, style } = useCtx();
   const bg = col(pal, style.shape.badge ?? "accent");
@@ -79,6 +82,7 @@ export function useGrow(delay: number, len: number): number {
   return clamp(e(clamp((qf - delay) / Math.max(1, len))), 0, 1.15);
 }
 
+/** تأخیرِ ورودِ عنصرِ k‌ام. */
 export const stagger = (ctx: Ctx, min = 4) => Math.max(min, ctx.style.motion.stagger);
 
 // ───────────────────────────────────────────── icons (Lucide, ISC licence - see ICONS-LICENSE.txt)
@@ -86,6 +90,7 @@ export const stagger = (ctx: Ctx, min = 4) => Math.max(min, ctx.style.motion.sta
 const ICONS = (ICONSET as any).icons as { [name: string]: string };
 export const ICON_NAMES = Object.keys(ICONS);
 
+/** آیکونِ مؤلفه‌ها. */
 export const Icon: React.FC<{ name: string; size: number; color?: string; stroke?: number; style?: CSSProperties }> = ({ name, size, color, stroke = 1.9, style }) => {
   const { u } = useCtx();
   const inner = ICONS[name] ?? ICONS["circle-check"] ?? "";

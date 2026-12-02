@@ -1,4 +1,6 @@
-"""Shared helpers of the built-in idea bank: categories and the maker used by the `seeds_*.py` files.
+"""کمک‌های مشترکِ بانکِ ایدهٔ داخلی: دسته‌ها (`CATEGORIES`) و سازنده‌ای که فایل‌های `seeds_*.py` استفاده می‌کنند. هر ایده عنوان، لاگ‌لاین (یک جمله) و قلاب (جملهٔ آغازین) فارسی و انگلیسی دارد.
+
+Shared helpers of the built-in idea bank: categories and the maker used by the `seeds_*.py` files.
 
 Every idea has a Persian and an English title, logline (what it is, in one sentence) and hook (the opening line or question that stops the scroll).
 Explainer ideas name well-known, documented concepts and never invent figures, studies or quotes; stories use made-up people only.

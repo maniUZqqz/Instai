@@ -20,19 +20,23 @@ const INTRO = 60
 const STEP = 100
 const OUTRO = 70
 
+/** خطِ زمانیِ ترکیبِ توضیحی (فریمِ هر مرحله). */
 export function explainerTimeline(p: ExplainerProps, m: Motion): { intro: number; step: number; outro: number; total: number } {
   const n = Math.max(1, (p.steps ?? []).length)
   const extra = m.enterFrames > 24 ? 12 : 0
   return { intro: INTRO, step: STEP + extra, outro: p.outro ? OUTRO : 28, total: INTRO + n * (STEP + extra) + (p.outro ? OUTRO : 28) }
 }
 
+/** مدتِ کلِ ترکیبِ توضیحی (فریم). */
 export const explainerDuration = (p: ExplainerProps, fps = 30): number => {
   const kit = normalizeKit(p.kit)
   return explainerTimeline(p, motionFor(kit.animation, kit.fps_feel, fps)).total
 }
 
+/** ارقام را بر پایهٔ زبان می‌نویسد. */
 const digits = (n: number, rtl: boolean) => (rtl ? n.toLocaleString('fa-IR') : String(n))
 
+/** ترکیبِ «ویدئوی توضیحی». */
 export const Explainer: React.FC<ExplainerProps> = (props) => {
   useVazirmatn(props.fontBase)
   const kit = normalizeKit(props.kit)

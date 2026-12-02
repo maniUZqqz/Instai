@@ -1,4 +1,6 @@
-"""A quality gate for the caption of a post, before the owner copies it into the app.
+"""دروازهٔ کیفیتِ کپشنِ یک پست پیش از آنکه مالک آن را در برنامه بچسباند (طولِ مجاز هر شبکه، ایموجیِ زیاد، جملهٔ تکراری، هشتگِ چسبیده، ...). برگرفته از NMarketing (caption_guard) و برای تولیدکننده‌های سریال/قسمت تنظیم‌شده. `check(...)` فهرستِ هشدارهای دو زبانه می‌دهد.
+
+A quality gate for the caption of a post, before the owner copies it into the app.
 
 SOURCE: ported from NMarketing:backend/apps/content/caption_guard.py @ v3.02 (c23f861), adapted for series/episode producers: the shop's rules are gone (the
 "never say" list, price reminders), the image-prompt vocabulary is InstAI's (storyboard and style prompts), the hashtag repair knows the page's own words, and every
@@ -43,12 +45,14 @@ LIMITS = {"instagram": {"caption": 2200, "tags": 30}, "youtube": {"title": 100, 
 
 
 def _warn(out: list, seen: set, code: str, fa: str, en: str, key: str = "", level: str = "warn") -> None:
+    """یک هشدارِ کپشن (کد، فارسی، انگلیسی، سطح) را یک‌بار ثبت می‌کند."""
     if (code, key) not in seen:
         seen.add((code, key))
         out.append({"code": code, "level": level, "message": fa, "message_en": en})
 
 
 def _sentences(text: str) -> list[str]:
+    """متن را به جمله‌ها تقسیم می‌کند."""
     parts = [p.strip(" \t\n.!؟?،,;؛…-—") for p in re.split(r"[.!؟?\n]+", normalize(text))]
     return [p for p in parts if p]
 

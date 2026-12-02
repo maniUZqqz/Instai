@@ -1,4 +1,6 @@
-"""The Models screen API: what model discovery found, rescan, manual folders, start ComfyUI, and the optional downloads that need the
+"""API صفحهٔ «مدل‌ها»: آنچه کشفِ خودکار پیدا کرده، اسکنِ دوباره، پوشه‌های دستی، روشن کردنِ ComfyUI و دانلودهای اختیاری (فقط پس از تأییدِ مالک).
+
+The Models screen API: what model discovery found, rescan, manual folders, start ComfyUI, and the optional downloads that need the
 owner's confirmation (a download request without `confirm: true` is refused)."""
 from __future__ import annotations
 
@@ -17,11 +19,13 @@ MAX_PATHS = 20
 
 @api_view(["GET"])
 def found(request):
+    """GET /api/models/found ⇐ نتیجهٔ کشفِ مدل‌ها/ابزارها (با `?refresh=1` دوباره می‌گردد)."""
     return Response(model_status.payload(force=request.query_params.get("refresh") in ("1", "true")))
 
 
 @api_view(["POST"])
 def rescan(request):
+    """POST /api/models/rescan ⇐ حافظهٔ نهانِ سخت‌افزار را خالی و کشف را دوباره انجام می‌دهد."""
     from . import hardware
 
     hardware._CACHE.update(at=0.0, value=None)
@@ -59,6 +63,7 @@ def manual_paths(request):
 
 @api_view(["POST"])
 def start_comfyui(request):
+    """POST /api/models/comfyui/start ⇐ ComfyUI را روی GPU روشن می‌کند؛ نشد ⇐ خطای not_ready (۴۰۹)."""
     from instai.providers.comfy import launcher
 
     r = launcher.start()

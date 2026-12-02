@@ -21,11 +21,14 @@ const A = (ctx: Ctx) => {
   const a = area(ctx);
   return { w: a.w / ctx.u, h: a.h / ctx.u };
 };
+/** عددِ یک مقدار را (با پیش‌فرض) می‌خواند. */
 const num = (v: any): number => {
   const n = Number(toEnDigits(String(v ?? "0")).replace(/[,٬\s]/g, "").replace(/٫/g, ".").replace(/[^0-9.\-]/g, ""));
   return Number.isFinite(n) ? n : 0;
 };
+/** ردیف‌های داده را وارسی و پاک می‌کند. */
 const rows = <T2 = any,>(v: any, max: number): T2[] => (Array.isArray(v) ? (v.slice(0, max) as T2[]) : []);
+/** عنوانِ مؤلفهٔ داده. */
 const Title: React.FC<{ text?: string; w: number; max?: number }> = ({ text, w, max = 88 }) => (text ? <FT box={[w, 150]} max={max} min={40} maxLines={2} delay={0}>{String(text)}</FT> : null);
 
 // ───────────────────────────────────────────── bar chart
@@ -45,6 +48,7 @@ const BarCol: React.FC<{ i: number; n: number; label: string; value: number; max
   );
 };
 
+/** نوارِ افقیِ یک ردیف. */
 const HBar: React.FC<{ i: number; label: string; value: number; max: number; unit: string; w: number; delay: number; show: boolean }> = ({ i, label, value, max, unit, w, delay, show }) => {
   const ctx = useCtx();
   const { u, faDigits, fps, rtl } = ctx;
@@ -62,6 +66,7 @@ const HBar: React.FC<{ i: number; label: string; value: number; max: number; uni
   );
 };
 
+/** نمودارِ میله‌ایِ رشدیابنده. */
 const BarChart: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, fps } = ctx;
@@ -226,6 +231,7 @@ const CounterItem: React.FC<{ value: number; decimals: number; unit: string; lab
   );
 };
 
+/** شمارنده‌های بزرگ. */
 const Counter: SC = ({ sc }) => {
   const ctx = useCtx();
   const { fps, wide, u } = ctx;

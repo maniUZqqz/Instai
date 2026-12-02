@@ -1,4 +1,6 @@
-"""Why the owner saw the GPU idle, and the fixes: how ComfyUI is launched (GPU python, never --cpu), the Ollama request (options, streaming with a
+"""استفادهٔ واقعی از GPU: Ollama، ComfyUI و حکمِ تشخیص.
+
+Why the owner saw the GPU idle, and the fixes: how ComfyUI is launched (GPU python, never --cpu), the Ollama request (options, streaming with a
 per-chunk idle timeout, retry policy, plain Persian errors, a model that fits the card), the GPU panel / deep check, and the model tests.
 Everything runs against in-process fake Ollama / ComfyUI servers; the GPU is faked by patching nvidia-smi's reader."""
 from __future__ import annotations
@@ -25,6 +27,7 @@ MSG = [{"role": "user", "content": "hi"}]
 
 @pytest.fixture(autouse=True)
 def _fresh_router_caps():
+    """فیکسچرِ pytest «fresh router caps»."""
     from instai.gpu import compute
 
     compute._CAP_CACHE.update(at=0.0, value=None)
@@ -34,6 +37,7 @@ def _fresh_router_caps():
 
 @pytest.fixture
 def gpu(monkeypatch):
+    """فیکسچرِ pytest «gpu»."""
     from instai.core import hardware
 
     monkeypatch.setattr(hardware, "gpu_status", lambda: dict(GPU))
@@ -55,6 +59,7 @@ def running_job():
 
 
 def live_of(ctx) -> dict:
+    """تابعِ کمکیِ آزمون: live of."""
     from instai.jobs.models import Job
 
     return Job.objects.get(pk=ctx.job.pk).live
@@ -63,12 +68,14 @@ def live_of(ctx) -> dict:
 # ------------------------------------------------------------------ ComfyUI launch: GPU python, never --cpu
 
 def write_bat(portable: Path, name: str, line: str) -> Path:
+    """تابعِ کمکیِ آزمون: write bat."""
     p = portable / name
     p.write_text(line + "\r\npause\r\n", encoding="utf-8")
     return p
 
 
 def test_launch_command_has_no_cpu_flag_and_uses_the_bats_own_python(owner_pc, monkeypatch):
+    """آزمون: launch command has no cpu flag and uses the bats own python."""
     from instai.core import discovery
     from instai.providers.comfy import launcher
 
@@ -83,6 +90,7 @@ def test_launch_command_has_no_cpu_flag_and_uses_the_bats_own_python(owner_pc, m
 
 
 def test_run_cpu_bat_is_not_used_with_its_cpu_flag(owner_pc, monkeypatch):
+    """آزمون: run cpu bat is not used with its cpu flag."""
     from instai.core import discovery
     from instai.providers.comfy import launcher
 
@@ -100,6 +108,7 @@ def test_run_cpu_bat_is_not_used_with_its_cpu_flag(owner_pc, monkeypatch):
 
 
 def test_launcher_finds_the_python_the_bat_names(tmp_path):
+    """آزمون: launcher finds the python the bat names."""
     from instai.core.discovery import _launcher_info
 
     root = tmp_path / "portable"
@@ -118,6 +127,7 @@ def test_launcher_finds_the_python_the_bat_names(tmp_path):
 
 
 def test_environment_given_to_comfyui_hides_nothing(monkeypatch):
+    """آزمون: environment given to comfyui hides nothing."""
     from instai.providers.comfy import launcher
 
     base = {"PATH": "x", "CUDA_VISIBLE_DEVICES": "-1", "PYTHONPATH": "C:\\instai\\.venv\\Lib", "PYTHONHOME": "C:\\py", "VIRTUAL_ENV": "C:\\instai\\.venv"}
@@ -129,6 +139,7 @@ def test_environment_given_to_comfyui_hides_nothing(monkeypatch):
 
 
 def test_start_runs_the_gpu_command_with_the_clean_environment(owner_pc, monkeypatch):
+    """آزمون: start runs the gpu command with the clean environment."""
     from instai.core import discovery
     from instai.providers.comfy import launcher
 
@@ -140,10 +151,14 @@ def test_start_runs_the_gpu_command_with_the_clean_environment(owner_pc, monkeyp
     seen = {}
 
     class P:
+        """کلاسِ کمکیِ آزمون: P."""
+
         def poll(self):
+            """تابعِ کمکیِ آزمون: poll."""
             return None
 
     def fake_popen(argv, **kw):
+        """تابعِ کمکیِ آزمون: fake popen."""
         seen.update(argv=argv, **kw)
         return P()
 
@@ -156,12 +171,14 @@ def test_start_runs_the_gpu_command_with_the_clean_environment(owner_pc, monkeyp
 
 
 def comfy_stats(device_type: str, torch="2.5.1+cu124", argv=()):
+    """تابعِ کمکیِ آزمون: comfy stats."""
     name = "cuda:0 NVIDIA GeForce RTX 3060 : cudaMallocAsync" if device_type == "cuda" else "cpu"
     return {"system": {"comfyui_version": "0.3.60", "pytorch_version": torch, "argv": list(argv)},
             "devices": [{"name": name, "type": device_type, "vram_total": 12 * GB, "vram_free": 11 * GB}]}
 
 
 def test_a_comfyui_on_the_cpu_stops_the_job_with_a_plain_message(monkeypatch, gpu):
+    """آزمون: a comfyui on the cpu stops the job with a plain message."""
     from instai.core import settings_store
     from instai.providers.base import ProviderError
     from instai.providers.comfy import launcher
@@ -202,6 +219,7 @@ def test_unknown_device_or_no_gpu_does_not_block_comfyui(monkeypatch):
 # ------------------------------------------------------------------ Ollama: options, streaming, timeouts, retry, messages
 
 def test_ollama_options_are_explicit_and_overridable(monkeypatch):
+    """آزمون: ollama options are explicit and overridable."""
     from instai.providers.ollama import OllamaProvider
 
     p = OllamaProvider("http://x")
@@ -214,6 +232,7 @@ def test_ollama_options_are_explicit_and_overridable(monkeypatch):
 
 
 def test_ollama_streams_tokens_and_reports_model_device_to_the_queue(running_job, gpu):
+    """آزمون: ollama streams tokens and reports model device to the queue."""
     from instai.providers.ollama import OllamaProvider
 
     with fakes.ollama_server(chunk_delay=0.03, placement={"qwen3:8b": (5 * GB, 5 * GB)}) as srv:
@@ -236,6 +255,7 @@ def test_a_long_answer_survives_while_tokens_keep_coming():
 
 
 def test_a_close_delimited_stream_works_too():
+    """آزمون: a close delimited stream works too."""
     from instai.providers.ollama import OllamaProvider
 
     with fakes.ollama_server(chunked=False, pieces=3) as srv:
@@ -243,6 +263,7 @@ def test_a_close_delimited_stream_works_too():
 
 
 def test_idle_timeout_is_per_silence_and_the_error_says_what_happened():
+    """آزمون: idle timeout is per silence and the error says what happened."""
     from instai.providers.base import ProviderError
     from instai.providers.ollama import OllamaProvider
 
@@ -256,6 +277,7 @@ def test_idle_timeout_is_per_silence_and_the_error_says_what_happened():
 
 
 def test_first_token_timeout_blames_a_model_too_big_for_the_card(running_job, gpu):
+    """آزمون: first token timeout blames a model too big for the card."""
     from instai.providers.base import ProviderError
     from instai.providers.ollama import OllamaProvider
 
@@ -270,6 +292,7 @@ def test_first_token_timeout_blames_a_model_too_big_for_the_card(running_job, gp
 
 
 def test_first_token_timeout_of_a_model_that_is_on_the_gpu_may_be_retried(gpu):
+    """آزمون: first token timeout of a model that is on the gpu may be retried."""
     from instai.providers.base import ProviderError
     from instai.providers.ollama import OllamaProvider
 
@@ -280,6 +303,7 @@ def test_first_token_timeout_of_a_model_that_is_on_the_gpu_may_be_retried(gpu):
 
 
 def test_connection_problems_are_retried_a_couple_of_times(monkeypatch):
+    """آزمون: connection problems are retried a couple of times."""
     from instai.providers import ollama
     from instai.providers.base import ProviderError
 
@@ -298,6 +322,7 @@ def test_connection_problems_are_retried_a_couple_of_times(monkeypatch):
 
 
 def test_out_of_memory_is_final_and_tells_the_owner_to_pick_a_smaller_model():
+    """آزمون: out of memory is final and tells the owner to pick a smaller model."""
     from instai.providers.base import ProviderError
     from instai.providers.ollama import OllamaProvider
 
@@ -309,6 +334,7 @@ def test_out_of_memory_is_final_and_tells_the_owner_to_pick_a_smaller_model():
 
 
 def test_a_generic_server_error_gets_one_retry_then_a_persian_error(monkeypatch):
+    """آزمون: a generic server error gets one retry then a persian error."""
     from instai.providers import ollama
     from instai.providers.base import ProviderError
 
@@ -321,6 +347,7 @@ def test_a_generic_server_error_gets_one_retry_then_a_persian_error(monkeypatch)
 
 
 def test_missing_model_error_is_persian_and_final():
+    """آزمون: missing model error is persian and final."""
     from instai.providers.base import ProviderError
     from instai.providers.ollama import OllamaProvider
 
@@ -331,6 +358,7 @@ def test_missing_model_error_is_persian_and_final():
 
 
 def test_cancel_works_while_the_model_is_still_loading(running_job):
+    """آزمون: cancel works while the model is still loading."""
     from instai.jobs import queue
     from instai.jobs.context import JobCancelled
     from instai.providers.ollama import OllamaProvider
@@ -344,6 +372,7 @@ def test_cancel_works_while_the_model_is_still_loading(running_job):
 
 
 def test_a_model_only_partly_on_the_gpu_is_warned_about_in_the_job_log(running_job, gpu):
+    """آزمون: a model only partly on the gpu is warned about in the job log."""
     from instai.jobs.models import JobLog
     from instai.providers.ollama import OllamaProvider
 
@@ -357,6 +386,7 @@ def test_a_model_only_partly_on_the_gpu_is_warned_about_in_the_job_log(running_j
 
 
 def test_the_default_model_is_one_that_fits_the_graphics_card(gpu):
+    """آزمون: the default model is one that fits the graphics card."""
     from instai.providers import ollama_fit
     from instai.providers.ollama import OllamaProvider
 
@@ -379,6 +409,7 @@ def test_the_default_model_is_one_that_fits_the_graphics_card(gpu):
 
 
 def test_fit_estimate_on_a_12_gb_card():
+    """آزمون: fit estimate on a 12 gb card."""
     from instai.providers.ollama_fit import fit_model, placement_of
 
     assert fit_model(5300, 8.2, 8192, 12288)["fit"] == "gpu" and fit_model(5300, 8.2, 8192, 12288)["comfortable"]
@@ -407,6 +438,7 @@ def test_loading_a_model_unloads_the_other_ollama_models_first(monkeypatch):
 # ------------------------------------------------------------------ GPU panel and the deep check
 
 def test_live_panel_says_a_model_is_mostly_on_the_cpu(gpu):
+    """آزمون: live panel says a model is mostly on the cpu."""
     from instai.core import gpu_diag, settings_store
 
     with fakes.ollama_server(models=("qwq:32b",), loaded=("qwq:32b",), placement={"qwq:32b": (20 * GB, 8 * GB)}) as o, fakes.comfy_server() as c:
@@ -426,6 +458,7 @@ def test_live_panel_says_a_model_is_mostly_on_the_cpu(gpu):
 
 
 def test_live_panel_without_a_gpu_or_services(monkeypatch):
+    """آزمون: live panel without a gpu or services."""
     from instai.core import gpu_diag, hardware
 
     monkeypatch.setattr(hardware, "gpu_status", lambda: None)
@@ -436,6 +469,7 @@ def test_live_panel_without_a_gpu_or_services(monkeypatch):
 
 
 def test_ollama_log_scan():
+    """آزمون: ollama log scan."""
     from instai.core.gpu_diag import scan_ollama_log
 
     ok = 'time=1 level=INFO source=types.go:130 msg="inference compute" id=GPU-abc library=cuda variant=v12 compute=8.6 name="NVIDIA GeForce RTX 3060" total="12.0 GiB"'
@@ -450,6 +484,7 @@ def test_ollama_log_scan():
 
 
 def test_deep_check_names_the_causes(owner_pc, monkeypatch, gpu):
+    """آزمون: deep check names the causes."""
     from instai.core import gpu_diag, hardware, settings_store
 
     write_bat(owner_pc["portable"], "run_nvidia_gpu.bat", ".\\python_embeded\\python.exe -s ComfyUI\\main.py --cpu")
@@ -473,6 +508,7 @@ def test_deep_check_names_the_causes(owner_pc, monkeypatch, gpu):
 
 
 def test_deep_check_all_good_and_the_ollama_model_that_does_not_fit(owner_pc, monkeypatch, gpu):
+    """آزمون: deep check all good and the ollama model that does not fit."""
     from instai.core import gpu_diag, model_status, settings_store
 
     settings_store.set_setting("model_paths", [str(owner_pc["desk"])])
@@ -501,9 +537,12 @@ def test_deep_check_all_good_and_the_ollama_model_that_does_not_fit(owner_pc, mo
 
 
 def test_torch_probe_reads_the_json_line(monkeypatch):
+    """آزمون: torch probe reads the json line."""
     from instai.core import gpu_diag
 
     class R:
+        """کلاسِ کمکیِ آزمون: R."""
+
         stdout = 'warning noise\nINSTAI_PROBE {"torch": "2.6.0+cu126", "cuda_build": "12.6", "available": true, "name": "RTX"}\n'
         stderr = ""
 
@@ -518,6 +557,7 @@ def test_torch_probe_reads_the_json_line(monkeypatch):
 
 
 def test_gpu_endpoints(api, gpu):
+    """آزمون: gpu endpoints."""
     r = api.get("/api/gpu/live").json()
     assert set(r) == {"at", "gpu", "ollama", "comfy", "verdict"} and r["gpu"]["name"].startswith("NVIDIA")
     assert set(r["ollama"]) == {"up", "loaded", "note_fa", "note_en"} and set(r["comfy"]) >= {"up", "device", "device_name", "torch", "cpu_flag", "vram_total_mb"}
@@ -527,6 +567,7 @@ def test_gpu_endpoints(api, gpu):
 
 
 def test_models_payload_lists_each_ollama_model_with_its_fit(api, gpu):
+    """آزمون: models payload lists each ollama model with its fit."""
     from instai.core import settings_store
 
     details = {"qwen3:8b": {"size": int(5.2e9), "parameter_size": "8.2B"}, "qwq:32b": {"size": int(19.9e9), "parameter_size": "32.8B", "family": "qwen2"},
@@ -550,6 +591,7 @@ def test_models_payload_lists_each_ollama_model_with_its_fit(api, gpu):
 # ------------------------------------------------------------------ the model tests
 
 def test_test_endpoint_validates_the_id_and_queues_a_job(api):
+    """آزمون: test endpoint validates the id and queues a job."""
     assert api.post("/api/models/test", {"id": "nonsense"}, format="json").status_code == 400
     assert api.post("/api/models/test", {"id": "voice:nope"}, format="json").status_code == 400
     assert api.post("/api/models/test", {}, format="json").status_code == 400
@@ -562,11 +604,13 @@ def test_test_endpoint_validates_the_id_and_queues_a_job(api):
 
 
 def run_test(api, worker, tid: str) -> dict:
+    """تابعِ کمکیِ آزمون: run test."""
     j = finish(api, worker, api.post("/api/models/test", {"id": tid}, format="json"))
     return j["result"]
 
 
 def test_ollama_test_passes_warns_or_fails_with_the_reason(api, worker, gpu):
+    """آزمون: ollama test passes warns or fails with the reason."""
     from instai.core import settings_store
 
     models = ("qwen3:8b", "gemma3:27b", "qwq:32b", "tiny:1b")
@@ -592,6 +636,7 @@ def test_ollama_test_passes_warns_or_fails_with_the_reason(api, worker, gpu):
 
 
 def test_ollama_test_without_a_gpu_is_not_called_a_pass(api, worker, monkeypatch):
+    """آزمون: ollama test without a gpu is not called a pass."""
     from instai.core import hardware, settings_store
 
     monkeypatch.setattr(hardware, "gpu_status", lambda: None)
@@ -603,6 +648,7 @@ def test_ollama_test_without_a_gpu_is_not_called_a_pass(api, worker, monkeypatch
 
 
 def test_comfy_test_makes_a_tiny_image_with_the_cheapest_ready_workflow(api, worker, owner_pc, monkeypatch, gpu):
+    """آزمون: comfy test makes a tiny image with the cheapest ready workflow."""
     from instai.core import model_status, settings_store
 
     settings_store.set_setting("model_paths", [str(owner_pc["desk"])])
@@ -631,7 +677,9 @@ def test_comfy_test_makes_a_tiny_image_with_the_cheapest_ready_workflow(api, wor
 
 
 def test_voice_test_makes_a_sample_to_play(api, worker, monkeypatch):
+    """آزمون: voice test makes a sample to play."""
     def fake_synth(self, text, out_path, **kw):
+        """تابعِ کمکیِ آزمون: fake synth."""
         from instai.providers.tts import FakeTTS
 
         r = FakeTTS().synthesize(text, out_path, language="fa")
@@ -652,11 +700,13 @@ def test_voice_test_makes_a_sample_to_play(api, worker, monkeypatch):
 
 
 def test_voice_engine_test_goes_through_the_gpu_router_and_flags_a_cpu_engine(api, worker, monkeypatch):
+    """آزمون: voice engine test goes through the gpu router and flags a cpu engine."""
     from instai.core import model_tests
     from instai.gpu import compute
     from instai.providers.audio import services
 
     def fake_run_task(ctx, kind, payload, inputs=None, **kw):
+        """تابعِ کمکیِ آزمون: fake run task."""
         import tempfile
 
         d = Path(tempfile.mkdtemp(prefix="rt-"))

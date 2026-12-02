@@ -1,4 +1,6 @@
-"""Hero shots: Wan 2.2 image-to-video from an approved reference keyframe, first/last-frame transitions, chained extension, colour match
+"""نماهای قهرمان: ویدئوی Wan 2.2 از یک کیفریمِ مرجعِ تأییدشده، گذارِ فریمِ اول/آخر، ادامهٔ زنجیره‌ای، هم‌رنگ‌سازی با مرجع و کنترلِ کیفیتِ شباهت با کیفریم و برگهٔ شخصیت. همه از `gpu/compute.run_task` می‌گذرند. فراخوان: production/pipeline.step_clips.
+
+Hero shots: Wan 2.2 image-to-video from an approved reference keyframe, first/last-frame transitions, chained extension, colour match
 to the reference and an embedding-similarity QC against the keyframe and the character sheet. Every ComfyUI call goes through the GPU
 router (`gpu.compute`), so shots of one episode - or of two episodes - run on this PC and on a worker PC at the same time."""
 from __future__ import annotations
@@ -33,6 +35,7 @@ NEG = "flicker, jitter, sudden camera shake, morphing, unstable identity, blurry
 # ------------------------------------------------------------------ which models
 
 def anime_model(page) -> str:
+    """مدلِ انیمهٔ انتخاب‌شدهٔ صفحه (پیش‌فرض wan22)."""
     from .models import PageProductionConfig
 
     cfg = PageProductionConfig.objects.filter(page=page).first()
@@ -48,6 +51,7 @@ def i2v_workflow(page) -> tuple[str, str | None]:
 
 
 def reference_workflow() -> str | None:
+    """نخستین گردش‌کارِ تصویرِ مرجع که روی یکی از رایانه‌ها آماده است یا None."""
     for wid in REF_WORKFLOWS:
         if compute.workflow_available(wid):
             return wid
@@ -103,6 +107,7 @@ def segment_frames(duration: float) -> list[int]:
 
 
 def last_frame(video: Path, out_png: Path) -> Path:
+    """آخرین فریمِ یک ویدئو را با ffmpeg در یک PNG می‌گذارد (برای زنجیرهٔ کلیپ‌ها)."""
     ff, _ = ffmpeg.binaries()
     subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-sseof", "-0.15", "-i", str(video), "-update", "1", "-frames:v", "1", str(out_png)],
                    capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))

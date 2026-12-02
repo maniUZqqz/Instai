@@ -1,3 +1,6 @@
+/**
+ * همهٔ ترکیب‌های `catalog.ts` را برای Remotion ثبت می‌کند؛ طول و اندازه از props (اندازه، محتوا، حرکتِ سبک) تعیین می‌شود، دقیقاً مثلِ پیش‌نمایشِ صفحهٔ InstAI.
+ */
 import React from 'react'
 import { Composition } from 'remotion'
 import { COMPOSITIONS, FPS, metaFor } from './catalog'

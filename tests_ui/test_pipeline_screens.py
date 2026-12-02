@@ -1,4 +1,6 @@
-"""Browser checks of the studio-pipeline screens that the review of 0.9.0 looked at: the episode ladder (it was an HTTP 500 as soon as the episode had design sheets), the series
+"""صفحه‌های خطِ استودیو (کانال، انتخابی، هویت).
+
+Browser checks of the studio-pipeline screens that the review of 0.9.0 looked at: the episode ladder (it was an HTTP 500 as soon as the episode had design sheets), the series
 art-style card, the choice-story editor (review line and reader), the character identity panel, the Models page and the style search with the owner's own wording.
 Persian (RTL) at desktop and phone width; no console error, no failed request, no horizontal scroll, and no raw English key where a Persian name belongs.
 
@@ -35,12 +37,14 @@ def world(server, seeded):
 
 
 def visit(browser, server, size, path, lang="fa"):
+    """تابعِ کمکیِ آزمون: visit."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     return open_page(browser, server, size, path, lang)
 
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_episode_ladder_opens_with_design_sheets_and_names_no_raw_key(browser, server, world, size):
+    """آزمون: the episode ladder opens with design sheets and names no raw key."""
     ctx, page, problems = visit(browser, server, size, f"/episodes/{world['episode']}#ladder")
     failures: list[str] = []
     try:
@@ -62,6 +66,7 @@ def test_the_episode_ladder_opens_with_design_sheets_and_names_no_raw_key(browse
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_series_art_style_card_shows_the_style_name_not_its_keys(browser, server, world, size):
+    """آزمون: the series art style card shows the style name not its keys."""
     api = world["api"]
     api.put(f"/api/series/{world['series']}/ladder/art_style", {"data": {"style_key": "stickman_doodle", "realism": "graphic", "theme_key": "mono_paper", "notes": ""}, "note": "ui"})
     ctx, page, problems = visit(browser, server, size, f"/series/{world['series']}#ladder")
@@ -83,6 +88,7 @@ def test_the_series_art_style_card_shows_the_style_name_not_its_keys(browser, se
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_choice_editor_review_line_names_the_endings_in_persian(browser, server, world, size):
+    """آزمون: the choice editor review line names the endings in persian."""
     ctx, page, problems = visit(browser, server, size, f"/choice/{world['story']}")
     try:
         page.get_by_text(re.compile("پایان‌ها")).first.wait_for(timeout=15000)
@@ -96,6 +102,7 @@ def test_the_choice_editor_review_line_names_the_endings_in_persian(browser, ser
 
 
 def test_the_identity_colour_key_names_its_roles_in_persian(browser, server, world):
+    """آزمون: the identity colour key names its roles in persian."""
     ctx, page, problems = visit(browser, server, "desktop", f"/pages/{world['page']}/characters")
     try:
         card = page.locator(".card", has_text="رامین").first
@@ -111,6 +118,7 @@ def test_the_identity_colour_key_names_its_roles_in_persian(browser, server, wor
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_the_models_page_names_the_multi_reference_feature(browser, server, lang):
+    """آزمون: the models page names the multi reference feature."""
     ctx, page, problems = visit(browser, server, "desktop", "/models", lang)
     try:
         page.locator("main .card").first.wait_for(timeout=20000)
@@ -124,6 +132,7 @@ def test_the_models_page_names_the_multi_reference_feature(browser, server, lang
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_the_style_search_finds_the_owners_own_wording(browser, server, lang):
+    """آزمون: the style search finds the owners own wording."""
     ctx, page, problems = visit(browser, server, "desktop", "/library", lang)
     try:
         page.locator(".style-card").first.wait_for(timeout=15000)
@@ -153,6 +162,7 @@ def test_the_style_search_ignores_brackets_around_a_pasted_name(browser, server,
 
 
 def _open_editor(page, stage_title: str):
+    """تابعِ کمکیِ آزمون: open editor."""
     card = page.locator(".ladder-stage", has_text=stage_title).first
     card.wait_for(timeout=15000)
     card.get_by_role("button", name=re.compile("ویرایش")).first.click()
@@ -188,6 +198,7 @@ def test_the_ladder_editors_label_every_field_and_every_column(browser, server, 
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_series_ladder_labels_its_text_fields_and_counts_in_persian_digits(browser, server, world, size):
+    """آزمون: the series ladder labels its text fields and counts in persian digits."""
     ctx, page, problems = visit(browser, server, size, f"/series/{world['series']}#ladder")
     try:
         card = _open_editor(page, "لاگ‌لاین")
@@ -209,6 +220,7 @@ def test_the_series_ladder_labels_its_text_fields_and_counts_in_persian_digits(b
 
 
 def test_a_character_role_and_a_post_title_are_never_raw_keys(browser, server, world):
+    """آزمون: a character role and a post title are never raw keys."""
     ctx, page, problems = visit(browser, server, "desktop", f"/pages/{world['page']}/characters")
     try:
         card = page.locator(".card", has_text="رامین").first

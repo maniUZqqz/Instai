@@ -1,3 +1,4 @@
+/** کارتِ «خودآزمونِ این رایانه»: نتیجهٔ بررسی‌ها (قبول/هشدار/رد/در انتظار) و دکمهٔ «همین حالا اجرا کن». داده از `/api/system/selftest`. */
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Loading, Notice, type Tone } from '../components/ui'
@@ -19,7 +20,9 @@ const TONE: Record<Verdict, Tone> = { ok: 'ok', warn: 'warn', fail: 'err', skip:
 /** One look at this PC's automatic self-test: what was really tried, what passed, and what WAITS (the GPU PC is off, Ollama is not running ...) and starts by itself. */
 export function PcSelfTestCard() {
   const { L, lang, n } = usePL()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<Payload>('/system/selftest', { interval: (d) => (d?.running ? 4000 : false) })
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => q.reload() })
   const rep = q.data?.report
   const text: Record<Verdict, string> = { ok: L('درست', 'Passed'), warn: L('هشدار', 'Warning'), fail: L('خطا', 'Failed'), skip: L('اجرا نمی‌شود', 'Not applicable'), pending: L('منتظر', 'Waiting') }
@@ -68,6 +71,7 @@ export function PcSelfTestCard() {
   )
 }
 
+/** نشانِ وضعیتِ کلی (سالم، نیازِ توجه، مشکل، منتظر). */
 function StateBadge({ state, summary }: { state: Summary['state'] | null; summary?: Summary }) {
   const { L, n } = usePL()
   if (!state || !summary) return null
@@ -79,6 +83,7 @@ function StateBadge({ state, summary }: { state: Summary['state'] | null; summar
 /** One line for the home screen: the state of the self-test and a link to the details. */
 export function PcSelfTestStrip() {
   const { L } = usePL()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<Payload>('/system/selftest', { interval: (d) => (d?.running ? 5000 : false) })
   const rep = q.data?.report
   return (

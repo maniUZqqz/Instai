@@ -1,3 +1,4 @@
+/** نوع‌های API پلتفرم (instai/ops/api.py): صفِ پردازش، گزارشِ رایانه‌ها، زمان‌بندیِ دانلود و ... */
 // Shapes of the platform API (instai/ops/api.py): the processing queue, the computers' report, scheduled downloads, the version.
 
 export interface Explain {

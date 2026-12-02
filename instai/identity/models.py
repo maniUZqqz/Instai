@@ -1,3 +1,6 @@
+"""مدل‌های هویت: `CharacterLock` (هویتِ یک شخصیت: واژه‌های هویت، کلیدِ رنگ، seed، برگه‌های تأییدشده، LoRA و مشخصاتِ چوبی؛ `version` با هر تغییر بالا
+می‌رود تا فقط تصویرهای آن شخصیت دوباره ساخته شوند) و `ConsistencyCheck` (نتیجهٔ بررسیِ ثباتِ هر نما).
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -33,6 +36,8 @@ class CharacterLock(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ شناسهٔ شخصیت."""
+
         ordering = ["character_id"]
 
 
@@ -52,5 +57,7 @@ class ConsistencyCheck(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول؛ شاخص روی (نما، شخصیت)."""
+
         ordering = ["-id"]
         indexes = [models.Index(fields=["shot", "character"])]

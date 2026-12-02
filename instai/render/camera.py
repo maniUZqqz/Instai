@@ -1,4 +1,6 @@
-"""2.5D camera motion as ffmpeg filter strings: Ken Burns (zoom/pan over one still) and layered parallax.
+"""حرکتِ دوربینِ ۲٫۵بعدی به‌صورتِ رشتهٔ فیلترِ ffmpeg: Ken Burns (زوم/پن روی یک تصویر) و پارالاکسِ لایه‌ای. فقط سازندهٔ رشته (بدونِ ffmpeg قابلِ آزمون). تصویر اول روی بومِ بیش‌نمونه‌شده می‌نشیند چون zoompan گرد می‌کند.
+
+2.5D camera motion as ffmpeg filter strings: Ken Burns (zoom/pan over one still) and layered parallax.
 
 Pure string builders (unit-tested without ffmpeg). The still is first scaled to cover an oversampled canvas, because zoompan
 rounds crop positions to whole pixels and jitters on small inputs.
@@ -9,10 +11,12 @@ MOVES = ["zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up", "pan_down", "
 
 
 def zmax(intensity: float) -> float:
+    """بیشینهٔ زوم از شدتِ حرکت (۱٫۰۸ تا ۱٫۲۵)."""
     return round(1.08 + 0.17 * max(0.0, min(1.0, intensity)), 4)
 
 
 def _expr(move: str, frames: int, zm: float) -> tuple[str, str, str]:
+    """عبارت‌های x و y و زومِ zoompan برای یک حرکت (zoom_in، pan_left، ...)."""
     n = max(1, frames - 1)
     cx, cy = "iw/2-(iw/zoom/2)", "ih/2-(ih/zoom/2)"
     if move == "zoom_in":
@@ -31,6 +35,7 @@ def _expr(move: str, frames: int, zm: float) -> tuple[str, str, str]:
 
 
 def oversample(width: int) -> float:
+    """ضریبِ بیش‌نمونه‌سازی بر پایهٔ عرض (۲ برای کوچک، ۱٫۵ برای بزرگ)."""
     return 2.0 if width <= 720 else 1.5
 
 

@@ -1,4 +1,6 @@
-"""Living next to the NMarketing agent (0.12.0): the voice servers InstAI started hold VRAM too. The NMarketing agent cannot stop a server it did not
+"""همزیستی با NMarketing و سرورهای صدا.
+
+Living next to the NMarketing agent (0.12.0): the voice servers InstAI started hold VRAM too. The NMarketing agent cannot stop a server it did not
 start, so a quiet InstAI stops its own (together with the ComfyUI /free it already did) - and only when it has no GPU work."""
 from __future__ import annotations
 
@@ -12,6 +14,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture
 def voice(monkeypatch):
+    """فیکسچرِ pytest «voice»."""
     from instai.gpu import coexist
     from instai.providers.audio import services
 
@@ -23,6 +26,7 @@ def voice(monkeypatch):
 
 
 def test_a_quiet_instai_stops_the_voice_servers_it_started(voice):
+    """آزمون: a quiet instai stops the voice servers it started."""
     from instai.gpu import coexist
 
     res = coexist.release_idle(idle_for=10 ** 6)
@@ -32,6 +36,7 @@ def test_a_quiet_instai_stops_the_voice_servers_it_started(voice):
 
 
 def test_nothing_to_stop_when_instai_started_no_voice_server(monkeypatch):
+    """آزمون: nothing to stop when instai started no voice server."""
     from instai.gpu import coexist
     from instai.providers.audio import services
 
@@ -43,6 +48,7 @@ def test_nothing_to_stop_when_instai_started_no_voice_server(monkeypatch):
 
 
 def test_a_busy_or_just_finished_instai_keeps_its_voice_servers(voice):
+    """آزمون: a busy or just finished instai keeps its voice servers."""
     from instai.gpu import coexist
     from instai.jobs import queue
     from instai.jobs.models import Job
@@ -58,10 +64,12 @@ def test_a_busy_or_just_finished_instai_keeps_its_voice_servers(voice):
 
 
 def test_a_voice_server_that_cannot_be_stopped_never_breaks_the_release(monkeypatch):
+    """آزمون: a voice server that cannot be stopped never breaks the release."""
     from instai.gpu import coexist
     from instai.providers.audio import services
 
     def boom():
+        """تابعِ کمکیِ آزمون: boom."""
         raise RuntimeError("access denied")
 
     monkeypatch.setattr(services.MANAGER, "procs", {"sfx": object()})

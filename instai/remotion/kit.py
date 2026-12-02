@@ -1,4 +1,6 @@
-"""The "style kit" a Remotion composition reads (remotion/src/kit/theme.ts `StyleKit`): one InstAI art style + its theme, reduced to what a
+"""«کیتِ سبک» که یک ترکیبِ Remotion می‌خواند (`StyleKit` در `remotion/src/kit/theme.ts`): یک سبکِ هنریِ InstAI + تمش کاهش‌یافته به آنچه عنوان، توضیح‌گر یا متنِ متحرک لازم دارد: پالت، شیوهٔ حرکتِ سبک، سرعتِ آن و پس‌زمینه. `style_kit(style, theme)` و `all_kits()`.
+
+The "style kit" a Remotion composition reads (remotion/src/kit/theme.ts `StyleKit`): one InstAI art style + its theme, reduced to what a
 title, an explainer or a kinetic text needs: the palette, how the style MOVES, how fast its poses change, and the title typography.
 
 The kit is built here, from the style library (instai/styles), and only here: the preview in the page and the rendered video receive the same JSON."""

@@ -1,3 +1,4 @@
+/** کارتِ «همزیستی با NMarketing و تنظیمِ Ollama» در صفحهٔ مدل‌ها: درگاه‌ها، حافظهٔ کارت و دکمهٔ «اعمال تنظیمات Ollama». داده از `/api/gpu/coexist`. */
 import { api } from '../api/client'
 import { useAction, useQuery } from '../hooks'
 import { useI18n } from '../i18n'
@@ -26,6 +27,7 @@ export function CoexistCard() {
   const q = useQuery<Coexist>('/gpu/coexist', { interval: 10000 })
   const act = useAction()
   const d = q.data
+  /** تغییر را اعمال می‌کند. */
   const apply = (restart: boolean) =>
     void act.run(async () => {
       const r = await api.post<Applied>('/gpu/ollama-settings', { restart })

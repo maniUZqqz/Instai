@@ -1,4 +1,6 @@
-"""Character identity: the lock, the stick kit as an identity, the keyframe plan with references, the consistency check and its retakes, end to end with fakes."""
+"""هویتِ شخصیت: قفل، استراتژی، بررسیِ ثبات.
+
+Character identity: the lock, the stick kit as an identity, the keyframe plan with references, the consistency check and its retakes, end to end with fakes."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -12,6 +14,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def make_world(fmt="mini_series_channel", names=("رامین", "نگهبان"), level="manual"):
+    """تابعِ کمکیِ آزمون: make world."""
     from instai.story import services as svc
     from instai.story import states
     from instai.story.models import Episode
@@ -33,6 +36,7 @@ def make_world(fmt="mini_series_channel", names=("رامین", "نگهبان"), 
 
 
 def test_stick_character_is_built_locked_and_reused(api):
+    """آزمون: stick character is built locked and reused."""
     from instai.identity import service
     from instai.production.models import CharacterRig
 
@@ -61,6 +65,7 @@ def test_stick_character_is_built_locked_and_reused(api):
 
 
 def test_lock_needs_words_and_a_reference(api):
+    """آزمون: lock needs words and a reference."""
     page, series, ep = make_world()
     c = page.characters.get(name="رامین")
     r = api.post(f"/api/characters/{c.pk}/identity/lock", {}, format="json")
@@ -72,6 +77,7 @@ def test_lock_needs_words_and_a_reference(api):
 
 
 def test_stick_shots_are_drawn_with_the_locked_identity_not_an_image_model(api, worker):
+    """آزمون: stick shots are drawn with the locked identity not an image model."""
     from instai.assets.models import Asset
     from instai.production import pipeline
     from instai.story import services as story_services
@@ -98,6 +104,7 @@ def test_stick_shots_are_drawn_with_the_locked_identity_not_an_image_model(api, 
 
 
 def test_consistency_report_flags_a_wrong_character_and_opens_one_retake(api, worker, tmp_path):
+    """آزمون: consistency report flags a wrong character and opens one retake."""
     from instai.assets import storage as asset_storage
     from instai.assets.models import Asset
     from instai.production import pipeline
@@ -178,6 +185,7 @@ def test_reference_plan_picks_the_strongest_strategy_that_can_run(api, monkeypat
 
 
 def test_keyframe_inputs_use_the_lock_before_the_old_hero_path(monkeypatch):
+    """آزمون: keyframe inputs use the lock before the old hero path."""
     from instai.production import hero
 
     page, series, ep = make_world()
@@ -189,6 +197,7 @@ def test_keyframe_inputs_use_the_lock_before_the_old_hero_path(monkeypatch):
 
 
 def test_identity_anchor_and_sheet_jobs_with_the_fake_engines(api, worker):
+    """آزمون: identity anchor and sheet jobs with the fake engines."""
     from tests.conftest import finish
 
     page, series, ep = make_world()
@@ -207,6 +216,7 @@ def test_identity_anchor_and_sheet_jobs_with_the_fake_engines(api, worker):
 
 
 def test_stick_preview_endpoint_and_options(api):
+    """آزمون: stick preview endpoint and options."""
     opt = api.get("/api/identity/options").json()
     assert "cap" in opt["stick"]["choices"]["hat"] and len(opt["stick"]["poses"]) >= 20 and len(opt["strategies"]) == 5 and {n["key"] for n in opt["not_used"]} == {"ipadapter_faceid", "pulid"}
     r = api.post("/api/stick/preview", {"spec": {"name": "a", "limb_colour": "#d94a3d"}, "pose": "wave", "expression": "happy", "background": "street"}, format="json").json()
@@ -228,6 +238,7 @@ def test_identity_sheets_use_the_art_style_chosen_once_for_the_series(api, worke
     real = library.compose_for
 
     def spy(pg, sr=None):
+        """تابعِ کمکیِ آزمون: spy."""
         seen["series"] = sr
         return real(pg, sr)
 

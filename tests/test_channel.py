@@ -1,4 +1,6 @@
-"""Mini-series channel mode: genre conventions, the season planner and its checks (hooks, cliffhangers, open threads, recurring cast, variety), the schedule,
+"""حالتِ کانالِ مینی‌سریال: برنامه‌ریزِ فصل، اعتبارسنجی و قالب‌ها.
+
+Mini-series channel mode: genre conventions, the season planner and its checks (hooks, cliffhangers, open threads, recurring cast, variety), the schedule,
 the API flow plan -> review -> approve -> write the episodes, and the channel context the script writer receives."""
 from __future__ import annotations
 
@@ -11,14 +13,17 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def season(n=8, runtime=30, fa=True, cast=("رامین", "نگهبان")):
+    """تابعِ کمکیِ آزمون: season."""
     return planner.skeleton_season(n, runtime, fa=fa, characters=list(cast), title="فرار")["episodes"]
 
 
 def codes(v, level="errors"):
+    """تابعِ کمکیِ آزمون: codes."""
     return sorted({e["code"] for e in v[level]})
 
 
 def test_conventions_cover_format_length_pacing_and_hooks():
+    """آزمون: conventions cover format length pacing and hooks."""
     pub = conventions.public()
     assert {"stick_survival", "stick_escape", "stick_comedy"} <= {g["key"] for g in pub["genres"]}
     assert {c["key"] for c in pub["conventions"]} >= {"hook", "cliffhanger", "fast_cuts", "one_location", "recap", "regular_schedule"}
@@ -31,6 +36,7 @@ def test_conventions_cover_format_length_pacing_and_hooks():
 
 @pytest.mark.parametrize("n", [2, 3, 6, 8, 12, 24])
 def test_skeleton_season_is_valid_and_threads_close(n):
+    """آزمون: skeleton season is valid and threads close."""
     eps = season(n)
     v = planner.validate(eps, cast_names=["رامین", "نگهبان"])
     assert len(eps) == n and v["ok"], v["errors"]
@@ -39,6 +45,7 @@ def test_skeleton_season_is_valid_and_threads_close(n):
 
 
 def test_validator_finds_the_problems_of_a_weak_season():
+    """آزمون: validator finds the problems of a weak season."""
     eps = season(8)
     eps[2]["hook"] = ""
     eps[3]["cliffhanger"] = ""
@@ -59,6 +66,7 @@ def test_validator_finds_the_problems_of_a_weak_season():
 
 
 def test_schedule_follows_the_weekdays_and_the_local_time():
+    """آزمون: schedule follows the weekdays and the local time."""
     s = planner.schedule("2026-11-21", ["sat", "mon", "wed"], "20:00", 6, utc_offset_minutes=210)   # 2026-11-21 is a Saturday
     assert [x["local"][:10] for x in s] == ["2026-11-21", "2026-11-23", "2026-11-25", "2026-11-28", "2026-11-30", "2026-12-02"]
     assert s[0]["utc"].startswith("2026-11-21T16:30")
@@ -66,6 +74,7 @@ def test_schedule_follows_the_weekdays_and_the_local_time():
 
 
 def make_series(api, level="manual"):
+    """تابعِ کمکیِ آزمون: make series."""
     page = api.post("/api/pages", {"name": "کانال", "format": "mini_series_channel", "languages": ["fa"], "idea": "آدمک چوبی", "automation_level": level,
                                    "characters": [{"name": "رامین", "appearance": "x"}, {"name": "نگهبان", "appearance": "y"}, {"name": "سارا", "appearance": "z"}]}, format="json").json()
     from instai.story.models import Series
@@ -77,6 +86,7 @@ def make_series(api, level="manual"):
 
 
 def test_channel_flow_plan_review_approve_and_write_episodes(api, worker):
+    """آزمون: channel flow plan review approve and write episodes."""
     from instai.story import services as svc
     from instai.studio import ladder
     from instai.story.models import Episode
@@ -119,12 +129,14 @@ def test_channel_flow_plan_review_approve_and_write_episodes(api, worker):
 
 
 def test_a_bad_cadence_date_is_rejected_and_the_conventions_endpoint_works(api):
+    """آزمون: a bad cadence date is rejected and the conventions endpoint works."""
     page, s = make_series(api)
     assert api.put(f"/api/series/{s.pk}/channel", {"cadence": {"start": "not-a-date"}}, format="json").status_code == 400
     assert api.get("/api/channel/conventions").json()["default_genre"] == "stick_survival"
 
 
 def test_mini_series_and_choice_story_are_formats_with_their_own_development_steps(api):
+    """آزمون: mini series and choice story are formats with their own development steps."""
     t = {x["key"]: x for x in api.get("/api/templates").json()["templates"]}
     assert {"mini_series_channel", "choice_story"} <= set(t)
     assert [s["kind"] for s in t["mini_series_channel"]["steps"]][:3] == ["brainstorm", "profile", "brainstorm"]

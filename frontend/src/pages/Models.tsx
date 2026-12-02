@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «مدل‌ها»: آنچه کشفِ خودکار روی این رایانه پیدا کرده (ComfyUI، Ollama، صدا)، چه چیزی کم است، پیشنهادهای دانلود، آزمونِ یک‌دکمه‌ایِ هر مدل و روشن کردنِ ComfyUI. داده از `/api/models/*`.
+ */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { LoadedModel } from '../api/types'
@@ -117,6 +120,7 @@ interface ModelsFound {
 
 const COMMERCIAL_TONE: Record<string, Tone> = { yes: 'ok', conditional: 'warn', no: 'err', unknown: 'neutral' }
 
+/** صفحهٔ اصلی. */
 export default function Models() {
   const { t } = useI18n()
   useTitle(t('nav.models'))
@@ -163,6 +167,7 @@ function FitBadge({ d }: { d: OllamaModelDetail }) {
   return <Badge>{t('mdl.fit.unknown')}</Badge>
 }
 
+/** ردیفِ یک مدلِ زبانی. */
 function LlmRow({ d }: { d: OllamaModelDetail }) {
   const { t, tr, f } = useI18n()
   const test = useModelTest('ollama:' + d.name, true)
@@ -198,6 +203,7 @@ function LlmRow({ d }: { d: OllamaModelDetail }) {
   )
 }
 
+/** کارتِ Ollama و مدل‌ها. */
 function OllamaCard({ m }: { m: ModelsFound }) {
   const { t, f, lang } = useI18n()
   const item = m.items.find((i) => i.id === 'ollama')
@@ -235,6 +241,7 @@ function OllamaCard({ m }: { m: ModelsFound }) {
   )
 }
 
+/** خلاصهٔ آمادگیِ گردش‌کارها. */
 function Summary({ m }: { m: ModelsFound }) {
   const { t, f } = useI18n()
   const comfyItems = m.items.filter((i) => i.kind === 'comfy')
@@ -262,10 +269,12 @@ function Summary({ m }: { m: ModelsFound }) {
   )
 }
 
+/** کارتِ ComfyUI (نصب‌ها، روشن کردن). */
 function ComfyCard({ m }: { m: ModelsFound }) {
   const { t, f } = useI18n()
   const act = useAction()
   const toast = useToast()
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = async () => {
     const r = await act.run(() => api.post<{ started: boolean; already_running: boolean }>('/models/comfyui/start', {}))
     if (r) toast.ok(r.already_running ? t('mdl.comfy_already') : t('mdl.comfy_starting'))
@@ -320,6 +329,7 @@ function ComfyCard({ m }: { m: ModelsFound }) {
   )
 }
 
+/** کارتِ قابلیت‌ها (کدام گردش‌کار آماده است). */
 function FeaturesCard({ m }: { m: ModelsFound }) {
   const { t, tr } = useI18n()
   return (
@@ -396,6 +406,7 @@ function ItemRow({ i }: { i: FoundItem }) {
   )
 }
 
+/** کارتِ فایل‌های مدلِ پیدا‌شده و کم‌شده. */
 function ItemsCard({ m }: { m: ModelsFound }) {
   const { t } = useI18n()
   const [onlyMissing, setOnlyMissing] = useState(false)
@@ -425,6 +436,7 @@ function ItemsCard({ m }: { m: ModelsFound }) {
   )
 }
 
+/** کارتِ پیشنهادهای دانلودِ اختیاری. */
 function OffersCard({ m, onFinished }: { m: ModelsFound; onFinished: () => void }) {
   const { t, f, lang } = useI18n()
   const confirm = useConfirm()
@@ -520,6 +532,7 @@ function OffersCard({ m, onFinished }: { m: ModelsFound; onFinished: () => void 
   )
 }
 
+/** کارتِ پوشه‌های دستی برای جست‌وجوی مدل‌ها. */
 function PathsCard({ m, onSaved }: { m: ModelsFound; onSaved: (p: ModelsFound) => void }) {
   const { t } = useI18n()
   const [text, setText] = useState(m.manual.join('\n'))
@@ -527,6 +540,7 @@ function PathsCard({ m, onSaved }: { m: ModelsFound; onSaved: (p: ModelsFound) =
   const act = useAction()
   useEffect(() => setText(m.manual.join('\n')), [m.manual])
   useEffect(() => setComfyDir(m.comfyui_dir), [m.comfyui_dir])
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const paths = text.split('\n').map((s) => s.trim()).filter(Boolean)
     const p = await act.run(() => api.put<ModelsFound>('/models/paths', { paths, comfyui_dir: comfyDir.trim() }), { success: t('common.saved') })

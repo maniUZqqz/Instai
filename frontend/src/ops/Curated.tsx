@@ -1,3 +1,6 @@
+/**
+ * کارتِ «کتابخانهٔ مدل‌های برگزیده» در صفحهٔ دانلودها: فهرستِ مدل‌ها با مجوز، حجم، sha256؛ دانلود (با تأییدِ مجوز برای غیرتجاری‌ها). داده از `/api/downloads/catalog`.
+ */
 import { useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { Modal } from '../components/feedback'
@@ -26,15 +29,18 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
   const [ask, setAsk] = useState<CuratedPackage[] | null>(null)
   const when = useRef<When>({ mode: 'now' })
   const list = cat.curated ?? []
+  /** فهرستِ موردهای قابلِ نمایش را می‌دهد. */
   const shown = useMemo(() => list.filter((p) => group === 'all' || p.group === group), [list, group])
   const chosen = list.filter((p) => picked.includes(p.id))
   const total = chosen.reduce((n, p) => n + p.missing_size, 0)
   const targets = cat.targets.map((x) => ({ value: x.id, label: (lang === 'en' ? x.name_en : x.name) + (x.online ? '' : ' — ' + t('ops.node.offline')) }))
+  /** حالتِ روشن/خاموش را برعکس می‌کند. */
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const commercialLabel = (c: CuratedPackage['commercial']) => t(('cur.comm.' + c) as 'cur.comm.yes')
 
   const local = target === 'local'
   const askBig = useBigDownloadConfirm(cat)
+  /** فرم را ارسال می‌کند. */
   const submit = async (confirmLicence: boolean) => {
     const ids = chosen.filter((p) => !p.complete).map((p) => p.id)
     if (!ids.length) return
@@ -45,6 +51,7 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
       onAdded()
     }
   }
+  /** به مرحله یا مسیرِ بعدی می‌رود. */
   const go = async () => {
     if (!(await askBig(total, local))) return          // a big download: the size and the free space are shown first
     const risky = chosen.filter((p) => p.needs_confirm && !p.complete)
@@ -142,6 +149,7 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
   )
 }
 
+/** پنجرهٔ تأییدِ مجوز پیش از دانلودِ مدلِ غیرتجاری یا نامشخص. */
 function LicenceModal({ pkgs, onClose, onOk, busy }: { pkgs: CuratedPackage[]; onClose: () => void; onOk: () => void; busy: boolean }) {
   const { t, lang } = useI18n()
   const [yes, setYes] = useState(false)

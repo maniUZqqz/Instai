@@ -1,4 +1,6 @@
-"""The worker: claims jobs from the DB queue and runs their handlers.
+"""کارگرِ صف: کارها را از صفِ دیتابیس برمی‌دارد و handlerشان را اجرا می‌کند. `execute` یک کار را با اجاره (lease)، ضربان، مهلت، لغو، تلاشِ دوباره و «انتظارِ بی‌هزینه» اجرا می‌کند؛ `WorkerRunner` چند خطِ cpu/net/gpu و «تیک»های نگهداریِ پس‌زمینه (گزارش، آزاد کردنِ VRAM، نمونه‌تصویر سبک‌ها، بررسیِ نسخه) را می‌گرداند. فراخوان: `manage.py run_worker` (START.bat).
+
+The worker: claims jobs from the DB queue and runs their handlers.
 
 Lanes: one GPU lane (GPU jobs are serialised; the arbiter does the unload/load switching) and N CPU/network lanes that run
 ffmpeg, Piper, file work and API calls in parallel. Started by START.bat as `manage.py run_worker`.
@@ -35,6 +37,7 @@ def execute(job: Job, worker: str = "inline") -> str:
     stop = threading.Event()
 
     def beat():  # keeps the lease alive during long, silent steps (an LLM call can take minutes)
+        """رشتهٔ ضربان: تا پایانِ کار هر یک‌سومِ اجاره، اجارهٔ کار را تمدید می‌کند (چون یک گامِ ساکت مثل LLM دقیقه‌ها طول می‌کشد)."""
         while not stop.wait(LEASE_SEC / 3):
             try:
                 queue.heartbeat(job, worker, LEASE_SEC)
@@ -147,41 +150,49 @@ TICK_LABELS = {
 def tick_steps() -> list[tuple[str, object]]:
     """(key, callable) in order. Imports happen inside each callable so a broken module only fails its own step."""
     def reap():
+        """کارهای کارگرانِ مرده را به صف برمی‌گرداند (`workers.reap_expired`)."""
         from instai.jobs import workers
 
         workers.reap_expired()
 
     def automation_tick():
+        """یک «تیک» ِ خودکارسازیِ تولید (`production/automation.tick`)."""
         from instai.production import automation
 
         automation.tick()
 
     def health():
+        """سلامتِ کارگرها را می‌سنجد (`automation.check_worker_health`)."""
         from instai.production import automation
 
         automation.check_worker_health()
 
     def report_maintain():
+        """گزارشِ کارکرد را نگهداری می‌کند: نشست‌های ساکت را می‌بندد و ردیف‌های قدیمی را می‌تراشد (`ops/report.maintain`)."""
         from instai.ops import report
 
         report.maintain()                                       # close silent sessions, thin and delete old report rows (at most every 10 minutes)
 
     def vram():
+        """وقتی مدتی کارِ GPU نیست حافظهٔ ComfyUI را برای برنامه‌های دیگر آزاد می‌کند (`gpu/coexist.release_idle`)."""
         from instai.gpu import coexist
 
         coexist.release_idle()                                  # no GPU work for a while: give ComfyUI's VRAM back to the other programs on this PC
 
     def styles():
+        """نمونه‌تصویرهای واقعیِ سبک‌ها را خودکار در شبِ بی‌کاری در صف می‌گذارد (`styles/previews.auto_queue`)."""
         from instai.styles import previews
 
         previews.auto_queue()                                   # real sample pictures of the styles, by themselves, in the night window, once ComfyUI is ready
 
     def scripting():
+        """قسمتی را که «در حال نوشتنِ فیلم‌نامه» است ولی کاری ندارد ترمیم می‌کند (`story/services.heal_stuck_scripting`)."""
         from instai.story import services
 
         services.heal_stuck_scripting()                         # an episode that says "writing the script" with no script job left
 
     def update_check():
+        """در بازهٔ بی‌کاریِ شب بررسی می‌کند نسخهٔ تازهٔ InstAI هست یا نه (`ops/update.night_check`)."""
         from instai.ops import update
 
         update.night_check()                                    # in the idle night window: is there a newer InstAI? (the badge in the top bar)
@@ -203,7 +214,10 @@ def run_tick_steps(steps) -> dict[str, str]:
 
 
 class WorkerRunner:
+    """اجراکنندهٔ کارگر: چند «خط» (رشته) برای کارهای cpu/net و یک خط برای gpu که کار برمی‌دارند، اجرا می‌کنند و ضربان و «تیک»های نگهداری را می‌زنند."""
+
     def __init__(self, name: str | None = None, cpu_lanes: int = 2, gpu_lanes: int = 1, poll: float = 1.0):
+        """نامِ کارگر (hostname-pid)، تعدادِ خط‌ها و فاصلهٔ سرکشی را نگه می‌دارد."""
         self.name = name or f"{socket.gethostname()}-{os.getpid()}"
         self.cpu_lanes, self.gpu_lanes, self.poll = cpu_lanes, gpu_lanes, poll
         self.stop_event = threading.Event()
@@ -218,12 +232,14 @@ class WorkerRunner:
         return True
 
     def drain(self, max_jobs: int = 200, resources=("cpu", "net", "gpu")) -> int:
+        """کارهای آمادهٔ صف را (تا `max_jobs`) پشتِ هم اجرا می‌کند و تعدادشان را برمی‌گرداند (برای `--once` و آزمون)."""
         n = 0
         while n < max_jobs and self.run_once(resources):
             n += 1
         return n
 
     def _lane(self, resources: tuple[str, ...], label: str) -> None:
+        """حلقهٔ یک خط: مرتب اتصال‌های قدیمی را می‌بندد، تیکِ ضربان/نگهداری می‌زند و کارِ بعدی را برمی‌دارد و اجرا می‌کند."""
         tick = 0
         while not self.stop_event.is_set():
             try:
@@ -239,6 +255,7 @@ class WorkerRunner:
         connections.close_all()
 
     def _heartbeat_row(self) -> None:
+        """ردیفِ `Worker` را (pid، آخرین دیدار، کارهای جاری) به‌روز می‌کند."""
         row, _ = Worker.objects.get_or_create(name=self.name)
         info = {**(row.info or {}), "cpu_lanes": self.cpu_lanes, "gpu_lanes": self.gpu_lanes}          # keeps `tick_errors` (see _record_tick_errors)
         Worker.objects.filter(pk=row.pk).update(pid=os.getpid(), last_seen=timezone.now(), info=info)
@@ -253,6 +270,7 @@ class WorkerRunner:
             log.debug("report heartbeat failed", exc_info=True)
 
     def _automation_tick(self) -> None:
+        """گام‌های نگهداری را اجرا و خطاهایشان را ثبت می‌کند؛ یک گامِ خراب بقیه را متوقف نمی‌کند."""
         errors = run_tick_steps(tick_steps())
         self._record_tick_errors(errors)
 
@@ -287,6 +305,7 @@ class WorkerRunner:
             t.start()
 
     def run_forever(self) -> None:
+        """handlerها را بار می‌کند، کارهای رهاشده را به صف برمی‌گرداند، خط‌ها را به‌صورت رشته راه می‌اندازد و تا توقف (Ctrl+C یا STOP.bat) می‌ماند."""
         load_handlers()
         from instai.version import read_version
 

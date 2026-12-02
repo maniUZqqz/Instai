@@ -1,3 +1,4 @@
+/** صفحهٔ «تنظیمات»: حالتِ نمایشی، ارائه‌دهندهٔ متن و کلیدِ API، سرویس‌ها (آدرس‌ها)، رایانهٔ دوم، پیش‌تنظیم‌ها و مسیرها. داده از `/api/settings`. */
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { Monitor, ModelsPayload, SettingsPayload } from '../api/types'
@@ -10,6 +11,7 @@ import { useI18n } from '../i18n'
 
 type Values = Record<string, string>
 
+/** صفحهٔ اصلی. */
 export default function Settings() {
   const { t } = useI18n()
   useTitle(t('nav.settings'))
@@ -39,6 +41,7 @@ function DemoCard({ s, onChanged }: { s: SettingsPayload; onChanged: (p: Setting
   const { refreshDemo } = useApp()
   const confirm = useConfirm()
   const act = useAction()
+  /** حالتِ روشن/خاموش را برعکس می‌کند. */
   const toggle = async (on: boolean) => {
     if (!on && !(await confirm({ message: t('set.demo_off_confirm'), confirmLabel: t('set.demo_off') }))) return
     const p = await act.run(() => api.post<SettingsPayload>('/settings/demo-mode', { enabled: on }), { success: t('common.saved') })
@@ -71,12 +74,14 @@ function ServicesCard({ s, onSaved }: { s: SettingsPayload; onSaved: (p: Setting
   const test = useAction()
   const [result, setResult] = useState<{ provider: string; ok: boolean; detail: string; model: string; sample?: string; seconds?: number } | null>(null)
   const confirm = useConfirm()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (k: string, val: string) => setV({ ...v, [k]: val })
   const ollama = s.providers.find((p) => p.id === 'ollama')
   const detected = ollama?.models ?? []
   const imageWorkflows = (models.data?.workflows ?? []).filter((w) => w.kind.includes('image') || w.kind.includes('t2i') || w.id.includes('t2i'))
   const wfOptions = Array.from(new Set([v.image_workflow, ...imageWorkflows.map((w) => w.id)].filter(Boolean)))
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد. */
   const doSave = async () => {
     const body: Record<string, unknown> = {}
     for (const k of Object.keys(v)) if (v[k] !== s.values[k]) body[k] = v[k]
@@ -249,6 +254,7 @@ function WorkersCard() {
   )
 }
 
+/** کارتِ پیش‌تنظیم‌ها. */
 function PresetsCard() {
   const { t } = useI18n()
   const fm = useFormats()
@@ -267,6 +273,7 @@ function PresetsCard() {
   )
 }
 
+/** کارتِ مسیرِ پوشه‌ها. */
 function PathsCard({ s }: { s: SettingsPayload }) {
   const { t, tr } = useI18n()
   return (

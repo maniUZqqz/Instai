@@ -14,12 +14,16 @@ import type { Scene } from "./types";
 import { clamp, col, onColor, rgba } from "./util";
 
 type SC = React.FC<{ sc: Scene }>;
+/** ابزارِ کوچکِ انیمیشنِ ورودِ یک عنصر. */
 const A = (ctx: Ctx) => {
   const a = area(ctx);
   return { w: a.w / ctx.u, h: a.h / ctx.u };
 };
+/** ردیف‌های متنی را وارسی و پاک می‌کند. */
 const rows = <T2 = any,>(v: any, max: number): T2[] => (Array.isArray(v) ? (v.slice(0, max) as T2[]) : []);
+/** عنوانِ مؤلفهٔ متنی. */
 const Title: React.FC<{ text?: string; w: number; max?: number }> = ({ text, w, max = 88 }) => (text ? <FT box={[w, 150]} max={max} min={40} maxLines={2} delay={0}>{String(text)}</FT> : null);
+/** آیکونِ یک نام را برمی‌گرداند. */
 const iconOf = (name: any, fallback = "sparkles") => (ICON_NAMES.includes(String(name)) ? String(name) : fallback);
 
 // ───────────────────────────────────────────── kinetic title (word by word - never letter by letter in Persian)
@@ -84,6 +88,7 @@ const Tick: React.FC<{ progress: number; size: number; color: string }> = ({ pro
     </svg>
   );
 };
+/** یک ردیفِ چک‌لیست. */
 const CheckRow: React.FC<{ i: number; text: string; delay: number; w: number }> = ({ i, text, delay, w }) => {
   const ctx = useCtx();
   const { u, fps } = ctx;
@@ -97,6 +102,7 @@ const CheckRow: React.FC<{ i: number; text: string; delay: number; w: number }> 
     </Pop>
   );
 };
+/** مؤلفهٔ چک‌لیست. */
 const Checklist: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, fps } = ctx;
@@ -157,6 +163,7 @@ const Steps: SC = ({ sc }) => {
 // ───────────────────────────────────────────── captions track with word highlight
 
 type CapWord = { w: string; s: number; e: number };
+/** کلمه‌های کپشن را به صفحه‌های چندکلمه‌ای تقسیم می‌کند. */
 function capPages(words: CapWord[], maxChars: number): CapWord[][] {
   const pages: CapWord[][] = [];
   let cur: CapWord[] = [], len = 0;
@@ -174,6 +181,7 @@ function capPages(words: CapWord[], maxChars: number): CapWord[][] {
   return pages;
 }
 
+/** یک خطِ کپشنِ کلمه‌به‌کلمه با هایلایتِ کلمهٔ فعلی. */
 export const CaptionsLine: React.FC<{ words: CapWord[]; maxChars?: number; size?: number; width?: number }> = ({ words, maxChars = 26, size = 62, width }) => {
   const ctx = useCtx();
   const { u, fps, pal, rtl, style } = ctx;
@@ -198,10 +206,12 @@ export const CaptionsLine: React.FC<{ words: CapWord[]; maxChars?: number; size?
     </div>
   );
 };
+/** رنگِ خوانا برای متن روی زمینه. */
 function readable(bg: string, dark: string): string {
   return onColor(bg, "#ffffff", dark);
 }
 
+/** مؤلفهٔ کپشن (ردیابِ کلمه). */
 const Captions: SC = ({ sc }) => {
   const ctx = useCtx();
   const { fps } = ctx;
@@ -215,6 +225,7 @@ const Captions: SC = ({ sc }) => {
   if (!words.length) return null;
   return <CaptionsLine words={words} size={sc.size ? Number(sc.size) : 62} />;
 };
+/** صحنهٔ کپشن. */
 const CaptionsScene: SC = ({ sc }) => (
   <Stage justify="center">
     {sc.title ? <FT box={[760, 130]} max={64} min={32} maxLines={2} role="label" delay={0}>{String(sc.title)}</FT> : null}
@@ -314,11 +325,13 @@ const ImageHero: SC = ({ sc }) => {
   );
 };
 
+/** صحنهٔ نوارِ معرفی. */
 const LowerThirdScene: SC = ({ sc }) => (
   <Stage justify="flex-end">
     <LowerThird sc={sc} />
   </Stage>
 );
+/** صحنهٔ استیکر. */
 const StickerScene: SC = ({ sc }) => (
   <Stage>
     <Sticker sc={sc} />

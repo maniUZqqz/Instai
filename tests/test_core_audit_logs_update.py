@@ -1,4 +1,6 @@
-"""Audit batch "ia_core" (2026-11-14), items 6 and 7: numbers in Persian digits, job log lines in the interface language, and the
+"""بازرسیِ لاگ‌ها و به‌روزرسانی.
+
+Audit batch "ia_core" (2026-11-14), items 6 and 7: numbers in Persian digits, job log lines in the interface language, and the
 «نسخهٔ تازه آماده است» update badge + button (fake GitHub, no network, no Windows)."""
 from __future__ import annotations
 
@@ -26,12 +28,14 @@ pytestmark = pytest.mark.django_db(transaction=True)
     ("qwen3:8b نصب است", "qwen3:8b نصب است"),
 ])
 def test_persian_digits_only_in_persian_numbers(text, expected):
+    """آزمون: persian digits only in persian numbers."""
     from instai.core.fa_digits import fa_numbers
 
     assert fa_numbers(text) == expected
 
 
 def test_the_system_check_texts_use_persian_digits():
+    """آزمون: the system check texts use persian digits."""
     from instai.core import hardware
 
     ram = next(i for i in hardware.check_system() if i["id"] == "ram")
@@ -41,6 +45,7 @@ def test_the_system_check_texts_use_persian_digits():
 
 
 def test_job_log_lines_carry_a_code_and_render_in_both_languages(api, worker):
+    """آزمون: job log lines carry a code and render in both languages."""
     from instai.jobs import logtext
     from instai.jobs.models import JobLog
 
@@ -61,6 +66,7 @@ def test_job_log_lines_carry_a_code_and_render_in_both_languages(api, worker):
 
 
 def test_an_old_log_row_without_a_code_is_shown_as_it_is(api):
+    """آزمون: an old log row without a code is shown as it is."""
     from instai.jobs import logtext, queue
 
     job = queue.enqueue("story.script", {"episode_id": 0})
@@ -71,6 +77,7 @@ def test_an_old_log_row_without_a_code_is_shown_as_it_is(api):
 
 
 def test_pipeline_notes_have_a_persian_twin():
+    """آزمون: pipeline notes have a persian twin."""
     from instai.jobs.logtext import note_fa
 
     assert note_fa("shot 3.1: Rhubarb is not installed; amplitude-driven mouth used") == "شاتِ ۳٫۱: Rhubarb نصب نیست؛ دهانِ شخصیت از روی بلندیِ صدا حرکت می‌کند"
@@ -94,6 +101,7 @@ def updater(monkeypatch, tmp_path):
     state = {"remote": {"commit": "a" * 40, "version": "0.13.0"}, "spawned": [], "asked": 0}
 
     def remote():
+        """تابعِ کمکیِ آزمون: remote."""
         state["asked"] += 1
         return state["remote"]
 
@@ -103,18 +111,21 @@ def updater(monkeypatch, tmp_path):
 
 
 def current_version() -> str:
+    """تابعِ کمکیِ آزمون: current version."""
     from instai import version
 
     return version.read_version()
 
 
 def test_update_status_says_nothing_to_do_when_github_has_the_same_version(api, updater):
+    """آزمون: update status says nothing to do when github has the same version."""
     updater["remote"] = {"commit": "a" * 40, "version": current_version()}
     s = api.get("/api/update/status?refresh=1").json()
     assert s["available"] is False and s["current"] == current_version() and s["error"] == ""
 
 
 def test_update_status_announces_a_newer_version_and_remembers_the_answer(api, updater):
+    """آزمون: update status announces a newer version and remembers the answer."""
     updater["remote"] = {"commit": "b" * 40, "version": "99.0.0"}
     s = api.get("/api/update/status?refresh=1").json()
     assert s["available"] is True and s["latest"] == "99.0.0" and s["checked_at"]
@@ -124,6 +135,7 @@ def test_update_status_announces_a_newer_version_and_remembers_the_answer(api, u
 
 
 def test_update_status_survives_github_being_unreachable(api, updater, monkeypatch):
+    """آزمون: update status survives github being unreachable."""
     from instai.ops import update
 
     monkeypatch.setattr(update, "_remote", lambda: (_ for _ in ()).throw(OSError("blocked")))
@@ -132,6 +144,7 @@ def test_update_status_survives_github_being_unreachable(api, updater, monkeypat
 
 
 def test_update_is_switched_off_by_the_owners_setting(api, updater, monkeypatch):
+    """آزمون: update is switched off by the owners setting."""
     monkeypatch.setenv("INSTAI_NO_UPDATE", "1")
     updater["remote"] = {"commit": "b" * 40, "version": "99.0.0"}
     s = api.get("/api/update/status?refresh=1").json()
@@ -139,6 +152,7 @@ def test_update_is_switched_off_by_the_owners_setting(api, updater, monkeypatch)
 
 
 def test_update_apply_refuses_while_jobs_run_unless_forced_and_starts_the_helper(api, updater):
+    """آزمون: update apply refuses while jobs run unless forced and starts the helper."""
     from instai.jobs import queue
     from instai.jobs.models import Job
 
@@ -155,18 +169,21 @@ def test_update_apply_refuses_while_jobs_run_unless_forced_and_starts_the_helper
 
 
 def test_update_apply_waits_for_idle_when_no_job_runs(api, updater):
+    """آزمون: update apply waits for idle when no job runs."""
     updater["remote"] = {"commit": "c" * 40, "version": "99.0.0"}
     r = api.post("/api/update/apply", {}, format="json")
     assert r.status_code == 202 and "--wait-idle" in updater["spawned"][0]
 
 
 def test_update_apply_without_a_newer_version_is_a_clear_refusal(api, updater):
+    """آزمون: update apply without a newer version is a clear refusal."""
     updater["remote"] = {"commit": "a" * 40, "version": current_version()}
     r = api.post("/api/update/apply", {}, format="json")
     assert r.status_code == 409 and "نسخهٔ تازه" in r.json()["error"]["message"] and updater["spawned"] == []
 
 
 def test_the_night_check_runs_only_in_the_idle_window_and_once(updater, monkeypatch):
+    """آزمون: the night check runs only in the idle window and once."""
     from instai.ops import update
 
     updater["remote"] = {"commit": "d" * 40, "version": current_version()}
@@ -178,6 +195,7 @@ def test_the_night_check_runs_only_in_the_idle_window_and_once(updater, monkeypa
 
 
 def test_the_update_helper_stops_updates_and_starts_again_in_that_order(monkeypatch):
+    """آزمون: the update helper stops updates and starts again in that order."""
     p = Path(__file__).resolve().parents[1] / "scripts" / "apply_update.py"
     spec = importlib.util.spec_from_file_location("apply_update_t", p)
     mod = importlib.util.module_from_spec(spec)

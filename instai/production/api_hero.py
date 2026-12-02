@@ -1,4 +1,6 @@
-"""Phase 3 API: anime model candidates + comparison + vote, per-page production settings, character LoRA, shot renders (QC numbers)."""
+"""API فاز ۳: نامزدهای مدلِ انیمه و مقایسه و رأی، تنظیمِ تولیدِ هر صفحه، LoRAِ شخصیت و رندرِ نماها (عددهای کنترلِ کیفیت).
+
+Phase 3 API: anime model candidates + comparison + vote, per-page production settings, character LoRA, shot renders (QC numbers)."""
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
@@ -21,16 +23,19 @@ CONFIG_FIELDS = ("anime_model", "default_technique", "gpu_minutes_per_week", "ap
 
 
 def config_dict(cfg: PageProductionConfig) -> dict:
+    """تنظیمِ تولیدِ صفحه را برای API می‌سازد."""
     return {"page": cfg.page_id, **{f: getattr(cfg, f) for f in CONFIG_FIELDS}, "auto_publish_enabled": cfg.auto_publish_enabled,
             "auto_publish_confirmed_at": cfg.auto_publish_confirmed_at}
 
 
 @api_view(["GET"])
 def anime_candidates(request):
+    """GET /api/anime/candidates ⇐ نامزدهای مدلِ انیمه با آماده بودن."""
     return Response(anime.describe())
 
 
 def comparison_dict(c: AnimeComparison, detail: bool = True) -> dict:
+    """یک مقایسه را برای API می‌سازد (با `detail` تصویرها و کلیپ‌ها)."""
     d = {"id": c.pk, "page": c.page_id, "name": c.name, "prompt": c.prompt, "seeds": c.seeds, "candidates": c.candidates, "status": c.status, "winner": c.winner,
          "counts": anime.tally(c), "created_at": c.created_at, "stills": []}
     if detail:
@@ -43,6 +48,7 @@ def comparison_dict(c: AnimeComparison, detail: bool = True) -> dict:
 
 @api_view(["GET", "POST"])
 def comparisons(request):
+    """GET/POST /api/comparisons ⇐ فهرست یا ساختِ مقایسه (حداقل یک تصویر لازم است)."""
     if request.method == "POST":
         d = request.data
         page = get_object_or_404(ContentPage, pk=d["page"]) if d.get("page") else None
@@ -66,11 +72,13 @@ def comparisons(request):
 
 @api_view(["GET"])
 def comparison_detail(request, pk):
+    """GET /api/comparisons/<pk> ⇐ جزئیاتِ مقایسه."""
     return Response(comparison_dict(get_object_or_404(AnimeComparison, pk=pk)))
 
 
 @api_view(["POST"])
 def comparison_run(request, pk):
+    """POST /api/comparisons/<pk>/run ⇐ کلیپ‌های مقایسه را در صف می‌گذارد."""
     c = get_object_or_404(AnimeComparison, pk=pk)
     ComparisonClip.objects.filter(comparison=c, status__in=("skipped", "failed")).update(status="queued", error="")
     return job_response(queue.enqueue("compare.run", {"comparison_id": c.pk}, title=f"مقایسهٔ مدل‌های انیمه #{c.pk}", page=c.page_id,
@@ -79,6 +87,7 @@ def comparison_run(request, pk):
 
 @api_view(["POST"])
 def comparison_vote(request, pk):
+    """POST /api/comparisons/<pk>/vote ⇐ رأیِ مالک برای یک نامزد."""
     c = get_object_or_404(AnimeComparison, pk=pk)
     r = anime.vote(c, str(request.data.get("candidate") or ""), request.data.get("still_index"))
     return Response({**r, "comparison": comparison_dict(c)})
@@ -86,6 +95,7 @@ def comparison_vote(request, pk):
 
 @api_view(["GET", "PUT"])
 def page_config(request, pk):
+    """GET/PUT /api/pages/<pk>/production-config ⇐ تنظیمِ تولیدِ صفحه (مدل انیمه، ...؛ مدلِ نامعتبر ⇐ خطا)."""
     page = get_object_or_404(ContentPage, pk=pk)
     cfg, _ = PageProductionConfig.objects.get_or_create(page=page)
     if request.method == "PUT":
@@ -104,12 +114,14 @@ def page_config(request, pk):
 
 
 def lora_dict(l: CharacterLora) -> dict:
+    """یک LoRAِ شخصیت را برای API می‌سازد."""
     return {"id": l.pk, "character": l.character_id, "status": l.status, "lora_file": l.lora_file, "params": l.params, "before": l.before, "after": l.after,
             "seconds": l.seconds, "error": l.error, "approved": l.approved, "created_at": l.created_at}
 
 
 @api_view(["GET", "POST"])
 def character_loras(request, pk):
+    """GET/POST /api/characters/<pk>/loras ⇐ فهرستِ LoRAها یا شروعِ آموزش."""
     ch = get_object_or_404(Character, pk=pk)
     if request.method == "POST":
         d = request.data
@@ -123,6 +135,7 @@ def character_loras(request, pk):
 
 @api_view(["PATCH"])
 def lora_detail(request, pk):
+    """PATCH /api/loras/<pk> ⇐ تأیید یا ردِ یک LoRA."""
     l = get_object_or_404(CharacterLora, pk=pk)
     if "approved" in request.data:
         l.approved = bool(request.data["approved"])
@@ -131,18 +144,21 @@ def lora_detail(request, pk):
 
 
 def render_dict(r: ShotRender) -> dict:
+    """یک رندرِ نما (فن، وضعیت، دستگاه، ثانیه، دارایی) را برای API می‌سازد."""
     return {"id": r.pk, "shot": r.shot_id, "technique": r.technique, "status": r.status, "device": r.device, "seconds": r.seconds, "qc": r.qc, "params": r.params,
             "error": r.error, "asset": asset_dict(r.asset) if r.asset_id else None, "created_at": r.created_at}
 
 
 @api_view(["GET"])
 def episode_renders(request, pk):
+    """GET /api/episodes/<pk>/renders ⇐ رندرهای نماهای قسمت."""
     ep = get_object_or_404(Episode, pk=pk)
     return Response([render_dict(r) for r in ShotRender.objects.filter(shot__scene__episode=ep).select_related("asset")[:100]])
 
 
 @api_view(["GET"])
 def shot_renders(request, pk):
+    """GET /api/shots/<pk>/renders ⇐ رندرهای یک نما (تا ۳۰)."""
     shot = get_object_or_404(Shot, pk=pk)
     return Response([render_dict(r) for r in ShotRender.objects.filter(shot=shot).select_related("asset")[:30]])
 

@@ -1,4 +1,6 @@
-"""START.bat self-check and self-repair. Runs with the project's venv Python. English / ASCII console text only.
+"""بررسی و خودترمیمِ START.bat با پایتونِ venv پروژه: بسته‌های requirements (با آینه‌های جایگزین)، `.env`، ffmpeg، ساختِ UI، migrate، checklist و آزادی/اشغالیِ درگاه. متنِ کنسول انگلیسی/ASCII. `--bench-needed` فقط تصمیم می‌گیرد بنچمارک پیشنهاد شود یا نه (کدِ خروج ۰ = بله).
+
+START.bat self-check and self-repair. Runs with the project's venv Python. English / ASCII console text only.
 
 Steps: packages (pinned, mirror fallback) -> .env -> ffmpeg -> UI build (only if Node exists and sources changed) ->
 database migration -> hardware/model checklist.   Exit code: 0 fine, 2 cannot continue.
@@ -19,14 +21,17 @@ MIRRORS = ["https://mirror-pypi.runflare.com/simple", "https://mirrors.aliyun.co
 
 
 def say(tag: str, msg: str) -> None:
+    """یک خطِ کنسولِ ASCII با برچسب چاپ می‌کند."""
     print(f"  [{tag}] {msg}", flush=True)
 
 
 def run(cmd, **kw) -> int:
+    """یک فرمان را در پوشهٔ پروژه اجرا می‌کند؛ کدِ خروج."""
     return subprocess.call(cmd, cwd=ROOT, **kw)
 
 
 def install_requirements() -> bool:
+    """`requirements.txt` را با pip (و آینه‌ها اگر pypi در دسترس نیست) نصب می‌کند؛ True اگر موفق."""
     req = os.path.join(ROOT, "requirements.txt")
     stamp = os.path.join(ROOT, ".venv", ".requirements.sha256")
     want = hashlib.sha256(open(req, "rb").read().replace(b"\r\n", b"\n")).hexdigest()
@@ -55,6 +60,7 @@ def install_requirements() -> bool:
 
 
 def ensure_env() -> None:
+    """اگر `.env` نیست از `.env.example` می‌سازد."""
     env, example = os.path.join(ROOT, ".env"), os.path.join(ROOT, ".env.example")
     if not os.path.exists(env) and os.path.exists(example):
         with open(example, "rb") as s, open(env, "wb") as d:
@@ -63,6 +69,7 @@ def ensure_env() -> None:
 
 
 def _env_value(path: str, key: str) -> str | None:
+    """یک کلید را از فایلِ env می‌خواند."""
     try:
         with open(path, encoding="utf-8-sig") as f:
             for line in f:
@@ -75,12 +82,14 @@ def _env_value(path: str, key: str) -> str | None:
 
 
 def _port_free(port: int, host: str = "127.0.0.1") -> bool:
+    """True اگر درگاه آزاد است."""
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
         s.settimeout(0.5)
         return s.connect_ex((host, port)) != 0
 
 
 def _is_instai(port: int, host: str = "127.0.0.1") -> bool:
+    """True اگر پشتِ درگاه خودِ InstAI پاسخ می‌دهد."""
     try:
         with urllib.request.urlopen("http://%s:%d/api/health" % (host, port), timeout=2) as r:
             return r.status == 200
@@ -111,6 +120,7 @@ def ensure_port() -> int:
 
 
 def ensure_ffmpeg() -> None:
+    """ffmpeg را اگر نیست خودکار در `tools/` می‌گذارد."""
     probe = ("import sys; sys.path.insert(0, %r); import os; os.environ.setdefault('DJANGO_SETTINGS_MODULE','instai.settings'); "
              "import django; django.setup(); from instai.core import runtime; i = runtime.ffmpeg_info(); "
              "sys.exit(0 if i['ffmpeg'] else 1)" % ROOT)
@@ -123,6 +133,7 @@ def ensure_ffmpeg() -> None:
 
 
 def main() -> int:
+    """ترتیبِ کارِ START.bat: بسته‌ها، env، ffmpeg، UI، migrate، checklist؛ کدِ خروج ۲ یعنی شکستِ جدی."""
     if "--bench-needed" in sys.argv:
         return run([PY, "-m", "instai.core.checklist", "--bench-needed"])
     if not install_requirements():

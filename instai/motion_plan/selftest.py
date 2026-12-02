@@ -4,6 +4,7 @@ browser + the Persian font), then the rule checks of qa.py over the geometry the
 Used by the PC self-test (instai/ops/pcselftest.py `motion_frames`), by tests/test_motion_pipeline.py (INSTAI_REMOTION_REAL=1) and by hand:
   python -m instai.motion_plan.selftest <out_dir> [--lang fa|en] [--style <key>] [--node <path> --browser <path> --mode headless-shell]
 """
+# پذیرشِ کتابخانهٔ مؤلفه‌ها (`python -m instai.motion_plan.selftest`): یک فریم از هر مؤلفه در سه اندازه از مسیرِ واقعی (Node + پروژه + مرورگر + فونتِ فارسی) و سپس بازرسیِ قاعده‌ها. توجه: `__doc__` ِ این ماژول توضیحِ argparse است و نباید عوض شود.
 from __future__ import annotations
 
 import argparse
@@ -112,6 +113,7 @@ def _run_plain(st: dict, job: dict, work: Path) -> None:
 
 
 def _montage(pics: list, path: Path, cols: int = 5, tile_h: int = 360) -> None:
+    """چند تصویر را در یک شبکهٔ کنتاکت‌شیت می‌چسباند و ذخیره می‌کند."""
     from PIL import Image, ImageDraw
 
     if not pics:
@@ -133,6 +135,7 @@ def _montage(pics: list, path: Path, cols: int = 5, tile_h: int = 360) -> None:
 
 
 def main(argv=None) -> int:
+    """اجرای خط فرمانِ پذیرشِ کتابخانهٔ مؤلفه‌ها: یک فریم از هر مؤلفه در سه اندازه + بازرسیِ قاعده‌ها."""
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("out_dir")
     ap.add_argument("--lang", default="fa")

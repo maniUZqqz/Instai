@@ -1,3 +1,4 @@
+/** گالریِ داستان‌ها و فصل‌های آماده برای شروعِ سریع (داستانِ انتخابی و مینی‌سریال). */
 import { useState } from 'react'
 import { Badge, Button, ErrorState, Loading } from '../components/ui'
 import { useQuery } from '../hooks'
@@ -10,6 +11,7 @@ const END_FA: Record<string, string> = { good: 'خوب', bad: 'بد', secret: '�
 const END_EN: Record<string, string> = { good: 'good', bad: 'bad', secret: 'secret', neutral: 'neutral' }
 const END_TONE: Record<string, 'ok' | 'err' | 'info' | 'neutral'> = { good: 'ok', bad: 'err', secret: 'info', neutral: 'neutral' }
 
+/** نقطه‌های رنگیِ بازیگرانِ یک قالب. */
 function CastDots({ cast }: { cast: { name: string; limb: string }[] }) {
   return (
     <div className="row" style={{ flexWrap: 'wrap', gap: 8 }}>

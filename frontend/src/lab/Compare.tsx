@@ -1,3 +1,4 @@
+/** مقایسهٔ مدل‌های ویدئوی انیمه: ساختِ مقایسه از تصویرهای ثابت، اجرا، نمایشِ کلیپ‌ها کنار هم و رأیِ مالک. داده از `/api/comparisons/*`. */
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -12,6 +13,7 @@ import { licenceTone } from './shared'
 import { useL } from './useL'
 import './lab.css'
 
+/** فهرستِ مدل‌های نامزد و آماده بودنشان. */
 function Candidates({ list }: { list: AnimeCandidate[] }) {
   const { s, f } = useL()
   return (
@@ -51,6 +53,7 @@ function Candidates({ list }: { list: AnimeCandidate[] }) {
   )
 }
 
+/** خانهٔ یک کلیپ در جدولِ مقایسه. */
 function ClipCell({ clip }: { clip: CompareClip | undefined }) {
   const { s, f } = useL()
   if (!clip) return <span className="muted">—</span>
@@ -70,12 +73,14 @@ function ClipCell({ clip }: { clip: CompareClip | undefined }) {
   )
 }
 
+/** شبکهٔ کلیپ‌ها بر پایهٔ تصویر × مدل. */
 function Grid({ cmp, candidates, onVoted }: { cmp: Comparison; candidates: AnimeCandidate[]; onVoted: () => void }) {
   const { s } = useL()
   const act = useAction()
   const clips = cmp.clips ?? []
   const labels = Object.fromEntries(candidates.map((c) => [c.id, c.label]))
   const keys = Array.from(new Set(clips.map((c) => `${c.still_index}:${c.seed}`)))
+  /** رأیِ مالک را ثبت می‌کند. */
   const vote = (candidate: string) =>
     act.run(
       async () => {
@@ -134,6 +139,7 @@ function Grid({ cmp, candidates, onVoted }: { cmp: Comparison; candidates: Anime
   )
 }
 
+/** فرمِ ساختِ مقایسه. */
 function CreateForm({ page, candidates, onCreated }: { page: PageLite; candidates: AnimeCandidate[]; onCreated: (c: Comparison, job: Job | undefined) => void }) {
   const { s } = useL()
   const eps = useQuery<EpisodeBrief[]>(`/pages/${page.id}/episodes`)
@@ -146,6 +152,7 @@ function CreateForm({ page, candidates, onCreated }: { page: PageLite; candidate
   const stills = useQuery<{ id: number }[]>(epId ? `/assets?episode=${epId}&role=keyframe&kind=image&current=1` : null)
   const noStills = !!stills.data && stills.data.length === 0
   const parsed = seeds.split(/[\s,،]+/).map((x) => Number(x)).filter((n) => Number.isInteger(n) && n >= 0).slice(0, 4)
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = () =>
     runner.start(async () => {
       const r = await api.post<{ job: Job; comparison: Comparison }>('/comparisons', { episode: epId, page: page.id, seeds: parsed, candidates: picked, prompt })
@@ -189,6 +196,7 @@ function CreateForm({ page, candidates, onCreated }: { page: PageLite; candidate
   )
 }
 
+/** مقایسه‌های یک صفحه. */
 function PageCompare({ page, candidates }: { page: PageLite; candidates: AnimeCandidate[] }) {
   const { s, f } = useL()
   const act = useAction()
@@ -197,13 +205,16 @@ function PageCompare({ page, candidates }: { page: PageLite; candidates: AnimeCa
   const list = useQuery<Comparison[]>(`/comparisons?page=${page.id}`)
   const want = Number(params.get('comparison')) || null
   const current = list.data?.find((c) => c.id === want) ?? list.data?.[0] ?? null
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const detail = useQuery<Comparison>(current ? `/comparisons/${current.id}` : null, { interval: (d) => (d && d.status !== 'done' ? 2500 : false) })
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const rerun = useJobRunner({ onFinished: () => { detail.reload(); list.reload() } })
   const setDefault = (model: string) =>
     act.run(async () => {
       await api.put(`/pages/${page.id}/production-config`, { anime_model: model })
       cfg.reload()
     }, { success: s('cp.default_saved') })
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = () => { detail.reload(); list.reload(); cfg.reload() }
   const labels = Object.fromEntries(candidates.map((c) => [c.id, c.label]))
   return (
@@ -272,6 +283,7 @@ function PageCompare({ page, candidates }: { page: PageLite; candidates: AnimeCa
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Compare() {
   const { s } = useL()
   useTitle(s('title.compare'))

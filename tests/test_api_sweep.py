@@ -1,4 +1,6 @@
-"""API sweep (0.8.0, the owner's "it still has lots of problems"): every GET route of the whole app is called against fake services, with
+"""جاروی همهٔ آدرس‌های GET: هیچ‌کدام ۵۰۰ نمی‌دهد و شکلِ خطا یکسان است.
+
+API sweep (0.8.0, the owner's "it still has lots of problems"): every GET route of the whole app is called against fake services, with
 the ids of nothing in particular, and none may answer with a server error or with something that is not JSON. A 404 for an id that does not
 exist, a 400 for a missing parameter or a 405 are good answers; a 500, a traceback page or an HTML body under /api/ is a bug.
 It walks the URL configuration by itself, so a route another feature adds later is swept without a line here."""
@@ -19,6 +21,7 @@ ROUTE_PART = re.compile(r"<(?:(\w+):)?(\w+)>")
 
 
 def walk(patterns, prefix: str = ""):
+    """تابعِ کمکیِ آزمون: walk."""
     for p in patterns:
         route = str(p.pattern)
         if isinstance(p, URLResolver):
@@ -28,6 +31,7 @@ def walk(patterns, prefix: str = ""):
 
 
 def concrete(route: str) -> str | None:
+    """تابعِ کمکیِ آزمون: concrete."""
     if route in SKIP or route.startswith("^media/") or route.startswith("^(?!"):
         return None
     url = ROUTE_PART.sub(lambda m: SAMPLES.get(m.group(1) or "str", "1"), route)
@@ -39,11 +43,13 @@ def concrete(route: str) -> str | None:
 
 
 def all_get_urls() -> list[str]:
+    """تابعِ کمکیِ آزمون: all get urls."""
     urls = sorted({u for u in (concrete(r) for r in walk(get_resolver().url_patterns)) if u and u.startswith("/api/")})
     return urls
 
 
 def test_the_sweep_finds_the_routes_of_every_app():
+    """آزمون: the sweep finds the routes of every app."""
     urls = all_get_urls()
     assert len(urls) > 150, len(urls)
     for must in ("/api/health", "/api/remotion/status", "/api/remotion/kits", "/api/downloads/catalog", "/api/gpu/coexist", "/api/library/style", "/api/jobs"):
@@ -51,6 +57,7 @@ def test_the_sweep_finds_the_routes_of_every_app():
 
 
 def test_every_get_route_answers_without_a_server_error(api):
+    """آزمون: every get route answers without a server error."""
     bad: list[str] = []
     for url in all_get_urls():
         if url.endswith(("/stream", "/events")):
@@ -70,6 +77,7 @@ def test_every_get_route_answers_without_a_server_error(api):
 
 
 def test_an_unknown_api_path_is_a_json_404_not_the_page(api):
+    """آزمون: an unknown api path is a json 404 not the page."""
     r = api.get("/api/no/such/thing")
     assert r.status_code == 404 and "json" in r.headers["Content-Type"]
     assert api.post("/api/no/such/thing", {}, format="json").status_code == 404

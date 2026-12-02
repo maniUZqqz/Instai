@@ -1,4 +1,6 @@
-"""Ready-made choice stories and mini-series seasons: every one passes the same validators the owner's own work must pass, uses only existing backgrounds / poses /
+"""داستان‌ها و فصل‌های آماده.
+
+Ready-made choice stories and mini-series seasons: every one passes the same validators the owner's own work must pass, uses only existing backgrounds / poses /
 characters, fits the picture limits, and can be started from the API; the planner falls back to them (instead of placeholder text) when no model answers."""
 from __future__ import annotations
 
@@ -17,6 +19,7 @@ EXPRESSIONS = set(stick_spec.EXPRESSIONS)
 
 
 def graph_of(t):
+    """تابعِ کمکیِ آزمون: graph of."""
     nodes = [G.new_node(p["id"], title=p["title"], text=p["text"], kind=p["kind"], ending=p["ending"], choices=p["choices"],
                         scene={"location": p["location"], "pose": p["pose"], "expression": p["expression"], "characters": p["characters"]}) for p in t["posts"]]
     return G.renumber(G.normalize({"nodes": nodes}))[0]
@@ -24,6 +27,7 @@ def graph_of(t):
 
 @pytest.mark.parametrize("t", T.TEMPLATES, ids=[t["key"] for t in T.TEMPLATES])
 def test_every_ready_made_story_is_a_valid_branching_graph(t):
+    """آزمون: every ready made story is a valid branching graph."""
     g = graph_of(t)
     v = G.validate(g)
     assert v["ok"], v["errors"]
@@ -38,6 +42,7 @@ def test_every_ready_made_story_is_a_valid_branching_graph(t):
 
 @pytest.mark.parametrize("t", T.TEMPLATES, ids=[t["key"] for t in T.TEMPLATES])
 def test_story_scenes_use_real_backgrounds_poses_expressions_and_cast(t):
+    """آزمون: story scenes use real backgrounds poses expressions and cast."""
     cast = {c["name"] for c in t["cast"]}
     assert len(cast) == len(t["cast"]) and 2 <= len(cast) <= 4
     for p in t["posts"]:
@@ -54,6 +59,7 @@ def test_story_scenes_use_real_backgrounds_poses_expressions_and_cast(t):
 
 
 def test_the_gallery_lists_every_genre_the_story_form_offers_and_the_brand_story():
+    """آزمون: the gallery lists every genre the story form offers and the brand story."""
     from instai.choice import services
 
     genres = {t["genre"] for t in T.listing()}
@@ -65,6 +71,7 @@ def test_the_gallery_lists_every_genre_the_story_form_offers_and_the_brand_story
 
 
 def test_the_brand_story_states_no_invented_numbers_prices_or_testimonials():
+    """آزمون: the brand story states no invented numbers prices or testimonials."""
     t = T.get("chagher_coach")
     text = " ".join(p["text"] + " " + p["title"] for p in t["posts"])
     assert "۶۰۰" not in text and "٪" not in text and "درصد" not in text and "تومان" not in text and "تضمین" not in text and "جایگزین مربی" not in text
@@ -74,6 +81,7 @@ def test_the_brand_story_states_no_invented_numbers_prices_or_testimonials():
 
 @pytest.mark.parametrize("s", season_templates.TEMPLATES, ids=[s["key"] for s in season_templates.TEMPLATES])
 def test_every_ready_made_season_passes_the_season_validator_without_a_single_warning(s):
+    """آزمون: every ready made season passes the season validator without a single warning."""
     from instai.channel import conventions
 
     g = conventions.genre(s["genre"])
@@ -89,6 +97,7 @@ def test_every_ready_made_season_passes_the_season_validator_without_a_single_wa
 
 
 def test_start_a_story_from_a_template_through_the_api_with_a_locked_cast_and_a_valid_graph(api, worker):
+    """آزمون: start a story from a template through the api with a locked cast and a valid graph."""
     page = api.post("/api/pages", {"name": "پیج", "format": "choice_story", "languages": ["fa"], "idea": "x", "automation_level": "manual", "characters": []}, format="json").json()
     assert {t["key"] for t in api.get("/api/choice/templates").json()["templates"]} == {t["key"] for t in T.TEMPLATES}
     r = api.post(f"/api/pages/{page['id']}/choice-stories", {"template": "prison_escape"}, format="json")
@@ -121,10 +130,12 @@ def test_start_a_story_from_a_template_through_the_api_with_a_locked_cast_and_a_
 
 
 def test_the_planner_falls_back_to_the_ready_story_of_the_genre_when_no_model_answers(api, worker, monkeypatch):
+    """آزمون: the planner falls back to the ready story of the genre when no model answers."""
     from instai.agents.runner import AgentError
     from instai.choice import jobs
 
     def boom(*a, **k):
+        """تابعِ کمکیِ آزمون: boom."""
         raise AgentError("no model", errors=["x"])
 
     monkeypatch.setattr(jobs.roles, "choice_planner", boom)
@@ -143,6 +154,7 @@ def test_the_planner_falls_back_to_the_ready_story_of_the_genre_when_no_model_an
 
 
 def make_series(api):
+    """تابعِ کمکیِ آزمون: make series."""
     from instai.pages.models import ContentPage
     from instai.story import services as svc
 
@@ -151,6 +163,7 @@ def make_series(api):
 
 
 def test_start_a_channel_from_a_ready_season_then_approve_and_write_the_episodes(api, worker):
+    """آزمون: start a channel from a ready season then approve and write the episodes."""
     from instai.story.models import Episode
 
     page, s = make_series(api)
@@ -175,10 +188,12 @@ def test_start_a_channel_from_a_ready_season_then_approve_and_write_the_episodes
 
 
 def test_the_season_planner_falls_back_to_the_ready_season_when_no_model_answers(api, worker, monkeypatch):
+    """آزمون: the season planner falls back to the ready season when no model answers."""
     from instai.agents.runner import AgentError
     from instai.channel import jobs
 
     def boom(*a, **k):
+        """تابعِ کمکیِ آزمون: boom."""
         raise AgentError("no model", errors=["x"])
 
     monkeypatch.setattr(jobs.roles, "season_planner", boom)

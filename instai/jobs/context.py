@@ -1,4 +1,6 @@
-"""What a handler sees: progress, logs, cancellation/timeout checkpoints, cancellable subprocesses and GPU accounting."""
+"""آنچه یک handler می‌بیند: `JobContext` با پیشرفت، لاگ، بازبینیِ لغو/مهلت، اجرای زیرفرایندِ قابل‌لغو و حسابِ ثانیه‌های GPU. هر handler فقط `ctx.progress(...)` و `ctx.check()` را صدا می‌زند و بقیه را کارگر انجام می‌دهد. استثناهای `JobCancelled`، `JobTimeout` و `JobDeferred` (کار را بی‌هزینه به صف برمی‌گرداند).
+
+What a handler sees: progress, logs, cancellation/timeout checkpoints, cancellable subprocesses and GPU accounting."""
 from __future__ import annotations
 
 import subprocess
@@ -19,6 +21,7 @@ def current() -> "JobContext | None":
 
 
 def set_current(ctx: "JobContext | None") -> None:
+    """کارِ جاریِ این رشته را ثبت می‌کند تا کدهای ژرف‌تر (providers) بتوانند `report_live` را بدونِ پاس‌دادنِ ctx صدا بزنند."""
     _LOCAL.ctx = ctx
 
 
@@ -33,10 +36,14 @@ def report_live(**fields) -> None:
 
 
 class JobCancelled(Exception):
+    """بالا می‌رود وقتی مالک لغو را خواسته؛ کارگر کار را «لغو‌شده» ثبت می‌کند."""
+
     pass
 
 
 class JobTimeout(Exception):
+    """بالا می‌رود وقتی کار از مهلتِ خود (`timeout_sec`) گذشته است."""
+
     pass
 
 
@@ -46,12 +53,16 @@ class JobDeferred(Exception):
     planned pause (the night window closed) rather than a broken thing. It never costs an attempt."""
 
     def __init__(self, reason: str, code: str = "scheduled", *, run_after=None, count: bool = True):
+        """دلیل، کد، زمانِ بعدی و اینکه تلاش حساب شود یا نه را نگه می‌دارد."""
         super().__init__(reason)
         self.reason, self.code, self.run_after, self.count = reason, code, run_after, count
 
 
 class JobContext:
+    """ابزارِ دستِ handler: پیشرفت، لاگ، لغو، «در انتظار»، وضعیتِ زنده، زیرفرایند و ثانیه‌های GPU."""
+
     def __init__(self, job: Job, worker: str = "inline", lease_sec: int = 90):
+        """کار، نامِ کارگر، مدتِ اجاره (lease) و مهلتِ کل را آماده می‌کند."""
         self.job = job
         self.worker = worker
         self.lease_sec = lease_sec
@@ -67,6 +78,9 @@ class JobContext:
 
     # ---- checkpoints
     def check(self) -> None:
+        """نقطهٔ بازبینی: اگر لغو خواسته شده `JobCancelled`، اگر مهلت گذشته `JobTimeout` و اگر کار بازهٔ زمانی دارد و بسته شده `JobDeferred`
+        می‌اندازد. در حلقه‌های طولانی مرتب صدا بزنید.
+        """
         if queue.is_cancel_requested(self.job.pk):
             raise JobCancelled()
         if time.time() > self.deadline:
@@ -83,6 +97,7 @@ class JobContext:
                               run_after=schedule.next_window_start(self.job.window), count=False)
 
     def sleep(self, seconds: float) -> None:
+        """به‌اندازهٔ ثانیه‌ها می‌خوابد ولی هر نیم‌ثانیه `check()` می‌کند تا لغو دیر نشود."""
         end = time.time() + seconds
         while time.time() < end:
             time.sleep(min(0.5, max(0.0, end - time.time())))
@@ -90,6 +105,7 @@ class JobContext:
 
     # ---- reporting
     def progress(self, fraction: float, text: str = "") -> None:
+        """پیشرفت (۰ تا ۱) و متنِ کوتاه را ثبت می‌کند (حداکثر هر ۰٫۳ ثانیه روی دیتابیس) و اجارهٔ کار را تمدید می‌کند."""
         now = time.time()
         if now - self._last_progress > 0.3 or fraction >= 1.0:
             self._last_progress = now
@@ -97,6 +113,7 @@ class JobContext:
         queue.heartbeat(self.job, self.worker, self.lease_sec)
 
     def log(self, message: str, level: str = "info") -> None:
+        """یک خطِ لاگ برای کار می‌نویسد."""
         queue.log_job(self.job, message, level)
 
     def log_t(self, code: str, level: str = "info", **params) -> None:
@@ -120,6 +137,7 @@ class JobContext:
             self.log(note, level)
 
     def waiting(self, reason: str) -> None:
+        """دلیلِ «منتظرم» را ثبت می‌کند (مثلاً منتظر آزاد شدنِ GPU) و اجاره را تمدید می‌کند."""
         queue.set_waiting(self.job, reason)
         queue.heartbeat(self.job, self.worker, self.lease_sec)
 
@@ -144,6 +162,7 @@ class JobContext:
         queue.set_live(self.job, snapshot)
 
     def flush_live(self) -> None:
+        """وضعیتِ زندهٔ جمع‌شده را (اگر تغییر کرده) روی کار می‌نویسد."""
         with self._live_lock:
             if not self._live_dirty:
                 return
@@ -152,9 +171,11 @@ class JobContext:
         queue.set_live(self.job, snapshot)
 
     def live_value(self, key: str, default=None):
+        """یک مقدار از وضعیتِ زندهٔ جاری."""
         return self._live.get(key, default)
 
     def add_gpu_seconds(self, seconds: float, vram_peak_mb: int = 0) -> None:
+        """ثانیه‌های استفادهٔ GPU و اوجِ VRAM را به حسابِ کار اضافه می‌کند."""
         self.gpu_seconds += seconds
         self.vram_peak_mb = max(self.vram_peak_mb, vram_peak_mb)
 
@@ -168,6 +189,7 @@ class JobContext:
         tail: list[str] = []
 
         def reader():
+            """خروجیِ زیرفرایند را خط‌به‌خط می‌خواند، ۶۰ خطِ آخر را نگه می‌دارد و به `on_line` می‌دهد."""
             for line in p.stdout:  # type: ignore[union-attr]
                 tail.append(line.rstrip())
                 del tail[:-60]

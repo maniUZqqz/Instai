@@ -1,8 +1,10 @@
-"""The models the owner's brief depends on are fetched by themselves (night window, enough disk, never against his will), and the manifests that describe them are sound.
+r"""دانلودِ خودکارِ پیشنهادهای اختیاری در بازهٔ شبانه.
+
+The models the owner's brief depends on are fetched by themselves (night window, enough disk, never against his will), and the manifests that describe them are sound.
 
 Review of 0.9.0: Qwen-Image-Edit (consistent AI-drawn characters) was only an offer; until the owner pressed the button the strategy was "not ready" and its self-test never ran,
 which is exactly the kind of task the owner wanted left to the computer. Looking into it also found two broken destination paths in `manifests/image.json`
-(`models\\text_encoders` and `models\\vae` had lost a backslash and became a TAB and a vertical tab), so the download could never have worked on Windows."""
+(`models\text_encoders` and `models\vae` had lost a backslash and became a TAB and a vertical tab), so the download could never have worked on Windows."""
 from __future__ import annotations
 
 import json
@@ -24,6 +26,7 @@ GB = 1024 ** 3
 # ------------------------------------------------------------------ the manifests
 
 def _strings(x, path=""):
+    """تابعِ کمکیِ آزمون: strings."""
     if isinstance(x, dict):
         for k, v in x.items():
             yield from _strings(v, f"{path}.{k}")
@@ -47,6 +50,7 @@ def test_no_manifest_text_holds_a_control_character_and_every_destination_is_a_c
 
 
 def test_the_qwen_files_land_where_comfyui_looks_for_them():
+    """آزمون: the qwen files land where comfyui looks for them."""
     data = json.loads((MANIFESTS / "image.json").read_text(encoding="utf-8"))
     dest = {it["id"]: it["dest"] for it in data["items"] if it["id"].startswith("qwen_edit:")}
     assert dest["qwen_edit:unet-fp8"].startswith("{COMFYUI}\\models\\diffusion_models\\")
@@ -62,6 +66,7 @@ def test_the_qwen_files_land_where_comfyui_looks_for_them():
 # ------------------------------------------------------------------ the automatic decision
 
 def offer(**kw) -> dict:
+    """تابعِ کمکیِ آزمون: offer."""
     base = {"id": "qwen_edit", "name": "Qwen-Image-Edit (consistent characters from the model sheets)", "complete": False, "missing_size": 31 * GB, "needs": []}
     base.update(kw)
     return base
@@ -78,6 +83,7 @@ def world(monkeypatch, tmp_path):
     state = {"offers": [offer()]}
 
     def offers(pkg=None):
+        """تابعِ کمکیِ آزمون: offers."""
         return [dict(o, auto=auto_offers.status(o)) for o in state["offers"]]
 
     monkeypatch.setattr(model_status, "offers", offers)
@@ -85,6 +91,7 @@ def world(monkeypatch, tmp_path):
 
 
 def test_the_real_offer_list_carries_the_automatic_state():
+    """آزمون: the real offer list carries the automatic state."""
     rows = {o["id"]: o for o in model_status.offers(pkg={})}
     assert rows["qwen_edit"]["auto"]["state"] == "no_comfyui"                 # no ComfyUI folder is known in the test environment
     assert all(o["auto"]["state"] == "manual" for k, o in rows.items() if k != "qwen_edit")      # the anime models keep needing his confirmation
@@ -92,6 +99,7 @@ def test_the_real_offer_list_carries_the_automatic_state():
 
 
 def test_it_queues_the_download_by_itself_for_the_night_window_with_the_right_packages(world):
+    """آزمون: it queues the download by itself for the night window with the right packages."""
     j = auto_offers.auto_queue(force=True)
     assert j is not None and j.kind == "downloads.run"
     assert j.payload["packages"] == ["qwen_edit"] and j.payload["offer"] == "qwen_edit" and j.payload["auto"] is True
@@ -103,6 +111,7 @@ def test_it_queues_the_download_by_itself_for_the_night_window_with_the_right_pa
 
 
 def test_the_owner_can_say_no_by_cancelling_and_a_failure_is_retried_later(world):
+    """آزمون: the owner can say no by cancelling and a failure is retried later."""
     j = auto_offers.auto_queue(force=True)
     Job.objects.filter(pk=j.pk).update(status=Job.CANCELLED)
     assert auto_offers.status(offer())["state"] == "declined" and auto_offers.auto_queue(force=True) is None     # a "no" stays a "no"
@@ -119,6 +128,7 @@ def test_the_owner_can_say_no_by_cancelling_and_a_failure_is_retried_later(world
 
 
 def test_it_never_fills_the_disk_and_says_so(world, monkeypatch):
+    """آزمون: it never fills the disk and says so."""
     monkeypatch.setattr(auto_offers, "free_bytes", lambda: 40 * GB)            # 31 GB + the 25 GB safety margin do not fit
     st = auto_offers.status(offer())
     assert st["state"] == "low_disk" and st["free_gb"] == 40.0 and st["need_gb"] == 56.0
@@ -128,6 +138,7 @@ def test_it_never_fills_the_disk_and_says_so(world, monkeypatch):
 
 
 def test_it_waits_for_what_it_needs_and_respects_every_switch(world, monkeypatch):
+    """آزمون: it waits for what it needs and respects every switch."""
     world["offers"] = [offer(complete=True, missing_size=0)]
     assert auto_offers.status(world["offers"][0])["state"] == "complete" and auto_offers.auto_queue(force=True) is None
     world["offers"] = [offer()]
@@ -147,6 +158,7 @@ def test_it_waits_for_what_it_needs_and_respects_every_switch(world, monkeypatch
 
 
 def test_a_needed_part_is_downloaded_first_and_other_offers_are_never_automatic(world):
+    """آزمون: a needed part is downloaded first and other offers are never automatic."""
     world["offers"] = [offer(id="anime_pack", name="Anime pack"), offer(needs=[{"id": "base_pack", "title": "Base", "complete": False, "missing_size": GB, "licence": "Apache-2.0"},
                                                                                 {"id": "done_pack", "title": "Done", "complete": True, "missing_size": 0, "licence": "MIT"}])]
     assert auto_offers.status(world["offers"][0])["state"] == "manual"         # not in AUTO: only the owner's confirmation starts it
@@ -155,6 +167,7 @@ def test_a_needed_part_is_downloaded_first_and_other_offers_are_never_automatic(
 
 
 def test_the_tick_calls_it_and_the_suite_never_gets_surprise_downloads(world):
+    """آزمون: the tick calls it and the suite never gets surprise downloads."""
     assert auto_offers.auto_queue() is None                                    # INSTAI_TESTING=1 and not forced
     from instai.production import automation
 

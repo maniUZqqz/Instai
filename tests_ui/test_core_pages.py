@@ -1,4 +1,6 @@
-"""Audit batch "ia_core" (2026-11-14): the Persian pages carry no command line, no English sentence and no Latin digit next to Persian words.
+"""صفحه‌های هسته (دورِ ۱).
+
+Audit batch "ia_core" (2026-11-14): the Persian pages carry no command line, no English sentence and no Latin digit next to Persian words.
 
 * /system, /lab/voices, /settings, /downloads, /models, /report, /queue, /monitor, /choice/<id> at desktop and phone width, in Persian;
 * the owner reads Persian only and never types a command: no «Download-Models.bat --only ...», «pip install ...», «piper.exe ...» in any visible text;
@@ -40,6 +42,7 @@ JS_TEXT = """() => {
 
 
 def violations(texts: list[str]) -> list[str]:
+    """تابعِ کمکیِ آزمون: violations."""
     bad = []
     for t in texts:
         if COMMAND.search(t):
@@ -61,6 +64,7 @@ def violations(texts: list[str]) -> list[str]:
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 @pytest.mark.parametrize("path", PAGES)
 def test_persian_pages_have_no_command_line_english_sentence_or_latin_digit(browser, server, seeded, path, size):
+    """آزمون: persian pages have no command line english sentence or latin digit."""
     ctx, page, problems = visit(browser, server, path, size, "fa")
     try:
         bad = violations(page.evaluate(JS_TEXT))
@@ -70,6 +74,7 @@ def test_persian_pages_have_no_command_line_english_sentence_or_latin_digit(brow
 
 
 def test_choice_editor_names_posts_in_persian(browser, server, seeded):
+    """آزمون: choice editor names posts in persian."""
     api = seeded["api"]
     sid = api.post(f"/api/pages/{seeded['recurring_character']['page']}/choice-stories", {"template": "prison_escape", "title": "فرار"})["id"]
     ctx, page, _ = visit(browser, server, f"/choice/{sid}", "desktop", "fa")
@@ -82,6 +87,7 @@ def test_choice_editor_names_posts_in_persian(browser, server, seeded):
 
 
 def test_system_page_offers_an_install_button_instead_of_a_command(browser, server):
+    """آزمون: system page offers an install button instead of a command."""
     ctx, page, _ = visit(browser, server, "/system", "desktop", "fa")
     try:
         page.wait_for_selector("text=MOSS-TTS", timeout=20000)
@@ -95,6 +101,7 @@ def test_system_page_offers_an_install_button_instead_of_a_command(browser, serv
 
 
 def test_update_badge_shows_when_a_newer_version_exists(browser, server):
+    """آزمون: update badge shows when a newer version exists."""
     ctx, page, _ = visit(browser, server, "/", "desktop", "fa", wait="domcontentloaded")
     try:
         page.route("**/api/update/status*", lambda r: r.fulfill(json={"available": True, "current": "0.13.0", "latest": "9.9.9", "checked_at": None, "error": "",
@@ -110,6 +117,7 @@ def test_update_badge_shows_when_a_newer_version_exists(browser, server):
 
 
 def test_update_badge_is_absent_when_up_to_date(browser, server):
+    """آزمون: update badge is absent when up to date."""
     ctx, page, _ = visit(browser, server, "/", "phone", "fa", wait="domcontentloaded")
     try:
         page.route("**/api/update/status*", lambda r: r.fulfill(json={"available": False, "current": "0.13.0", "latest": "0.13.0", "checked_at": None, "error": "",
@@ -138,6 +146,7 @@ def fresh_puppet_episode(api) -> int:
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_episode_page_warns_about_a_shot_that_becomes_a_still_and_offers_the_puppet(browser, server, size):
+    """آزمون: episode page warns about a shot that becomes a still and offers the puppet."""
     from tests_ui.conftest import Api
 
     api = Api(server)
@@ -169,6 +178,7 @@ def test_episode_page_warns_about_a_shot_that_becomes_a_still_and_offers_the_pup
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_series_page_shows_the_idea_the_project_started_from(browser, server, size):
+    """آزمون: series page shows the idea the project started from."""
     from tests_ui.conftest import Api
 
     api = Api(server)

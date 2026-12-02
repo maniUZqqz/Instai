@@ -1,4 +1,6 @@
-"""Phase 3/4 jobs that are not an episode pipeline step: voice previews, audio (music / SFX) generation, rig building, comparisons,
+"""کارهای فاز ۳/۴ که گامِ خطِ تولید نیستند: پیش‌شنوشِ صدا (`voice.preview`) و پیش‌نمایشِ ریگ.
+
+Phase 3/4 jobs that are not an episode pipeline step: voice previews, audio (music / SFX) generation, rig building, comparisons,
 LoRA training, retakes, benchmarks of a worker. Handlers are thin: the work lives in instai.production / instai.render."""
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ from instai.jobs.registry import handler
 
 
 def _preview_resource(payload: dict) -> str:
+    """منبعِ پیش‌شنوشِ صدا از روی موتور: cpu (fake/piper/pocket)، net (edge) یا gpu."""
     eng = str(payload.get("engine") or "auto")
     if eng == "auto":
         eng = str(settings_store.effective("tts_engine") or "auto")
@@ -23,6 +26,7 @@ def _preview_resource(payload: dict) -> str:
 
 @handler("voice.preview", resource=_preview_resource, timeout=900)
 def voice_preview(ctx):
+    """یک جمله با صدای انتخاب‌شده می‌سازد و به‌عنوان دارایی ثبت می‌کند؛ بدونِ رضایتِ ثبت‌شدهٔ صاحبِ صدا ⇐ خطای consent_missing."""
     import tempfile
 
     from instai.assets import storage as asset_storage

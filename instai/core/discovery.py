@@ -1,17 +1,19 @@
-"""Find what is already installed on this PC, without the owner configuring anything.
+r"""کشفِ خودکارِ آنچه روی این رایانه نصب است، بدونِ تنظیمِ مالک: ComfyUI (پوشه‌ها، راه‌انداز، پایتون، نودها، پوشه‌های مدل)، موتورهای صدای NMarketing، Piper و Ollama. فقط کتابخانهٔ استاندارد (scripts/download_models.py پیش از ساختِ venv آن را می‌خواند). نتیجه در `data/discovery.json` کش می‌شود؛ در آزمون‌ها `INSTAI_SCAN_DEFAULTS=0` دیسکِ واقعی را نمی‌خواند. فراخوان: `core/model_status.py`، `providers/comfy/launcher.py`.
+
+Find what is already installed on this PC, without the owner configuring anything.
 
 What is looked for (Windows first; the same code runs on Linux for the tests):
-  * ComfyUI: every folder with main.py + comfy/ + custom_nodes/ (the portable one is ComfyUI_windows_portable\\ComfyUI), its launcher
+  * ComfyUI: every folder with main.py + comfy/ + custom_nodes/ (the portable one is ComfyUI_windows_portable\ComfyUI), its launcher
     (run_nvidia_gpu.bat next to it, or the ComfyUI Desktop app), its own Python (python_embeded or a venv), its custom nodes and EVERY
-    folder it loads models from: models\\<kind>\\..., extra_model_paths.yaml and ComfyUI Desktop's extra_models_config.yaml.
+    folder it loads models from: models\<kind>\..., extra_model_paths.yaml and ComfyUI Desktop's extra_models_config.yaml.
     A running ComfyUI (/object_info) adds the exact names it lists, sub-folders included.
-  * NMarketing's voice engines (a separate product: its files are only read, never changed): <x>\\models\\moss-tts|moss-sfx|acestep,
-    <x>\\venvs\\<engine>, <x>\\vendor\\MOSS-TTS|ACE-Step-1.5 and Piper under tools\\PersianAiKit\\Voice\\models\\piper. Each part is looked up
+  * NMarketing's voice engines (a separate product: its files are only read, never changed): <x>\models\moss-tts|moss-sfx|acestep,
+    <x>\venvs\<engine>, <x>\vendor\MOSS-TTS|ACE-Step-1.5 and Piper under tools\PersianAiKit\Voice\models\piper. Each part is looked up
     on its own because code and data may live in different folders (NMarketing is moving its data to a stable folder); a complete copy
     beats an incomplete one and the newest copy wins.
   * Ollama: its API, else the model manifests on disk (OLLAMA_MODELS or ~/.ollama/models) and ollama.exe.
 
-Where: manual folders (Settings), hints from the environment (COMFYUI_DIR, NM_HOME, NM_DATA_DIR ...), %USERPROFILE%\\NMarketing-data,
+Where: manual folders (Settings), hints from the environment (COMFYUI_DIR, NM_HOME, NM_DATA_DIR ...), %USERPROFILE%\NMarketing-data,
 the Desktop (also the OneDrive one) four levels deep, Downloads / Documents, the user folder, the folders around InstAI and the roots of
 FIXED drives. Network and removable drives are never scanned. A time and folder budget keeps a scan to a few seconds.
 
@@ -68,10 +70,12 @@ PIPER_DIRS = ("tools/PersianAiKit/Voice/models/piper", "PersianAiKit/Voice/model
 
 
 def _j(*parts: str) -> str:
+    """چند تکه را با جداکنندهٔ مسیرِ سیستم‌عامل به هم می‌چسباند (/ در ورودی پذیرفته می‌شود)."""
     return os.path.join(*[p.replace("/", os.sep) for p in parts])
 
 
 def _isfile(p: str) -> bool:
+    """os.path.isfile بدونِ خطا (مسیرِ نامعتبر ⇐ False)."""
     try:
         return os.path.isfile(p)
     except (OSError, ValueError):
@@ -79,6 +83,7 @@ def _isfile(p: str) -> bool:
 
 
 def _isdir(p: str) -> bool:
+    """os.path.isdir بدونِ خطا."""
     try:
         return os.path.isdir(p)
     except (OSError, ValueError):
@@ -86,6 +91,7 @@ def _isdir(p: str) -> bool:
 
 
 def _mtime(p: str) -> float:
+    """زمانِ آخرین تغییرِ فایل (خطا ⇐ ۰)."""
     try:
         return os.path.getmtime(p)
     except OSError:
@@ -93,10 +99,12 @@ def _mtime(p: str) -> float:
 
 
 def _norm(p: str) -> str:
+    """مسیر را برای مقایسه یکسان می‌کند (مطلق و بدونِ حساسیت به حروف در ویندوز)."""
     return os.path.normcase(os.path.abspath(p))
 
 
 def data_dir() -> str:
+    """پوشهٔ دادهٔ برنامه (INSTAI_DATA_DIR یا data/)."""
     return os.environ.get("INSTAI_DATA_DIR") or os.path.join(ROOT, "data")
 
 
@@ -123,6 +131,7 @@ def fixed_drives() -> list[str]:
 
 
 def _desktops(home: str) -> list[str]:
+    """پوشه‌های Desktop کاربر، همراه با Desktopِ OneDrive اگر باشد."""
     out = [os.path.join(home, "Desktop")]
     for k in ("OneDrive", "OneDriveConsumer", "OneDriveCommercial"):
         if os.environ.get(k):
@@ -140,6 +149,7 @@ def _desktops(home: str) -> list[str]:
 
 
 def defaults_enabled(env=None) -> bool:
+    """True مگر آنکه `INSTAI_SCAN_DEFAULTS` برابر 0/false/no/off باشد (آزمون‌ها آن را خاموش می‌کنند تا دیسکِ واقعی خوانده نشود)."""
     env = os.environ if env is None else env
     return str(env.get("INSTAI_SCAN_DEFAULTS", "1")).strip().lower() not in ("0", "false", "no", "off")
 
@@ -269,6 +279,7 @@ def _bat_python(head: str, bat_dir: str) -> str | None:
 
 
 def _comfy_python(root: str) -> str | None:
+    """پایتونِ همراهِ ComfyUI (python_embeded یا venv) را پیدا می‌کند؛ نبود ⇐ None."""
     exe = "python.exe" if IS_WIN else "python"
     sub = "Scripts" if IS_WIN else "bin"
     for c in (_j(os.path.dirname(root), "python_embeded", exe), _j(root, "python_embeded", exe), _j(root, ".venv", sub, exe),
@@ -359,6 +370,7 @@ def index_models(model_roots: list[dict], limit: int = 20000) -> dict[str, dict]
 
 
 def _http_json(url: str, timeout: float):
+    """یک آدرس HTTP را می‌خواند و JSON برمی‌گرداند (با مهلت)."""
     req = urllib.request.Request(url, headers={"User-Agent": "InstAI-discovery"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read().decode("utf-8", "replace"))
@@ -373,6 +385,7 @@ def comfy_api_models(url: str, timeout: float = 20.0) -> dict | None:
     names: dict[str, str] = {}
 
     def take(v):
+        """از خروجیِ `/object_info` ِ ComfyUI نامِ فایل‌های مدل را (بر پایهٔ پسوند) جمع می‌کند."""
         if isinstance(v, str) and v.lower().endswith(MODEL_EXT):
             names.setdefault(v.replace("\\", "/").rsplit("/", 1)[-1].lower(), v)
 
@@ -394,6 +407,7 @@ def comfy_api_models(url: str, timeout: float = 20.0) -> dict | None:
 # ------------------------------------------------------------------ voice (NMarketing) and Piper
 
 def _venv_python(venvs: str, name: str) -> str:
+    r"""مسیرِ پایتونِ یک venv (Scripts\python.exe در ویندوز، bin/python در لینوکس)."""
     return _j(venvs, name, "Scripts", "python.exe") if IS_WIN else _j(venvs, name, "bin", "python")
 
 
@@ -411,7 +425,10 @@ def _venv_broken(py: str) -> str:
 
 
 class _Found:
+    """انباشتگرِ نتیجهٔ اسکن (ComfyUIها، بخش‌های موتورهای صدا، مسیرهای Piper) در حینِ پیمایشِ دیسک."""
+
     def __init__(self):
+        """ظرف‌های خالیِ نتیجه را می‌سازد."""
         self.comfy: dict[str, dict] = {}
         self.voice: dict[str, dict[str, list]] = {k: {"models": [], "venv": [], "vendor": []} for k in VOICE_PARTS}
         self.piper_exe: list[str] = []
@@ -455,6 +472,7 @@ class _Found:
 
 
 def _listdir(p: str) -> list[str]:
+    """os.listdir بدونِ خطا (خطا ⇐ فهرستِ خالی)."""
     try:
         return os.listdir(p)
     except OSError:
@@ -462,6 +480,7 @@ def _listdir(p: str) -> list[str]:
 
 
 def _is_link(entry) -> bool:
+    """True اگر ورودیِ پوشه لینک نمادین یا junction ویندوز است (دنبال نمی‌شود تا اسکن در دور نیفتد)."""
     try:
         if entry.is_symlink():
             return True
@@ -534,15 +553,21 @@ def _choose(cands: list[str], complete, stamp=_mtime) -> tuple[str | None, list[
 
 
 def voice_result(found: _Found) -> dict:
+    """از آنچه پیدا شد برای هر موتورِ صدا بهترین نسخه را انتخاب می‌کند: مدل‌ها، venv و کدِ vendor را جدا می‌سنجد، کاملِ ناقص را می‌برد و تازه‌تر بر
+    کهنه.
+    """
     out = {}
     for key, spec in VOICE_PARTS.items():
         def models_complete(m, spec=spec):
+            """True اگر همهٔ فایل‌های لازمِ مدل در پوشه هست."""
             return all(_isfile(_j(m, f)) for f in spec["models"])
 
         def vendor_complete(v, spec=spec):
+            """True اگر همهٔ فایل‌های لازمِ کدِ vendor در پوشه هست."""
             return all(_isfile(_j(v, f)) for f in spec["vendor"])
 
         def venv_ok(py):
+            """True اگر پایتونِ venv سالم و موجود است."""
             return not _venv_broken(py) and _isfile(py)
 
         cands = found.voice[key]
@@ -568,6 +593,7 @@ def voice_result(found: _Found) -> dict:
 
 
 def piper_result(found: _Found) -> dict:
+    """Piper را (فایلِ اجرایی و صداهای .onnx در پوشه‌های شناخته‌شده) نتیجه می‌دهد: {exe, voice_dirs, voices}."""
     voices: list[dict] = []
     seen = set()
     for d in found.piper_dirs:
@@ -582,6 +608,7 @@ def piper_result(found: _Found) -> dict:
 # ------------------------------------------------------------------ Ollama
 
 def ollama_result(url: str | None, env=None) -> dict:
+    """Ollama را می‌سنجد: از API (روشن است، مدل‌ها) و وگرنه از مانیفستِ مدل‌های روی دیسک و ollama.exe."""
     env = os.environ if env is None else env
     out: dict = {"url": (url or "http://127.0.0.1:11434").rstrip("/"), "running": False, "models": [], "exe": None, "models_dir": None, "on_disk": []}
     try:
@@ -643,6 +670,7 @@ def choose_comfy(installs: list[dict], preferred: str = "", wanted=()) -> dict |
     want = {w.lower() for w in wanted}
 
     def score(c):
+        """امتیازِ یک نصبِ ComfyUI برای انتخاب: چند مدلِ لازم دارد، راه‌انداز دارد، تازه‌تر است."""
         names = set(c.get("files", {}))
         return (len(names & want) if want else len(names), bool(c.get("launcher")), c.get("mtime") or 0)
 
@@ -651,6 +679,7 @@ def choose_comfy(installs: list[dict], preferred: str = "", wanted=()) -> dict |
 
 def scan(manual=(), comfy_url: str | None = None, ollama_url: str | None = None, preferred_comfy: str = "", wanted=(),
          env=None, seconds: float = SCAN_SECONDS, save: bool = True, extra=()) -> dict:
+    """اسکنِ کامل: پوشه‌های دستی و پیش‌فرض را (با بودجهٔ زمان و تعدادِ پوشه) می‌گردد، ComfyUI و Ollama را می‌پرسد و نتیجهٔ یکپارچه را برمی‌گرداند."""
     from concurrent.futures import ThreadPoolExecutor
 
     env = os.environ if env is None else env
@@ -701,11 +730,13 @@ def scan(manual=(), comfy_url: str | None = None, ollama_url: str | None = None,
 
 
 def cache_key(manual=(), comfy_url=None, ollama_url=None, preferred_comfy="", extra=()) -> str:
+    """کلیدِ کش از روی ورودی‌های اسکن؛ ورودیِ عوض‌شده ⇐ کشِ کهنه."""
     return json.dumps([sorted(m for m in manual if m), comfy_url or "", ollama_url or "", preferred_comfy or "", sorted(x for x in extra if x),
                        os.environ.get("INSTAI_SCAN_ROOTS", ""), defaults_enabled()])
 
 
 def load_cached(max_age: float | None = None, key: str | None = None) -> dict | None:
+    """نتیجهٔ ذخیره‌شده در `data/discovery.json` را برمی‌گرداند اگر هنوز معتبر و هم‌کلید است؛ وگرنه None."""
     try:
         with open(os.path.join(data_dir(), CACHE_FILE), encoding="utf-8") as f:
             d = json.load(f)
@@ -724,6 +755,7 @@ _BG: dict = {"thread": None}
 
 
 def _disk_mtime() -> float:
+    """زمانِ تغییرِ فایلِ کش."""
     return _mtime(os.path.join(data_dir(), CACHE_FILE))
 
 
@@ -756,11 +788,13 @@ def get(force: bool = False, max_age: float = 900.0, disk_age: float = 6 * 3600.
 
 
 def _refresh_in_background(key: str, kw: dict) -> None:
+    """اسکنِ تازه را در یک رشتهٔ پس‌زمینه می‌گیرد (اگر یکی در کار است کاری نمی‌کند) تا صفحه منتظر نماند."""
     t = _BG.get("thread")
     if t is not None and t.is_alive():
         return
 
     def run():
+        """اسکن را زیرِ قفل اجرا و نتیجه را در حافظهٔ نهانِ فرایند می‌گذارد."""
         try:
             with _LOCK:
                 value = scan(**kw)
@@ -794,6 +828,7 @@ def peek(ttl: float = 30.0) -> dict | None:
 # ------------------------------------------------------------------ small readers used by the providers
 
 def selected_comfy(d: dict | None) -> dict | None:
+    """از نتیجهٔ کشف نصبِ ComfyUIِ انتخاب‌شده را (ترجیحِ مالک، وگرنه بهترین امتیاز) برمی‌گرداند یا None."""
     if not d:
         return None
     sel = (d.get("comfyui") or {}).get("selected")

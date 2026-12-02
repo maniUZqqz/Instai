@@ -1,4 +1,6 @@
-"""Audit batch "ia_core" (2026-11-14), item 4: a Persian page shows Persian catalogue texts, no command line, no English sentence.
+"""بازرسیِ کاتالوگ‌ها: متنِ فارسی/انگلیسیِ مدل‌ها، بسته‌ها و مجوزها.
+
+Audit batch "ia_core" (2026-11-14), item 4: a Persian page shows Persian catalogue texts, no command line, no English sentence.
 Every source text of the catalogue must have a Persian twin (a new package or model cannot ship in English only)."""
 from __future__ import annotations
 
@@ -22,6 +24,7 @@ TECHNICAL_KEYS = {"id", "kind", "roots", "vendor", "missing_ids", "en", "file", 
 
 
 def manifest_rows():
+    """تابعِ کمکیِ آزمون: manifest rows."""
     for path in sorted((ROOT / "manifests").glob("*.json")):
         yield json.loads(path.read_text(encoding="utf-8"))
 
@@ -43,6 +46,7 @@ def strings(o, key=""):
 # ------------------------------------------------------------------ every source text has a Persian twin
 
 def test_every_package_and_item_of_the_manifests_has_a_persian_twin():
+    """آزمون: every package and item of the manifests has a persian twin."""
     missing = []
     for m in manifest_rows():
         for pid, p in (m.get("packages") or {}).items():
@@ -59,6 +63,7 @@ def test_every_package_and_item_of_the_manifests_has_a_persian_twin():
 
 
 def test_every_licence_row_and_workflow_has_a_persian_twin():
+    """آزمون: every licence row and workflow has a persian twin."""
     missing = []
     for r in licences.table():
         for field in ("name", "role", "licence", "vram", "notes", "verified"):
@@ -75,6 +80,7 @@ def test_every_licence_row_and_workflow_has_a_persian_twin():
 
 
 def test_the_tables_hold_only_persian_text():
+    """آزمون: the tables hold only persian text."""
     from instai.core import fa_catalog_data as D
 
     for table in (D.LICENCE, D.VERIFIED, D.ROLE, D.NOTE, D.TITLE, D.SERVICE, D.VRAM, D.NAME):
@@ -86,6 +92,7 @@ def test_the_tables_hold_only_persian_text():
 # ------------------------------------------------------------------ the answers of a Persian page
 
 def get(api, path: str, lang: str = "fa"):
+    """تابعِ کمکیِ آزمون: get."""
     r = api.get(path, HTTP_X_LANG=lang)
     assert r.status_code == 200, (path, r.content[:200])
     return r.json()
@@ -102,11 +109,13 @@ def english_or_command(payload) -> list[str]:
 
 @pytest.mark.parametrize("path", ["/api/models?comfy=0", "/api/downloads/catalog", "/api/models/found"])
 def test_catalogue_answers_in_persian_have_no_english_sentence_and_no_command(api, path):
+    """آزمون: catalogue answers in persian have no english sentence and no command."""
     bad = english_or_command(get(api, path))
     assert bad == [], "\n".join(bad[:40])
 
 
 def test_the_same_answers_in_english_are_untouched(api):
+    """آزمون: the same answers in english are untouched."""
     fa = get(api, "/api/models?comfy=0", "fa")
     en = get(api, "/api/models?comfy=0", "en")
     flux = next(r for r in en["models"] if r["id"] == "flux-schnell")
@@ -118,6 +127,7 @@ def test_the_same_answers_in_english_are_untouched(api):
 
 
 def test_system_check_in_persian_has_buttons_not_commands(api):
+    """آزمون: system check in persian has buttons not commands."""
     hw = get(api, "/api/system/hardware?refresh=1")
     items = {i["id"]: i for i in hw["items"]}
     assert english_or_command({"items": [{k: v for k, v in i.items() if k not in ("tech", "data")} for i in hw["items"]]}) == []
@@ -134,6 +144,7 @@ def test_system_check_in_persian_has_buttons_not_commands(api):
 
 
 def test_voice_engines_in_persian_have_persian_badges_and_details(api):
+    """آزمون: voice engines in persian have persian badges and details."""
     d = get(api, "/api/voices/engines?language=fa")
     rows = d.get("engines") or d
     flat = " | ".join(s for _k, s in strings(rows))                    # the original English sits beside as <field>_en and is not shown
@@ -143,6 +154,7 @@ def test_voice_engines_in_persian_have_persian_badges_and_details(api):
 
 
 def test_every_speech_and_audio_error_has_a_persian_first_line():
+    """آزمون: every speech and audio error has a persian first line."""
     from instai.providers.base import ProviderError
     from instai.providers.tts import PiperTTS
 

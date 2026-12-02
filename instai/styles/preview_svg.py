@@ -1,4 +1,6 @@
-"""A small built-in preview picture for every style, drawn from its palette and its `motif` (no image model, no download, no licence question).
+"""یک تصویرِ پیش‌نمایشِ کوچکِ داخلی برای هر سبک، رسم‌شده از پالت و «نقش» (motif) آن (بدونِ مدلِ تصویر، دانلود یا مسئلهٔ مجوز). نمونه‌ای از رنگ و حالِ‌وهوا است، نه از خروجیِ مدل. `render(style)` رشتهٔ SVG می‌دهد.
+
+A small built-in preview picture for every style, drawn from its palette and its `motif` (no image model, no download, no licence question).
 
 It is a swatch, not a sample of the model's output: it shows the colour world and the kind of surface (dots, blocks, layers, glow ...) of the look.
 Real sample images made by the GPU are stored as `StylePreview` rows and take its place in the gallery when they exist (see `previews.py`).
@@ -38,15 +40,18 @@ MOTIFS: dict[str, tuple[str, str]] = {
 
 
 def _c(p: list[str], i: int) -> str:
+    """رنگِ i‌ام پالت (یا آخرین رنگ)."""
     return p[i] if i < len(p) else p[-1]
 
 
 def _lin(id_: str, a: str, b: str, vertical: bool = True) -> str:
+    """تعریفِ گرادیانِ خطیِ SVG."""
     x2, y2 = ("0", "1") if vertical else ("1", "0")
     return f'<linearGradient id="{id_}" x1="0" y1="0" x2="{x2}" y2="{y2}"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>'
 
 
 def _sky(p, r, v):
+    """آسمان/پس‌زمینهٔ گرادیانی با خورشید و ابر."""
     out = [f'<defs>{_lin("g", _c(p, SHD) if v in ("synth", "vapor", "deco", "film") else _c(p, BG), _c(p, PRI) if v != "photo" else _c(p, BG))}</defs>',
            f'<rect width="{W}" height="{H}" fill="url(#g)"/>']
     sun = _c(p, ACC)
@@ -73,6 +78,7 @@ def _sky(p, r, v):
 
 
 def _blobs(p, r, v):
+    """لکه‌های نرم (آبرنگ)."""
     bg = _c(p, BG)
     out = [f'<rect width="{W}" height="{H}" fill="{bg}"/>']
     n = 9 if v in ("soft", "glass", "holo") else 7
@@ -100,6 +106,7 @@ def _blobs(p, r, v):
 
 
 def _dots(p, r, v):
+    """نقطه‌ها (هافتون)."""
     out = [f'<rect width="{W}" height="{H}" fill="{_c(p, BG)}"/>']
     step = 14 if v != "grain" else 11
     for yi in range(0, H, step):
@@ -114,6 +121,7 @@ def _dots(p, r, v):
 
 
 def _strokes(p, r, v):
+    """ضربه‌های قلم/گچ."""
     dark = v in ("chalk",)
     bg = _c(p, SHD) if dark else _c(p, BG)
     out = [f'<rect width="{W}" height="{H}" fill="{bg}"/>']
@@ -140,6 +148,7 @@ def _strokes(p, r, v):
 
 
 def _blocks(p, r, v):
+    """بلوک‌های رنگیِ تخت."""
     out = [f'<rect width="{W}" height="{H}" fill="{_c(p, BG)}"/>']
     if v == "iso":
         for gx in range(5):
@@ -174,6 +183,7 @@ def _blocks(p, r, v):
 
 
 def _mesh(p, r, v):
+    """شبکهٔ مش/گرادیانِ ابری."""
     out = [f'<rect width="{W}" height="{H}" fill="{_c(p, BG)}"/>']
     cols, rows = 8, 5
     pts = [[(x * W / cols + r.randint(-14, 14) * (0 < x < cols), y * H / rows + r.randint(-12, 12) * (0 < y < rows)) for x in range(cols + 1)] for y in range(rows + 1)]
@@ -193,6 +203,7 @@ def _mesh(p, r, v):
 
 
 def _shapes(p, r, v):
+    """شکل‌های هندسیِ پراکنده."""
     bg = _c(p, BG)
     out = [f'<rect width="{W}" height="{H}" fill="{bg}"/>']
     ink = _c(p, SHD)
@@ -243,6 +254,7 @@ def _shapes(p, r, v):
 
 
 def _city(p, r, v):
+    """افقِ شهر."""
     out = [f'<defs>{_lin("g", _c(p, SHD), _c(p, PRI) if v != "noir" else _c(p, SEC))}</defs><rect width="{W}" height="{H}" fill="url(#g)"/>']
     if v == "sign":
         out.append(f'<rect width="{W}" height="{H}" fill="{_c(p, SHD)}"/>')
@@ -270,6 +282,7 @@ def _city(p, r, v):
 
 
 def _spheres(p, r, v):
+    """کره‌های براق."""
     out = [f'<defs>{_lin("g", _c(p, BG), _c(p, SHD) if v == "chrome" else _c(p, BG))}'
            f'<radialGradient id="s" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="{_c(p, HIL)}"/><stop offset=".5" stop-color="{_c(p, PRI)}"/><stop offset="1" stop-color="{_c(p, SHD)}"/></radialGradient>'
            f'<radialGradient id="t" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="{_c(p, HIL)}"/><stop offset=".6" stop-color="{_c(p, SEC)}"/><stop offset="1" stop-color="{_c(p, SHD)}"/></radialGradient></defs>',
@@ -287,6 +300,7 @@ def _spheres(p, r, v):
 
 
 def _grid(p, r, v):
+    """شبکه (ترمینال و نئون)."""
     bg = _c(p, BG) if v != "terminal" else _c(p, SHD)
     fg = _c(p, HIL) if v in ("blueprint", "wire") else _c(p, PRI)
     out = [f'<rect width="{W}" height="{H}" fill="{bg}"/>']
@@ -311,6 +325,7 @@ def _grid(p, r, v):
 
 
 def _bars(p, r, v):
+    """نوارها (VHS)."""
     dark = v in ("vhs",) or sum(int(_c(p, BG)[i:i + 2], 16) for i in (1, 3, 5)) < 300
     out = [f'<rect width="{W}" height="{H}" fill="{_c(p, BG)}"/>']
     fg = _c(p, SHD) if not dark else _c(p, HIL)
@@ -330,6 +345,7 @@ def _bars(p, r, v):
 
 
 def _layers(p, r, v):
+    """لایه‌های پارالاکس."""
     out = [f'<defs>{_lin("g", _c(p, BG), _c(p, HIL))}</defs><rect width="{W}" height="{H}" fill="url(#g)"/>']
     for i in range(5):
         y = 70 + i * 26
@@ -343,6 +359,7 @@ def _layers(p, r, v):
 
 
 def _particles(p, r, v):
+    """ذره‌های درخشان."""
     out = [f'<defs><radialGradient id="g" cx=".5" cy=".5" r=".8"><stop offset="0" stop-color="{_c(p, PRI)}" stop-opacity=".35"/><stop offset="1" stop-color="{_c(p, BG)}"/></radialGradient></defs><rect width="{W}" height="{H}" fill="url(#g)"/>']
     for i in range(110):
         a = r.random() * math.tau

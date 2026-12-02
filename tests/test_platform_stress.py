@@ -1,4 +1,6 @@
-"""SQLite concurrency: many writers at once (job creation, claim, heartbeat, progress, completion, report recording, a slow writer that holds
+"""فشارِ هم‌زمان روی صف و دیتابیس.
+
+SQLite concurrency: many writers at once (job creation, claim, heartbeat, progress, completion, report recording, a slow writer that holds
 the write lock) must never lose or duplicate a job and never raise "database is locked" to the caller."""
 from __future__ import annotations
 
@@ -18,10 +20,12 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def test_lock_errors_are_retried_other_errors_are_not(monkeypatch):
+    """آزمون: lock errors are retried other errors are not."""
     monkeypatch.setattr(dbretry.time, "sleep", lambda s: None)
     calls = {"n": 0}
 
     def flaky():
+        """تابعِ کمکیِ آزمون: flaky."""
         calls["n"] += 1
         if calls["n"] < 3:
             raise OperationalError("database is locked")
@@ -29,6 +33,7 @@ def test_lock_errors_are_retried_other_errors_are_not(monkeypatch):
     assert dbretry.call_with_retry(flaky) == "ok" and calls["n"] == 3
 
     def broken():
+        """تابعِ کمکیِ آزمون: broken."""
         calls["n"] += 1
         raise OperationalError("no such table: nope")
     calls["n"] = 0
@@ -39,6 +44,7 @@ def test_lock_errors_are_retried_other_errors_are_not(monkeypatch):
     calls["n"] = 0
 
     def always_locked():
+        """تابعِ کمکیِ آزمون: always locked."""
         calls["n"] += 1
         raise OperationalError("database table is locked")
     with pytest.raises(OperationalError):
@@ -47,6 +53,7 @@ def test_lock_errors_are_retried_other_errors_are_not(monkeypatch):
 
     @dbretry.retry_on_lock
     def decorated(x):
+        """تابعِ کمکیِ آزمون: decorated."""
         calls["n"] += 1
         if calls["n"] == 1:
             raise OperationalError("database is locked")
@@ -56,10 +63,12 @@ def test_lock_errors_are_retried_other_errors_are_not(monkeypatch):
 
 
 def test_no_retry_inside_a_transaction(monkeypatch):
+    """آزمون: no retry inside a transaction."""
     monkeypatch.setattr(dbretry.time, "sleep", lambda s: None)
     calls = {"n": 0}
 
     def locked():
+        """تابعِ کمکیِ آزمون: locked."""
         calls["n"] += 1
         raise OperationalError("database is locked")
     with transaction.atomic():
@@ -84,7 +93,9 @@ def test_stress_many_writers_no_lost_or_duplicated_job_and_no_lock_error(busy_ms
     stop = threading.Event()
 
     def guard(fn, ms=busy_ms):
+        """تابعِ کمکیِ آزمون: guard."""
         def run(*a):
+            """تابعِ کمکیِ آزمون: run."""
             try:
                 with connection.cursor() as c:
                     c.execute(f"PRAGMA busy_timeout={ms}")
@@ -97,10 +108,12 @@ def test_stress_many_writers_no_lost_or_duplicated_job_and_no_lock_error(busy_ms
         return run
 
     def producer(i):
+        """تابعِ کمکیِ آزمون: producer."""
         for n in range(PER):
             queue.enqueue("stress.job", {"p": i, "n": n}, resource="cpu", idempotency_key=f"s{i}-{n}")
 
     def lane(name):
+        """تابعِ کمکیِ آزمون: lane."""
         idle = 0
         while idle < 200:
             job = queue.claim(name, ("cpu",), 30)
@@ -120,6 +133,7 @@ def test_stress_many_writers_no_lost_or_duplicated_job_and_no_lock_error(busy_ms
             queue.complete(job, {"ok": True})
 
     def reporter():
+        """تابعِ کمکیِ آزمون: reporter."""
         i = 0
         while not stop.is_set():
             report.record_heartbeat("pcb", stats={"gpu_util": i % 100, "vram_used_mb": 1000, "vram_total_mb": 4096}, now=timezone.now() + timedelta(seconds=i * 61), force=True)
@@ -127,6 +141,7 @@ def test_stress_many_writers_no_lost_or_duplicated_job_and_no_lock_error(busy_ms
             time.sleep(0.005)
 
     def slow_writer():
+        """تابعِ کمکیِ آزمون: slow writer."""
         for _ in range(3):                         # another process holding the write lock for a while (a long transaction); it keeps the real 30 s busy timeout (guard(..., 30000)):
             # the retry layer under test protects InstAI's own writes, not this stand-in, which used to fail by itself when 10 threads and a busy PC kept it from the lock for 40 ms
             with transaction.atomic():
@@ -158,6 +173,7 @@ def test_stress_many_writers_no_lost_or_duplicated_job_and_no_lock_error(busy_ms
 
 
 def test_the_database_is_in_wal_mode_with_a_long_busy_timeout():
+    """آزمون: the database is in wal mode with a long busy timeout."""
     with connection.cursor() as c:
         c.execute("PRAGMA journal_mode")
         assert c.fetchone()[0].lower() == "wal"

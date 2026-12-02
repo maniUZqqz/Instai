@@ -1,4 +1,6 @@
-"""The idea bank: 100+ built-in ideas in six categories (Persian + English, each with a logline and a hook), the owner's own two ideas, search and filters,
+"""بانکِ ایده: جست‌وجو، برچسب‌ها، شروعِ پروژه.
+
+The idea bank: 100+ built-in ideas in six categories (Persian + English, each with a logline and a hook), the owner's own two ideas, search and filters,
 his own ideas and favourites, more ideas from the text model, and «شروعِ پروژه از این ایده» (a series with the look chosen once for the project)."""
 from __future__ import annotations
 
@@ -18,12 +20,14 @@ PERSIAN = re.compile(r"[؀-ۿ]")
 
 @pytest.fixture(autouse=True)
 def _fresh_library():
+    """فیکسچرِ pytest «fresh library»."""
     library.clear_cache()
     yield
     library.clear_cache()
 
 
 def test_the_bank_is_big_and_every_idea_is_complete_in_both_languages():
+    """آزمون: the bank is big and every idea is complete in both languages."""
     assert len(BUILTIN_IDEAS) >= 100
     per = {c: sum(1 for i in BUILTIN_IDEAS.values() if i["category"] == c) for c in CATEGORIES}
     assert set(per) == {"psychology", "personal_development", "economy", "success", "business", "mystery"} and min(per.values()) >= 15, per
@@ -43,6 +47,7 @@ def test_the_bank_is_big_and_every_idea_is_complete_in_both_languages():
 
 
 def test_the_owners_two_ideas_are_in_the_bank_with_his_wording():
+    """آزمون: the owners two ideas are in the bank with his wording."""
     tele = next(i for i in BUILTIN_IDEAS.values() if "teleport" in i["title_en"].lower())
     assert tele["category"] == "mystery" and "owner" in tele["tags"]
     assert "where did all my previous trips go" in tele["premise_en"] and "both sure they are the original" in tele["premise_en"]
@@ -54,6 +59,7 @@ def test_the_owners_two_ideas_are_in_the_bank_with_his_wording():
 
 
 def test_list_search_and_filters(api):
+    """آزمون: list search and filters."""
     r = api.get("/api/ideas").json()
     assert r["total"] >= 100 and len(r["ideas"]) == r["total"] and [c["key"] for c in r["categories"]] == list(CATEGORIES)
     assert all(c["count"] >= 15 for c in r["categories"]) and r["tags"] and r["formats"]
@@ -76,6 +82,7 @@ def test_list_search_and_filters(api):
 
 
 def test_favourites_and_hidden_ideas(api):
+    """آزمون: favourites and hidden ideas."""
     key = next(iter(BUILTIN_IDEAS))
     r = api.post(f"/api/ideas/{key}/mark", {"favorite": True}, format="json").json()
     assert r["favorite"] is True
@@ -88,6 +95,7 @@ def test_favourites_and_hidden_ideas(api):
 
 
 def test_own_ideas_create_edit_copy_delete_and_builtins_are_read_only(api):
+    """آزمون: own ideas create edit copy delete and builtins are read only."""
     r = api.post("/api/ideas", {"title_en": "My story", "title_fa": "داستان من", "logline_fa": "یک جمله", "category": "success", "tags": "a, b،c", "episodes": 99,
                                 "suggested_styles": ["pixel_art_16bit", "no_such_style"], "evil": 1}, format="json")
     assert r.status_code == 201
@@ -109,12 +117,14 @@ def test_own_ideas_create_edit_copy_delete_and_builtins_are_read_only(api):
 
 
 def test_random_idea(api):
+    """آزمون: random idea."""
     r = api.get("/api/ideas/random?category=mystery").json()
     assert r["category"] == "mystery"
     assert api.get("/api/ideas/random").status_code == 200
 
 
 def test_start_a_project_on_a_new_page_picks_the_look_once(api):
+    """آزمون: start a project on a new page picks the look once."""
     from instai.ideabank.models import IdeaUse
     from instai.pages.models import ContentPage
     from instai.story.models import Series
@@ -144,6 +154,7 @@ def test_start_a_project_on_a_new_page_picks_the_look_once(api):
 
 
 def test_start_a_project_on_an_existing_page_keeps_the_pages_look_unless_one_is_chosen(api):
+    """آزمون: start a project on an existing page keeps the pages look unless one is chosen."""
     from instai.story.models import Series
 
     page = api.post("/api/pages", {"name": "p", "format": "concept_explainer", "languages": ["fa"]}, format="json").json()
@@ -168,6 +179,7 @@ def test_start_a_project_on_an_existing_page_keeps_the_pages_look_unless_one_is_
 
 
 def test_more_ideas_from_the_model_are_saved_as_mine_and_never_repeat_titles(api, worker):
+    """آزمون: more ideas from the model are saved as mine and never repeat titles."""
     from tests.conftest import finish
 
     before = api.get("/api/ideas?category=mystery").json()["shown"]
@@ -185,6 +197,7 @@ def test_more_ideas_from_the_model_are_saved_as_mine_and_never_repeat_titles(api
 
 
 def test_the_generator_prompt_names_the_category_rules_and_existing_titles(api, worker):
+    """آزمون: the generator prompt names the category rules and existing titles."""
     from instai.providers import registry
     from instai.providers.fake import FakeProvider
     from tests.conftest import finish
@@ -202,6 +215,7 @@ def test_the_generator_prompt_names_the_category_rules_and_existing_titles(api, 
 
 
 def test_job_title_exists_in_the_queue_texts():
+    """آزمون: job title exists in the queue texts."""
     from instai.jobs.describe import KIND_TEXT
 
     assert KIND_TEXT["ideas.generate"][0] and KIND_TEXT["styles.preview"][1]
@@ -212,6 +226,7 @@ def test_the_bank_routes_do_not_swallow_the_studio_boards_idea_ids():
     from django.urls import resolve
 
     def owner(url: str) -> str:
+        """تابعِ کمکیِ آزمون: owner."""
         f = resolve(url).func
         return getattr(f, "cls", f).__module__
 
@@ -221,6 +236,7 @@ def test_the_bank_routes_do_not_swallow_the_studio_boards_idea_ids():
 
 
 def test_fitness_and_coaching_ideas_are_in_the_personal_development_category():
+    """آزمون: fitness and coaching ideas are in the personal development category."""
     rows = [i for i in BUILTIN_IDEAS.values() if "fitness" in i["tags"] or "coaching" in i["tags"]]
     assert len(rows) >= 8 and {i["category"] for i in rows} == {"personal_development"}
     text = " ".join(i["logline_fa"] + i["logline_en"] + i["hook_fa"] + i["hook_en"] for i in rows)
@@ -255,6 +271,7 @@ def test_a_search_typed_without_the_half_space_finds_what_the_spaced_word_finds(
 
 
 def test_the_persian_name_of_a_tag_finds_its_ideas_and_filler_words_are_dropped():
+    """آزمون: the persian name of a tag finds its ideas and filler words are dropped."""
     assert "succ_comeback" in {i["key"] for i in bank.list_ideas(q="ورزش")}, "tag «sports» = «ورزش»"
     assert {"pers_form_before_weight", "pers_first_day_at_the_gym"} <= {i["key"] for i in bank.list_ideas(q="باشگاه")}
     assert {i["key"] for i in bank.list_ideas(q="تناسباندام")} >= {k for k, i in BUILTIN_IDEAS.items() if "fitness" in i["tags"]}
@@ -264,6 +281,7 @@ def test_the_persian_name_of_a_tag_finds_its_ideas_and_filler_words_are_dropped(
 
 
 def test_the_python_and_the_interface_name_every_tag_the_same_way():
+    """آزمون: the python and the interface name every tag the same way."""
     from pathlib import Path
 
     from instai.ideabank.tag_names import TAG_FA
@@ -274,6 +292,7 @@ def test_the_python_and_the_interface_name_every_tag_the_same_way():
 
 
 def test_the_chagher_fitness_collection_is_a_chip_of_its_own(api):
+    """آزمون: the chagher fitness collection is a chip of its own."""
     body = api.get("/api/ideas").json()
     col = next(c for c in body["collections"] if c["key"] == "chagher")
     assert col["fa"] == "ایده‌های چغر / ورزش" and col["count"] >= 9 and {"fitness", "gym", "sports", "coaching"} <= set(col["tags"])

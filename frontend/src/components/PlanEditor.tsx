@@ -1,3 +1,4 @@
+/** ویرایشگرِ برنامهٔ سریال (قوس‌ها و قسمت‌ها) که مدل پیشنهاد داده و مالک پیش از اعمال ویرایش می‌کند. */
 import type { SeriesPlan } from '../api/types'
 import { useI18n } from '../i18n'
 import { AreaField, Button, Card, NumberField, SelectField, StringListField, TextField } from './ui'
@@ -5,6 +6,7 @@ import { AreaField, Button, Card, NumberField, SelectField, StringListField, Tex
 /** Editable series plan proposal (arcs + episode plan). Nothing is saved until the owner applies it. */
 export function PlanEditor({ value, onChange, withBranch }: { value: SeriesPlan; onChange: (p: SeriesPlan) => void; withBranch: boolean }) {
   const { t } = useI18n()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<SeriesPlan>) => onChange({ ...value, ...patch })
   const arcs = value.arcs
   const removeArc = (i: number) => {
@@ -53,6 +55,7 @@ export function PlanEditor({ value, onChange, withBranch }: { value: SeriesPlan;
       <Card title={t('sb.eps_plan')} soft>
         <div className="stack">
           {value.episodes.map((e, i) => {
+            /** یک مورد از فهرستِ محلی را به‌روز می‌کند. */
             const upd = (patch: Partial<(typeof value.episodes)[number]>) => set({ episodes: value.episodes.map((x, j) => (j === i ? { ...x, ...patch } : x)) })
             return (
               <div key={i} className="card flat stack-sm">

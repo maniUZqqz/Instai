@@ -11,6 +11,7 @@ type Box = {
   color: string; text: string; overflow: boolean; clipped: boolean; opacity: number; id: number; parent: number; overlay: string; excl: string;
 };
 
+/** رنگِ مؤثرِ یک عنصر. */
 function colorOf(el: Element): string {
   // the colour the reader sees: the first word's (the effects live on the word spans) - transparent fills (gradient text) are reported as is
   const inner = (el.querySelector("span") as HTMLElement | null) ?? (el as HTMLElement);
@@ -19,6 +20,7 @@ function colorOf(el: Element): string {
   return fill && fill !== "rgba(0, 0, 0, 0)" && fill !== "transparent" ? fill : cs.color;
 }
 
+/** شفافیتِ مؤثرِ یک عنصر (ضربِ والدها). */
 function effectiveOpacity(el: Element, stop: Element | null): number {
   let o = 1;
   for (let n: Element | null = el; n && n !== stop; n = n.parentElement) {
@@ -28,6 +30,7 @@ function effectiveOpacity(el: Element, stop: Element | null): number {
   return o;
 }
 
+/** آیا عنصر توسطِ والدش بریده می‌شود؟ */
 function clippedBy(el: Element, r: DOMRect, stop: Element | null): boolean {
   for (let n = el.parentElement; n && n !== stop; n = n.parentElement) {
     const cs = getComputedStyle(n);
@@ -39,6 +42,7 @@ function clippedBy(el: Element, r: DOMRect, stop: Element | null): boolean {
   return false;
 }
 
+/** هندسهٔ همهٔ عنصرها را جمع می‌کند. */
 export function collect(root: Document | Element): Box[] {
   const out: Box[] = [];
   const ids = new Map<Element, number>();
@@ -68,6 +72,7 @@ export function collect(root: Document | Element): Box[] {
   return out;
 }
 
+/** پروبی که پس از آماده شدنِ فونت‌ها هندسه را برای render.mjs گزارش می‌دهد. */
 export const QaProbe: React.FC = () => {
   const frame = useCurrentFrame();
   const ctx = useCtx();
@@ -77,6 +82,7 @@ export const QaProbe: React.FC = () => {
     if (!ctx.fonts || done.current) return;
     done.current = true;
     let n = 0;
+    /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
     const tick = () => {
       if (++n < 4) {
         requestAnimationFrame(tick);

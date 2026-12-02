@@ -1,4 +1,6 @@
-"""Job handlers of the motion plan: `remotion.render` for ONE shot (called by instai/jobs/handlers/remotion.py when the payload has a shot_id), `motion.plan` (write the
+"""handlerهای کارِ برنامهٔ صحنه: `remotion.render` برای یک نما (از `jobs/handlers/remotion.py` صدا زده می‌شود وقتی payload شناسهٔ نما دارد)، `motion.plan` (نوشتنِ برنامه با مدل یا روشِ قطعی)، `motion.qa` و `motion.critique`.
+
+Job handlers of the motion plan: `remotion.render` for ONE shot (called by instai/jobs/handlers/remotion.py when the payload has a shot_id), `motion.plan` (write the
 plan of a shot or of a narration with the text model / the deterministic fallback), `motion.qa` (rule checks + the geometry of real frames, with automatic fixes) and
 `motion.critique` (the vision model's review of the frames).
 
@@ -21,6 +23,7 @@ log = logging.getLogger("instai.motion_plan")
 
 
 def _plan_resource(payload: dict) -> str:
+    """منبعِ کارِ نوشتنِ برنامه: از روی مدلِ متنِ صفحه."""
     from instai.agents import llm
 
     return llm.resource_for(None, "storyboard")

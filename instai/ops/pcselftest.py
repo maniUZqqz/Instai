@@ -1,4 +1,6 @@
-"""The automatic self-test of THIS PC: does the program really work here, with the GPU and the tools it needs? (0.14.0)
+"""خودآزمونِ خودکارِ همین رایانه: «برنامه اینجا واقعاً کار می‌کند؟» با GPU و ابزارهایی که لازم دارد (پایگاه‌داده، دیسک، ffmpeg و NVENC، کانال به‌روزرسانی، راه‌اندازیِ خودکار، Remotion، Ollama، ComfyUI، کاور، نوشتارِ فارسی، تحویل و ...). هر بررسی `{verdict: ok/warn/fail/skip/pending، reason_fa/en، metrics}` برمی‌گرداند؛ گزارش در `data/selftest/pc.json` می‌ماند. فراخوان: `selftest_api.py` و «تیک» ِ کارگر. بررسیِ تازه = یک تابع `check_*` + یک ردیف در فهرست.
+
+The automatic self-test of THIS PC: does the program really work here, with the GPU and the tools it needs? (0.14.0)
 
 The owner asked that nothing be left for him to do once the GPU PC is on: every feature must start working AND be tested by itself. The studio pipeline already
 tests itself (`instai/studio/selftest.py`); this is the same idea for the machine under it. Each check is one small REAL action (an ffmpeg encode, a Persian line drawn
@@ -60,14 +62,17 @@ def _fd(v) -> str:
 
 
 def _r(verdict: str, fa: str, en: str, **metrics) -> dict:
+    """ساختِ نتیجهٔ یک بررسی (حکم، دلیل فارسی و انگلیسی، معیارها)."""
     return {"verdict": verdict, "reason_fa": fa, "reason_en": en, "metrics": metrics}
 
 
 def report_path() -> Path:
+    """مسیرِ گزارشِ ذخیره‌شده (`data/selftest/pc.json`)."""
     return Path(settings.DATA_DIR) / "selftest" / "pc.json"
 
 
 def load_report() -> dict | None:
+    """گزارشِ ذخیره‌شده را می‌خواند یا None."""
     try:
         return json.loads(report_path().read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -75,6 +80,7 @@ def load_report() -> dict | None:
 
 
 def save_report(rep: dict) -> None:
+    """گزارش را اتمیک (نوشتن در فایل موقت و سپس جایگزینی) ذخیره می‌کند."""
     p = report_path()
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_suffix(".tmp")
@@ -90,12 +96,14 @@ def stamp() -> str:
 
 
 def _flags() -> int:
+    """پرچمِ ویندوز برای باز نشدنِ پنجرهٔ کنسول در زیرفرایندها."""
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 # ------------------------------------------------------------------------------------------------------------------------------ cheap checks
 
 def check_database(work: Path) -> dict:
+    """حالتِ ژورنالِ SQLite (WAL) و ماندنِ migrationِ اجرانشده را می‌سنجد و تعدادِ کارهای صف را می‌شمارد؛ مهاجرتِ مانده ⇐ رد."""
     from django.db import connection
     from django.db.migrations.executor import MigrationExecutor
 
@@ -115,6 +123,7 @@ def check_database(work: Path) -> dict:
 
 
 def check_disk(work: Path) -> dict:
+    """فضای آزادِ دیسکِ داده و مدل‌ها را می‌سنجد: کمتر از ۳ گیگابایت ⇐ رد، کمتر از ۲۰ ⇐ هشدار."""
     from instai.core import hardware, runtime
 
     rows = {}
@@ -138,6 +147,7 @@ def check_disk(work: Path) -> dict:
 
 
 def _ffmpeg_encode(ff: str, out: Path, codec: str, timeout: float = 90) -> tuple[bool, str, float]:
+    """یک کلیپ یک‌ثانیه‌ایِ آزمایشی را با کدکِ داده‌شده رمزگذاری می‌کند؛ (موفق؟، پیام، ثانیه)."""
     cmd = [ff, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=320x180:rate=15:duration=1", "-f", "lavfi", "-i", "sine=frequency=440:duration=1",
            "-c:v", codec, "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(out)]
     t0 = time.time()
@@ -150,6 +160,7 @@ def _ffmpeg_encode(ff: str, out: Path, codec: str, timeout: float = 90) -> tuple
 
 
 def check_ffmpeg_encode(work: Path) -> dict:
+    """ffmpeg هست و می‌تواند یک کلیپ را با libx264 رمزگذاری کند."""
     from instai.core import runtime
 
     info = runtime.ffmpeg_info()
@@ -285,6 +296,7 @@ def check_captions(work: Path) -> dict:
 
 
 def _read_start_bat() -> str:
+    """متنِ START.bat را برای بررسی می‌خواند."""
     try:
         return (ROOT / "START.bat").read_text(encoding="utf-8", errors="replace")
     except OSError:
@@ -321,6 +333,9 @@ def _remote_version(timeout: float = 8.0) -> str:
 
 
 def check_update_channel(work: Path) -> dict:
+    """کانالِ به‌روزرسانیِ خودکار را می‌سنجد: START.bat اسکریپتِ self_update را صدا می‌زند؟ نسخهٔ این پوشه با GitHub مقایسه می‌شود (عقب/جلوتر ⇐
+    هشدار).
+    """
     from instai.version import read_version, tuple_of
 
     local = read_version()
@@ -355,6 +370,7 @@ def check_update_channel(work: Path) -> dict:
 
 
 def check_autostart(work: Path) -> dict:
+    """راه‌اندازیِ خودکار با ورود به ویندوز را (از scripts/autostart.py) می‌سنجد؛ فقط ویندوز."""
     sys_path = str(ROOT / "scripts")
     import importlib.util
 
@@ -375,6 +391,7 @@ def check_autostart(work: Path) -> dict:
 # ------------------------------------------------------------------------------------------------------------------------------ Remotion
 
 def check_remotion_toolchain(work: Path) -> dict:
+    """Node.js، بسته‌های npm و مرورگرِ Remotion آماده‌اند."""
     from instai.remotion import toolchain
 
     toolchain.clear_cache()
@@ -527,18 +544,23 @@ class SimpleNamespaceCtx:
     """The minimum of a job context that the renderer helper needs when a check calls it without a job: logging and progress go nowhere, the command runs in this process."""
 
     def check(self):
+        """جانشینِ ساده برای `JobContext.check` در آزمون (کاری نمی‌کند)."""
         return None
 
     def log(self, *a, **k):
+        """جانشینِ `JobContext.log` (کاری نمی‌کند)."""
         return None
 
     def progress(self, *a, **k):
+        """جانشینِ `JobContext.progress` (کاری نمی‌کند)."""
         return None
 
     def live(self, *a, **k):
+        """جانشینِ `JobContext.live` (کاری نمی‌کند)."""
         return None
 
     def run_cmd(self, cmd, cwd=None, on_line=None, timeout=900, env=None):
+        """فرمان را اجرا و خروجی را به `on_line` می‌دهد؛ (کدِ خروج، خروجی)."""
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout, env=env, creationflags=_flags(), stdin=subprocess.DEVNULL, encoding="utf-8", errors="replace")
         for line in (r.stdout or "").splitlines():
             if on_line:
@@ -547,6 +569,7 @@ class SimpleNamespaceCtx:
 
 
 def _vision_ready() -> bool:
+    """True اگر Ollama بی‌کار است و یک مدلِ بینایی برای نقدِ تصویر دارد."""
     if not _ollama_ready():
         return False
     try:
@@ -561,6 +584,7 @@ def _vision_ready() -> bool:
 # ------------------------------------------------------------------------------------------------------------------------------ GPU checks
 
 def check_gpu_card(work: Path) -> dict:
+    """کارت NVIDIA و حافظه‌اش را می‌بیند؛ نبودنش «pending» است (بررسی‌های GPU بعداً خودکار انجام می‌شوند)."""
     from instai.core import hardware
 
     g = hardware.gpu_status()
@@ -575,6 +599,7 @@ def check_gpu_card(work: Path) -> dict:
 
 
 def _nvenc_listed(ff: str) -> bool:
+    """True اگر ffmpeg رمزگذارِ سخت‌افزاریِ h264_nvenc را فهرست می‌کند."""
     try:
         out = subprocess.run([ff, "-hide_banner", "-encoders"], capture_output=True, text=True, timeout=15, creationflags=_flags(), encoding="utf-8", errors="replace").stdout
         return "h264_nvenc" in out
@@ -583,6 +608,7 @@ def _nvenc_listed(ff: str) -> bool:
 
 
 def check_nvenc(work: Path) -> dict:
+    """رمزگذاریِ سخت‌افزاریِ NVENC کار می‌کند (بدونِ کارت NVIDIA «pending»)."""
     from instai.core import hardware, runtime
 
     if hardware.gpu_status() is None:
@@ -649,6 +675,7 @@ QUIET_UTIL = 40                         # % GPU utilization under which the card
 
 
 def _gpu_present() -> bool:
+    """True اگر کارتِ NVIDIA دیده می‌شود."""
     from instai.core import hardware
 
     return hardware.gpu_status() is not None
@@ -664,6 +691,7 @@ def _gpu_quiet() -> bool:
 
 
 def _ollama_ready() -> bool:
+    """True اگر GPU بی‌کار است و Ollama پاسخ می‌دهد."""
     from instai.core import runtime
     from instai.providers import ollama_fit
 
@@ -671,6 +699,7 @@ def _ollama_ready() -> bool:
 
 
 def _comfy_ready() -> bool:
+    """True اگر GPU بی‌کار است و ComfyUI روشن یا قابلِ راه‌اندازی است."""
     from instai.core import runtime
     from instai.providers.comfy import launcher
 
@@ -678,6 +707,7 @@ def _comfy_ready() -> bool:
 
 
 def _nvenc_ready() -> bool:
+    """True اگر GPU بی‌کار است و ffmpeg هست."""
     from instai.core import runtime
 
     ff = runtime.ffmpeg_info()["ffmpeg"]
@@ -685,18 +715,21 @@ def _nvenc_ready() -> bool:
 
 
 def _remotion_ready() -> bool:
+    """True اگر ابزارِ Remotion کامل نصب شده است."""
     from instai.remotion import toolchain
 
     return bool(toolchain.status()["ready"])
 
 
 def check_covers(work: Path) -> dict:
+    """بررسیِ کاورها را به `covers/selftest` می‌سپارد."""
     from instai.covers import selftest
 
     return selftest.check_covers(work)
 
 
 def check_covers_bg(work: Path) -> dict:
+    """بررسیِ پس‌زمینهٔ کاورها را به `covers/selftest` می‌سپارد."""
     from instai.covers import selftest
 
     return selftest.check_covers_bg(work)
@@ -787,12 +820,14 @@ def run(ctx=None, *, gpu: bool = True, only: list[str] | None = None) -> dict:
 
 
 def summarize(rows: list[dict]) -> dict:
+    """شمارِ هر حکم و وضعیتِ کلی را می‌سازد: problems / waiting / attention / sound."""
     s = {v: sum(1 for r in rows if r["verdict"] == v) for v in ("ok", "warn", "fail", "skip", "pending")}
     s["state"] = "problems" if s["fail"] else ("waiting" if s["pending"] else ("attention" if s["warn"] else "sound"))
     return s
 
 
 def _machine() -> dict:
+    """خلاصهٔ ماشین (سیستم‌عامل، پایتون، نامِ GPU) برای گزارش."""
     import platform
 
     try:
@@ -806,6 +841,7 @@ def _machine() -> dict:
 
 @handler("system.selftest", resource=lambda payload: "gpu" if payload.get("gpu") else "cpu", timeout=3 * 3600)
 def selftest_job(ctx):
+    """handlerِ کارِ `system.selftest`: خودآزمون را اجرا و خلاصه را برمی‌گرداند."""
     rep = run(ctx, gpu=bool(ctx.payload.get("gpu", True)), only=[str(k) for k in (ctx.payload.get("only") or [])] or None)
     return {"summary": rep["summary"], "ok": rep["ok"], "stamp": rep["stamp"]}
 
@@ -813,6 +849,7 @@ def selftest_job(ctx):
 # ------------------------------------------------------------------------------------------------------------------------------ automatic start
 
 def _age_s(at: str | None, now: datetime) -> float:
+    """سنِ یک مهرِ زمانی به ثانیه (نامعتبر ⇐ خیلی بزرگ)."""
     try:
         return (now - datetime.fromisoformat(at)).total_seconds() if at else 10 ** 9
     except (TypeError, ValueError):

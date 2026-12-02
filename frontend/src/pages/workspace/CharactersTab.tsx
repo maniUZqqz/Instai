@@ -1,3 +1,4 @@
+/** زبانهٔ «شخصیت‌ها» در کارگاهِ صفحه: افزودن، ویرایش، تأیید و مرجع‌ها (تصویر، برگه، LoRA، صدا). */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { Character } from '../../api/types'
@@ -12,12 +13,14 @@ import { word } from '../../pipeline/kit'
 
 const REF_KINDS = ['sheet', 'image', 'pose', 'expression', 'lora', 'voice']
 
+/** زبانهٔ شخصیت‌های صفحه: افزودن، ویرایش و مرجع‌ها. */
 export function CharactersTab() {
   const { t } = useI18n()
   const { page, reload } = useWs()
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState<CharDraft>(emptyChar())
   const act = useAction()
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const c = await act.run(() => api.post<Character>(`/pages/${page.id}/characters`, { ...draft, name: draft.name.trim() }), { success: t('chars.added') })
     if (c) {
@@ -59,17 +62,21 @@ export function CharactersTab() {
   )
 }
 
+/** شخصیت را به پیش‌نویسِ فرم تبدیل می‌کند. */
 function toDraft(c: Character): CharDraft {
   return { name: c.name, role: c.role, personality: c.personality, appearance: c.appearance, abilities: c.abilities, motivations: c.motivations, profile: c.profile, is_original: c.is_original, franchise: c.franchise, voice: c.voice ?? {} }
 }
 
+/** کارتِ یک شخصیت. */
 function CharacterCard({ c, onChanged }: { c: Character; onChanged: () => void }) {
   const { t, lang } = useI18n()
   const confirm = useConfirm()
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<CharDraft>(() => toDraft(c))
   const act = useAction()
+  /** ویرایشِ جزئی را به API می‌فرستد. */
   const patch = (body: Record<string, unknown>, success?: string) => act.run(async () => { await api.patch(`/characters/${c.id}`, body); onChanged() }, { success })
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ message: t('chars.delete_confirm', { name: c.name }), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/characters/${c.id}`); onChanged() }, { success: t('chars.deleted') })
@@ -131,6 +138,7 @@ function CharacterCard({ c, onChanged }: { c: Character; onChanged: () => void }
   )
 }
 
+/** فهرستِ مرجع‌های شخصیت. */
 function References({ c, onChanged }: { c: Character; onChanged: () => void }) {
   const { t, tr } = useI18n()
   const confirm = useConfirm()
@@ -138,6 +146,7 @@ function References({ c, onChanged }: { c: Character; onChanged: () => void }) {
   const [label, setLabel] = useState('')
   const [notes, setNotes] = useState('')
   const act = useAction()
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const r = await act.run(async () => { await api.post(`/characters/${c.id}/references`, { kind, label: label.trim(), notes }); onChanged(); return true }, { success: t('chars.ref_added') })
     if (r) { setLabel(''); setNotes('') }

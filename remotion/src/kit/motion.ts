@@ -35,6 +35,7 @@ const BASE: Record<string, Base> = {
   rubber_hose: { ease: Easing.out(Easing.back(2.2)), overshoot: 0.28, wobbleDeg: 1.2, jitterPx: 0, camera: 0, tilt3d: 0, stagger: 5, enterFrames: 18, drift: false, stepped: false },
   cutout: { ease: Easing.out(Easing.quad), overshoot: 0.04, wobbleDeg: 1.6, jitterPx: 2, camera: 0, tilt3d: 0, stagger: 8, enterFrames: 12, drift: false, stepped: true },
   motion_graphics: { ease: Easing.bezier(0.16, 1, 0.3, 1), overshoot: 0, wobbleDeg: 0, jitterPx: 0, camera: 0, tilt3d: 0, stagger: 4, enterFrames: 16, drift: false, stepped: false },
+  /** منحنیِ آسانیِ شخصیتِ حرکتیِ سبک. */
   stop_motion: { ease: (t: number) => t, overshoot: 0, wobbleDeg: 1.1, jitterPx: 3, camera: 0, tilt3d: 0, stagger: 8, enterFrames: 16, drift: false, stepped: true },
   cg_3d: { ease: Easing.out(Easing.cubic), overshoot: 0.06, wobbleDeg: 0, jitterPx: 0, camera: 0.04, tilt3d: 9, stagger: 6, enterFrames: 22, drift: false, stepped: false },
   toon_3d: { ease: Easing.out(Easing.back(1.4)), overshoot: 0.14, wobbleDeg: 0.6, jitterPx: 0, camera: 0.03, tilt3d: 6, stagger: 6, enterFrames: 18, drift: false, stepped: true },

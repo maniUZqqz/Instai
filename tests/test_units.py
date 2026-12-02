@@ -1,4 +1,6 @@
-"""Pure-logic unit tests: schemas/repair, JSON extraction, state machine, profiles, subtitles, camera, timeline, costs, memory, env file."""
+"""واحدهای کوچک: اعداد فارسی، اندازه‌ها و ابزارهای ساده.
+
+Pure-logic unit tests: schemas/repair, JSON extraction, state machine, profiles, subtitles, camera, timeline, costs, memory, env file."""
 from __future__ import annotations
 
 import json
@@ -20,6 +22,7 @@ from instai.story import costs, states
 # ------------------------------------------------------------------ schemas, repair, extraction
 
 def test_validate_reports_readable_problems():
+    """آزمون: validate reports readable problems."""
     errs = validate({"title": "", "hook": "h", "blocks": [{"speaker": "a"}], "extra": 1}, schemas.SCRIPT)
     joined = " | ".join(errs)
     assert "title" in joined and "blocks" in joined and "text" in joined
@@ -27,6 +30,7 @@ def test_validate_reports_readable_problems():
 
 
 def test_repair_coerces_types_clamps_and_drops_unknown_fields():
+    """آزمون: repair coerces types clamps and drops unknown fields."""
     schema = {"type": "object", "additionalProperties": False, "required": ["n"],
               "properties": {"n": {"type": "integer", "minimum": 1, "maximum": 10}, "tags": {"type": "array", "items": {"type": "string"}, "maxItems": 2},
                              "ok": {"type": "boolean"}, "name": {"type": "string", "maxLength": 5}}}
@@ -41,10 +45,12 @@ def test_repair_coerces_types_clamps_and_drops_unknown_fields():
     '{"a": "brace } inside string", "b": 1}',
 ])
 def test_extract_json_handles_fences_chatter_and_braces_in_strings(text):
+    """آزمون: extract json handles fences chatter and braces in strings."""
     assert extract_json(text)["a"] in (1, "brace } inside string")
 
 
 def test_extract_json_rejects_garbage():
+    """آزمون: extract json rejects garbage."""
     with pytest.raises(ValueError):
         extract_json("no json here at all")
     with pytest.raises(ValueError):
@@ -54,6 +60,7 @@ def test_extract_json_rejects_garbage():
 # ------------------------------------------------------------------ state machine
 
 def test_state_machine_forward_rework_and_terminal_rules():
+    """آزمون: state machine forward rework and terminal rules."""
     s = states
     assert s.allowed_next(s.DRAFT) == [s.PLANNED, s.FAILED, s.CANCELLED]
     assert s.can_transition(s.SCRIPT_REVIEW, s.STORYBOARDING) and s.can_transition(s.SCRIPT_REVIEW, s.SCRIPTING)
@@ -72,6 +79,7 @@ def test_state_machine_forward_rework_and_terminal_rules():
 # ------------------------------------------------------------------ profiles
 
 def test_profiles_normalise_defaults_types_ranges_and_unknown_keys():
+    """آزمون: profiles normalise defaults types ranges and unknown keys."""
     p = profiles.normalize("production", {"episodes_per_series": "99999", "preset": "nonsense", "unknown": 1, "allowed_techniques": "still_kenburns"})
     assert p["episodes_per_series"] == 60 and p["preset"] == "balanced" and "unknown" not in p
     assert p["allowed_techniques"] == ["still_kenburns"] and p["fps"] == 30
@@ -86,6 +94,7 @@ def test_profiles_normalise_defaults_types_ranges_and_unknown_keys():
 # ------------------------------------------------------------------ subtitles
 
 def test_subtitle_chunks_cues_and_ass_for_persian():
+    """آزمون: subtitle chunks cues and ass for persian."""
     text = "فرض کن در آن شب سرنوشت‌ساز، قهرمان داستان تصمیم دیگری می‌گرفت و شهر در سکوت فرو رفته بود."
     chunks = subtitles.split_text(text)
     assert len(chunks) >= 2 and all(len(c.split()) <= subtitles.MAX_WORDS + 1 for c in chunks) and " ".join(chunks) == text
@@ -103,12 +112,14 @@ def test_subtitle_chunks_cues_and_ass_for_persian():
 
 @pytest.mark.parametrize("move", camera.MOVES)
 def test_every_camera_move_builds_a_filter(move):
+    """آزمون: every camera move builds a filter."""
     f = camera.ken_burns(move, 0.5, 90, 1080, 1920, 30)
     assert "zoompan=" in f and "d=90" in f and "s=1080x1920" in f and f.endswith("format=yuv420p")
     assert "on/89" in f or move == "static"
 
 
 def test_camera_intensity_and_oversampling():
+    """آزمون: camera intensity and oversampling."""
     assert camera.zmax(0) < camera.zmax(0.5) < camera.zmax(1) and camera.zmax(5) == camera.zmax(1)
     assert "scale=2160:3840" not in camera.ken_burns("zoom_in", 0.5, 10, 1080, 1920, 30), "final uses 1.5x oversampling"
     assert "scale=720:1280" in camera.ken_burns("zoom_in", 0.5, 10, 360, 640, 15), "preview uses 2x"
@@ -117,6 +128,7 @@ def test_camera_intensity_and_oversampling():
 
 
 def test_timeline_narration_drives_length_and_crossfades_overlap():
+    """آزمون: timeline narration drives length and crossfades overlap."""
     shots = [asm.ShotSpec("a", 3.0, transition="crossfade", audio="a.wav", audio_duration=5.0),
              asm.ShotSpec("b", 4.0, transition="cut"), asm.ShotSpec("c", 2.0, audio="c.wav", audio_duration=1.0)]
     tl = asm.plan_timeline(shots)
@@ -128,6 +140,7 @@ def test_timeline_narration_drives_length_and_crossfades_overlap():
 
 
 def test_filter_graph_structure():
+    """آزمون: filter graph structure."""
     shots = [asm.ShotSpec("a", 3.0, transition="crossfade", audio="a.wav", audio_duration=2.0), asm.ShotSpec("b", 3.0)]
     tl = asm.plan_timeline(shots)
     g = asm.build_filter(shots, tl, asm.RenderOptions.for_mode("preview", music=None), 2, 2, True)
@@ -138,6 +151,7 @@ def test_filter_graph_structure():
 
 
 def test_render_options_preview_is_cheaper_than_final():
+    """آزمون: render options preview is cheaper than final."""
     p, f = asm.RenderOptions.for_mode("preview"), asm.RenderOptions.for_mode("final")
     assert (f.width, f.height, f.fps) == (1080, 1920, 30) and p.height < f.height and p.fps < f.fps and p.crf > f.crf
 
@@ -145,6 +159,7 @@ def test_render_options_preview_is_cheaper_than_final():
 # ------------------------------------------------------------------ costs, script/storyboard checks
 
 def test_costs_flag_estimates_and_prefer_measured_values(db):
+    """آزمون: costs flag estimates and prefer measured values."""
     from instai.core.models import BenchmarkResult, BenchmarkRun
 
     e = costs.shot_estimate("wan_i2v", 8, "final")
@@ -154,6 +169,8 @@ def test_costs_flag_estimates_and_prefer_measured_values(db):
     assert costs.shot_estimate("motion_graphics", 4)["gpu_seconds"] == 0
 
     class S:
+        """کلاسِ کمکیِ آزمون: S."""
+
         technique, duration_sec = "still_kenburns", 4
 
     est = costs.episode_estimate([S(), S()])
@@ -165,6 +182,7 @@ def test_costs_flag_estimates_and_prefer_measured_values(db):
 
 
 def test_reading_stats_and_coverage():
+    """آزمون: reading stats and coverage."""
     blocks = [{"speaker": "n", "text": "کلمه " * 20}] * 4
     st = reading_stats({"hook": "h", "blocks": blocks, "cta": "c"}, "fa", 45)
     assert st["word_count"] == 81 and st["ok"] and st["est_duration_sec"] == pytest.approx(81 / 2.4, abs=0.1)
@@ -177,6 +195,7 @@ def test_reading_stats_and_coverage():
 
 
 def test_storyboard_guard_rails_remap_techniques_and_clamp_durations():
+    """آزمون: storyboard guard rails remap techniques and clamp durations."""
     sb = {"scenes": [{"title": "s", "shots": [{"technique": "wan_i2v", "duration_sec": 99, "description": "d", "image_prompt": "p"},
                                               {"technique": "puppet_2d", "duration_sec": 0.1, "description": "d", "image_prompt": "p"}]}]}
     out = normalize_storyboard(sb, ["still_kenburns", "puppet_2d"])
@@ -188,6 +207,7 @@ def test_storyboard_guard_rails_remap_techniques_and_clamp_durations():
 # ------------------------------------------------------------------ env file, redaction
 
 def test_envfile_roundtrip_keeps_comments_and_other_keys(tmp_path):
+    """آزمون: envfile roundtrip keeps comments and other keys."""
     from instai.envfile import read_env, write_env_value
 
     p = tmp_path / ".env"
@@ -200,6 +220,7 @@ def test_envfile_roundtrip_keeps_comments_and_other_keys(tmp_path):
 
 
 def test_licence_table_is_honest_about_what_is_verified():
+    """آزمون: licence table is honest about what is verified."""
     from instai.core import licences
 
     by = {m["id"]: m for m in licences.MODELS}

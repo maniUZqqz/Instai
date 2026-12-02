@@ -1,4 +1,6 @@
-"""The ONE place that knows the version: the `VERSION` file at the project root (a single line such as `0.6.0`).
+"""تنها جایی که نسخه را می‌شناسد: فایل `VERSION` در ریشهٔ پروژه (یک خط مثل 0.11.0) و `CHANGELOG.json` (تغییرات به فارسی و انگلیسی). نشانِ نسخه در رابط، پنجرهٔ .bat و گزارشِ رایانهٔ کارگر از همین‌جا می‌آید.
+
+The ONE place that knows the version: the `VERSION` file at the project root (a single line such as `0.6.0`).
 
 Everything else reads it from here: the Django setting, `/api/version`, the badge in the corner of every screen, the title of the
 .bat windows (they read the same file), the worker agent and the console banners. `CHANGELOG.json` holds the plain-language
@@ -16,6 +18,7 @@ _SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
 
 def read_version() -> str:
+    """نسخه را از فایل VERSION می‌خواند؛ فایل نبود یا بد بود ⇐ "0.0.0" (هرگز خطا نمی‌دهد)."""
     try:
         v = (ROOT / "VERSION").read_text(encoding="utf-8").strip().splitlines()[0].strip()
     except (OSError, IndexError):
@@ -59,6 +62,7 @@ def changelog() -> list[dict]:
 
 
 def tuple_of(v: str) -> tuple[int, ...]:
+    """رشتهٔ نسخه مثل "0.10.2" را به چندتایی از عددها (0, 10, 2) برای مقایسه تبدیل می‌کند؛ نامعتبر ⇐ (0,)."""
     try:
         return tuple(int(x) for x in v.split("."))
     except ValueError:

@@ -1,4 +1,6 @@
-"""Used by START.bat: is the server answering? Stdlib only.
+"""کمکِ START.bat: آیا سرور پاسخ می‌دهد؟ فقط کتابخانهٔ استاندارد.
+
+Used by START.bat: is the server answering? Stdlib only.
 
   wait_ready.py --once          exit 0 if /api/health answers now, else 1
   wait_ready.py --timeout 90    wait up to 90 s
@@ -22,6 +24,7 @@ URL = f"http://{SHOW}:{PORT}/"
 
 
 def ready() -> bool:
+    """True اگر سرور روی HOST:PORT پاسخ می‌دهد."""
     try:
         with urllib.request.urlopen(URL + "api/health", timeout=3) as r:
             return r.status == 200
@@ -30,6 +33,7 @@ def ready() -> bool:
 
 
 def main() -> int:
+    """با `--once` فقط می‌سنجد، با `--timeout` تا آماده شدنِ سرور صبر می‌کند و با `--print-url` آدرس را چاپ می‌کند؛ کدِ خروج ۰ یعنی آماده."""
     if "--print-url" in sys.argv:
         print(URL)
         return 0

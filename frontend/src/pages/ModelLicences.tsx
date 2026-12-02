@@ -1,3 +1,4 @@
+/** جدولِ مجوزِ مدل‌ها و ابزارها (در صفحهٔ «مدل‌ها»): نامِ مدل، مجوز، تجاری‌بودن و تاریخِ تأیید. */
 import { useState } from 'react'
 import type { ModelRow, ModelsPayload } from '../api/types'
 import { Async, Badge, CardSkeletons, Link, type Tone } from '../components/ui'
@@ -28,6 +29,7 @@ export function LicencesFold() {
   )
 }
 
+/** جدولِ مجوزها. */
 function LicencesBody() {
   const { t, f, tr } = useI18n()
   const q = useQuery<ModelsPayload>('/models')
@@ -86,6 +88,7 @@ function LicencesBody() {
   )
 }
 
+/** کارتِ یک مدل با مجوز و وضعیتِ نصب. */
 function ModelCard({ r, size }: { r: ModelRow; size: number | undefined }) {
   const { t, f } = useI18n()
   const c = COMMERCIAL[r.commercial] ?? COMMERCIAL.unknown

@@ -1,4 +1,6 @@
-"""The character picture of a cover: a transparent (cut-out) image of a series character.
+"""تصویرِ شخصیتِ کاور: عکسِ شفاف (بریده) از یک شخصیتِ سریال. منبع به ترتیب: شخصیتِ چوبی (با کد کشیده)، تصویرِ مرجعِ تأییدشده، کیفریمِ نما، برگهٔ مدل (با بریدنِ پس‌زمینه). `load` نتیجه را می‌دهد.
+
+The character picture of a cover: a transparent (cut-out) image of a series character.
 
 Where it comes from, in this order (the first that exists):
 
@@ -28,6 +30,7 @@ MAX_SIDE = 1100
 
 
 def _lock(character):
+    """قفلِ هویتِ شخصیت (یا None)."""
     try:
         return character.lock
     except Exception:  # noqa: BLE001 - a character without a lock row
@@ -35,11 +38,13 @@ def _lock(character):
 
 
 def _approved_image_ref(character) -> Asset | None:
+    """تصویرِ مرجعِ تأییدشدهٔ شخصیت یا None."""
     ref = character.references.filter(kind="image", approved=True).exclude(asset=None).select_related("asset").order_by("-id").first()
     return ref.asset if ref and asset_storage.storage.exists(ref.asset.path) else None
 
 
 def _keyframe(character, episode=None) -> Asset | None:
+    """یک کیفریمِ شخصیت (اختیاری از یک قسمت) یا None."""
     from instai.story.models import Shot
 
     shots = Shot.objects.filter(scene__characters=character)
@@ -53,6 +58,7 @@ def _keyframe(character, episode=None) -> Asset | None:
 
 
 def _sheet(character) -> Asset | None:
+    """برگهٔ مدلِ شخصیت یا None."""
     ref = character.references.filter(kind="sheet").exclude(asset=None).select_related("asset").order_by("-approved", "-id").first()
     return ref.asset if ref and asset_storage.storage.exists(ref.asset.path) else None
 
@@ -80,6 +86,7 @@ def list_subjects(page, episode=None) -> list[dict]:
 
 
 def _work_dir() -> Path:
+    """پوشهٔ کارِ بریدنِ شخصیت‌های چوبی (`data/cache/covers-stick`)."""
     p = Path(settings.DATA_DIR) / "cache" / "covers-stick"
     p.mkdir(parents=True, exist_ok=True)
     return p
@@ -116,6 +123,7 @@ def cut_out(img: Image.Image) -> tuple[Image.Image, bool]:
 
 
 def open_asset(asset_id: int) -> Image.Image | None:
+    """تصویرِ یک دارایی را با PIL باز می‌کند (یا None)."""
     a = Asset.objects.filter(pk=asset_id).first()
     if a is None or not asset_storage.storage.exists(a.path):
         return None

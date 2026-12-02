@@ -1,4 +1,6 @@
-"""A procedurally drawn demo character and parallax background (Pillow only).
+"""شخصیتِ نمایشیِ رسم‌شده با کد و پس‌زمینهٔ پارالاکس (فقط Pillow) برای حالتِ نمایشی، آزمون و نقطهٔ شروعِ مرئی: مالک پیش از داشتنِ برگهٔ شخصیت هم می‌تواند یک نمای عروسکی بسازد. جایگزین است، نه هنر.
+
+A procedurally drawn demo character and parallax background (Pillow only).
 
 Used for demo mode, tests and as a visible starting point: the owner can render a puppet shot before any character sheet exists.
 It is a placeholder, never presented as a generated character.
@@ -19,10 +21,12 @@ ANCHOR = (300, 880)
 
 
 def _palette(name: str) -> dict:
+    """پالتِ رنگِ پایدار برای یک نام (از هش)."""
     h = int(hashlib.sha256(name.encode("utf-8")).hexdigest()[:6], 16)
     hue = (h % 360) / 360.0
 
     def c(hh, s, v):
+        """یک رنگ از HSV می‌سازد."""
         r, g, b = colorsys.hsv_to_rgb(hh % 1.0, s, v)
         return int(r * 255), int(g * 255), int(b * 255), 255
     return {"skin": c(0.07 + (h % 5) * 0.004, 0.32, 0.96), "shirt": c(hue, 0.65, 0.85), "pants": c(hue + 0.55, 0.45, 0.45), "hair": c(0.06 + (h % 3) * 0.05, 0.6, 0.28),
@@ -30,23 +34,28 @@ def _palette(name: str) -> dict:
 
 
 def _canvas(w: int, h: int) -> tuple[Image.Image, ImageDraw.ImageDraw]:
+    """بومِ شفاف با بیش‌نمونه‌سازی (SS) و قلم."""
     im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     return im, ImageDraw.Draw(im)
 
 
 def _done(im: Image.Image, w: int, h: int) -> Image.Image:
+    """بوم را به اندازهٔ نهایی کوچک می‌کند (LANCZOS)."""
     return im.resize((w, h), Image.LANCZOS)
 
 
 def _rr(d, box, r, fill, outline=None, width=0):
+    """مستطیلِ گردگوشه روی بومِ بیش‌نمونه‌شده."""
     d.rounded_rectangle([v * SS for v in box], radius=r * SS, fill=fill, outline=outline, width=width * SS)
 
 
 def _ell(d, box, fill, outline=None, width=0):
+    """بیضی روی بومِ بیش‌نمونه‌شده."""
     d.ellipse([v * SS for v in box], fill=fill, outline=outline, width=width * SS)
 
 
 def _mouth(shape: str, pal: dict) -> Image.Image:
+    """یک شکلِ دهان (A تا H، X) را می‌کشد."""
     w, h = 90, 60
     im, d = _canvas(w, h)
     L, M, T, W = pal["line"], pal["mouth"], pal["tongue"], pal["white"]
@@ -139,6 +148,7 @@ def make_rig_spec(name: str, folder: Path, media_root: Path) -> dict:
     paths = make_rig_images(name, folder)
 
     def rel(n: str) -> str:
+        """مسیرِ قطعه را نسبت به media می‌دهد."""
         return str(paths[n].relative_to(media_root)).replace("\\", "/")
 
     parts: dict[str, dict] = {

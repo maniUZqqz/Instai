@@ -1,4 +1,6 @@
-"""The deterministic scene plan: a motion-graphics shot gets a real plan from its NARRATION alone, with no model.
+"""برنامهٔ صحنهٔ قطعی: یک نمای موشن‌گرافیک فقط از روایتش (بدونِ مدل) برنامهٔ واقعی می‌گیرد: روایت در جمله/عبارت بریده، عددها و مرحله‌ها شناخته و مؤلفهٔ مناسب انتخاب می‌شود؛ زمان‌ها از تعدادِ کلمه‌ها. وقتی مدلِ متن در دسترس نیست و در آزمون‌ها استفاده می‌شود.
+
+The deterministic scene plan: a motion-graphics shot gets a real plan from its NARRATION alone, with no model.
 
 Used when no text model is reachable (and by the tests): the narration is cut into short chunks at sentence and clause ends; each chunk becomes the component
 that fits it - a number => `stat`, a listing of three or more things => `list`, a sequence («first ... then ...») => `steps`, anything else => `kinetic_title` -
@@ -25,6 +27,7 @@ MIN_SCENE_S = 2.0
 
 
 def _words(t: str) -> list:
+    """متن را به کلمه‌ها تقسیم می‌کند."""
     return [w for w in re.split(r"\s+", t.strip()) if w]
 
 
@@ -57,14 +60,17 @@ def chunks(narration: str, *, max_words: int = MAX_CHUNK_WORDS) -> list:
 
 
 def _clean(t: str, n: int) -> str:
+    """متن را از فاصله و نشانه‌های انتهایی پاک و کوتاه می‌کند."""
     return re.sub(r"\s+", " ", t).strip(" \t\n.,،؛;:!؟?…")[:n]
 
 
 def _is_year(num: str, unit: str) -> bool:
+    """True اگر عدد یک سالِ چهاررقمیِ معقول است (نه یک مقدارِ آماری)."""
     return not unit and re.fullmatch(r"\d{4}", num) is not None and 1000 <= int(num) <= 2200
 
 
 def _numbers(chunk: str) -> list:
+    """عددها (با واحد) را از یک تکهٔ روایت بیرون می‌کشد."""
     out = []
     for m in NUM.finditer(chunk.translate(_DIG)):
         num = m.group(1).replace(",", "")
@@ -87,12 +93,14 @@ def _items(chunk: str):
 
 
 def _is_sequence(chunk: str, lang: str) -> bool:
+    """True اگر تکه یک توالیِ مرحله‌ای (سپس، بعد، ...) است."""
     low = chunk.lower()
     marks = SEQ_FA if lang == "fa" else SEQ_EN
     return sum(1 for m in marks if m in low) >= 2
 
 
 def _steps(chunk: str, lang: str):
+    """مرحله‌ها را از یک توالی جدا می‌کند."""
     seps = r"(?:سپس|بعد از آن|بعد|در نهایت|و آخر)" if lang == "fa" else r"(?:then|next|after that|finally)"
     parts = [_clean(p, 60) for p in re.split(seps, chunk, flags=re.I)]
     parts = [re.sub(r"^(?:ابتدا|اول|first)\s*", "", p, flags=re.I).strip() for p in parts if p]
@@ -127,6 +135,7 @@ def _source_for(num: str, sources) -> str:
 
 
 def _scene_for(chunk: str, idx: int, count: int, *, lang: str, prev: str, sources) -> dict:
+    """برای یک تکهٔ روایت مؤلفهٔ مناسب (عدد، مراحل، فهرست، عنوان ...) را انتخاب و صحنه را می‌سازد."""
     nums = _numbers(chunk)
     text = _clean(chunk, 140)
     if nums and len(_words(chunk)) <= 18 and prev != "stat":

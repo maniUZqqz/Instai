@@ -1,4 +1,6 @@
-"""Routing of GPU tasks to a device: this PC or a paired worker PC.
+"""مسیردهیِ کارهای GPU به یک دستگاه: همین رایانه یا رایانهٔ دومِ جفت‌شده. `run_task` نامزدها را (توان، VRAM، مشغول بودن، سرعتِ اندازه‌گیری‌شده) می‌سنجد و یکی را انتخاب می‌کند؛ `fan_out` چند کار را موازی روی چند دستگاه پخش می‌کند. هرگز مستقیم سراغ ComfyUI نروید: همیشه از اینجا.
+
+Routing of GPU tasks to a device: this PC or a paired worker PC.
 
 * Each PC has its OWN GPU arbiter (VRAM does not pool): at most one heavy task per GPU. This PC's arbiter is `gpu.arbiter.ARBITER`;
   a worker PC's agent runs its own.
@@ -40,17 +42,21 @@ _RESERVE_LOCK = threading.Lock()
 
 
 def tasks_root() -> Path:
+    """پوشهٔ کارهای موقتِ GPU (`data/tasks`)."""
     p = Path(settings.DATA_DIR) / "tasks"
     p.mkdir(parents=True, exist_ok=True)
     return p
 
 
 def task_dir(task_id: int) -> Path:
+    """پوشهٔ یک کارِ راه‌دور (ورودی‌ها در in/ و خروجی‌ها در out/)."""
     return tasks_root() / str(task_id)
 
 
 @dataclass
 class Candidate:
+    """یک دستگاهِ نامزد (نام، محلی بودن، مشغول بودن، حافظهٔ آزاد، سرعتِ تخمینی)."""
+
     name: str
     local: bool
     busy: bool
@@ -62,6 +68,8 @@ class Candidate:
 
 @dataclass
 class TaskResult:
+    """نتیجهٔ یک کارِ GPU: فایل‌های خروجی، دیکشنریِ نتیجه، دستگاهِ اجراکننده و ثانیه."""
+
     files: list[Path]
     result: dict
     device: str
@@ -70,17 +78,21 @@ class TaskResult:
     attempts: list[str] = field(default_factory=list)
 
     def file(self, name: str) -> Path | None:
+        """فایلِ خروجی با نامِ داده‌شده یا None."""
         return next((f for f in self.files if f.name == name), None)
 
     def of_kind(self, *suffixes: str) -> list[Path]:
+        """فایل‌های خروجی با یکی از پسوندهای داده‌شده."""
         return [f for f in self.files if f.suffix.lower() in suffixes]
 
     def cleanup(self) -> None:
+        """پوشهٔ موقتِ نتیجه را پاک می‌کند."""
         if self._dir:
             shutil.rmtree(self._dir, ignore_errors=True)
 
 
 def local_caps(max_age: float = 15.0) -> dict:
+    """توان‌های همین رایانه با کشِ ۱۵ ثانیه‌ای؛ خطا ⇐ توانِ خالی (تشخیص هرگز رندر را نمی‌شکند)."""
     if time.time() - _CAP_CACHE["at"] > max_age or _CAP_CACHE["value"] is None:
         try:
             _CAP_CACHE.update(at=time.time(), value=capabilities.local_capabilities())
@@ -90,16 +102,19 @@ def local_caps(max_age: float = 15.0) -> dict:
 
 
 def _speed_key(kind: str, payload: dict) -> str:
+    """کلیدِ ثبتِ سرعت: نامِ گردش‌کار یا موتور یا نوعِ کار."""
     return payload.get("workflow") or payload.get("engine") or kind
 
 
 def local_speed(key: str) -> float | None:
+    """میانگینِ ثانیهٔ اجرای این کلید روی همین رایانه (یا None)."""
     return ((settings_store.get_setting("device_speed.local") or {}).get(key) or {}).get("avg")
 
 
 def record_speed(device: str, worker_id: int | None, key: str, seconds: float) -> None:
     """Running average (last ~5 runs weigh most) of how long a kind of task takes on a device: the router's measured speed."""
     def upd(d: dict) -> dict:
+        """میانگینِ متحرکِ ۵ تایی را با زمانِ تازه به‌روز می‌کند."""
         row = d.get(key) or {"avg": seconds, "n": 0}
         n = min(row["n"] + 1, 5)
         row = {"avg": round(row["avg"] + (seconds - row["avg"]) / n, 2), "n": n}
@@ -150,12 +165,14 @@ def waiting_workers(needs: list[str], vram_mb: int) -> list:
 
 
 def online_workers():
+    """کارگرهای فعال که اخیراً دیده شده‌اند."""
     from instai.jobs.models import WorkerNode
 
     return WorkerNode.objects.filter(enabled=True, last_seen__gte=timezone.now() - timedelta(seconds=ONLINE_SECONDS))
 
 
 def worker_busy(w) -> bool:
+    """True اگر برای این کارگر کارِ راه‌دورِ در صف یا در حال اجرا هست."""
     from instai.jobs.models import RemoteTask
 
     return RemoteTask.objects.filter(target_worker=w, status__in=(RemoteTask.QUEUED, RemoteTask.RUNNING)).exists()
@@ -163,6 +180,7 @@ def worker_busy(w) -> bool:
 
 def candidates(kind: str, payload: dict, *, needs: list[str], vram_mb: int, local_ok: bool = True, remote_ok: bool = True,
                exclude: tuple[str, ...] = ()) -> list[Candidate]:
+    """فهرستِ دستگاه‌هایی (این رایانه و کارگرها) که توان و VRAM لازم را دارند."""
     key = _speed_key(kind, payload)
     out: list[Candidate] = []
     if local_ok and LOCAL not in exclude:
@@ -182,6 +200,7 @@ def candidates(kind: str, payload: dict, *, needs: list[str], vram_mb: int, loca
 
 
 def choose(cands: list[Candidate]) -> Candidate | None:
+    """از بینِ نامزدهای بی‌کار یکی را انتخاب می‌کند: سریع‌ترِ شناخته‌شده؛ وگرنه محلی را ترجیح می‌دهد."""
     idle = [c for c in cands if not c.busy]
     if not idle:
         return None
@@ -209,6 +228,7 @@ def overview() -> list[dict]:
 # ------------------------------------------------------------------ running a task
 
 def _prepare_dirs(inputs: dict[str, Path] | None) -> tuple[Path, Path, Path]:
+    """پوشهٔ موقتِ کار (in/ و out/) را می‌سازد و فایل‌های ورودی را در in/ کپی می‌کند."""
     root = Path(tempfile.mkdtemp(prefix="task-", dir=tasks_root()))
     (root / "in").mkdir()
     (root / "out").mkdir()
@@ -218,6 +238,7 @@ def _prepare_dirs(inputs: dict[str, Path] | None) -> tuple[Path, Path, Path]:
 
 
 def _run_local(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None) -> TaskResult:
+    """کار را روی همین رایانه زیرِ قفلِ GPU اجرا می‌کند و `TaskResult` می‌دهد."""
     root, in_dir, out_dir = _prepare_dirs(inputs)
     t0 = time.time()
     try:
@@ -237,6 +258,9 @@ def _run_local(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None) ->
 
 def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str, Path] | None, needs: list[str], vram_mb: int,
                 timeout: float) -> TaskResult:
+    """کار را به‌صورت `RemoteTask` برای کارگر می‌گذارد، ورودی‌ها را آماده می‌کند، پیشرفتش را دنبال می‌کند و خروجی‌ها را می‌گیرد؛ قطعِ ضربانِ کارگر ⇐
+    worker_lost (قابلِ‌تلاش).
+    """
     from instai.jobs.models import RemoteTask, WorkerNode
 
     t = RemoteTask.objects.create(kind=kind, payload=payload, needs=needs, vram_mb=vram_mb, target_worker_id=cand.worker_id, job=ctx.job,
@@ -374,6 +398,7 @@ def fan_out(ctx, items: list, fn, *, kind: str, payload: dict | None = None, nee
     from instai.jobs.context import set_current
 
     def call(it):
+        """یک عنصر را در رشتهٔ کمکی اجرا می‌کند (گزارشِ زنده به همان کار می‌رود)."""
         set_current(ctx)                 # the helper thread reports live progress to the same job
         try:
             return fn(it)

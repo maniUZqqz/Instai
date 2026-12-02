@@ -1,4 +1,6 @@
-"""What THIS PC can do for the GPU tasks (used for routing and reported by worker PCs).
+"""«این رایانه چه می‌تواند» برای کارهای GPU (مسیردهی؛ رایانهٔ دوم هم همین را گزارش می‌دهد): توان‌ها (comfy، صدا، دانلود...)، VRAM و نیازِ هر نوعِ کار.
+
+What THIS PC can do for the GPU tasks (used for routing and reported by worker PCs).
 
 Capability names: `gpu`; `comfy:<workflow id>` (the ComfyUI on this PC has the nodes and model files); `voice:moss`, `voice:sfx`,
 `voice:music`, `voice:piper`, `voice:pocket`. Detected at call time, never hard-coded.
@@ -13,6 +15,7 @@ VRAM_NEED = {"comfy": 10500, "moss": 9500, "sfx": 8000, "music": 7000, "piper": 
 
 
 def local_capabilities(refresh: bool = False) -> dict:
+    """توان‌های همین رایانه (فهرستِ caps، نامِ GPU، VRAM کل/آزاد، مدل‌های موجود) را می‌سازد."""
     from instai.core import hardware, runtime
     from instai.providers.audio import services
     from instai.providers.tts import MossTTS, PiperTTS, PocketTTS
@@ -54,11 +57,13 @@ def local_capabilities(refresh: bool = False) -> dict:
 
 
 def needs_for(kind: str, payload: dict) -> list[str]:
+    """توان‌های لازمِ یک کار (kind و payload) را برمی‌گرداند."""
     fn = TASK_NEEDS.get(kind)
     return fn(payload) if fn else []
 
 
 def vram_for(kind: str, payload: dict) -> int:
+    """حافظهٔ تقریبیِ لازمِ یک کار به مگابایت (۰ = نامشخص)."""
     if kind == "comfy.graph" or kind == "bench.node":
         return VRAM_NEED["comfy"]
     if kind == "voice.tts":

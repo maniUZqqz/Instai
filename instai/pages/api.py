@@ -1,4 +1,6 @@
-"""Pages, profiles, characters: serializers, views and urls."""
+"""صفحه‌ها، پروفایل‌ها و شخصیت‌ها: serializerها، نمایش‌ها و آدرس‌ها. فراخوان: `instai/api.py`.
+
+Pages, profiles, characters: serializers, views and urls."""
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
@@ -16,21 +18,30 @@ from .models import Character, CharacterReference, ContentPage, SettingsProfile
 
 
 class ReferenceSerializer(serializers.ModelSerializer):
+    """مرجعِ شخصیت (برگه، تصویر، LoRA، ژست، حالت، صدا) را به JSON تبدیل می‌کند."""
+
     asset_url = serializers.SerializerMethodField()
 
     class Meta:
+        """مدل و فیلدها."""
+
         model = CharacterReference
         fields = ["id", "character", "kind", "label", "asset", "asset_url", "approved", "notes", "created_at"]
         read_only_fields = ["character"]
 
     def get_asset_url(self, obj):
+        """آدرسِ دارایی مرجع یا None."""
         return obj.asset.url if obj.asset_id else None
 
 
 class CharacterSerializer(serializers.ModelSerializer):
+    """شخصیت را همراه مرجع‌ها به JSON تبدیل می‌کند."""
+
     references = ReferenceSerializer(many=True, read_only=True)
 
     class Meta:
+        """مدل و فیلدها."""
+
         model = Character
         fields = ["id", "page", "name", "role", "profile", "personality", "appearance", "abilities", "motivations", "voice",
                   "is_original", "franchise", "approved", "references", "created_at"]
@@ -38,6 +49,7 @@ class CharacterSerializer(serializers.ModelSerializer):
 
 
 def page_dict(page: ContentPage, detail: bool = True) -> dict:
+    """صفحه را برای API می‌سازد (با `detail` پروفایل‌ها، شمارها و اعلان‌ها)."""
     from instai.story.models import Episode, Series
 
     d = {"id": page.pk, "name": page.name, "handle": page.handle, "format": page.format, "languages": page.languages, "idea": page.idea,
@@ -54,6 +66,7 @@ def page_dict(page: ContentPage, detail: bool = True) -> dict:
 
 
 def notices_for(page: ContentPage) -> list[dict]:
+    """هشدارها/اعلان‌های سیاستی صفحه (مثلاً محتوای طرفدار)."""
     n = []
     pol = formats.get_format(page.format)["policy"]
     if pol["fan_notice"]:
@@ -67,6 +80,7 @@ def notices_for(page: ContentPage) -> list[dict]:
 
 @api_view(["GET", "POST"])
 def pages(request):
+    """GET/POST /api/pages ⇐ فهرستِ صفحه‌ها یا ساختِ صفحه (ویزارد)."""
     if request.method == "GET":
         qs = ContentPage.objects.filter(status=request.query_params.get("status", "active")) if request.query_params.get("status") else ContentPage.objects.all()
         return Response([page_dict(p, detail=False) for p in qs])
@@ -89,6 +103,7 @@ def pages(request):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def page_detail(request, pk):
+    """GET/PATCH/DELETE /api/pages/<pk> ⇐ خواندن، ویرایش یا حذفِ صفحه."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "DELETE":
         page.delete()
@@ -107,6 +122,7 @@ def page_detail(request, pk):
 
 @api_view(["PUT"])
 def page_profile(request, pk, kind):
+    """PUT /api/pages/<pk>/profiles/<kind> ⇐ پروفایلِ تنظیماتِ صفحه را ذخیره می‌کند."""
     page = get_object_or_404(ContentPage, pk=pk)
     if kind not in profiles.KINDS:
         raise DomainError("not_found", http_status=404)
@@ -119,6 +135,7 @@ def page_profile(request, pk, kind):
 
 @api_view(["GET", "POST"])
 def templates(request):
+    """GET/POST /api/profile-templates ⇐ قالب‌های پروفایل (برای کپی روی صفحه‌ها)."""
     if request.method == "POST":
         kind = request.data.get("kind")
         if kind not in profiles.KINDS:
@@ -133,6 +150,7 @@ def templates(request):
 
 @api_view(["POST"])
 def apply_template(request, pk):
+    """POST /api/pages/<pk>/apply-template ⇐ یک قالبِ پروفایل را روی صفحه می‌نشاند."""
     page = get_object_or_404(ContentPage, pk=pk)
     t = get_object_or_404(SettingsProfile, pk=request.data.get("template_id"), is_template=True)
     page.set_profile(t.kind, t.data)  # copied, never shared live
@@ -167,6 +185,7 @@ def strategy_proposal(request):
 
 @api_view(["POST"])
 def page_strategy(request, pk):
+    """POST /api/pages/<pk>/strategy ⇐ ساختنِ استراتژیِ محتوا با مدل را در صف می‌گذارد."""
     from instai.jobs.handlers.story import page_meta
 
     page = get_object_or_404(ContentPage, pk=pk)
@@ -177,6 +196,7 @@ def page_strategy(request, pk):
 
 @api_view(["POST"])
 def page_apply_strategy(request, pk):
+    """POST /api/pages/<pk>/apply-strategy ⇐ استراتژیِ پیشنهادی را روی صفحه می‌نشاند."""
     from instai.story import services
 
     page = get_object_or_404(ContentPage, pk=pk)
@@ -188,6 +208,7 @@ def page_apply_strategy(request, pk):
 
 @api_view(["GET", "POST"])
 def page_characters(request, pk):
+    """GET/POST /api/pages/<pk>/characters ⇐ شخصیت‌های صفحه یا افزودنِ شخصیت."""
     from instai.story import services
 
     page = get_object_or_404(ContentPage, pk=pk)
@@ -201,6 +222,7 @@ def page_characters(request, pk):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def character_detail(request, pk):
+    """GET/PATCH/DELETE /api/characters/<pk> ⇐ خواندن، ویرایش یا حذفِ شخصیت."""
     c = get_object_or_404(Character, pk=pk)
     if request.method == "DELETE":
         c.delete()
@@ -214,6 +236,7 @@ def character_detail(request, pk):
 
 @api_view(["POST"])
 def character_references(request, pk):
+    """POST /api/characters/<pk>/references ⇐ مرجعِ تازه (با دارایی موجود) می‌افزاید."""
     c = get_object_or_404(Character, pk=pk)
     ser = ReferenceSerializer(data=request.data)
     ser.is_valid(raise_exception=True)
@@ -263,6 +286,7 @@ def character_reference_upload(request, pk):
 
 @api_view(["PATCH", "DELETE"])
 def reference_detail(request, pk):
+    """PATCH/DELETE /api/references/<pk> ⇐ ویرایش (تأیید) یا حذفِ مرجع."""
     r = get_object_or_404(CharacterReference, pk=pk)
     char = r.character
     if request.method == "DELETE":

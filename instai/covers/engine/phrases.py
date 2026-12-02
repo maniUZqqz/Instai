@@ -1,4 +1,6 @@
-"""Smart shortening of Persian phrases for a cover title and subtitle (no AI).
+"""کوتاه‌کردنِ هوشمندِ عبارت‌های فارسی برای عنوان و زیرعنوانِ کاور (بدونِ مدل). مشکلِ نسخهٔ اول: «۴ کلمهٔ اول» وسطِ جمله می‌برید؛ اینجا: نه با حرفِ اضافه یا «یک» تمام می‌شود، ترکیب‌ها نمی‌شکنند و پرانتز/عدد جدا می‌شود.
+
+Smart shortening of Persian phrases for a cover title and subtitle (no AI).
 
 The problem of the first version: "the first 4 words" cut a phrase in the middle of a sentence (a title ending in a preposition or on "one"). Here:
 
@@ -40,6 +42,7 @@ VERB_WORDS = frozenset("""کنیم کنید کنم کنند کند بکنیم ب
 
 
 def is_verb(word: str) -> bool:
+    """True اگر واژه فعل است."""
     w = norm(word)
     if w in VERB_WORDS:
         return True
@@ -63,6 +66,7 @@ def norm(word: str) -> str:
 
 
 def is_func(word: str) -> bool:
+    """True اگر واژه حرفِ ربط/اضافه/نشانه است (کلمهٔ نقشی)."""
     return norm(word) in FUNC
 
 
@@ -74,6 +78,7 @@ def dangling(word: str) -> bool:
 
 
 def _clean(text) -> str:
+    """متن را از گیومه و نشانه‌ها پاک و یکسان می‌کند."""
     t = _QUOTES.sub("", typo.clean(text))
     t = re.sub(r"[*|]", " ", t)
     return re.sub(r"\s+", " ", t).strip()
@@ -89,6 +94,7 @@ def split_paren(text, clause: bool = True) -> tuple[str, str]:
     inner: list[str] = []
 
     def take(m):
+        """محتوای پرانتز/نقل را جمع می‌کند."""
         inner.append((m.group(1) or m.group(2) or "").strip())
         return " "
 
@@ -108,6 +114,7 @@ def split_paren(text, clause: bool = True) -> tuple[str, str]:
 
 
 def _chars(ws: list[str]) -> int:
+    """تعدادِ نویسه‌های یک فهرستِ کلمه."""
     return len(" ".join(ws))
 
 
@@ -126,6 +133,7 @@ def clip(text: str, max_words: int, max_chars: int = 0) -> tuple[str, str]:
         return " ".join(ws), ""
 
     def ok(k: int) -> bool:
+        """آیا بریدنِ عبارت پس از k کلمه جای مناسبی است (نه وسطِ ترکیب)؟"""
         if 1 <= k < len(ws) and (norm(ws[k - 1]), norm(ws[k])) in COMPOUNDS:
             return False                                       # do not cut a two-word concept in half
         return 1 <= k <= len(ws) and not dangling(ws[k - 1])
@@ -192,6 +200,8 @@ def first_clause(text, max_words: int = 10, max_chars: int = 64) -> str:
 
 @dataclass
 class Topic:
+    """موضوعِ تجزیه‌شده (متنِ کامل، عبارتِ اصلی، داخلِ پرانتز، نوع اسم/جمله)."""
+
     full: str                 # the cleaned text (without parentheses and markers)
     main: str                 # the main phrase (the same as full, or after the leading number is removed)
     inner: str                # the content of the parenthesis
@@ -203,6 +213,7 @@ class Topic:
 
 
 def kind_of(text: str) -> tuple[str, bool]:
+    """نوعِ عبارت را تشخیص می‌دهد: اسم یا جمله؛ و آیا پرسشی است."""
     ws = _clean(text).split()
     if not ws:
         return "noun", False
@@ -212,6 +223,7 @@ def kind_of(text: str) -> tuple[str, bool]:
 
 
 def parse_topic(topic: str) -> Topic:
+    """موضوع را به `Topic` تجزیه می‌کند."""
     main, inner = split_paren(topic)
     full = main
     kind, q = kind_of(main)

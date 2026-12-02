@@ -1,4 +1,6 @@
-"""Choice-story API: create, plan, edit the graph, review (validation, map, routes), approve, render, package."""
+"""API داستانِ انتخابی: ساخت، برنامه‌ریزی، ویرایشِ گراف، بازبینی (اعتبارسنجی، نقشه، مسیرها)، تأیید، رندر و بسته. فراخوان: `instai/api.py`.
+
+Choice-story API: create, plan, edit the graph, review (validation, map, routes), approve, render, package."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -23,11 +25,13 @@ STRUCTURES = ["spine"]
 
 
 def _story(pk) -> ChoiceStory:
+    """داستانِ انتخابی را با صفحه و سریال می‌گیرد (۴۰۴ اگر نبود)."""
     return get_object_or_404(ChoiceStory.objects.select_related("page", "series"), pk=pk)
 
 
 @api_view(["GET", "POST"])
 def page_stories(request, pk):
+    """GET/POST /api/pages/<pk>/choice-stories ⇐ فهرستِ داستان‌های صفحه یا ساختِ داستانِ تازه (خالی یا از قالب)."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "POST":
         d = request.data if isinstance(request.data, dict) else {}
@@ -38,6 +42,7 @@ def page_stories(request, pk):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def story_detail(request, pk):
+    """GET/PATCH/DELETE /api/choice-stories/<pk> ⇐ خواندن، ویرایشِ فراداده یا حذف."""
     s = _story(pk)
     if request.method == "DELETE":
         s.delete()
@@ -61,6 +66,7 @@ def story_detail(request, pk):
 
 @api_view(["GET"])
 def story_report(request, pk):
+    """GET /api/choice-stories/<pk>/report ⇐ گزارشِ بازبینی (اعتبارسنجی، آمار، مسیرها، نقشه)."""
     s = _story(pk)
     rep = services.report(s)
     rep["stale"] = render.stale_nodes(s)
@@ -70,6 +76,7 @@ def story_report(request, pk):
 
 @api_view(["PUT"])
 def story_graph(request, pk):
+    """PUT /api/choice-stories/<pk>/graph ⇐ گراف را جایگزین می‌کند (اعتبارسنجی + نسخه)."""
     s = _story(pk)
     g = request.data.get("graph") if isinstance(request.data, dict) else None
     if not isinstance(g, dict):
@@ -113,6 +120,7 @@ def story_ops(request, pk):
 
 @api_view(["POST"])
 def story_plan(request, pk):
+    """POST /api/choice-stories/<pk>/plan ⇐ برنامه‌ریزیِ گراف با مدل (یا اسکلتِ قطعی) در صف."""
     s = _story(pk)
     return job_response(queue.enqueue("choice.plan", {"story_id": s.pk, "instruction": str(request.data.get("instruction") or "")[:1000]}, page=s.page_id, title=f"طراحی داستان «{s.title}»"))
 
@@ -127,11 +135,13 @@ def story_template(request, pk):
 
 @api_view(["GET"])
 def choice_templates(request):
+    """GET /api/choice/templates ⇐ فهرستِ داستان‌های آماده."""
     return Response({"templates": story_templates.listing()})
 
 
 @api_view(["POST"])
 def story_captions(request, pk):
+    """POST /api/choice-stories/<pk>/captions ⇐ نوشتنِ کپشنِ پست‌ها با مدل."""
     s = _story(pk)
     if not G.nodes_of(s.graph):
         raise DomainError("not_ready", "ابتدا نمودار داستان را بسازید.", message_en="Plan the graph first.")
@@ -140,6 +150,7 @@ def story_captions(request, pk):
 
 @api_view(["POST"])
 def story_captions_reset(request, pk):
+    """POST /api/choice-stories/<pk>/captions/reset ⇐ کپشن‌ها را پاک می‌کند."""
     s = _story(pk)
     services.reset_captions(s)
     return Response(services.story_dict(s))
@@ -147,28 +158,33 @@ def story_captions_reset(request, pk):
 
 @api_view(["POST"])
 def story_approve(request, pk):
+    """POST /api/choice-stories/<pk>/approve ⇐ داستان را تأیید می‌کند."""
     return Response(services.story_dict(services.approve(_story(pk))))
 
 
 @api_view(["POST"])
 def story_revoke(request, pk):
+    """POST /api/choice-stories/<pk>/revoke ⇐ تأیید را پس می‌گیرد."""
     return Response(services.story_dict(services.revoke(_story(pk))))
 
 
 @api_view(["GET"])
 def story_versions(request, pk):
+    """GET /api/choice-stories/<pk>/versions ⇐ نسخه‌های گراف."""
     s = _story(pk)
     return Response([{"number": v.number, "author": v.author, "note": v.note, "created_at": v.created_at, "posts": len(G.nodes_of(v.graph))} for v in s.versions.all()])
 
 
 @api_view(["POST"])
 def story_restore(request, pk):
+    """POST /api/choice-stories/<pk>/restore ⇐ یک نسخه را برمی‌گرداند."""
     s = _story(pk)
     return Response(services.story_dict(services.restore(s, int(request.data.get("number") or 0))))
 
 
 @api_view(["POST"])
 def story_render(request, pk):
+    """POST /api/choice-stories/<pk>/render ⇐ رندرِ تصویرِ پست‌های کهنه/ناموجود را در صف می‌گذارد."""
     s = _story(pk)
     if not G.nodes_of(s.graph):
         raise DomainError("not_ready", "ابتدا نمودار داستان را بسازید.", message_en="Plan the graph first.")
@@ -178,6 +194,7 @@ def story_render(request, pk):
 
 @api_view(["POST"])
 def story_package(request, pk):
+    """POST /api/choice-stories/<pk>/package ⇐ ساختنِ بستهٔ انتشار را در صف می‌گذارد."""
     s = _story(pk)
     if s.status != "approved":
         raise DomainError("not_ready", "داستان باید پیش از ساخت بسته تأیید شود.", message_en="Approve the story before building the package.")
@@ -186,12 +203,14 @@ def story_package(request, pk):
 
 @api_view(["GET"])
 def story_schedule(request, pk):
+    """GET /api/choice-stories/<pk>/schedule ⇐ جدولِ پیشنهادیِ ارسالِ پست‌ها."""
     s = _story(pk)
     return Response({"posts": services.schedule(s, start=request.query_params.get("start") or None)})
 
 
 @api_view(["GET"])
 def story_captions_text(request, pk):
+    """GET /api/choice-stories/<pk>/captions/text ⇐ متنِ کپشن‌ها (برای کپی)."""
     return Response({"text": export.captions_text(_story(pk))})
 
 
@@ -219,6 +238,7 @@ def story_post_preview(request, pk, nid):
 
 @api_view(["GET"])
 def choice_options(request):
+    """GET /api/choice/options ⇐ ژانرها، ژست‌ها و حالت‌های قابل‌انتخاب."""
     return Response({"genres": services.GENRES, "poses": [{"key": k, "fa": v[0], "en": v[1]} for k, v in poses.POSE_LABELS.items()],
                      "expressions": ["neutral", "happy", "laugh", "sad", "angry", "scared", "surprised", "smirk"],
                      "backgrounds": [{"key": k, "fa": v["fa"], "en": v["en"]} for k, v in scenes.BACKGROUNDS.items()],

@@ -1,3 +1,4 @@
+/** فهرستِ صفحه‌های «آزمایشگاه»: هر `LabScreen` مسیر، نام، آیکون و کامپوننت دارد؛ صفحهٔ تازه = یک ورودی اینجا (`Hub` و `routes.tsx` از همین می‌خوانند). */
 import type { ComponentType } from 'react'
 import type { IconName } from '../components/Icon'
 import Automation from './Automation'

@@ -1,4 +1,6 @@
-"""Quality control of a RENDERED mix: is the same speech playing twice, is the music on top of the voice, is one channel the other's opposite?
+"""کنترلِ کیفیتِ «میکسِ رندرشده»: آیا همان گفتار دو بار پخش می‌شود (پژواک)؟ آیا موسیقی روی صدا افتاده؟ آیا یک کانال وارونهٔ دیگری است؟ برگرفته از NMarketing (`audioqc.py`). با numpy؛ بدونِ numpy `available()` غلط است و بررسی رد می‌شود.
+
+Quality control of a RENDERED mix: is the same speech playing twice, is the music on top of the voice, is one channel the other's opposite?
 
 SOURCE: ported from NMarketing:backend/services/editing/audioqc.py (decode, echo_report, channel_report, level/peak helpers, masking_report) @ v3.02 (c23f861),
 adapted for episodes: the checks are re-calibrated on InstAI's own mixes (narration per shot + side-chain-ducked music/ambience + effects, see
@@ -65,6 +67,7 @@ BED_FLOOR_DB = -60.0
 
 
 def available() -> bool:
+    """True اگر numpy برای تحلیلِ صدا در دسترس است."""
     return np is not None
 
 
@@ -77,6 +80,7 @@ def fd(v) -> str:
 
 
 def _flags() -> int:
+    """پرچمِ ویندوز برای باز نشدنِ پنجرهٔ کنسول."""
     return getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -101,11 +105,13 @@ def decode_stereo(path, *, sr: int = SR, max_seconds: float = 600.0):
 
 
 def decode_mono(path, *, sr: int = SR, max_seconds: float = 600.0):
+    """صدا را با ffmpeg به یک کانالِ float می‌خواند."""
     left, right = decode_stereo(path, sr=sr, max_seconds=max_seconds)
     return ((left + right) * 0.5).astype(np.float32) if len(left) else left
 
 
 def _raw_mono(path: Path):
+    """فایلِ خامِ float32 را به آرایه می‌خواند (فایل نبود ⇐ آرایهٔ خالی)."""
     a = np.fromfile(str(path), dtype=np.float32) if Path(path).is_file() else np.zeros(0, dtype=np.float32)
     return a
 
@@ -124,6 +130,7 @@ def _whiten(x):
 
 
 def _bandpass(x, sr: int, band: tuple[float, float] = SPEECH_BAND):
+    """فقط باندِ گفتار را نگه می‌دارد (با FFT)."""
     spec = np.fft.rfft(x)
     f = np.fft.rfftfreq(len(x), 1.0 / sr)
     spec[(f < band[0]) | (f > band[1])] = 0
@@ -131,6 +138,7 @@ def _bandpass(x, sr: int, band: tuple[float, float] = SPEECH_BAND):
 
 
 def _acorr(x, hi: int):
+    """خودهمبستگیِ سیگنال تا تأخیرِ `hi` (برای یافتنِ پژواک)."""
     n = len(x)
     size = 1 << int(np.ceil(np.log2(2 * n)))
     spec = np.fft.rfft(x, size)
@@ -206,6 +214,7 @@ def echo_report(x, sr: int = SR, *, r_min: float = ECHO_R, share_min: float = EC
 
 
 def channel_report(left, right) -> dict:
+    """دو کانالِ چپ و راست را می‌سنجد (وارونگی، یکی‌بودن، فرقِ سطح)."""
     n = min(len(left), len(right))
     if np is None or n < SR:
         return {"corr": None, "out_of_phase": False}
@@ -217,12 +226,14 @@ def channel_report(left, right) -> dict:
 
 
 def level_db(x) -> float:
+    """سطحِ rms به دسیبل."""
     if np is None or not len(x):
         return -120.0
     return round(float(20 * np.log10(np.sqrt(np.mean(x.astype(np.float64) ** 2)) + 1e-9)), 1)
 
 
 def peak_db(x) -> float:
+    """اوجِ سیگنال به دسیبل."""
     if np is None or not len(x):
         return -120.0
     return round(float(20 * np.log10(np.max(np.abs(x)) + 1e-9)), 1)
@@ -363,6 +374,7 @@ def shots_between(timeline: list[dict], t0: float, t1: float) -> list[int]:
 
 
 def _range_text(nums: list[int], lang: str) -> str:
+    """فهرستِ شماره‌ها را به متنِ بازه‌ای («۱ تا ۳») می‌نویسد."""
     if not nums:
         return ""
     if len(nums) == 1:
@@ -375,6 +387,7 @@ def _range_text(nums: list[int], lang: str) -> str:
 
 
 def tracks_between(tracks: list[dict], t0: float, t1: float, groups: tuple[str, ...] | None = None) -> list[dict]:
+    """ترک‌های میکس که در بازهٔ زمانیِ داده‌شده فعال‌اند."""
     out = []
     for t in tracks:
         if float(t["start"]) < t1 and float(t["end"]) > t0:
@@ -395,6 +408,7 @@ def loudest_track(tracks: list[dict], t0: float, t1: float, group: str) -> dict 
 
 
 def _track_name(t: dict, lang: str) -> str:
+    """نامِ فارسی/انگلیسیِ یک ترک برای پیام."""
     kind = (KIND_FA if lang == "fa" else KIND_EN).get(t.get("kind", ""), t.get("kind", ""))
     label = (t.get("label") or "").strip()
     return f"{kind} «{label}»" if label else kind
@@ -496,6 +510,7 @@ def analyze_episode(path, shots=None, timeline: list[dict] | None = None, tracks
 # ---------------------------------------------------------------------------------------------------------------------------- rows for the quality panel
 
 def _row(name: str, level: str, value, fa: str, en: str) -> dict:
+    """یک ردیفِ نتیجهٔ کیفیت `{name, level, value, message, message_en}`."""
     return {"name": name, "level": level, "value": value, "message": fa, "message_en": en}
 
 

@@ -1,4 +1,6 @@
-"""In-process fake HTTP services (Ollama, OpenAI-compatible API, ComfyUI, MOSS-TTS) so every real adapter is tested without a GPU."""
+"""ارائه‌دهنده‌ها و خدماتِ جعلی برای آزمون‌ها: متن، ComfyUI، صدا و رایانهٔ دوم، تا همه‌چیز بدونِ GPU و شبکه آزموده شود.
+
+In-process fake HTTP services (Ollama, OpenAI-compatible API, ComfyUI, MOSS-TTS) so every real adapter is tested without a GPU."""
 from __future__ import annotations
 
 import io
@@ -36,7 +38,10 @@ def sample_from_schema(schema: dict, key: str = "") -> object:
 
 
 class _Server:
+    """کلاسِ کمکیِ آزمون: _Server."""
+
     def __init__(self, handler_cls):
+        """تابعِ کمکیِ آزمون: init."""
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), handler_cls)
         self.httpd.owner = self
         self.requests: list[dict] = []
@@ -44,22 +49,29 @@ class _Server:
 
     @property
     def url(self) -> str:
+        """تابعِ کمکیِ آزمون: url."""
         return f"http://127.0.0.1:{self.httpd.server_address[1]}"
 
     def __enter__(self):
+        """تابعِ کمکیِ آزمون: enter."""
         self.thread.start()
         return self
 
     def __exit__(self, *a):
+        """تابعِ کمکیِ آزمون: exit."""
         self.httpd.shutdown()
         self.httpd.server_close()
 
 
 class _H(BaseHTTPRequestHandler):
+    """کلاسِ کمکیِ آزمون: _H."""
+
     def log_message(self, *a):
+        """تابعِ کمکیِ آزمون: log message."""
         pass
 
     def send_json(self, obj, code=200):
+        """تابعِ کمکیِ آزمون: send json."""
         body = json.dumps(obj).encode()
         self.send_response(code)
         self.send_header("Content-Type", "application/json")
@@ -68,6 +80,7 @@ class _H(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def body(self) -> dict:
+        """تابعِ کمکیِ آزمون: body."""
         n = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(n) if n else b""
         try:
@@ -76,6 +89,7 @@ class _H(BaseHTTPRequestHandler):
             return {"_raw": raw}
 
     def record(self, body=None):
+        """تابعِ کمکیِ آزمون: record."""
         self.server.owner.requests.append({"method": self.command, "path": self.path, "headers": dict(self.headers), "body": body})
 
 
@@ -89,6 +103,7 @@ class OllamaHandler(_H):
     placement {model: (size_bytes, size_vram_bytes)} for /api/ps, details {model: {size, parameter_size, family}} for /api/tags."""
 
     def do_GET(self):
+        """تابعِ کمکیِ آزمون: do GET."""
         self.record()
         o = self.server.owner
         if self.path == "/api/tags":
@@ -111,6 +126,7 @@ class OllamaHandler(_H):
             self.send_json({}, 404)
 
     def _drop(self):
+        """تابعِ کمکیِ آزمون: drop."""
         import socket
 
         self.close_connection = True
@@ -120,6 +136,7 @@ class OllamaHandler(_H):
             pass
 
     def do_POST(self):
+        """تابعِ کمکیِ آزمون: do POST."""
         b = self.body()
         self.record(b)
         o = self.server.owner
@@ -150,6 +167,7 @@ class OllamaHandler(_H):
         self.send_json({}, 404)
 
     def _stream(self, o, content: str, final: dict):
+        """تابعِ کمکیِ آزمون: stream."""
         n = max(1, min(o.pieces, len(content)))
         step = -(-len(content) // n)
         pieces = [content[i:i + step] for i in range(0, len(content), step)]
@@ -185,6 +203,7 @@ class OllamaHandler(_H):
 
 
 def ollama_server(models=("qwen3:8b", "gemma3:12b"), loaded=("qwen3:8b",), reject_think=False, thinking_prefix=False, **knobs) -> _Server:
+    """تابعِ کمکیِ آزمون: ollama server."""
     s = _Server(OllamaHandler)
     s.models, s.loaded, s.reject_think, s.thinking_prefix = list(models), set(loaded), reject_think, thinking_prefix
     s.first_delay = s.chunk_delay = 0.0
@@ -202,10 +221,14 @@ def ollama_server(models=("qwen3:8b", "gemma3:12b"), loaded=("qwen3:8b",), rejec
 # ------------------------------------------------------------------ OpenAI-compatible
 
 class OpenAIHandler(_H):
+    """کلاسِ کمکیِ آزمون: OpenAIHandler."""
+
     def _auth(self) -> bool:
+        """تابعِ کمکیِ آزمون: auth."""
         return self.headers.get("Authorization") == f"Bearer {self.server.owner.key}"
 
     def do_GET(self):
+        """تابعِ کمکیِ آزمون: do GET."""
         self.record()
         if not self._auth():
             return self.send_json({"error": "bad key"}, 401)
@@ -215,6 +238,7 @@ class OpenAIHandler(_H):
             self.send_json({}, 404)
 
     def do_POST(self):
+        """تابعِ کمکیِ آزمون: do POST."""
         b = self.body()
         self.record(b)
         o = self.server.owner
@@ -235,6 +259,7 @@ class OpenAIHandler(_H):
 
 
 def openai_server(key="sk-test-secret-key-123456", fail_times=0, reject_json_schema=False, reply=None) -> _Server:
+    """تابعِ کمکیِ آزمون: openai server."""
     s = _Server(OpenAIHandler)
     s.key, s.fail_times, s.reject_json_schema, s.reply = key, fail_times, reject_json_schema, reply
     return s
@@ -243,13 +268,17 @@ def openai_server(key="sk-test-secret-key-123456", fail_times=0, reject_json_sch
 # ------------------------------------------------------------------ ComfyUI
 
 def _png(w: int, h: int) -> bytes:
+    """تابعِ کمکیِ آزمون: png."""
     buf = io.BytesIO()
     Image.new("RGB", (max(8, w // 16), max(8, h // 16)), (40, 90, 160)).save(buf, "PNG")
     return buf.getvalue()
 
 
 class ComfyHandler(_H):
+    """کلاسِ کمکیِ آزمون: ComfyHandler."""
+
     def do_GET(self):
+        """تابعِ کمکیِ آزمون: do GET."""
         o = self.server.owner
         u = urlparse(self.path)
         self.record()
@@ -281,6 +310,7 @@ class ComfyHandler(_H):
         self.send_json({}, 404)
 
     def do_POST(self):
+        """تابعِ کمکیِ آزمون: do POST."""
         o = self.server.owner
         if self.path == "/upload/image":
             n = int(self.headers.get("Content-Length") or 0)
@@ -326,6 +356,7 @@ class ComfyHandler(_H):
 
 
 def comfy_server(missing_models=(), polls=0, reject=False, execution_error=False) -> _Server:
+    """تابعِ کمکیِ آزمون: comfy server."""
     from instai.providers.comfy.workflows import WORKFLOWS
 
     s = _Server(ComfyHandler)
@@ -335,6 +366,7 @@ def comfy_server(missing_models=(), polls=0, reject=False, execution_error=False
     s.polls, s.reject, s.execution_error = polls, reject, execution_error
 
     def object_info():
+        """تابعِ کمکیِ آزمون: object info."""
         info = {}
         for w in WORKFLOWS.values():
             for n in w.required_nodes:
@@ -355,7 +387,10 @@ def comfy_server(missing_models=(), polls=0, reject=False, execution_error=False
 # ------------------------------------------------------------------ MOSS-TTS
 
 class MossHandler(_H):
+    """کلاسِ کمکیِ آزمون: MossHandler."""
+
     def do_GET(self):
+        """تابعِ کمکیِ آزمون: do GET."""
         self.record()
         if self.path == "/health":
             self.send_json({"engine": "moss-tts", "status": self.server.owner.status})
@@ -363,6 +398,7 @@ class MossHandler(_H):
             self.send_json({}, 404)
 
     def do_POST(self):
+        """تابعِ کمکیِ آزمون: do POST."""
         b = self.body()
         self.record(b)
         if self.path == "/run":
@@ -377,12 +413,14 @@ class MossHandler(_H):
 
 
 def moss_server(status="ready") -> _Server:
+    """تابعِ کمکیِ آزمون: moss server."""
     s = _Server(MossHandler)
     s.status = status
     return s
 
 
 def wait_until(pred, timeout=5.0, step=0.02):
+    """تابعِ کمکیِ آزمون: wait until."""
     end = time.time() + timeout
     while time.time() < end:
         if pred():

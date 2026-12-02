@@ -49,6 +49,7 @@ function overlayBox(ctx: Ctx, ov: Overlay): React.CSSProperties {
   return { ...base, bottom: H - (a.y + a.h * 0.86) - dy };       // lower (the lower third of the safe area)
 }
 
+/** لایهٔ رویه‌ها (متن/نشان‌های روی صحنه). */
 const OverlayLayer: React.FC<{ overlays: Overlay[]; sc: Scene }> = ({ overlays, sc }) => {
   const ctx = useCtx();
   const { fps } = ctx;
@@ -71,6 +72,7 @@ const OverlayLayer: React.FC<{ overlays: Overlay[]; sc: Scene }> = ({ overlays, 
   );
 };
 
+/** نمایشِ یک صحنه با مؤلفه‌اش. */
 const SceneView: React.FC<{ sc: Scene; i: number; base: Omit<Ctx, "scene">; tl: Timeline; fonts: boolean }> = ({ sc, i, base, tl, fonts }) => {
   const f = useCurrentFrame();
   const count = tl.frames.length;
@@ -109,6 +111,7 @@ const SceneView: React.FC<{ sc: Scene; i: number; base: Omit<Ctx, "scene">; tl: 
   );
 };
 
+/** ترکیبِ پخشِ کاملِ یک برنامهٔ صحنه. */
 export const ScenePlan: React.FC<ScenePlanProps> = (props) => {
   const { width, height, fps } = useVideoConfig();
   const kit = normalizeKit(props.kit);

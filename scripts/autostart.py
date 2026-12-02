@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""InstAI starts by itself when the owner logs in to Windows (0.12.0). Standard library only; English console text (the Windows console garbles Persian).
+r"""راه‌اندازیِ خودکار با ورود به ویندوز (0.12.0): میان‌بُری در پوشهٔ Startup کاربر (بدونِ مدیر سیستم) که `scripts\\START-AUTO.bat` را اجرا می‌کند. فقط کتابخانهٔ استاندارد؛ متنِ کنسول انگلیسی/ASCII. `--ensure` را START.bat می‌زند. خاموش کردن: `Autostart-Off.bat` یا `INSTAI_AUTOSTART=0`.
 
-START.bat runs `autostart.py --ensure` on every start: the first time it puts a shortcut to `scripts\\START-AUTO.bat` in the CURRENT USER's Startup
-folder (%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup) - minimized, no administrator rights, nothing system-wide. START-AUTO.bat is
+InstAI starts by itself when the owner logs in to Windows (0.12.0). Standard library only; English console text (the Windows console garbles Persian).
+
+START.bat runs `autostart.py --ensure` on every start: the first time it puts a shortcut to `scripts\START-AUTO.bat` in the CURRENT USER's Startup
+folder (%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup) - minimized, no administrator rights, nothing system-wide. START-AUTO.bat is
 START.bat without the browser window and without the "press a key" pause. At logon START.bat then does what it always does: updates itself from
 GitHub (never blocks: offline = "continuing"), repairs the environment, starts the server and the worker.
 
   * idempotent: nothing happens when the shortcut already points at THIS folder; a moved folder gets its shortcut rewritten;
-  * the OFF switch (any one of them): double-click Autostart-Off.bat (writes data\\autostart.off and removes the shortcut), or INSTAI_AUTOSTART=0
+  * the OFF switch (any one of them): double-click Autostart-Off.bat (writes data\autostart.off and removes the shortcut), or INSTAI_AUTOSTART=0
     (environment or .env). Deleting the shortcut by hand is NOT a switch: the next START.bat writes it again;
   * Autostart-On.bat is the way back (it beats the off marker);
   * a PowerShell-made .lnk is used (WindowStyle 7 = minimized); if PowerShell cannot do it a small .cmd with `start /min` is written instead;
@@ -30,24 +32,29 @@ OFF_WORDS = ("0", "off", "false", "no")
 
 
 def say(tag: str, msg: str) -> None:
+    """یک خطِ کنسولِ ASCII با برچسب (`[OK]`، `[--]` ...) چاپ می‌کند."""
     print(f"  [{tag}] {msg}", flush=True)
 
 
 def is_windows() -> bool:
+    """True روی ویندوز."""
     return sys.platform.startswith("win")
 
 
 def data_dir(root: str = ROOT) -> str:
+    """پوشهٔ data پروژه."""
     return os.path.join(root, "data")
 
 
 def startup_folder(env: dict | None = None) -> str:
+    """پوشهٔ Startup کاربر (از `%APPDATA%`)."""
     env = os.environ if env is None else env
     base = env.get("APPDATA") or ""
     return os.path.join(base, "Microsoft", "Windows", "Start Menu", "Programs", "Startup") if base else ""
 
 
 def read_env_file(root: str = ROOT) -> dict:
+    """فایل `.env` پروژه را به دیکشنری می‌خواند."""
     out: dict = {}
     try:
         with open(os.path.join(root, ".env"), encoding="utf-8", errors="replace") as fh:
@@ -74,10 +81,12 @@ def disabled(root: str = ROOT, env: dict | None = None) -> str:
 
 
 def _record_path(root: str) -> str:
+    """مسیرِ فایلِ ثبتِ وضعیتِ راه‌اندازیِ خودکار (`data/autostart.json`)."""
     return os.path.join(data_dir(root), "autostart.json")
 
 
 def _read_record(root: str) -> dict:
+    """آن فایل را می‌خواند ({} اگر نیست)."""
     try:
         with open(_record_path(root), encoding="utf-8") as fh:
             return json.load(fh)
@@ -86,6 +95,7 @@ def _read_record(root: str) -> dict:
 
 
 def _ps_quote(s: str) -> str:
+    """رشته را برای PowerShell در گیومهٔ تکی می‌گذارد."""
     return "'" + s.replace("'", "''") + "'"
 
 
@@ -101,6 +111,7 @@ def make_lnk(lnk: str, target: str, workdir: str, run=None) -> bool:
 
 
 def make_cmd(path: str, target: str, workdir: str) -> bool:
+    """جایگزینِ میان‌بر: یک فایلِ `.cmd` در Startup می‌سازد؛ True اگر نوشته شد."""
     try:
         with open(path, "w", encoding="utf-8", newline="\r\n") as fh:
             fh.write('@echo off\ncd /d "%s"\nstart "InstAI" /min "%s"\n' % (workdir, target))
@@ -110,6 +121,7 @@ def make_cmd(path: str, target: str, workdir: str) -> bool:
 
 
 def status(root: str = ROOT, env: dict | None = None) -> dict:
+    """وضعیت: پشتیبانی می‌شود؟ ثبت است؟ خاموش شده (با چه دلیلی)؟"""
     folder = startup_folder(env)
     rec = _read_record(root)
     path = rec.get("path") or ""
@@ -118,6 +130,7 @@ def status(root: str = ROOT, env: dict | None = None) -> dict:
 
 
 def _remove_entries(root: str, folder: str) -> bool:
+    """میان‌بُر/فایلِ ثبت‌شده را از Startup برمی‌دارد؛ True اگر چیزی برداشته شد."""
     removed = False
     old = _read_record(root).get("path") or ""
     for p in {old, os.path.join(folder, NAME + ".lnk"), os.path.join(folder, NAME + ".cmd")}:
@@ -188,6 +201,7 @@ def ensure(root: str = ROOT, enabled: bool = True, env: dict | None = None, run=
 
 
 def main(argv: list[str] | None = None) -> int:
+    """خط فرمان؛ START.bat با `--ensure` آن را صدا می‌زند و Autostart-On/Off.bat همین اسکریپت را با گزینهٔ روشن/خاموش اجرا می‌کنند."""
     ap = argparse.ArgumentParser(description="InstAI: start by itself when you log in to Windows")
     g = ap.add_mutually_exclusive_group()
     g.add_argument("--ensure", action="store_true", help="register the shortcut unless it is switched off (what START.bat does)")

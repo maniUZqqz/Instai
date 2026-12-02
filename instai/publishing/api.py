@@ -1,4 +1,6 @@
-"""Publishing centre (release 1): captions, hashtags, cover, schedule, status and a manual-export package. Nothing auto-publishes."""
+"""مرکزِ انتشار (نسخهٔ ۱): کپشن، هشتگ، کاور، زمان‌بندی، وضعیت و بستهٔ دستی. هیچ‌چیز خودکار منتشر نمی‌شود. فراخوان: `instai/api.py`.
+
+Publishing centre (release 1): captions, hashtags, cover, schedule, status and a manual-export package. Nothing auto-publishes."""
 from __future__ import annotations
 
 from instai.core.fa_digits import fa_digits
@@ -22,6 +24,7 @@ from .models import Publication, PublishTarget
 
 
 def pub_dict(p: Publication) -> dict:
+    """یک انتشار را برای API می‌سازد."""
     return {"id": p.pk, "episode": p.episode_id, "episode_title": p.episode.title, "episode_number": p.episode.number, "target": p.target_id,
             "caption": p.caption, "hashtags": p.hashtags, "scheduled_at": p.scheduled_at, "status": p.status, "ai_label": p.ai_label,
             "package_url": p.package.url if p.package_id else None, "cover_url": p.cover.url if p.cover_id else None, "external_url": p.external_url,
@@ -30,6 +33,7 @@ def pub_dict(p: Publication) -> dict:
 
 @api_view(["GET", "POST"])
 def page_publications(request, pk):
+    """GET/POST /api/pages/<pk>/publications ⇐ انتشارهای صفحه یا ساختِ انتشارِ تازه برای یک قسمت."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "POST":
         ep = get_object_or_404(Episode, pk=request.data.get("episode"), series__page=page)
@@ -41,6 +45,7 @@ def page_publications(request, pk):
 
 @api_view(["PATCH", "DELETE"])
 def publication_detail(request, pk):
+    """PATCH/DELETE /api/publications/<pk> ⇐ ویرایش (کپشن، هشتگ، زمان) یا حذف."""
     p = get_object_or_404(Publication.objects.select_related("episode", "package", "cover"), pk=pk)
     if request.method == "DELETE":
         p.delete()
@@ -65,6 +70,7 @@ def publication_detail(request, pk):
 
 @api_view(["POST"])
 def publication_export(request, pk):
+    """POST /api/publications/<pk>/export ⇐ ساختنِ بستهٔ انتشار را در صف می‌گذارد."""
     p = get_object_or_404(Publication, pk=pk)
     if p.episode.state not in (states.READY_FOR_APPROVAL, states.APPROVED, states.SCHEDULED, states.PUBLISHED):
         raise DomainError("not_ready", "فقط قسمتِ «آماده‌ی تأیید» یا تأییدشده را می‌توان برای انتشار بسته‌بندی کرد.")
@@ -73,6 +79,7 @@ def publication_export(request, pk):
 
 
 def _network_info(platform: str) -> dict:
+    """اطلاعاتِ شبکهٔ یک پلتفرم (نام، نسبت، ...)."""
     key = delivery.network_for(platform)
     n = delivery.NETWORKS.get(key or "")
     return {"network": key, "network_fa": n["fa"] if n else platform, "network_en": n["en"] if n else platform}
@@ -80,6 +87,7 @@ def _network_info(platform: str) -> dict:
 
 @api_view(["GET", "POST"])
 def page_targets(request, pk):
+    """GET/POST /api/pages/<pk>/targets ⇐ مقصدهای انتشارِ صفحه یا افزودنِ مقصد."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "POST":
         platform = str(request.data.get("platform", "instagram") or "instagram").strip().lower()

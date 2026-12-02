@@ -1,3 +1,4 @@
+/** انتخابگرهای مشترکِ آزمایشگاه (صفحه، قسمت) که انتخاب را در پارامترهای آدرس نگه می‌دارند تا لینک‌پذیر باشد. */
 import { useCallback, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Empty, LinkButton, Loading, SelectField } from '../components/ui'
@@ -6,8 +7,10 @@ import type { PageLite } from './api'
 import type { EpisodeBrief } from './api2'
 import { useL } from './useL'
 
+/** هوکِ تنظیمِ یک پارامترِ query آدرس. */
 function useParamSetter() {
   const [params, setParams] = useSearchParams()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = useCallback(
     (next: Record<string, number | null>) => {
       const p = new URLSearchParams(params)
@@ -57,6 +60,7 @@ export function EpisodeForPage({ page, children }: { page: PageLite; children: (
   return <EpisodeSelect page={page} params={params} set={set}>{children}</EpisodeSelect>
 }
 
+/** لیستِ کشوییِ قسمت‌ها. */
 function EpisodeSelect({ page, params, set, children }: { page: PageLite; params: URLSearchParams; set: (n: Record<string, number | null>) => void; children: (page: PageLite, ep: EpisodeBrief) => ReactNode }) {
   const { s } = useL()
   const eps = useQuery<EpisodeBrief[]>(`/pages/${page.id}/episodes`)

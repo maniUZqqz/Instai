@@ -1,4 +1,6 @@
-"""The Remotion toolchain as the app sees it: what is installed (Node.js, npm packages, a browser), the setup run in progress, the project's files.
+"""زنجیرهٔ ابزارِ Remotion آن‌گونه که برنامه می‌بیند: چه چیزی نصب است (Node.js، بسته‌های npm، مرورگر)، نصبِ در جریان و فایل‌های پروژه. نصب را `scripts/setup_remotion.py` انجام می‌دهد؛ این ماژول فقط وضعیت و فهرستِ ترکیب‌ها (`COMPOSITIONS`) را می‌دهد.
+
+The Remotion toolchain as the app sees it: what is installed (Node.js, npm packages, a browser), the setup run in progress, the project's files.
 
 The installing itself is `scripts/setup_remotion.py` (stdlib only, runs before and beside the app); this module loads it by path, so there is one copy
 of that logic, and adds what only the app needs: the page's status, the code files the page shows, and the safe path of every file."""
@@ -41,6 +43,7 @@ def setup_module():
 
 
 def work_dir() -> Path:
+    """پوشهٔ کارِ Remotion (`data/remotion`)."""
     return Path(settings.DATA_DIR) / "remotion"
 
 
@@ -58,6 +61,7 @@ def _now_cached(m) -> dict:
 
 
 def clear_cache() -> None:
+    """کشِ وضعیت را خالی می‌کند."""
     _NOW.update(val=None, at=0.0)
 
 
@@ -149,10 +153,12 @@ def code_files() -> dict:
 
 
 def job_json_path(job_id: int) -> Path:
+    """مسیرِ `job.json` ی یک کارِ رندر."""
     return work_dir() / "jobs" / str(job_id) / "job.json"
 
 
 def write_job_json(job_id: int, spec: dict) -> Path:
+    """مشخصاتِ کارِ رندر را برای `render.mjs` می‌نویسد؛ مسیرِ فایل."""
     p = job_json_path(job_id)
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")

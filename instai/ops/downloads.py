@@ -1,4 +1,6 @@
-"""Scheduled downloads: every download InstAI makes (model packages, voices, ffmpeg, the optional anime models, Ollama models) is a queue job
+"""دانلودهای زمان‌بندی‌شده: هر دانلودِ InstAI (بسته‌های مدل، صداها، ffmpeg، مدل‌های اختیاریِ انیمه، مدل‌های Ollama) یک کارِ صف است که می‌تواند «الان»، «ساعتِ مشخص» یا «داخلِ بازهٔ شبانه» اجرا شود و روی این رایانه یا رایانهٔ دوم. هر دانلودِ تازه باید از `start_packages` / `start_ollama` بگذرد، هرگز مستقیم از download_models.py. مدل‌های غیرتجاری فقط پس از تأییدِ مجوز.
+
+Scheduled downloads: every download InstAI makes (model packages, voices, ffmpeg, the optional anime models, Ollama models) is a queue job
 that can start NOW, AT a time (03:30) or INSIDE the night window (default 02:00-07:00, local time), on this PC or on a paired worker PC.
 
 * a download waits for the clock AND for its computer: the window decides when, `defer` (jobs/queue.py) keeps it waiting while the target
@@ -95,6 +97,7 @@ def check_disk(missing_bytes: int, target_id: str = "local") -> None:
 
 
 def _schedule(when, now: datetime | None = None) -> tuple[dict, datetime | None]:
+    """«چه زمانی» را به قاعدهٔ زمان‌بندی و نخستین لحظهٔ مجاز تبدیل می‌کند؛ نامعتبر ⇐ DomainError."""
     try:
         sched = schedule.resolve(when, now=now)
     except schedule.ScheduleError as e:
@@ -114,6 +117,7 @@ def start_packages(packages: list[str], title: str, *, when=None, target=None, e
 
 
 def start_ollama(model: str, *, when=None) -> Job:
+    """دانلودِ یک مدلِ Ollama را در صف می‌گذارد (نامِ نامعتبر ⇐ خطای اعتبارسنجی)؛ کارِ ساخته‌شده را برمی‌گرداند."""
     model = (model or "").strip()
     if not OLLAMA_NAME.match(model):
         raise DomainError("validation_error", "نام مدل Ollama درست نیست؛ مثل qwen3:8b بنویسید.", http_status=400, details={"model": ["invalid"]},
@@ -140,6 +144,7 @@ def reschedule(job: Job, when) -> Job:
 
 
 def run_now(job: Job) -> Job:
+    """کارِ دانلود را همین حالا اجرا می‌کند (`reschedule(job, "now")`)."""
     return reschedule(job, "now")
 
 

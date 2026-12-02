@@ -1,4 +1,6 @@
-"""Developer tool: writes the ComfyUI API-graph templates of Phase 3 into instai/providers/comfy/templates/.
+"""ابزارِ توسعه‌دهنده: الگوهای گرافِ API ی ComfyUI در فاز ۳ را در `instai/providers/comfy/templates/` می‌نویسد (Wan i2v/flf، FLUX img2img، LoRA، Qwen، آموزش LoRA، SDXL انیمه). فقط وقتی گردش‌کار عوض شود لازم است؛ خروجی commit می‌شود.
+
+Developer tool: writes the ComfyUI API-graph templates of Phase 3 into instai/providers/comfy/templates/.
 
     python scripts/gen_comfy_templates.py
 
@@ -19,6 +21,7 @@ LORA = "lightx2v_I2V_14B_480p_cfg_step_distill_rank64_bf16.safetensors"
 
 
 def wan_graph(*, flf: bool, gguf: tuple[str, str] | None) -> dict:
+    """گرافِ Wan 2.2 i2v (یا flf)، با نسخهٔ GGUF اختیاری."""
     hi = "wan2.2_i2v_high_noise_14B_fp8_scaled.safetensors"
     lo = "wan2.2_i2v_low_noise_14B_fp8_scaled.safetensors"
     loader = lambda name: ({"class_type": "UnetLoaderGGUF", "inputs": {"unet_name": name}} if gguf else
@@ -55,6 +58,7 @@ def wan_graph(*, flf: bool, gguf: tuple[str, str] | None) -> dict:
 
 
 def flux_img2img() -> dict:
+    """گرافِ FLUX برای img2img."""
     return {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "FLUX.1 [dev] FP8.safetensors"}},
         "2": {"class_type": "KSampler", "inputs": {"model": ["1", 0], "positive": ["8", 0], "negative": ["3", 0], "latent_image": ["11", 0], "seed": 1, "steps": 24,
@@ -71,6 +75,7 @@ def flux_img2img() -> dict:
 
 
 def flux_lora() -> dict:
+    """گرافِ FLUX با بارگذاریِ LoRA (از روی الگوی t2i)."""
     g = json.loads((OUT / "flux_dev_fp8_t2i@1.json").read_text(encoding="utf-8"))
     g["9"] = {"class_type": "LoraLoader", "inputs": {"model": ["1", 0], "clip": ["1", 1], "lora_name": "character.safetensors", "strength_model": 0.9, "strength_clip": 0.9}}
     g["2"]["inputs"]["model"] = ["9", 0]
@@ -131,6 +136,7 @@ def sdxl_anime() -> dict:
 
 
 def write(name: str, graph: dict) -> None:
+    """یک گراف را به‌صورتِ `<name>@1.json` در پوشهٔ الگوها می‌نویسد."""
     (OUT / f"{name}@1.json").write_text(json.dumps(graph, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
     print("wrote", name)
 

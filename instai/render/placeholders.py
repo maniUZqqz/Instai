@@ -1,4 +1,6 @@
-"""Generated placeholder images (Pillow only): the keyframes of demo mode and tests, and parallax test layers.
+"""تصویرهای جایگزینِ تولیدشده (فقط Pillow): کیفریم‌های حالتِ نمایشی و آزمون و لایه‌های آزمایشِ پارالاکس. هنر نیست: هر کدام روی خودش می‌نویسد چه چیزی را نشان می‌دهد تا کسی با نتیجهٔ واقعی اشتباهش نگیرد.
+
+Generated placeholder images (Pillow only): the keyframes of demo mode and tests, and parallax test layers.
 Not artwork: every placeholder says what it stands for, so nobody mistakes it for a result."""
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ PALETTES = [((32, 44, 90), (200, 90, 120)), ((20, 70, 80), (240, 190, 90)), ((60
 
 
 def _font(size: int):
+    """فونتِ ساده برای نوشتنِ برچسب روی تصویر جایگزین."""
     try:
         return ImageFont.truetype(str(Path(__file__).parent / "fonts" / "Vazirmatn-Bold.ttf"), size)
     except OSError:
@@ -18,6 +21,7 @@ def _font(size: int):
 
 
 def make_placeholder(path: str | Path, width: int, height: int, label: str, seed: str = "") -> Path:
+    """تصویرِ جایگزینِ تولیدشده (گرادیانِ پایدار از seed + برچسبِ «این چه چیزی را نشان می‌دهد») می‌سازد؛ هنر نیست."""
     h = int(hashlib.sha256(f"{seed}|{label}".encode()).hexdigest()[:8], 16)
     c1, c2 = PALETTES[h % len(PALETTES)]
     img = ImageOps.colorize(Image.linear_gradient("L").resize((width, height)), c1, c2)  # vertical gradient

@@ -1,4 +1,6 @@
-"""Synthetic vector pictures for the layout previews and the tests (no photo of a real person and no data of anybody).
+"""تصویرهای برداریِ ساختگی برای پیش‌نمایشِ چیدمان‌ها و آزمون‌ها (بدونِ عکسِ آدمِ واقعی و دادهٔ کسی): `person()` نیم‌تنه، `prop()` ابزار، `scene()` پس‌زمینه، `sample_context/sample_content` دادهٔ نمونه.
+
+Synthetic vector pictures for the layout previews and the tests (no photo of a real person and no data of anybody).
 
 * ``person()`` - a cartoon bust (RGBA, cut out) with a smile, standing in for a character face.
 * ``prop()``   - a simple bottle / box with a highlight (RGBA), standing in for an object.
@@ -18,6 +20,7 @@ from . import primitives as P
 
 def person(size: tuple[int, int] = (640, 820), skin: str = "#f2c29b", shirt: str = "#2563eb", hair: str = "#2b1d14",
            mood: str = "happy") -> Image.Image:
+    """نیم‌تنهٔ کارتونیِ برشی (RGBA) با لبخند، به جای چهرهٔ شخصیت (بدونِ عکسِ آدمِ واقعی)."""
     W, H = size
     k = 3
     big = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0))
@@ -60,6 +63,7 @@ def person(size: tuple[int, int] = (640, 820), skin: str = "#f2c29b", shirt: str
 
 
 def prop(size: tuple[int, int] = (520, 760), color: str = "#e11d48", cap: str = "#111827") -> Image.Image:
+    """یک ابزار/قوطیِ برداریِ ساده (RGBA)."""
     W, H = size
     k = 3
     big = Image.new("RGBA", (W * k, H * k), (0, 0, 0, 0))
@@ -81,6 +85,7 @@ def prop(size: tuple[int, int] = (520, 760), color: str = "#e11d48", cap: str = 
 
 def scene(size: tuple[int, int] = (1280, 800), seed: int = 4, palette: tuple[str, str, str] = ("#0ea5e9", "#a7f3d0", "#f59e0b")
           ) -> Image.Image:
+    """یک پس‌زمینهٔ برداریِ تصادفیِ قطعی (seed) با پالت."""
     rnd = random.Random(seed)
     W, H = size
     img = P.gradient(size, [(0.0, palette[0]), (0.55, palette[1]), (1.0, palette[2])], 90).convert("RGBA")

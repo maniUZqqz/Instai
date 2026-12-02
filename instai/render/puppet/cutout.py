@@ -1,4 +1,6 @@
-"""Cut a part out of its background (Pillow only) and, when onnxruntime + the BiRefNet-lite model are installed, with AI.
+"""بریدنِ یک قطعه از پس‌زمینه‌اش (فقط Pillow: پرکردنِ سیل از لبه با تحملِ رنگ) و در صورتِ نصبِ onnxruntime و مدلِ BiRefNet-lite با هوش مصنوعی. فراخوان: production/rigbuild.py.
+
+Cut a part out of its background (Pillow only) and, when onnxruntime + the BiRefNet-lite model are installed, with AI.
 
 * `remove_background`: flood fill from the image border with a colour tolerance (works for parts drawn on a flat white / chroma
   background, which is how the character-sheet parts are generated), edges feathered a little.
@@ -44,6 +46,7 @@ def remove_background(img: Image.Image, tolerance: int = 38, feather: float = 1.
 
 
 def birefnet_available() -> tuple[bool, str]:
+    """(آماده است؟، توضیح) برای بریدنِ هوشمند با onnxruntime و مدلِ BiRefNet-lite."""
     from instai.core import runtime
 
     model = runtime.models_root() / "birefnet" / "birefnet-lite.onnx"
@@ -90,6 +93,7 @@ def cut_part(img: Image.Image, method: str = "auto") -> Image.Image:
 
 
 def save_png(img: Image.Image, path: Path) -> Path:
+    """تصویر را در PNG می‌نویسد (پوشه ساخته می‌شود)."""
     path.parent.mkdir(parents=True, exist_ok=True)
     img.save(path)
     return path

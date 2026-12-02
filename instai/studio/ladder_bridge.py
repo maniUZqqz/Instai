@@ -1,4 +1,6 @@
-"""What the ladder reads from the rest of InstAI: live snapshots for the bridge stages (bible, character models, script, storyboard, animatic, design, key art,
+"""آنچه نردبان از بقیهٔ InstAI می‌خواند: عکس‌های زنده برای مرحله‌های «پل» (بایبل، مدل شخصیت، فیلم‌نامه، استوری‌بورد، انیماتیک، طراحی، تصویرِ اصلی، انیمیشن، ترکیب)، مرحله‌های مشتق (طرحِ روایت، برنامهٔ تدوین، تحویل، فهرستِ نما، چیدمان) و زمینهٔ مدل برای تولید. `LIVE` و `DERIVE` جدولِ تابع‌هاست. هرچه `live_*` برمی‌گرداند باید JSON‌پذیر باشد (`json_safe`).
+
+What the ladder reads from the rest of InstAI: live snapshots for the bridge stages (bible, character models, script, storyboard, animatic, design, key art,
 animation, compositing), derived stages (narration plan, edit plan, delivery, plus fallbacks) and the context handed to the writing roles."""
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from . import preprod
 
 
 def h(data) -> str:
+    """هشِ کوتاهِ پایدار از یک ساختارِ JSON (برای شناختنِ تغییر)."""
     return hashlib.sha1(json.dumps(data, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:20]
 
 
@@ -24,7 +27,10 @@ def json_safe(data):
     from django.core.serializers.json import DjangoJSONEncoder
 
     class _Encoder(DjangoJSONEncoder):
+        """رمزگذارِ JSON که مقدارِ ناشناخته را به رشته تبدیل می‌کند."""
+
         def default(self, o):
+            """مقدارِ غیرِ JSON را با Django یا `str()` تبدیل می‌کند."""
             try:
                 return super().default(o)
             except TypeError:
@@ -34,20 +40,24 @@ def json_safe(data):
 
 
 def _state_idx(ep) -> int:
+    """جایگاهِ وضعیتِ قسمت در ترتیبِ ماشینِ وضعیت (۱- اگر ناشناخته)."""
     return states.idx(ep.state) if ep.state in states.ORDER else -1
 
 
 def _asset_row(a: Asset | None) -> dict | None:
+    """دارایی را به دیکشنریِ کوچک (شناسه، آدرس، هش، تأیید) تبدیل می‌کند."""
     return {"id": a.pk, "url": a.url, "sha": a.sha256[:12], "approved": a.approved} if a else None
 
 
 def _current(shot, role: str) -> Asset | None:
+    """داراییِ جاریِ یک نما با نقشِ مشخص."""
     return Asset.objects.filter(shot=shot, role=role, is_current=True).order_by("-version").first()
 
 
 # ------------------------------------------------------------------ live snapshots of bridged stages
 
 def live_bible(series, ep):
+    """عکسِ زندهٔ بایبل (داده، آماده بودن، هش)."""
     from . import services
     from .models import SeriesBible
 
@@ -57,6 +67,7 @@ def live_bible(series, ep):
 
 
 def live_character_models(series, ep):
+    """عکسِ زندهٔ مدل‌های شخصیت (قفل هویت، نسخه، وضعیتِ هر شخصیت)."""
     from instai.identity.models import CharacterLock
 
     chars = list(series.page.characters.all())
@@ -72,11 +83,13 @@ def live_character_models(series, ep):
 
 
 def live_script(series, ep):
+    """عکسِ زندهٔ فیلم‌نامه (آماده اگر دست‌کم سه بلوک)."""
     sc = ep.script or {}
     return {"hash": h(sc), "data": sc, "ready": len(sc.get("blocks", [])) >= 3, "approved_elsewhere": _state_idx(ep) >= states.idx(states.STORYBOARDING)}
 
 
 def live_storyboard(series, ep):
+    """عکسِ زندهٔ استوری‌بورد."""
     sb = story_services.storyboard_dict(ep)
     return {"hash": h(sb), "data": sb, "ready": bool(sb), "approved_elsewhere": _state_idx(ep) >= states.idx(states.ASSET_GENERATION)}
 
@@ -95,12 +108,14 @@ def live_animatic(series, ep):
 
 
 def live_design(series, ep):
+    """عکسِ زندهٔ برگه‌های طراحی."""
     rows = [[s.kind, s.subject, s.prompt, s.approved, s.asset_id] for s in ep.design_sheets.all()]
     data = {"sheets": [preprod.sheet_dict(s) for s in ep.design_sheets.select_related("asset")]}
     return {"hash": h(rows), "data": data, "ready": bool(rows), "approved_elsewhere": "design" in preprod.approvals(ep)}
 
 
 def live_key_art(series, ep):
+    """عکسِ زندهٔ تصویرِ اصلیِ نماها (کیفریم‌ها) و ثباتِ شخصیت‌ها."""
     from instai.identity import check
 
     shots = story_services.all_shots(ep)
@@ -134,12 +149,14 @@ def live_animation(series, ep):
 
 
 def live_compositing(series, ep):
+    """عکسِ زندهٔ ویدئوی ترکیب‌شده (دارایی final/preview)."""
     a = (Asset.objects.filter(episode=ep, shot__isnull=True, role__in=("final", "preview"), is_current=True).order_by("-created_at").first())
     return {"hash": a.sha256 if a else "", "data": {"asset": _asset_row(a), "role": a.role if a else "", "duration_sec": a.duration_sec if a else None}, "ready": a is not None,
             "approved_elsewhere": False}
 
 
 def live_look(series, ep):
+    """عکسِ زندهٔ «ظاهر» سریال (سبک و تم)."""
     look = dict(series.look or {})
     return {"hash": h(look), "data": look, "ready": bool(look.get("style_key")), "approved_elsewhere": False}
 
@@ -149,6 +166,7 @@ LIVE = {"bible": live_bible, "character_models": live_character_models, "script"
 
 
 def live(key: str, series, ep) -> dict | None:
+    """عکسِ زندهٔ مرحلهٔ `key` یا None."""
     fn = LIVE.get(key)
     if not fn:
         return None
@@ -160,6 +178,7 @@ def live(key: str, series, ep) -> dict | None:
 # ------------------------------------------------------------------ derived stages
 
 def derive_narration(series, ep) -> dict:
+    """طرحِ روایت را (خط‌ها با صدای شخصیت) از روی نماها می‌سازد."""
     shots = story_services.all_shots(ep)
     cast = {r["name"]: r for r in preprod.casting_rows(ep)}
     lines = []
@@ -173,6 +192,7 @@ def derive_narration(series, ep) -> dict:
 
 
 def derive_edit(series, ep) -> dict:
+    """برنامهٔ تدوین (برش‌ها و گذارها) را از روی نماها می‌سازد."""
     shots = story_services.all_shots(ep)
     cuts = [{"shot": i, "seconds": round(float(s.duration_sec), 2), "transition": s.transition or "cut",
              "note": "" if 0.8 <= float(s.duration_sec) <= 6 else "very short or very long shot"} for i, s in enumerate(shots, 1)]
@@ -184,6 +204,7 @@ def derive_edit(series, ep) -> dict:
 
 
 def derive_delivery(series, ep) -> dict:
+    """برنامهٔ تحویل (نسبت تصویر، کپشن، هشتگ) را از صفحه می‌سازد."""
     page = series.page
     aspect = page.profile("visual").get("aspect_ratio") or "9:16"
     pub = page.profile("publishing")
@@ -201,12 +222,14 @@ def derive_delivery(series, ep) -> dict:
 
 
 def derive_shot_list(series, ep) -> dict:
+    """فهرستِ نماها (اندازه، زاویه، حرکت) از روی استوری‌بورد."""
     shots = story_services.all_shots(ep)
     return {"shots": [{"scene": s.scene.index, "size": "MS", "angle": "eye-level", "movement": (s.camera or {}).get("move", "static"), "characters": [], "action": s.description or s.narration,
                        "seconds": float(s.duration_sec), "transition": s.transition or "cut", "notes": ""} for s in shots]}
 
 
 def derive_layout(series, ep) -> dict:
+    """چیدمانِ هر نما (پس‌زمینه، صحنه‌پردازی، دوربین)."""
     shots = story_services.all_shots(ep)
     return {"layouts": [{"shot": i, "background": s.scene.location, "staging": s.description, "camera": (s.camera or {}).get("move", "static"), "lighting": "", "props": []}
                         for i, s in enumerate(shots, 1)]}
@@ -216,12 +239,14 @@ DERIVE = {"narration": derive_narration, "edit": derive_edit, "delivery": derive
 
 
 def derive(key: str, series, ep) -> dict:
+    """مرحلهٔ مشتقِ `key` را با تابعِ ثبت‌شده می‌سازد."""
     return DERIVE[key](series, ep)
 
 
 # ------------------------------------------------------------------ context for the roles
 
 def _latest_data(series, ep, key: str) -> dict:
+    """دادهٔ آخرین نسخهٔ یک مرحله ({} اگر نیست)."""
     from . import ladder
 
     d = ladder.doc(series, ep, key)
@@ -230,6 +255,7 @@ def _latest_data(series, ep, key: str) -> dict:
 
 
 def context(key: str, series, ep, language: str, instruction: str = "") -> dict:
+    """ورودیِ مدل برای نوشتنِ یک مرحله: متای سریال/قسمت، ظاهر، دادهٔ مرحله‌های پیش‌نیاز و دستورِ مالک."""
     from instai.jobs.handlers.story import series_meta
     from instai.styles import library
 

@@ -1,4 +1,6 @@
-"""No raw English key in the Persian screens of the studio pipeline: every word the server can send as a plain key (stick-figure options, expressions, colour-key roles,
+"""نامِ فارسیِ واژه‌های ثابتِ رابط (رنگ، پایان، صدا ...).
+
+No raw English key in the Persian screens of the studio pipeline: every word the server can send as a plain key (stick-figure options, expressions, colour-key roles,
 colour names, ending types, sound cues, grade presets) has a Persian name in `frontend/src/pipeline/kit.tsx` (`word()`), and the English anchor reads correctly."""
 from __future__ import annotations
 
@@ -13,12 +15,14 @@ KIT = Path(__file__).resolve().parents[1] / "frontend" / "src" / "pipeline" / "k
 
 
 def _persian_words() -> dict[str, str]:
+    """تابعِ کمکیِ آزمون: persian words."""
     text = KIT.read_text(encoding="utf-8")
     block = text[text.index("const WORDS_FA"):text.index("/** `word(lang")]
     return dict(re.findall(r"\b([a-z_]+): '([^']+)'", block))
 
 
 def test_every_key_the_server_sends_has_a_persian_name():
+    """آزمون: every key the server sends has a persian name."""
     fa = _persian_words()
     wanted = set()
     for vals in (S.HEAD_STYLES, S.EYE_STYLES, S.HATS, S.HAIRS, S.NECK, S.EXTRAS, S.PROPS, S.EXPRESSIONS, ladder_stages.CUES, ladder_stages.PRESETS):
@@ -34,6 +38,7 @@ def test_every_key_the_server_sends_has_a_persian_name():
 
 
 def test_the_screens_use_word_for_the_keys_they_print():
+    """آزمون: the screens use word for the keys they print."""
     root = KIT.parent
     assert "word(lang, p.role" in (root / "Identity.tsx").read_text(encoding="utf-8")                        # colour key
     assert "word(lang, k)" in (root / "Choice.tsx").read_text(encoding="utf-8")                              # the endings line of the review
@@ -71,6 +76,7 @@ def test_the_screens_name_a_character_role_and_the_ladder_labels_every_field():
 
 
 def test_identity_words_use_a_and_an_correctly():
+    """آزمون: identity words use a and an correctly."""
     spec = S.normalize({"limb_colour": "#e8a22b", "hat": "beanie", "hat_colour": "#e8a22b", "neck": "scarf", "neck_colour": "#f26b21", "head_fill": "#e8a22b"})
     text = S.anchor_text(spec)
     assert "an amber beanie" in text and "an orange scarf" in text and "an amber-limbed" in text and "an amber round head" in text

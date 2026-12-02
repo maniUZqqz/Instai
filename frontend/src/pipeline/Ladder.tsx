@@ -1,3 +1,6 @@
+/**
+ * «نردبانِ استودیو»: صفحهٔ بازبینیِ مرحله‌ها (نسخه‌ها، ویرایش، تولید با مدل، تأیید، بازگردانی، مقایسه) برای سریال و قسمت؛ ویرایشگرِ هر مرحله از طرحِ ستون/فیلدِ سرور ساخته می‌شود. داده از `/api/series/<id>/ladder` و `/api/episodes/<id>/ladder`.
+ */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
@@ -22,14 +25,23 @@ type Data = Record<string, any>
 
 /** Where a bridged stage is made (a link target relative to the episode / series). */
 const WHERE: Record<string, (id: number, scope: string) => { to: string; fa: string; en: string } | null> = {
+  /** ویرایشگرِ مرحلهٔ «بایبل». */
   bible: (id) => ({ to: `/series/${id}#develop`, fa: 'اتاق توسعه', en: 'Development room' }),
+  /** ویرایشگرِ مرحلهٔ «مدلِ شخصیت‌ها». */
   character_models: () => null,
+  /** ویرایشگرِ مرحلهٔ «فیلم‌نامه». */
   script: (id) => ({ to: `/episodes/${id}#script`, fa: 'فیلم‌نامه', en: 'Script tab' }),
+  /** ویرایشگرِ مرحلهٔ «استوری‌بورد». */
   storyboard: (id) => ({ to: `/episodes/${id}#storyboard`, fa: 'استوری‌بورد', en: 'Storyboard tab' }),
+  /** ویرایشگرِ مرحلهٔ «انیماتیک». */
   animatic: (id) => ({ to: `/episodes/${id}#studio`, fa: 'پیش‌تولید', en: 'Pre-production tab' }),
+  /** ویرایشگرِ مرحلهٔ «طراحی». */
   design: (id) => ({ to: `/episodes/${id}#studio`, fa: 'پیش‌تولید', en: 'Pre-production tab' }),
+  /** ویرایشگرِ مرحلهٔ «تصویرِ اصلی». */
   key_art: (id) => ({ to: `/episodes/${id}#production`, fa: 'تولید', en: 'Production tab' }),
+  /** ویرایشگرِ مرحلهٔ «انیمیشن». */
   animation: (id) => ({ to: `/episodes/${id}#production`, fa: 'تولید', en: 'Production tab' }),
+  /** ویرایشگرِ مرحلهٔ «ترکیب». */
   compositing: (id) => ({ to: `/episodes/${id}#production`, fa: 'تولید', en: 'Production tab' }),
 }
 
@@ -74,9 +86,12 @@ const VERDICT_TONE: Record<string, 'neutral' | 'ok' | 'warn' | 'err' | 'info'> =
 /** The automatic self-test of the studio pipeline: what was checked by itself, what passed, what was skipped and why (models not installed yet, GPU PC off). */
 function SelfTestCard() {
   const { L, lang, n } = usePL()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<STPayload>('/studio/selftest', { interval: (d) => (d?.running ? 4000 : false) })
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => q.reload() })
   const text: Record<string, string> = { ok: L('درست', 'Passed'), warn: L('هشدار', 'Warning'), fail: L('خطا', 'Failed'), skip: L('رد شد', 'Skipped'), pending: L('منتظر', 'Waiting') }
+  /** عمل را اجرا می‌کند. */
   const run = (gpu: boolean) => runner.start(() => api.post<{ job: any }>('/studio/selftest', { gpu }))
   const rep = q.data?.report
   const waiting = rep ? rep.checks.filter((c) => c.verdict === 'pending').length : 0           // checks that wait for the GPU PC: "all sound" would be a claim about what has not run
@@ -113,6 +128,7 @@ function SelfTestCard() {
   )
 }
 
+/** کارتِ یک مرحلهٔ نردبان (وضعیت، نسخه، دکمه‌ها). */
 function StageCard({ s, base, id, scope, stages, onChanged, setPayload }: { s: Stage; base: string; id: number; scope: string; stages: Stage[]; onChanged: () => void; setPayload: (d: Payload) => void }) {
   const { L, lang, n } = usePL()
   const act = useAction()
@@ -123,15 +139,19 @@ function StageCard({ s, base, id, scope, stages, onChanged, setPayload }: { s: S
   const [note, setNote] = useState('')
   const [instruction, setInstruction] = useState('')
   const [showVersions, setShowVersions] = useState(false)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => onChanged() })
   useEffect(() => { if (!editing) setDraft(s.data ?? {}) }, [s.data, editing])
   const names = s.blocked_by.map((k) => { const b = stages.find((x) => x.key === k); return b ? L(b.fa, b.en) : k })
+  /** یک درخواستِ API را می‌فرستد و نتیجه را برمی‌گرداند. */
   const call = async (path: string, body: unknown = {}, method: 'post' | 'put' = 'post') => {
     const d = await act.run(() => (method === 'post' ? api.post<Payload>(`${base}/${s.key}${path}`, body) : api.put<Payload>(`${base}/${s.key}${path}`, body)))
     if (d) setPayload(d)
     return d
   }
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => { if (await call('', { data: draft, note: note || L('ویرایش دستی', 'Edited by hand') }, 'put')) { setEditing(false); setNote('') } }
+  /** تولید با مدل را در صف می‌گذارد. */
   const generate = () => runner.start(() => api.post<{ job: any }>(`${base}/${s.key}/generate`, { instruction, language: lang }))
   const statusText = { empty: L('خالی', 'Empty'), draft: L('پیش‌نویس', 'Draft'), approved: L('تأییدشده', 'Approved'), stale: L('کهنه', 'Stale') }[s.status]
   const where = WHERE[s.key]?.(id, scope)
@@ -180,6 +200,7 @@ function StageCard({ s, base, id, scope, stages, onChanged, setPayload }: { s: S
   )
 }
 
+/** بخشِ مدلِ شخصیت‌ها در نردبان. */
 function CharacterModels({ s }: { s: Stage }) {
   const { L, lang } = usePL()
   const rows = (s.data?.characters ?? []) as { id: number; name: string; status: string; version: number; source: string; anchor: string; palette: { hex: string; role: string }[] }[]
@@ -198,6 +219,7 @@ function CharacterModels({ s }: { s: Stage }) {
   )
 }
 
+/** فهرستِ نسخه‌های یک مرحله (دیدن، مقایسه، بازگردانی). */
 function Versions({ s, base, setPayload }: { s: Stage; base: string; setPayload: (d: Payload) => void }) {
   const { L } = usePL()
   const act = useAction()
@@ -241,6 +263,7 @@ function StyleLine({ data }: { data: Data }) {
   return key ? <div data-testid="ladder-style-line"><b className="small">{L('سبک هنری', 'Art style')}</b><div>{parts.join(' · ')}</div></div> : null
 }
 
+/** نمای کاملِ یک مرحله. */
 function StageView({ s }: { s: Stage }) {
   const { L, pick, lang } = usePL()
   const data = s.data
@@ -273,8 +296,10 @@ function StageView({ s }: { s: Stage }) {
   )
 }
 
+/** فیلدهای قابلِ ویرایشِ مرحله از طرحِ سرور. */
 function StageFields({ s, data, onChange }: { s: Stage; data: Data; onChange: (d: Data) => void }) {
   const { L, pick } = usePL()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (k: string, v: unknown) => onChange({ ...data, [k]: v })
   return (
     <div className="stack-sm">
@@ -291,6 +316,7 @@ function StageFields({ s, data, onChange }: { s: Stage; data: Data; onChange: (d
   )
 }
 
+/** ویرایشگرِ جدولی (ردیف‌ها) برای مرحله‌های فهرست‌مانند. */
 function RowsEditor({ label, cols, rows, onChange }: { label: string; cols: Col[]; rows: Data[]; onChange: (r: Data[]) => void }) {
   const { L, pick, lang } = usePL()
   const setCell = (i: number, k: string, v: unknown) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))

@@ -1,3 +1,4 @@
+/** بررسیِ پیش از تولید: اگر نمایی فنِ عروسکی دارد ولی ریگ ندارد از مالک می‌پرسد (ساختِ ریگ یا تنزل). */
 import { api } from '../../api/client'
 import type { Preflight } from '../../api/types'
 import type { Choice } from '../../components/feedback'

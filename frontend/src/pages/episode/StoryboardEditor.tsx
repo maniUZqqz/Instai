@@ -1,3 +1,4 @@
+/** ویرایشگرِ استوری‌بوردِ قسمت: صحنه‌ها و نماها (توصیف، پرامپتِ تصویر، مدت، فنِ تولید)، تولید با مدل و تأیید. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import type { Episode, EpisodeEstimate, PageDetail, Preflight, Shot, ShotFallback } from '../../api/types'
@@ -34,8 +35,10 @@ interface DScene {
 }
 
 let seq = 0
+/** کلیدِ یکتای محلی برای عنصرِ فهرست. */
 const nk = () => `n${++seq}`
 
+/** یک نما را به پیش‌نویس تبدیل می‌کند. */
 function fromShot(s: Shot): DShot {
   return {
     key: `s${s.id}`,
@@ -52,11 +55,15 @@ function fromShot(s: Shot): DShot {
     transition: s.transition || 'cut',
   }
 }
+/** استوری‌بوردِ قسمت را به پیش‌نویس تبدیل می‌کند. */
 const fromEp = (ep: Episode): DScene[] =>
   ep.scenes.map((sc) => ({ key: `c${sc.id}`, id: sc.id, title: sc.title, summary: sc.summary, location: sc.location, characters: sc.characters, approved: sc.approved, shots: sc.shots.map(fromShot) }))
 
+/** فیلدهای قابلِ ویرایشِ یک نما. */
 const shotFields = (s: DShot) => [s.description, s.image_prompt, s.technique, s.move, s.intensity, s.duration_sec, s.narration, s.speaker, s.sfx, s.transition]
+/** ساختارِ صحنه‌ها و نماها. */
 const structure = (d: DScene[]) => JSON.stringify(d.map((sc) => [sc.id ?? 'new', sc.title, sc.summary, sc.location, sc.shots.map((s) => s.id ?? 'new')]))
+/** پیش‌نویس را به بدنهٔ API تبدیل می‌کند. */
 const toPayload = (s: DShot) => ({
   description: s.description.trim(),
   image_prompt: s.image_prompt.trim(),
@@ -69,6 +76,7 @@ const toPayload = (s: DShot) => ({
   transition: s.transition,
 })
 
+/** ویرایشگرِ استوری‌بورد. */
 export function StoryboardEditor({ ep, page, speakers, editable, structureEditable, hasMedia, onSavedEp, onChanged, onRegenerate }: {
   ep: Episode
   page: PageDetail | undefined
@@ -119,6 +127,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
     return c
   }
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     if (structural) {
       if (hasMedia && !(await confirm({ message: t('sbd.structure_confirm'), confirmLabel: t('common.save'), danger: true }))) return
@@ -237,6 +246,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
   )
 }
 
+/** کارتِ یک نما. */
 function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptions, speakers, onChange, onMove, onRemove, canRemove, onChanged, onRegenerate, hasMedia, epState, fallback, onAutoRig }: {
   n: number
   sh: DShot
@@ -275,6 +285,7 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
       onRegenerate()
     }
   }
+  /** مورد را تأیید می‌کند. */
   const approve = () => server && act.run(async () => { await api.post(`/shots/${server.id}/approve`, { approved: !server.approved }); onChanged() })
   return (
     <div className={'shot-card' + (server?.approved ? ' approved' : '')}>

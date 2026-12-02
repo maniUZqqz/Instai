@@ -59,6 +59,7 @@ export const DEFAULT_KIT: StyleKit = {
 
 const HEX = /^#[0-9a-fA-F]{6}$/
 
+/** رنگ را به `#rrggbb` نرمال می‌کند. */
 function hex(v: unknown, fallback: string): string {
   return typeof v === 'string' && HEX.test(v) ? v : fallback
 }
@@ -69,6 +70,7 @@ export function normalizeKit(raw?: Partial<StyleKit> | null): StyleKit {
   const p = (r.palette ?? {}) as Partial<Palette>
   const t = (r.typography ?? {}) as Partial<Typography>
   const d = DEFAULT_KIT
+  /** یک مورد را برمی‌گزیند. */
   const pick = <T extends string>(v: unknown, allowed: readonly T[], fb: T): T => (allowed.includes(v as T) ? (v as T) : fb)
   return {
     key: String(r.key || d.key),
@@ -96,6 +98,7 @@ export function normalizeKit(raw?: Partial<StyleKit> | null): StyleKit {
   }
 }
 
+/** کانال‌های RGB یک رنگ. */
 function channels(c: string): [number, number, number] {
   return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]
 }
@@ -110,6 +113,7 @@ export function luminance(c: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b
 }
 
+/** نسبتِ کنتراستِ دو رنگ. */
 export function contrast(a: string, b: string): number {
   const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m)
   return (x + 0.05) / (y + 0.05)
@@ -132,6 +136,7 @@ export function accentOn(bg: string, accent: string, min = 3): string {
   return text
 }
 
+/** دو رنگ را می‌آمیزد. */
 export function mix(a: string, b: string, t: number): string {
   const [r1, g1, b1] = channels(a)
   const [r2, g2, b2] = channels(b)
@@ -144,6 +149,7 @@ export function isRtlText(s: string): boolean {
   return /[֐-ࣿיִ-﷿ﹰ-﻿]/.test(s)
 }
 
+/** حالتِ حروفِ عنوان (عادی/بزرگ/کوچک) را بر متن اعمال می‌کند. */
 export function applyCase(s: string, mode: Typography['title_case']): string {
   if (mode === 'upper') return s.toUpperCase()
   if (mode === 'lower') return s.toLowerCase()

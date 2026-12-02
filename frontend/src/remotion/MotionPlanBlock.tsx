@@ -1,3 +1,6 @@
+/**
+ * بلوکِ «برنامهٔ صحنه» برای هر نمای موشن‌گرافیک در ویرایشگرِ قسمت: پیش‌نمایشِ زنده با `@remotion/player`، ویرایشِ با دستورِ متنی، undo/redo، بازرسی و نقدِ بصری. داده از `/api/shots/<id>/motion` و `/api/motion/plans/*`.
+ */
 import { Player } from '@remotion/player'
 import { useMemo, useState } from 'react'
 import { api } from '../api/client'
@@ -16,6 +19,7 @@ const labelOf = (type: string, lang: 'fa' | 'en') => {
   return d ? (lang === 'en' ? d.en : d.fa) : type
 }
 
+/** نمایشِ فریم‌های کلیدیِ نقد. */
 function Frames({ rows, title }: { rows: { scene: number; image_rel: string }[]; title: string }) {
   const shown = rows.filter((r) => r.image_rel)
   if (!shown.length) return null
@@ -29,6 +33,7 @@ function Frames({ rows, title }: { rows: { scene: number; image_rel: string }[];
   )
 }
 
+/** نمایشِ دورهای نقدِ بصری. */
 function Rounds({ rounds, lang }: { rounds: MotionRound[]; lang: 'fa' | 'en' }) {
   const { t } = useI18n()
   return (
@@ -56,18 +61,23 @@ function Rounds({ rounds, lang }: { rounds: MotionRound[]; lang: 'fa' | 'en' }) 
 export function MotionPlanBlock({ shotId, editable, dirty }: { shotId: number; editable: boolean; dirty: boolean }) {
   const { t, tr, lang } = useI18n()
   const act = useAction()
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => q.reload() })
   const [ask, setAsk] = useState('')
   const [said, setSaid] = useState('')
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<MotionShotState>(`/shots/${shotId}/motion`, { interval: (d) => (d && d.plan && d.plan.critique?.state === 'running' ? 4000 : false) })
   const st = q.data
   const plan: MotionPlanDto | null = st?.plan ?? null
   const spec = plan?.spec
+  /** فراداده‌ی مورد را برمی‌گرداند. */
   const meta = useMemo(() => (st && spec ? planMeta({ kit: st.kit as unknown as StyleKit, size: st.size, spec: spec as any }) : null), [st, spec])
+  /** ورودی‌های لازم را می‌سازد. */
   const props = useMemo(() => (st && spec ? { kit: st.kit as unknown as StyleKit, size: st.size, spec: spec as any, fontBase: 'page' } : null), [st, spec])
 
   const job = (action: 'write' | 'qa' | 'critique', success: string) =>
     void act.run(() => runner.start(() => api.post(`/shots/${shotId}/motion`, { action, force: true })), { success })
+  /** ویرایشِ جزئی را به API می‌فرستد. */
   const patch = () =>
     plan &&
     void act.run(async () => {

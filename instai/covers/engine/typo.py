@@ -1,4 +1,6 @@
-"""The cover text: layout, automatic fitting, outline / shadow / glow / extrusion and the highlighted word, in Persian (right to left) and English.
+"""متنِ کاور: چینش، برازشِ خودکار، لبه/سایه/درخشش/برجسته‌سازی و کلمهٔ هایلایت‌شده به فارسی (راست‌به‌چپ) و انگلیسی. Pillow می‌کشد؛ فارسی با libraqm شکل می‌گیرد و اگر نبود با شکل‌دهیِ داخلیِ `render/fa_text`. `render_text(text, style, box)` مرکزِ کار است و `TextBlock` می‌دهد.
+
+The cover text: layout, automatic fitting, outline / shadow / glow / extrusion and the highlighted word, in Persian (right to left) and English.
 
 Pillow draws it. Persian is shaped by libraqm when it works; when it does not (the owner's Windows Pillow has no FriBidi) the built-in shaper of
 ``instai.render.fa_text`` (contextual forms + a simplified bidi order, drawn with Pillow's basic layout) is used, and both give the same picture for ordinary
@@ -55,6 +57,7 @@ _FORCE = threading.local()
 
 
 def use_raqm() -> bool:
+    """True اگر libraqm هست و اجبارِ حالتِ ساده نشده."""
     return HAS_RAQM and not getattr(_FORCE, "basic", False)
 
 
@@ -70,6 +73,7 @@ def basic_layout(on: bool = True):
 
 
 def is_rtl(text: str) -> bool:
+    """True اگر متن راست‌به‌چپ است."""
     return bool(_RTL_RE.search(text or ""))
 
 
@@ -84,14 +88,17 @@ def font_path(key: str, weight: int) -> str:
 
 @lru_cache(maxsize=96)
 def _font_cached(path: str, px: int, raqm: bool):
+    """فونتِ Pillow را (با مسیر، اندازه و موتور) کش می‌کند."""
     return ImageFont.truetype(path, px, layout_engine=ImageFont.Layout.RAQM if raqm else ImageFont.Layout.BASIC)
 
 
 def _font(path: str, px: int):
+    """فونتِ آماده با اندازهٔ صحیح."""
     return _font_cached(path, int(px), use_raqm())
 
 
 def _kw(rtl: bool) -> dict:
+    """آرگومان‌های راست‌به‌چپِ Pillow (جهت و زبان) در صورتِ نیاز."""
     return {"direction": "rtl", "language": "fa"} if (rtl and use_raqm()) else {}
 
 
@@ -117,12 +124,15 @@ def to_fa_digits(text: str) -> str:
 
 
 def clean(text) -> str:
+    """متن را از نویسه‌های کنترلی پاک می‌کند."""
     t = re.sub(r"[\x00-\x08\x0b-\x1f\x7f]+", " ", str(text or ""))
     return re.sub(r"[ \t]+", " ", t).strip()
 
 
 @dataclass
 class TextStyle:
+    """سبکِ متن (رنگ، گرادیان، هایلایت، لبه، سایه، درخشش، برجسته‌سازی، اندازه ...)."""
+
     fill: str = "#ffffff"
     fill2: str | None = None          # bottom of the vertical fill gradient
     hl: str | None = None             # colour of the highlighted word
@@ -143,6 +153,8 @@ class TextStyle:
 
 @dataclass
 class TextBlock:
+    """نتیجهٔ رسمِ متن: تصویرِ RGBA، اندازهٔ اسمی، مبدأ و تعدادِ خط."""
+
     img: Image.Image                  # RGBA (including the edges of the effects)
     nominal: tuple[int, int]          # size of the nominal box of the text (without effects)
     origin: tuple[int, int]           # offset of the nominal box's corner inside img
@@ -152,6 +164,7 @@ class TextBlock:
 
     @property
     def size(self) -> tuple[int, int]:
+        """اندازهٔ کلِ تصویرِ بلوک."""
         return self.img.size
 
 
@@ -227,6 +240,7 @@ def _balance(words, widths, space, avail, n_lines) -> list[list[int]]:
 
 
 def _line_width(idx: list[int], widths: list[float], space: float) -> float:
+    """پهنای یک خط (جمعِ کلمه‌ها + فاصله‌ها)."""
     return sum(widths[i] for i in idx) + space * max(0, len(idx) - 1)
 
 
@@ -326,6 +340,7 @@ def render_text(text: str, box_w: float, box_h: float, style: TextStyle, *, max_
     d_fill, d_hl, d_stroke = ImageDraw.Draw(m_fill), ImageDraw.Draw(m_hl), ImageDraw.Draw(m_stroke)
 
     def draw_to(draw, xy, s, anchor, stroke):
+        """یک متن را با لبهٔ اختیاری روی بوم می‌کشد."""
         if stroke:
             draw.text(xy, s, font=f, fill=255, anchor=anchor, stroke_width=sw, stroke_fill=255, **kw)
         else:

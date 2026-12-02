@@ -1,4 +1,6 @@
-"""Voice stack: engines with licence badges, Pocket/Edge adapters, on-demand audio servers (real server scripts in --fake mode),
+"""پشتهٔ صدا: موتورها، انتخابِ صدا، رضایتِ کلون.
+
+Voice stack: engines with licence badges, Pocket/Edge adapters, on-demand audio servers (real server scripts in --fake mode),
 SFX/music generators, voice casting per character and language, consent rules, voice licence in the QC report."""
 from __future__ import annotations
 
@@ -20,12 +22,14 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def _free_port() -> int:
+    """تابعِ کمکیِ آزمون: free port."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
 def wav_bytes(seconds=4.0, rate=24000, amp=0.3) -> bytes:
+    """تابعِ کمکیِ آزمون: wav bytes."""
     import math
     import struct
 
@@ -39,12 +43,19 @@ def wav_bytes(seconds=4.0, rate=24000, amp=0.3) -> bytes:
 
 
 class FakePocketGateway(ThreadingHTTPServer):
+    """کلاسِ کمکیِ آزمون: FakePocketGateway."""
+
     def __init__(self):
+        """تابعِ کمکیِ آزمون: init."""
         class H(BaseHTTPRequestHandler):
+            """کلاسِ کمکیِ آزمون: H."""
+
             def log_message(self, *a):
+                """تابعِ کمکیِ آزمون: log message."""
                 pass
 
             def _send(self, code, body, ctype="application/json"):
+                """تابعِ کمکیِ آزمون: send."""
                 self.send_response(code)
                 self.send_header("Content-Type", ctype)
                 self.send_header("Content-Length", str(len(body)))
@@ -52,6 +63,7 @@ class FakePocketGateway(ThreadingHTTPServer):
                 self.wfile.write(body)
 
             def do_GET(self):
+                """تابعِ کمکیِ آزمون: do GET."""
                 if self.path == "/api/voice/engines":
                     return self._send(200, json.dumps({"gateway": True, "engines": [{"id": "pocket", "available": True}]}).encode())
                 if self.path == "/api/voice/voices":
@@ -59,6 +71,7 @@ class FakePocketGateway(ThreadingHTTPServer):
                 self._send(404, b"{}")
 
             def do_POST(self):
+                """تابعِ کمکیِ آزمون: do POST."""
                 n = int(self.headers.get("Content-Length") or 0)
                 body = json.loads(self.rfile.read(n).decode() or "{}")
                 self.server.calls.append(body)
@@ -72,10 +85,12 @@ class FakePocketGateway(ThreadingHTTPServer):
 
     @property
     def url(self):
+        """تابعِ کمکیِ آزمون: url."""
         return f"http://127.0.0.1:{self.server_address[1]}"
 
 
 def test_every_engine_has_a_licence_badge_and_pocket_edge_warn():
+    """آزمون: every engine has a licence badge and pocket edge warn."""
     from instai.providers import tts
 
     pocket, edge = tts.licence_of("pocket"), tts.licence_of("edge")
@@ -85,6 +100,7 @@ def test_every_engine_has_a_licence_badge_and_pocket_edge_warn():
 
 
 def test_pocket_adapter_against_fake_gateway(tmp_path):
+    """آزمون: pocket adapter against fake gateway."""
     from instai.providers.tts import PocketTTS
 
     gw = FakePocketGateway()
@@ -101,6 +117,7 @@ def test_pocket_adapter_against_fake_gateway(tmp_path):
 
 
 def test_edge_adapter_with_fake_package(tmp_path, ffmpeg_available, monkeypatch):
+    """آزمون: edge adapter with fake package."""
     from instai.providers.tts import EdgeTTS
     from instai.render import ffmpeg
 
@@ -110,10 +127,14 @@ def test_edge_adapter_with_fake_package(tmp_path, ffmpeg_available, monkeypatch)
     ffmpeg.run(["-i", str(wav), str(mp3)])
 
     class Communicate:
+        """کلاسِ کمکیِ آزمون: Communicate."""
+
         def __init__(self, text, voice):
+            """تابعِ کمکیِ آزمون: init."""
             Communicate.last = (text, voice)
 
         async def save(self, path):
+            """تابعِ کمکیِ آزمون: save."""
             open(path, "wb").write(mp3.read_bytes())
 
     fake = types.ModuleType("edge_tts")
@@ -129,6 +150,7 @@ def test_edge_adapter_with_fake_package(tmp_path, ffmpeg_available, monkeypatch)
 
 @pytest.fixture
 def fake_voice_servers(monkeypatch):
+    """فیکسچرِ pytest «fake voice servers»."""
     from instai.providers.audio import services
 
     for k in ("MOSS", "SFX", "MUSIC"):
@@ -139,6 +161,7 @@ def fake_voice_servers(monkeypatch):
 
 
 def test_managed_servers_start_on_demand_and_the_arbiter_stops_them(tmp_path, fake_voice_servers):
+    """آزمون: managed servers start on demand and the arbiter stops them."""
     services = fake_voice_servers
     from instai.gpu.arbiter import GPUArbiter
     from instai.providers.audio import AceStepMusic, MossSFX
@@ -162,12 +185,14 @@ def test_managed_servers_start_on_demand_and_the_arbiter_stops_them(tmp_path, fa
 
 
 def mk_character(api):
+    """تابعِ کمکیِ آزمون: mk character."""
     page = api.post("/api/pages", {"name": "ص", "format": "recurring_character", "languages": ["fa"], "idea": "x"}, format="json").json()
     ch = api.post(f"/api/pages/{page['id']}/characters", {"name": "سارا", "role": "main"}, format="json").json()
     return page, ch
 
 
 def test_voice_cast_per_language_consent_and_resolution(api, ffmpeg_available):
+    """آزمون: voice cast per language consent and resolution."""
     page, ch = mk_character(api)
     eng = api.get("/api/voices/engines?language=en").json()
     by = {e["id"]: e for e in eng["engines"]}
@@ -203,6 +228,7 @@ def test_voice_cast_per_language_consent_and_resolution(api, ffmpeg_available):
 
 
 def test_voice_preview_job_carries_the_pocket_warning(api, worker, ffmpeg_available):
+    """آزمون: voice preview job carries the pocket warning."""
     gw = FakePocketGateway()
     try:
         from instai.core import settings_store

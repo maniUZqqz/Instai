@@ -1,4 +1,6 @@
-"""Built-in ideas: fitness and coaching content (a niche the owner's own product lives in). General, well-known concepts only: no invented figures, studies,
+"""ایده‌های داخلی: تناسب‌اندام و مربی‌گری (حوزه‌ای که محصولِ خودِ مالک در آن است). فقط مفهوم‌های عام و شناخته‌شده؛ بدونِ عددِ ساختگی، پژوهش، قیمت یا وعدهٔ پزشکی، بدونِ برند و شخصِ واقعی. داستان‌ها شخصیت‌های ساختگی دارند.
+
+Built-in ideas: fitness and coaching content (a niche the owner's own product lives in). General, well-known concepts only: no invented figures, studies,
 prices or medical promises, no real brand or person. Stories use made-up people. Everything is a draft for a human to review before posting."""
 from __future__ import annotations
 

@@ -1,4 +1,6 @@
-"""System-level behaviour: detection degrades gracefully, settings/demo mode, health, error shape, media Range, host validation,
+"""سیستم: سخت‌افزار، تنظیمات، بنچمارک.
+
+System-level behaviour: detection degrades gracefully, settings/demo mode, health, error shape, media Range, host validation,
 downloader manifests, benchmark honesty."""
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # ------------------------------------------------------------------ detection
 
 def test_hardware_detection_degrades_to_missing_not_errors(api):
+    """آزمون: hardware detection degrades to missing not errors."""
     r = api.get("/api/system/hardware?refresh=1")
     assert r.status_code == 200
     items = {i["id"]: i for i in r.json()["items"]}
@@ -31,6 +34,7 @@ def test_hardware_detection_degrades_to_missing_not_errors(api):
 
 
 def test_hardware_detection_sees_services_when_they_are_up(api, monkeypatch):
+    """آزمون: hardware detection sees services when they are up."""
     from instai.core import hardware, settings_store
 
     with fakes.ollama_server(models=("qwen3:8b", "gemma3:12b")) as o, fakes.comfy_server() as c, fakes.moss_server() as m:
@@ -48,6 +52,7 @@ def test_hardware_detection_sees_services_when_they_are_up(api, monkeypatch):
 
 
 def test_gpu_status_parses_nvidia_smi_output(monkeypatch):
+    """آزمون: gpu status parses nvidia smi output."""
     from instai.core import hardware
 
     outputs = iter([(0, "NVIDIA GeForce RTX 3060, 12288, 1024, 11000, 566.36, 7, 41\n"), (0, "4321, python.exe, 800\n")])
@@ -63,6 +68,7 @@ def test_gpu_status_parses_nvidia_smi_output(monkeypatch):
 # ------------------------------------------------------------------ API basics
 
 def test_health_and_unknown_api_path_are_json(api):
+    """آزمون: health and unknown api path are json."""
     h = api.get("/api/health").json()
     assert h["ok"] is True and "version" in h and "disk_free_gb" in h and h["workers"] == 0
     r = api.get("/api/definitely-not-here")
@@ -70,6 +76,7 @@ def test_health_and_unknown_api_path_are_json(api):
 
 
 def test_validation_errors_are_persian_and_structured(api):
+    """آزمون: validation errors are persian and structured."""
     r = api.post("/api/pages", {"format": "anime_whatif"}, format="json")
     assert r.status_code == 400 and r.json()["error"]["code"] == "validation_error" and "name" in r.json()["error"]["details"]
     assert "نام صفحه" in r.json()["error"]["message"]
@@ -78,11 +85,13 @@ def test_validation_errors_are_persian_and_structured(api):
 
 
 def test_only_local_host_names_are_accepted(client):
+    """آزمون: only local host names are accepted."""
     assert client.get("/api/health", HTTP_HOST="127.0.0.1").status_code == 200
     assert client.get("/api/health", HTTP_HOST="evil.example.com").status_code == 400, "DNS-rebinding protection"
 
 
 def test_formats_registry_has_three_launch_formats_and_notices(api):
+    """آزمون: formats registry has three launch formats and notices."""
     j = api.get("/api/formats").json()
     keys = [f["key"] for f in j["formats"]]
     assert keys[:3] == ["anime_whatif", "recurring_character", "concept_explainer"] and "custom" in keys
@@ -95,6 +104,7 @@ def test_formats_registry_has_three_launch_formats_and_notices(api):
 # ------------------------------------------------------------------ settings / demo mode / dashboard / monitor
 
 def test_demo_mode_switches_all_providers_and_back(api):
+    """آزمون: demo mode switches all providers and back."""
     d = api.post("/api/settings/demo-mode", {"enabled": True}, format="json").json()
     assert d["demo_mode"] is True and d["values"]["llm_provider"] == "fake" and d["values"]["tts_engine"] == "fake"
     assert api.get("/api/dashboard").json()["demo_mode"] is True
@@ -104,6 +114,7 @@ def test_demo_mode_switches_all_providers_and_back(api):
 
 
 def test_settings_validation_and_connection_test(api):
+    """آزمون: settings validation and connection test."""
     assert api.put("/api/settings", {"llm_provider": "skynet"}, format="json").status_code == 400
     assert api.put("/api/settings", {"openai_api_key": "bad\nkey"}, format="json").status_code == 400
     with fakes.ollama_server() as o:
@@ -116,6 +127,7 @@ def test_settings_validation_and_connection_test(api):
 
 
 def test_models_endpoint_lists_licences_and_workflows(api):
+    """آزمون: models endpoint lists licences and workflows."""
     j = api.get("/api/models?comfy=0").json()
     ids = {m["id"]: m for m in j["models"]}
     assert ids["ltx2"]["excluded"] and ids["flux-dev"]["decision"] and "wan22" in j["packages"] and "piper" in j["packages"]
@@ -124,6 +136,7 @@ def test_models_endpoint_lists_licences_and_workflows(api):
 
 
 def test_dashboard_and_monitor_shapes(api):
+    """آزمون: dashboard and monitor shapes."""
     d = api.get("/api/dashboard").json()
     assert set(d) >= {"pages", "active_jobs", "recent_episodes", "upcoming_publications", "needs_action", "gpu", "worker_alive"}
     assert d["gpu"]["present"] is False and d["worker_alive"] is False
@@ -132,6 +145,7 @@ def test_dashboard_and_monitor_shapes(api):
 
 
 def test_media_serving_range_and_traversal(api, tmp_path):
+    """آزمون: media serving range and traversal."""
     from django.conf import settings
 
     f = Path(settings.MEDIA_ROOT) / "t" / "x.bin"
@@ -148,6 +162,7 @@ def test_media_serving_range_and_traversal(api, tmp_path):
 
 
 def test_character_reference_upload_validates_and_stores_asset(api):
+    """آزمون: character reference upload validates and stores asset."""
     import base64
     import io
 
@@ -170,6 +185,7 @@ def test_character_reference_upload_validates_and_stores_asset(api):
 # ------------------------------------------------------------------ downloader (stdlib script, no network)
 
 def _dl(*args, **env):
+    """تابعِ کمکیِ آزمون: dl."""
     import os
 
     e = {**os.environ, "INSTAI_DATA_DIR": str(ROOT / "data"), **env}
@@ -178,6 +194,7 @@ def _dl(*args, **env):
 
 
 def test_manifests_are_wellformed_and_marked_by_package():
+    """آزمون: manifests are wellformed and marked by package."""
     seen = set()
     for f in sorted((ROOT / "manifests").glob("*.json")):
         m = json.loads(f.read_text(encoding="utf-8"))
@@ -197,6 +214,7 @@ def test_manifests_are_wellformed_and_marked_by_package():
 
 
 def test_downloader_status_and_default_set_without_network():
+    """آزمون: downloader status and default set without network."""
     st = json.loads(_dl("--status").stdout)
     assert st["wan22"]["size"] > 30e9 and st["wan22"]["default"] is False and st["ffmpeg"]["default"] is True
     assert st["flux"]["licence"].startswith("FLUX.1") and st["piper"]["licence_verified"] is False
@@ -217,9 +235,14 @@ def test_downloader_resume_verify_and_move_aside(tmp_path):
     payload = bytes(range(256)) * 4000
 
     class H(http.server.BaseHTTPRequestHandler):
-        def log_message(self, *a): pass
+        """کلاسِ کمکیِ آزمون: H."""
+
+        def log_message(self, *a):
+            """تابعِ کمکیِ آزمون: log message."""
+            pass
 
         def do_GET(self):
+            """تابعِ کمکیِ آزمون: do GET."""
             rng = self.headers.get("Range")
             start = int(rng.split("=")[1].split("-")[0]) if rng else 0
             self.send_response(206 if rng else 200)
@@ -254,6 +277,7 @@ def test_downloader_resume_verify_and_move_aside(tmp_path):
 # ------------------------------------------------------------------ benchmark honesty
 
 def test_benchmark_skips_missing_services_and_invents_nothing(api, worker):
+    """آزمون: benchmark skips missing services and invents nothing."""
     from tests.conftest import finish
 
     r = api.post("/api/system/benchmark", {}, format="json")

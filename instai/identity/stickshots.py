@@ -1,4 +1,6 @@
-"""Stick-figure keyframes made by code: when every character of a shot is a locked stick figure, the keyframe is DRAWN (no graphics card, same
+"""کیفریمِ آدمک چوبی با کد: وقتی همهٔ شخصیت‌های یک نما آدمک چوبیِ قفل‌شده‌اند کیفریم «کشیده» می‌شود (بدونِ کارت گرافیک؛ شخصیت در همهٔ تصویرها یکسان) نه اینکه از مدلِ تصویر خواسته شود. ژست و حالت از واژه‌های توصیفِ نما حدس زده می‌شود.
+
+Stick-figure keyframes made by code: when every character of a shot is a locked stick figure, the keyframe is DRAWN (no graphics card, same
 character in every picture) instead of being asked from an image model. Pose, expression, background and positions are read from the shot's
 words (English and Persian); the owner can still edit the shot and make the picture again."""
 from __future__ import annotations
@@ -47,6 +49,7 @@ NIGHT_WORDS = ("night", "dark", "midnight", "شب", "تاریک", "نیمه‌ش
 
 
 def _first(words_table, text: str, default: str) -> str:
+    """نخستین کلیدِ جدولِ واژه‌ها که در متن آمده (یا پیش‌فرض)."""
     low = text.lower()
     best, at = default, 10 ** 6
     for key, words in words_table:
@@ -58,14 +61,17 @@ def _first(words_table, text: str, default: str) -> str:
 
 
 def guess_pose(text: str) -> str:
+    """ژستِ شخصیت را از واژه‌های توصیفِ نما حدس می‌زند (پیش‌فرض stand)."""
     return _first(POSE_WORDS, text, "stand")
 
 
 def guess_expression(text: str) -> str:
+    """حالتِ چهره را از واژه‌های توصیف حدس می‌زند (پیش‌فرض neutral)."""
     return _first(EXPRESSION_WORDS, text, "neutral")
 
 
 def stick_identities(shot, ep) -> list:
+    """هویت‌های چوبیِ قفل‌شدهٔ شخصیت‌های نما."""
     return [i for i in service.identities_for_shot(shot, ep) if i.lock.source == "stick" and i.lock.stick]
 
 
@@ -78,6 +84,7 @@ def applies(shot, ep) -> bool:
 
 
 def scene_for_shot(shot, ep, size: tuple[int, int], *, bubbles: bool = False) -> dict:
+    """صحنهٔ آدمک چوبی (پس‌زمینه، شخصیت‌ها با ژست و حالت، حباب) را برای نما می‌سازد."""
     ids = stick_identities(shot, ep)
     text = f"{shot.scene.location} {shot.description} {shot.image_prompt}"
     bg = scenes.pick(text, default="plain")
@@ -98,6 +105,7 @@ def scene_for_shot(shot, ep, size: tuple[int, int], *, bubbles: bool = False) ->
 
 
 def render_keyframe(shot, ep, out: Path, size: tuple[int, int]) -> dict:
+    """کیفریمِ نما را با کد می‌کشد و در `out` می‌نویسد؛ توضیحاتِ ساخت را برمی‌گرداند."""
     work = Path(settings.MEDIA_ROOT) / "stickwork" / str(ep.pk)
     scene = scene_for_shot(shot, ep, size)
     compose.compose_still(scene, out, work)

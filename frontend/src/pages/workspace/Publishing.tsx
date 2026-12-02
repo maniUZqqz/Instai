@@ -1,3 +1,4 @@
+/** زبانهٔ «انتشار» در کارگاهِ صفحه: مرکزِ انتشار (کپشن، هشتگ، کاور، زمان، بستهٔ تحویل، مقصدها). هیچ‌چیز خودکار منتشر نمی‌شود. */
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { EpisodeBrief, PageBrief, Publication } from '../../api/types'
@@ -11,8 +12,10 @@ import { useI18n } from '../../i18n'
 import { useWs } from './Workspace'
 
 const ELIGIBLE = ['ready_for_approval', 'approved', 'scheduled', 'published']
+/** رنگِ نشانِ وضعیتِ انتشار. */
 const pubTone = (s: string): Tone => (s === 'published' ? 'ok' : s === 'scheduled' ? 'info' : s === 'exported' ? 'primary' : s === 'failed' ? 'err' : 'neutral')
 
+/** زمان را به مقدارِ فیلدِ datetime-local تبدیل می‌کند. */
 function toLocalInput(iso: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -21,11 +24,13 @@ function toLocalInput(iso: string | null): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
+/** زبانهٔ انتشارِ صفحه. */
 export function PublishingTab() {
   const { page } = useWs()
   return <PublishingPanel pageId={page.id} />
 }
 
+/** اقلامِ یک انتشار. */
 function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover: (episode: number) => void }) {
   const { t } = useI18n()
   const pubs = useQuery<Publication[]>(`/pages/${pageId}/publications`)
@@ -34,6 +39,7 @@ function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover
   const [netTick, setNetTick] = useState(0)
   const act = useAction()
   const eligible = (eps.data ?? []).filter((e) => ELIGIBLE.includes(e.state))
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const ep = eligible.find((e) => String(e.id) === episode)
     if (!ep) return
@@ -86,6 +92,7 @@ function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover
   )
 }
 
+/** کارتِ یک انتشار (کپشن، هشتگ، زمان، بسته). */
 function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Publication; onChanged: () => void; netTick?: number; onMakeCover: (episode: number) => void }) {
   const { t, f, tr } = useI18n()
   const confirm = useConfirm()
@@ -95,6 +102,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
   const [when, setWhen] = useState(toLocalInput(p.scheduled_at))
   const [ext, setExt] = useState(p.external_url)
   const act = useAction()
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const exporter = useJobRunner({ onFinished: () => onChanged() })
   useEffect(() => {
     setCaption(p.caption)
@@ -105,6 +113,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
   }, [p.id, p.caption, p.hashtags, p.ai_label, p.scheduled_at, p.external_url])
   const dirty = caption !== p.caption || JSON.stringify(tags) !== JSON.stringify(p.hashtags) || ai !== p.ai_label || when !== toLocalInput(p.scheduled_at)
   const eligible = ELIGIBLE.includes(p.episode_state)
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () =>
     act.run(
       async () => {
@@ -113,6 +122,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
       },
       { success: t('common.saved') },
     )
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ message: t('pub.delete_confirm'), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/publications/${p.id}`); onChanged() }, { success: t('pub.deleted') })
@@ -185,6 +195,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
   )
 }
 
+/** پنلِ انتشار. */
 export function PublishingPanel({ pageId }: { pageId: number }) {
   const { t } = useI18n()
   const [tab, setTab] = useState<'items' | 'cover'>('items')
@@ -243,6 +254,7 @@ interface Row extends Publication {
   pageName: string
 }
 
+/** مرکزِ انتشار. */
 export default function PublishingCentre() {
   const { t, f, tr } = useI18n()
   useTitle(t('nav.publishing'))

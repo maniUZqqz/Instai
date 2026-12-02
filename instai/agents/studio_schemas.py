@@ -1,4 +1,6 @@
-"""JSON schemas for the studio (development + pre-production) agent roles."""
+"""schemaهای JSON نقش‌های استودیو (توسعه و پیش‌تولید): ایده، پژوهشِ canon، نقشهٔ پیامد، خط زمانی، بایبل، برگه‌های طراحی، انتخابِ صدا و ترجمه. فراخوان: agents/studio_roles.py.
+
+JSON schemas for the studio (development + pre-production) agent roles."""
 from __future__ import annotations
 
 from .schemas import _arr, _s

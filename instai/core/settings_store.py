@@ -1,4 +1,6 @@
-"""Read/write AppSetting rows with a small TTL cache (the worker is a separate process, so keep the TTL short)."""
+"""خواندن/نوشتنِ تنظیماتِ غیرِ مخفی در جدولِ `AppSetting` با کشِ کوتاه (کارگر یک پردازشِ جداست پس TTL کوتاه است). ترتیبِ مقدارِ مؤثر: رابط ⇐ `.env` ⇐ پیش‌فرض. رازها (کلیدها) هرگز اینجا نیستند. فراخوان: runtime.py، core/api.py و همهٔ جاهایی که تنظیم می‌خواهند.
+
+Read/write AppSetting rows with a small TTL cache (the worker is a separate process, so keep the TTL short)."""
 from __future__ import annotations
 
 import os
@@ -37,6 +39,7 @@ PUBLIC_KEYS = tuple(DEFAULTS)
 
 
 def get_setting(key: str, default: Any = None) -> Any:
+    """مقدارِ یک تنظیم را از دیتابیس (با کش) می‌خواند؛ روی رایانهٔ کارگر که دیتابیس ندارد همیشه پیش‌فرض."""
     if os.environ.get("INSTAI_WORKER_MODE"):      # a worker PC has no database: its settings come from .env
         return default
     now = time.monotonic()
@@ -66,6 +69,7 @@ def effective(key: str) -> Any:
 
 
 def set_setting(key: str, value: Any) -> None:
+    """مقدارِ تنظیم را ذخیره می‌کند (جدول AppSetting) و کشِ آن را پاک می‌کند."""
     from .models import AppSetting
 
     AppSetting.objects.update_or_create(key=key, defaults={"value": value})
@@ -73,8 +77,10 @@ def set_setting(key: str, value: Any) -> None:
 
 
 def clear_cache() -> None:
+    """کشِ تنظیم‌ها را خالی می‌کند (در آزمون‌ها)."""
     _CACHE.clear()
 
 
 def all_effective() -> dict[str, Any]:
+    """مقدارِ مؤثرِ همهٔ کلیدهای عمومی `PUBLIC_KEYS` را برمی‌گرداند."""
     return {k: effective(k) for k in PUBLIC_KEYS}

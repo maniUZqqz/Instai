@@ -1,4 +1,6 @@
-"""The "mood board": common layout patterns of clickable video covers, film posters and series art, as a short description for each layout.
+"""«تختهٔ حال‌وهوا»: الگوهای رایجِ چیدمانِ کاورهای قابلِ کلیک، پوسترِ فیلم و هنرِ سریال، به‌صورتِ توضیحِ کوتاه برای هر چیدمان. فهرست دستی و توصیفی است (چه شکلی است، چه کاری می‌کند، منبعِ الهام)؛ برای انتخابِ چیدمان و توضیح به مالک.
+
+The "mood board": common layout patterns of clickable video covers, film posters and series art, as a short description for each layout.
 
 The list is HAND-WRITTEN and descriptive: for each layout it says what it looks like, where it works and what not to do. Nothing was scraped from any site and no
 poster or picture was copied; the preview of each layout is drawn by the cover maker itself with a made-up sample. Every pattern is tied to a layout of ``styles.STYLES``

@@ -1,3 +1,6 @@
+/**
+ * سامانهٔ دو زبانه: زبانِ جاری (`fa`/`en`) در مرورگر، تابعِ `t(key, params)` با جایگزینیِ پارامتر و برگشت به فارسی، قالب‌بندِ تاریخ/عدد/اندازه، و `I18nProvider` که زبان و جهتِ صفحه (RTL/LTR) را می‌گذارد. دیکشنری‌ها: `fa.ts`، `en.ts` و `packs/*.ts`.
+ */
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { fa as faBase } from './fa'
 import { en as enBase } from './en'
@@ -15,6 +18,7 @@ const en: Record<string, string> = Object.assign({}, enBase, ...packs.map((p) =>
 
 const LS_LANG = 'instai.lang'
 
+/** زبانِ ذخیره‌شده را می‌خواند (پیش‌فرض fa). */
 function readLang(): Lang {
   try {
     return localStorage.getItem(LS_LANG) === 'en' ? 'en' : 'fa'
@@ -26,10 +30,12 @@ function readLang(): Lang {
 // Module-level language so code outside React (the API client) can also produce messages in the right language.
 let current: Lang = readLang()
 
+/** زبانِ جاریِ برنامه (برای کدِ بیرون از React). */
 export function currentLang(): Lang {
   return current
 }
 
+/** نامِ locale برای `Intl` بر پایهٔ زبان. */
 function locale(lang: Lang): string {
   return lang === 'fa' ? 'fa-IR' : 'en-US'
 }
@@ -48,12 +54,14 @@ export function translate(key: string, params?: Params): string {
   return s
 }
 
+/** مقدار را به `Date` تبدیل می‌کند. */
 function toDate(v: string | number | Date | null | undefined): Date | null {
   if (v === null || v === undefined || v === '') return null
   const d = v instanceof Date ? v : new Date(v)
   return Number.isNaN(d.getTime()) ? null : d
 }
 
+/** قالب‌بندهای تاریخ، ساعت، عدد، درصد و اندازهٔ فایل را برای یک زبان می‌سازد. */
 export function makeFormatters(lang: Lang) {
   const loc = locale(lang)
   const nf = new Intl.NumberFormat(loc)
@@ -70,6 +78,7 @@ export function makeFormatters(lang: Lang) {
     return s
   }
   return {
+    /** مقدارِ عددی را می‌خواند. */
     num: (n: number | null | undefined, digits = 0): string => {
       if (n === null || n === undefined || Number.isNaN(n)) return '—'
       return digits === 0 ? nf.format(n) : digits === 1 ? nf1.format(n) : new Intl.NumberFormat(loc, { maximumFractionDigits: digits }).format(n)
@@ -135,6 +144,7 @@ type I18n = {
 
 const Ctx = createContext<I18n | null>(null)
 
+/** تأمین‌کنندهٔ زبان و `t` برای زیرِ درخت. */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(current)
   const setLang = useCallback((l: Lang) => {
@@ -171,6 +181,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'
   }, [lang])
+  /** مقدارِ فعلی را برمی‌گرداند. */
   const value = useMemo<I18n>(
     () => ({
       lang,
@@ -188,6 +199,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
+/** هوکِ ترجمه: `t(key, params)`، زبانِ جاری، تغییرِ زبان و قالب‌بندهای تاریخ/عدد/اندازه. */
 export function useI18n(): I18n {
   const v = useContext(Ctx)
   if (!v) throw new Error('I18nProvider missing')

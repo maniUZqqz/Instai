@@ -1,3 +1,6 @@
+/**
+ * صداها: موتورهای گفتار با نشانِ مجوز و هشدار، انتخابِ صدای هر شخصیت برای هر زبان، صدای مرجعِ رضایت‌دار (ثبت و حذف) و پیش‌شنوش. داده از `/api/voices/*` و `/api/characters/<id>/voices`.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { useConfirm } from '../components/feedback'
@@ -27,10 +30,12 @@ function useWarningText() {
   }
 }
 
+/** رنگِ هشدار. */
 function warningTone(e: { commercial: string }): 'warn' | 'info' {
   return e.commercial === 'no' ? 'warn' : 'info'
 }
 
+/** نمایشِ هشدارِ موتور. */
 function EngineWarning({ engine, testid }: { engine: Pick<EngineInfo, 'warning' | 'warning_text' | 'commercial' | 'id'>; testid?: string }) {
   const wt = useWarningText()
   if (!engine.warning) return null
@@ -126,11 +131,13 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
   const myRefs = refs.filter((r) => r.language === lang)
   const voiceOptions = info?.voices ?? []
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () =>
     act.run(async () => {
       await api.put(`/characters/${characterId}/voices/${lang}`, { engine: effective, voice_id: refId ? '' : voiceId, reference: refId ? Number(refId) : null, speed: speed ?? 1 })
       onChanged()
     }, { success: s('vc.saved') })
+  /** یک مورد را حذف می‌کند. */
   const remove = () =>
     act.run(async () => {
       await api.del(`/characters/${characterId}/voices/${lang}`)
@@ -219,6 +226,7 @@ function readDuration(file: File): Promise<number | null> {
   })
 }
 
+/** کارتِ صداهای مرجع و رضایت. */
 function RefsCard({ characterId, refs, templates, onChanged }: { characterId: number; refs: VoiceRef[]; templates: { fa: string; en: string }; onChanged: () => void }) {
   const { s, f } = useL()
   const confirm = useConfirm()
@@ -262,6 +270,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
   if (fileError) reasons.push(fileError)
   const blocked = reasons.length > 0
 
+  /** فرم را ارسال می‌کند. */
   const submit = () =>
     act.run(async () => {
       if (!file) return
@@ -279,6 +288,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
       setSeconds(null)
       onChanged()
     }, { success: s('vc.ref_created') })
+  /** یک مورد را حذف می‌کند (درخواست DELETE). */
   const del = async (r: VoiceRef) => {
     if (!(await confirm({ title: s('vc.ref_delete'), message: s('vc.ref_delete_confirm', { name: r.label || r.person_name || `#${r.id}` }), confirmLabel: s('vc.ref_delete'), danger: true }))) return
     await act.run(async () => {
@@ -344,6 +354,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
   )
 }
 
+/** بخشِ صداهای یک شخصیت (انتخاب برای هر زبان و مرجع‌ها). */
 function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: number; name: string; fa: EnginesPayload; en: EnginesPayload }) {
   const { s } = useL()
   const q = useQuery<CharacterVoices>(`/characters/${characterId}/voices`)
@@ -351,6 +362,7 @@ function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: nu
     <Async q={q} skeleton={<CardSkeletons n={2} />}>
       {(d) => {
         const castOf = (l: Lang) => d.casts.find((c) => c.language === l)
+        /** کلیدِ مورد را می‌سازد. */
         const key = (l: Lang) => {
           const c = castOf(l)
           return `${characterId}-${l}-${c?.id ?? 0}-${c?.engine}-${c?.voice_id}-${c?.reference}-${c?.speed}`
@@ -371,6 +383,7 @@ function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: nu
   )
 }
 
+/** صفحهٔ اصلیِ «صداها». */
 export default function Voices() {
   const { s } = useL()
   useTitle(s('vc.title'))

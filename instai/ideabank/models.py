@@ -1,3 +1,4 @@
+"""مدل‌های بانکِ ایده: `UserIdea` (ایده‌ای که مالک نوشته/کپی/تولید/وارد کرده)، `IdeaMark` (مورد علاقه/پنهان) و `IdeaUse` (کدام ایده کجا استفاده شد)."""
 from __future__ import annotations
 
 from django.db import models
@@ -14,6 +15,8 @@ class UserIdea(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
@@ -35,4 +38,6 @@ class IdeaUse(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]

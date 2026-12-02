@@ -1,3 +1,4 @@
+/** پیوندِ «آزمایشگاه» در منوی کنارِ برنامه (آیکون و نامِ دو زبانه). */
 import { Icon } from '../components/Icon'
 import { NavLink } from '../components/ui'
 import { useL } from './useL'

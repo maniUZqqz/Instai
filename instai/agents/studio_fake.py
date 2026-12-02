@@ -1,4 +1,6 @@
-"""Deterministic outputs of the studio tasks for the fake text provider (tests, demo mode, the GPU-less dev PC).
+"""خروجیِ قطعیِ وظیفه‌های استودیو برای ارائه‌دهندهٔ متنِ جعلی (آزمون، نمایش، رایانهٔ بدونِ GPU). در جدولِ وظیفه‌های ارائه‌دهندهٔ جعلی ثبت می‌شود بی‌آنکه `providers/fake.py` عوض شود؛ خروجی با schema سازگار و به‌روشنی نمایشی است.
+
+Deterministic outputs of the studio tasks for the fake text provider (tests, demo mode, the GPU-less dev PC).
 
 Registered into the fake provider's task table without editing instai/providers/fake.py. Output is schema-valid and clearly a demo.
 """
@@ -10,14 +12,17 @@ TAG_FA, TAG_EN = fake.DEMO_TAG_FA, fake.DEMO_TAG_EN
 
 
 def _fa(meta: dict) -> bool:
+    """True اگر زبانِ متا فارسی است."""
     return (meta.get("language") or "fa").startswith("fa")
 
 
 def _tag(meta: dict) -> str:
+    """برچسبِ «نمایشی» به زبانِ متا."""
     return TAG_FA if _fa(meta) else TAG_EN
 
 
 def _name(meta: dict) -> str:
+    """نامِ نمایشیِ سریال (از منبع یا متا)."""
     src = meta.get("source") or {}
     return str(src.get("title") or meta.get("title") or meta.get("page_name") or ("جهان" if _fa(meta) else "the world"))
 
@@ -38,6 +43,7 @@ _LENS_FA = {"divergence": "انشعاب", "series_concept": "مجموعه", "sce
 
 
 def ideas(meta: dict) -> dict:
+    """ایده‌های جعلی برای یک «لنز» (series_concept، divergence، ...)."""
     lens = meta.get("lens") or "series_concept"
     n = int(meta.get("count") or 6)
     fa = _fa(meta)
@@ -57,6 +63,7 @@ def ideas(meta: dict) -> dict:
 
 
 def idea_refine(meta: dict) -> dict:
+    """بازنویسیِ جعلیِ یک ایده."""
     idea = meta.get("idea") or {}
     fa = _fa(meta)
     ins = str(meta.get("instruction") or "")
@@ -65,6 +72,7 @@ def idea_refine(meta: dict) -> dict:
 
 
 def idea_merge(meta: dict) -> dict:
+    """ادغامِ جعلیِ چند ایده."""
     cards = meta.get("ideas") or []
     fa = _fa(meta)
     titles = " + ".join(str(c.get("title", "")) for c in cards[:3])
@@ -79,6 +87,7 @@ def idea_merge(meta: dict) -> dict:
 # ------------------------------------------------------------------ canon research
 
 def canon(meta: dict) -> dict:
+    """پژوهشِ canonِ جعلی (خلاصه، شخصیت‌ها، قواعد)."""
     fa = _fa(meta)
     srcs = meta.get("sources") or []
     ids = [s["id"] for s in srcs[:2]] or []
@@ -102,6 +111,7 @@ def canon(meta: dict) -> dict:
 # ------------------------------------------------------------------ map and timeline
 
 def consequence_map(meta: dict) -> dict:
+    """نقشهٔ پیامدهای جعلی از نقطهٔ انشعاب."""
     fa = _fa(meta)
     div = meta.get("divergence") or {}
     t0 = str(div.get("title") or ("نقطهٔ انشعاب" if fa else "Divergence point"))
@@ -116,6 +126,7 @@ def consequence_map(meta: dict) -> dict:
 
 
 def timeline(meta: dict) -> dict:
+    """خطِ زمانیِ جایگزینِ جعلی."""
     fa = _fa(meta)
     return {"summary": "خط زمانی جایگزین" if fa else "Alternative timeline",
             "rows": [{"when": f"{'روز' if fa else 'Day'} {d}", "canon": "رویداد اصلی" if fa else "canon event", "alternate": f"{'رویداد تغییریافته' if fa else 'changed event'} {d}",
@@ -125,6 +136,7 @@ def timeline(meta: dict) -> dict:
 # ------------------------------------------------------------------ character bible, series bible
 
 def character_bible(meta: dict) -> dict:
+    """بایبلِ شخصیتِ جعلی."""
     fa = _fa(meta)
     brief = str(meta.get("brief") or "")[:80]
     return {"characters": [{"name": "میشا" if fa else "Misha", "role": "شخصیت اصلی" if fa else "main character",
@@ -135,6 +147,7 @@ def character_bible(meta: dict) -> dict:
 
 
 def bible(meta: dict) -> dict:
+    """بایبلِ سریالِ جعلی."""
     fa = _fa(meta)
     n = int(meta.get("episodes_count") or 5)
     name = _name(meta)
@@ -161,6 +174,7 @@ def bible(meta: dict) -> dict:
 # ------------------------------------------------------------------ design, casting, translation
 
 def design(meta: dict) -> dict:
+    """برگه‌های طراحیِ جعلی."""
     fa = _fa(meta)
     sheets = []
     for c in (meta.get("characters_detail") or [])[:4]:
@@ -179,6 +193,7 @@ def design(meta: dict) -> dict:
 
 
 def casting(meta: dict) -> dict:
+    """انتخابِ صدای جعلی از فهرستِ صداها."""
     voices = meta.get("voices") or []
     chars = meta.get("characters_detail") or []
     out = []
@@ -189,6 +204,7 @@ def casting(meta: dict) -> dict:
 
 
 def translate(meta: dict) -> dict:
+    """ترجمهٔ جعلیِ قسمت (برچسبِ زبانِ مقصد)."""
     target = meta.get("target_language") or "en"
     sc = meta.get("script") or {}
     mark = f"[{target}] "
@@ -198,6 +214,7 @@ def translate(meta: dict) -> dict:
 
 
 def translate_shots(meta: dict) -> dict:
+    """ترجمهٔ جعلیِ نماها."""
     mark = f"[{meta.get('target_language') or 'en'}] "
     return {"lines": [{"id": str(x["id"]), "text": mark + str(x.get("text", ""))} for x in meta.get("lines") or []]}
 

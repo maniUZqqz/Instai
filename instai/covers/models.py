@@ -1,3 +1,6 @@
+"""مدلِ دیتابیسِ سازندهٔ کاور: `Cover` (یک «طرح» برای قسمت، سریال، فصل یا بنر؛ نسخه‌ها در `variants`؛ طرح هرگز در جا ویرایش نمی‌شود: «دوباره ویرایش»
+یک طرحِ تازه از روی قبلی می‌سازد).
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -36,5 +39,7 @@ class Cover(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """تازه‌ترین اول؛ شاخص روی (قسمت، شناسه) و (سریال، شناسه)."""
+
         ordering = ["-id"]
         indexes = [models.Index(fields=["episode", "-id"]), models.Index(fields=["series", "-id"])]

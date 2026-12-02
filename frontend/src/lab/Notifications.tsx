@@ -1,3 +1,4 @@
+/** صفحهٔ کاملِ اعلان‌ها: فهرست، علامتِ خوانده و رفتن به پیوندِ هر اعلان. */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
@@ -8,6 +9,7 @@ import { levelTone } from './NotificationBell'
 import { useL } from './useL'
 import './lab.css'
 
+/** صفحهٔ کاملِ اعلان‌ها (فهرست، علامتِ خوانده، رفتن به پیوند). */
 export default function Notifications() {
   const { s, f } = useL()
   useTitle(s('title.notifications'))
@@ -15,6 +17,7 @@ export default function Notifications() {
   const q = useQuery<NotificationsPayload>(`/notifications?limit=100${filter === 'unread' ? '&unread=1' : ''}`, { interval: 10000 })
   const act = useAction()
   const nav = useNavigate()
+  /** مورد را علامت می‌زند (مثلاً مورد علاقه یا خوانده). */
   const mark = (body: object) => act.run(async () => { await api.post('/notifications/read', body); q.reload() })
   return (
     <div className="stack-lg">

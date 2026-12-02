@@ -1,3 +1,4 @@
+/** صفحهٔ «سیستم»: وضعیتِ سخت‌افزار و ابزارها (پایتون، GPU، Ollama، ComfyUI، ffmpeg ...) با دکمهٔ نصب و بنچمارکِ فاز ۰. داده از `/api/system/*`. */
 import { useEffect, useState } from 'react'
 import { api, errorText } from '../api/client'
 import type { BenchPayload, BenchResult, Hardware, HardwareItem, Job } from '../api/types'
@@ -11,6 +12,7 @@ import { PcSelfTestCard } from './PcSelfTest'
 
 const STATUS_TONE: Record<string, Tone> = { ok: 'ok', warn: 'warn', missing: 'err', error: 'err' }
 
+/** صفحهٔ اصلی. */
 export default function System() {
   const { t } = useI18n()
   useTitle(t('nav.system'))
@@ -30,6 +32,7 @@ function HardwareSection() {
   const [forced, setForced] = useState(false)
   const q = useQuery<Hardware>(forced ? '/system/hardware?refresh=1' : '/system/hardware')
   const [spinning, setSpinning] = useState(false)
+  /** نمایش را دوباره می‌خواند. */
   const refresh = () => {
     setSpinning(true)
     if (forced) q.reload()
@@ -74,6 +77,7 @@ function HardwareSection() {
   )
 }
 
+/** کارتِ یک مورد با وضعیت و راهنما. */
 function ItemCard({ it }: { it: HardwareItem }) {
   const { t, tr } = useI18n()
   const toast = useToast()
@@ -133,10 +137,12 @@ function ItemCard({ it }: { it: HardwareItem }) {
 // ---------------------------------------------------------------- benchmark runner and results
 const STEP_KEYS = ['image', 'video', 'tts', 'llm'] as const
 
+/** بخشِ بنچمارک. */
 function BenchmarkSection() {
   const { t, f, tr } = useI18n()
   const q = useQuery<BenchPayload>('/system/benchmark')
   const [skipVideo, setSkipVideo] = useState(false)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => q.reload() })
   const act = useAction()
   const running = useQuery<Job[]>('/jobs?kind=bench&status=queued,running&limit=1')
@@ -145,7 +151,9 @@ function BenchmarkSection() {
     if (j && runner.jobId === null) runner.adopt(j.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running.data])
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = () => runner.start(() => api.post('/system/benchmark', { skip_video: skipVideo }))
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = () => runner.job && act.run(async () => { await api.post(`/jobs/${runner.job!.id}/cancel`, {}) })
   const latest = q.data?.latest ?? null
   return (
@@ -238,8 +246,10 @@ function BenchmarkSection() {
   )
 }
 
+/** نتیجه‌های بنچمارک را مرتب می‌کند. */
 const sortResults = (rs: BenchResult[]) => [...rs].sort((a, b) => STEP_KEYS.indexOf(a.step as 'image') - STEP_KEYS.indexOf(b.step as 'image'))
 
+/** یک ردیفِ نتیجه. */
 function ResultRow({ r }: { r: BenchResult }) {
   const { t, f, tr } = useI18n()
   const tone: Tone = r.status === 'ok' ? 'ok' : r.status === 'failed' ? 'err' : 'warn'

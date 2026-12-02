@@ -1,4 +1,6 @@
-"""Small Persian-text helpers for the checks that read Persian prose (caption lint, hashtags).
+"""کمک‌های کوچکِ متنِ فارسی برای بررسی‌هایی که نثرِ فارسی می‌خوانند (کپشن، هشتگ): تبدیلِ ارقام و نرمال‌سازی. برگرفته از NMarketing (`fatext`).
+
+Small Persian-text helpers for the checks that read Persian prose (caption lint, hashtags).
 
 SOURCE: ported from NMarketing:backend/apps/common/fatext.py (en_digits, fa_digits, normalize) @ v3.02 (c23f861); the shop-rule helpers (negated phrases, Jalali
 dates) are left out.

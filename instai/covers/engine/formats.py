@@ -1,4 +1,6 @@
-"""Sizes and "safe areas" of every platform a cover goes to (YouTube, Aparat, Telegram, Instagram, Reels / Shorts, channel banner, series poster).
+"""اندازه و «ناحیهٔ امن» هر پلتفرم مقصدِ کاور (یوتیوب، آپارات، تلگرام، اینستاگرام، ریلز/شورت، بنر کانال، پوستر سریال): اندازهٔ خروجیِ دقیق، حاشیهٔ امنِ عنوان و چند «ناحیهٔ دوری». قالبِ تازه = یک ورودی در `FORMATS`.
+
+Sizes and "safe areas" of every platform a cover goes to (YouTube, Aparat, Telegram, Instagram, Reels / Shorts, channel banner, series poster).
 
 Each format has the exact output size, a safe margin for the title and a few "avoid zones": places where the platform itself draws something
 over the picture (the video length, the reply bar of a story, the profile-grid crop ...). The layouts keep important text out of these zones
@@ -21,6 +23,8 @@ Avoid = tuple[float, float, float, float, str, str]
 
 @dataclass(frozen=True)
 class Format:
+    """قالبِ یک پلتفرم: کلید، عنوان فارسی/انگلیسی، گروه، اندازهٔ دقیق، ناحیهٔ امن و «ناحیه‌های دوری» (جایی که رابطِ پلتفرم می‌پوشاند)."""
+
     key: str
     title_fa: str
     title_en: str
@@ -39,17 +43,21 @@ class Format:
 
     @property
     def w(self) -> int:
+        """عرضِ خروجی."""
         return self.size[0]
 
     @property
     def h(self) -> int:
+        """ارتفاعِ خروجی."""
         return self.size[1]
 
     @property
     def orient(self) -> str:
+        """جهتِ تصویر: افقی/عمودی/مربع."""
         return orientation(self.size)
 
     def public(self) -> dict:
+        """توضیحِ عمومیِ قالب برای رابط."""
         return {"key": self.key, "title_fa": self.title_fa, "title_en": self.title_en, "platform_fa": self.platform_fa, "platform_en": self.platform_en,
                 "width": self.w, "height": self.h, "aspect": self.aspect_label, "orient": self.orient, "note_fa": self.note_fa, "note_en": self.note_en,
                 "max_kb": self.max_kb, "margin": list(self.margin),
@@ -112,10 +120,13 @@ DEFAULT_FORMAT = "youtube"
 
 
 class UnknownFormat(KeyError):
+    """بالا می‌رود وقتی کلیدِ قالب ناشناخته است."""
+
     pass
 
 
 def get(key: str) -> Format:
+    """قالب را با کلید می‌دهد (ناشناخته ⇐ UnknownFormat)."""
     try:
         return FORMATS[key]
     except KeyError as exc:
@@ -129,15 +140,18 @@ def scaled(fmt: Format, scale: float) -> tuple[int, int]:
 
 
 def px_rect(rect: Rect, size: tuple[int, int]) -> tuple[int, int, int, int]:
+    """مستطیلِ نسبی (۰ تا ۱) را به پیکسل برای یک اندازه تبدیل می‌کند."""
     w, h = size
     return int(round(rect[0] * w)), int(round(rect[1] * h)), int(round(rect[2] * w)), int(round(rect[3] * h))
 
 
 def safe_rect(fmt: Format, size: tuple[int, int]) -> tuple[int, int, int, int]:
+    """ناحیهٔ امنِ عنوان به پیکسل."""
     w, h = size
     l, t, r, b = fmt.margin
     return int(round(w * l)), int(round(h * t)), int(round(w * (1 - r))), int(round(h * (1 - b)))
 
 
 def avoid_rects(fmt: Format, size: tuple[int, int]) -> list[tuple[int, int, int, int]]:
+    """ناحیه‌های دوری (که نباید متنِ مهم در آن بیفتد) به پیکسل."""
     return [px_rect(a[:4], size) for a in fmt.avoid]

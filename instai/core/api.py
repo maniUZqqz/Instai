@@ -1,4 +1,6 @@
-"""System endpoints: hardware, benchmark, settings, providers, models/downloads, formats, dashboard."""
+"""API سیستمی زیرِ /api/: فرمت‌های محتوا، بنچمارک، تنظیمات (و «حالت نمایشی»)، مدل‌ها و دانلودها و داشبورد. هر تابعِ `@api_view` یک آدرس است؛ فهرستِ آدرس‌ها پایینِ همین فایل (`urlpatterns`) است. فراخوان: `instai/api.py`.
+
+System endpoints: hardware, benchmark, settings, providers, models/downloads, formats, dashboard."""
 from __future__ import annotations
 
 from instai.core.fa_digits import fa_digits
@@ -27,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @api_view(["GET"])
 def formats_view(request):
+    """GET /api/formats ⇐ فهرستِ فرمت‌ها و پروفایل‌های صفحه + فهرستِ فنّ‌های تولید (برای ساخت صفحه و قسمت)."""
     from instai.pages import formats, profiles
 
     return Response({**formats.public_registry(), "profile_defaults": {k: profiles.default_data(k) for k in profiles.KINDS},
@@ -37,6 +40,7 @@ def formats_view(request):
 
 @api_view(["GET", "POST"])
 def benchmark_view(request):
+    """GET /api/system/benchmark ⇐ آخرین بنچمارک؛ POST ⇐ بنچمارکِ تازه را در صف می‌گذارد (اگر یکی در حال کار است خطای conflict)."""
     if request.method == "POST":
         from instai.jobs.api import JobSerializer
         from instai.jobs.models import Job
@@ -53,6 +57,7 @@ def benchmark_view(request):
 
 @api_view(["GET"])
 def benchmark_report(request, pk):
+    """GET /api/system/benchmark/<id>/report.md ⇐ گزارشِ مارک‌داونِ یک بنچمارک را برای دانلود برمی‌گرداند."""
     run = get_object_or_404(BenchmarkRun, pk=pk)
     resp = HttpResponse(benchmark.report_markdown(run), content_type="text/markdown; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="instai-benchmark-{pk}.md"'
@@ -69,11 +74,13 @@ ENUMS = {"llm_provider": ["fake", "ollama", "openai"], "openai_json_mode": ["jso
 
 
 def is_demo_mode() -> bool:
+    """True اگر همهٔ تنظیم‌های «حالت نمایشی» (موتورهای جعلی) روشن باشند."""
     vals = settings_store.all_effective()
     return all(vals.get(k) == v for k, v in DEMO.items())
 
 
 def settings_payload() -> dict:
+    """همهٔ تنظیمات مؤثر + وضعیتِ کلید API + ارائه‌دهنده‌های متن + مسیرهای پوشه‌ها را برای صفحهٔ تنظیمات می‌سازد."""
     from instai.providers import registry
 
     vals = settings_store.all_effective()
@@ -85,6 +92,7 @@ def settings_payload() -> dict:
 
 @api_view(["GET", "PUT"])
 def settings_view(request):
+    """GET/PUT /api/settings ⇐ خواندن و ذخیرهٔ تنظیمات (کلیدهای مجاز را اعتبارسنجی می‌کند؛ کلید API را در `.env` می‌نویسد)."""
     if request.method == "PUT":
         d = request.data
         for k in settings_store.PUBLIC_KEYS:
@@ -107,6 +115,7 @@ def settings_view(request):
 
 @api_view(["POST"])
 def demo_mode(request):
+    """POST /api/settings/demo-mode ⇐ حالتِ نمایشی (همه‌چیز جعلی و سریع) را روشن یا خاموش می‌کند."""
     for k, v in (DEMO if request.data.get("enabled") else LIVE).items():
         settings_store.set_setting(k, v)
     return Response(settings_payload())
@@ -133,6 +142,7 @@ def test_llm(request):
 # ------------------------------------------------------------------ models and downloads
 
 def _package_status() -> dict:
+    """`scripts/download_models.py --status` را اجرا می‌کند و وضعیتِ بسته‌های مدل را برمی‌گرداند؛ خطا ⇐ {}."""
     try:
         p = subprocess.run([sys.executable, str(ROOT / "scripts" / "download_models.py"), "--status"], capture_output=True, text=True, timeout=30,
                            cwd=str(ROOT), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -143,6 +153,7 @@ def _package_status() -> dict:
 
 @api_view(["GET"])
 def models_view(request):
+    """GET /api/models ⇐ جدولِ مدل‌ها و مجوزها + نصب‌شده یا نه + آماده بودنِ هر گردش‌کارِ ComfyUI."""
     pk = _package_status()
     from instai.providers.comfy.workflows import WORKFLOWS, workflow_availability
 
@@ -162,6 +173,7 @@ def models_view(request):
 
 @api_view(["POST"])
 def downloads_view(request):
+    """POST /api/downloads ⇐ دانلودِ بسته‌های مدل را در صف می‌گذارد؛ بستهٔ ناشناخته یا مجوزِ تأییدنشده ⇐ خطای اعتبارسنجی."""
     from instai.jobs.api import job_response
     from instai.ops import downloads
 
@@ -185,6 +197,7 @@ def downloads_view(request):
 
 @api_view(["GET"])
 def dashboard(request):
+    """GET /api/dashboard ⇐ خلاصهٔ صفحهٔ اول: صفحه‌ها، قسمت‌های در جریان، کارهای صف، انتشارها و کارگرها."""
     from instai.jobs.api import JobSerializer
     from instai.jobs.models import Job, Worker
     from instai.pages.api import page_dict

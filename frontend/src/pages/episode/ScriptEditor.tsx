@@ -1,3 +1,4 @@
+/** ویرایشگرِ فیلم‌نامهٔ قسمت: بلوک‌ها، آمارِ زنده (کلمات و مدتِ خواندن)، تولید با مدل و تأیید. */
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api/client'
 import type { Character, Episode, Script, ScriptBlock } from '../../api/types'
@@ -8,6 +9,7 @@ import { useI18n } from '../../i18n'
 
 const WORDS_PER_SEC = { fa: 2.4, other: 2.6 } // same reading speed as the server (agents/roles.py reading_stats)
 
+/** آمارِ زندهٔ فیلم‌نامه (کلمات، مدتِ خواندن). */
 function liveStats(d: Draft, lang: string, target: number) {
   const text = [...d.blocks.map((b) => b.text), d.cta].join(' ')
   const words = text.split(/\s+/).filter(Boolean).length
@@ -28,6 +30,7 @@ interface Draft {
   blocks: ScriptBlock[]
 }
 
+/** فیلم‌نامه را به پیش‌نویسِ قابلِ ویرایش تبدیل می‌کند. */
 function toDraft(ep: Episode): Draft {
   const s = ep.script as Script
   return {
@@ -38,8 +41,10 @@ function toDraft(ep: Episode): Draft {
   }
 }
 
+/** بلوکِ خالیِ فیلم‌نامه. */
 const blank = (): ScriptBlock => ({ speaker: '', text: '', emotion: '' })
 
+/** ویرایشگرِ فیلم‌نامه (بلوک‌ها، تولید با مدل، تأیید). */
 export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onUnlock, rewriteBusy, onDirty }: {
   ep: Episode
   characters: Character[]
@@ -73,6 +78,7 @@ export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onU
   const names = Array.from(new Set([t('script.narrator'), ...characters.map((c) => c.name)]))
 
   const setBlock = (i: number, patch: Partial<ScriptBlock>) => setD({ ...d, blocks: d.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) })
+  /** ترتیبِ مورد را جابه‌جا می‌کند. */
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir
     if (j < 0 || j >= d.blocks.length) return
@@ -92,11 +98,13 @@ export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onU
     )
   }
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const blocks = d.blocks.filter((b) => b.text.trim()).map((b) => ({ speaker: b.speaker.trim() || t('script.narrator'), text: b.text.trim(), emotion: b.emotion.trim() }))
     if (blocks.length === 0) return undefined
     return act.run(() => api.put<Episode>(`/episodes/${ep.id}/script`, { title: d.title.trim() || ep.title, hook: d.hook.trim() || blocks[0].text, cta: d.cta.trim(), blocks }), { success: t('common.saved') })
   }
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد. */
   const doSave = async () => {
     const e = await save()
     if (e) onSaved(e)

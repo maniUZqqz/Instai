@@ -1,4 +1,6 @@
-"""Pages made before 0.16 keep -16 LUFS: the data migration pins it (a new page starts at -14). Run on the real migration graph, going back to 0003 and forward again."""
+"""مهاجرتِ تنظیماتِ بلندیِ صفحه‌های قدیمی.
+
+Pages made before 0.16 keep -16 LUFS: the data migration pins it (a new page starts at -14). Run on the real migration graph, going back to 0003 and forward again."""
 from __future__ import annotations
 
 import pytest
@@ -12,12 +14,14 @@ AFTER = [("pages", "0004_keep_legacy_loudness")]
 
 
 def migrate(targets):
+    """تابعِ کمکیِ آزمون: migrate."""
     ex = MigrationExecutor(connection)
     ex.migrate(targets)
     return MigrationExecutor(connection).loader.project_state(targets).apps
 
 
 def test_every_old_audio_profile_is_pinned_at_minus_16_and_a_page_without_one_gets_one():
+    """آزمون: every old audio profile is pinned at minus 16 and a page without one gets one."""
     try:
         old = migrate(BEFORE)
         Profile, Page = old.get_model("pages", "SettingsProfile"), old.get_model("pages", "ContentPage")
@@ -41,6 +45,7 @@ def test_every_old_audio_profile_is_pinned_at_minus_16_and_a_page_without_one_ge
 
 
 def test_after_the_migration_an_old_page_reads_minus_16_and_a_new_one_minus_14():
+    """آزمون: after the migration an old page reads minus 16 and a new one minus 14."""
     from instai.pages.models import ContentPage, SettingsProfile
 
     old = ContentPage.objects.create(name="old", languages=["fa"])

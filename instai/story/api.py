@@ -1,4 +1,6 @@
-"""Series, plan, continuity, episodes, script, storyboard, shots, production and approvals."""
+"""API سریال، برنامه‌ریزی، پیوستگی، قسمت، فیلم‌نامه، استوری‌بورد، نماها، تولید و تأییدها. فراخوان: `instai/api.py`. منطقِ نوشتن در `story/services.py`؛ کارهای مدل‌محور در `jobs/handlers/story.py`.
+
+Series, plan, continuity, episodes, script, storyboard, shots, production and approvals."""
 from __future__ import annotations
 
 from instai.core.fa_digits import fa_digits
@@ -20,12 +22,14 @@ from .models import (Episode, EpisodeEvent, EpisodeVersion, Scene, Series, Shot,
 
 
 def bad(msg: str, **details):
+    """خطای اعتبارسنجیِ ۴۰۰ با پیامِ فارسی."""
     return DomainError("validation_error", msg, http_status=400, details=details or None)
 
 
 # ------------------------------------------------------------------ serializers (plain dicts: explicit contract for the UI)
 
 def series_dict(s: Series, detail: bool = False) -> dict:
+    """سریال را برای API می‌سازد (با `detail` قوس‌ها و قسمت‌ها)."""
     d = {"id": s.pk, "page": s.page_id, "title": s.title, "premise": s.premise, "branch_point": s.branch_point,
          "alternative_timeline": s.alternative_timeline, "content_rules": s.content_rules, "is_fan_content": s.is_fan_content,
          "franchise": s.franchise, "target_episodes": s.target_episodes, "status": s.status, "created_at": s.created_at,
@@ -39,10 +43,12 @@ def series_dict(s: Series, detail: bool = False) -> dict:
 
 
 def arc_dict(a: StoryArc) -> dict:
+    """یک قوس را برای API می‌سازد."""
     return {"id": a.pk, "series": a.series_id, "index": a.index, "title": a.title, "summary": a.summary, "goal": a.goal, "cliffhanger": a.cliffhanger}
 
 
 def episode_brief(e: Episode) -> dict:
+    """خلاصهٔ قسمت (شماره، عنوان، لاگ‌لاین، وضعیت، ...) برای فهرست‌ها."""
     return {"id": e.pk, "series": e.series_id, "number": e.number, "title": e.title, "logline": e.logline, "goal": e.goal,
             "cliffhanger": e.cliffhanger, "arc": e.arc_id, "arc_index": e.arc.index if e.arc_id else None, "duration_sec": e.duration_sec,
             "state": e.state, "state_label": states.LABELS_FA.get(e.state, e.state), "has_script": bool(e.script), "updated_at": e.updated_at,
@@ -50,6 +56,7 @@ def episode_brief(e: Episode) -> dict:
 
 
 def shot_dict(s: Shot) -> dict:
+    """یک نما را برای API می‌سازد (با کیفریمِ جاری)."""
     kf = Asset.objects.filter(shot=s, role="keyframe", is_current=True).order_by("-id").first()
     nar = Asset.objects.filter(shot=s, role="narration", is_current=True).order_by("-id").first()
     clip = Asset.objects.filter(shot=s, role="shot_clip", is_current=True).order_by("-id").first()
@@ -64,12 +71,14 @@ def shot_dict(s: Shot) -> dict:
 
 
 def captions_summary(e: Episode) -> dict:
+    """خلاصهٔ تنظیمِ کپشنِ قسمت (پیش‌فرضِ صفحه یا جایگزین)."""
     from instai.production import captions as ep_captions
 
     return ep_captions.summary(e)
 
 
 def episode_dict(e: Episode) -> dict:
+    """جزئیاتِ کاملِ قسمت (صحنه‌ها، نماها، برآورد، وضعیت، فیلم‌نامه ...)."""
     d = episode_brief(e)
     scenes = []
     for sc in e.scenes.prefetch_related("shots", "characters"):
@@ -119,6 +128,7 @@ def stale_summary(e: Episode) -> dict:
 
 @api_view(["GET", "POST"])
 def page_series(request, pk):
+    """GET/POST /api/pages/<pk>/series ⇐ سریال‌های صفحه یا ساختِ سریال."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "POST":
         if not (request.data.get("title") or "").strip():
@@ -129,6 +139,7 @@ def page_series(request, pk):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def series_detail(request, pk):
+    """GET/PATCH/DELETE /api/series/<pk> ⇐ خواندن، ویرایش یا حذفِ سریال."""
     s = get_object_or_404(Series, pk=pk)
     if request.method == "DELETE":
         s.delete()
@@ -145,6 +156,7 @@ def series_detail(request, pk):
 
 @api_view(["POST"])
 def series_plan(request, pk):
+    """POST /api/series/<pk>/plan ⇐ برنامهٔ سریال (قوس‌ها و قسمت‌ها) را با مدل در صف می‌گذارد."""
     s = get_object_or_404(Series, pk=pk)
     payload = {"series_id": s.pk}
     for k in ("episodes_count", "premise", "branch_point", "title"):
@@ -155,6 +167,7 @@ def series_plan(request, pk):
 
 @api_view(["POST"])
 def series_apply_plan(request, pk):
+    """POST /api/series/<pk>/apply-plan ⇐ برنامهٔ تأییدشده را به قوس‌ها و قسمت‌ها تبدیل می‌کند (اعتبارسنجی و تعمیر)."""
     from instai.agents.jsonschema_lite import repair, validate
     from instai.agents.schemas import SERIES_PLAN
 
@@ -169,6 +182,7 @@ def series_apply_plan(request, pk):
 
 @api_view(["GET", "POST"])
 def series_memory(request, pk):
+    """GET/POST /api/series/<pk>/memory ⇐ ورودی‌های حافظهٔ داستان را بخواند یا دستی اضافه کند."""
     s = get_object_or_404(Series, pk=pk)
     mem = services.ensure_memory(s)
     if request.method == "POST":
@@ -186,12 +200,14 @@ def series_memory(request, pk):
 
 @api_view(["DELETE"])
 def memory_entry(request, pk):
+    """DELETE /api/memory-entries/<pk> ⇐ یک ورودیِ حافظه را پاک می‌کند."""
     get_object_or_404(StoryMemoryEntry, pk=pk).delete()
     return Response(status=204)
 
 
 @api_view(["POST"])
 def series_arcs(request, pk):
+    """POST /api/series/<pk>/arcs ⇐ قوسِ تازه می‌سازد."""
     s = get_object_or_404(Series, pk=pk)
     idx = (s.arcs.order_by("-index").first().index + 1) if s.arcs.exists() else 1
     a = StoryArc.objects.create(series=s, index=idx, title=request.data.get("title") or f"بخش {fa_digits(idx)}", summary=request.data.get("summary", ""))
@@ -200,6 +216,7 @@ def series_arcs(request, pk):
 
 @api_view(["PATCH", "DELETE"])
 def arc_detail(request, pk):
+    """PATCH/DELETE /api/arcs/<pk> ⇐ ویرایش یا حذفِ قوس."""
     a = get_object_or_404(StoryArc, pk=pk)
     if request.method == "DELETE":
         a.delete()
@@ -213,6 +230,7 @@ def arc_detail(request, pk):
 
 @api_view(["GET", "POST"])
 def series_episodes(request, pk):
+    """GET/POST /api/series/<pk>/episodes ⇐ قسمت‌های سریال یا ساختِ قسمت."""
     s = get_object_or_404(Series, pk=pk)
     if request.method == "POST":
         n = int(request.data.get("number") or (s.episodes.order_by("-number").first().number + 1 if s.episodes.exists() else 1))
@@ -228,12 +246,14 @@ def series_episodes(request, pk):
 
 @api_view(["GET"])
 def page_episodes(request, pk):
+    """GET /api/pages/<pk>/episodes ⇐ همهٔ قسمت‌های صفحه."""
     page = get_object_or_404(ContentPage, pk=pk)
     return Response([{**episode_brief(e), "series_title": e.series.title} for e in Episode.objects.filter(series__page=page).select_related("series", "arc")])
 
 
 @api_view(["GET"])
 def page_history(request, pk):
+    """GET /api/pages/<pk>/history ⇐ رویدادهای اخیرِ قسمت‌های صفحه."""
     ev = EpisodeEvent.objects.filter(episode__series__page_id=pk).select_related("episode__series").order_by("-id")[:200]
     return Response([{"id": e.pk, "episode": e.episode_id, "episode_number": e.episode.number, "series_title": e.episode.series.title,
                       "from": e.from_state, "to": e.to_state, "to_label": states.LABELS_FA.get(e.to_state, e.to_state), "reason": e.reason,
@@ -242,6 +262,7 @@ def page_history(request, pk):
 
 @api_view(["GET", "POST"])
 def page_sources(request, pk):
+    """GET/POST /api/pages/<pk>/sources ⇐ منبع‌های صفحه (بسته به پژوهش) یا افزودنِ منبعِ دستی."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "POST":
         if not (request.data.get("title") or "").strip():
@@ -254,12 +275,14 @@ def page_sources(request, pk):
 
 
 def _source(s: Source) -> dict:
+    """یک منبع را برای API می‌سازد."""
     return {"id": s.pk, "title": s.title, "url": s.url, "publisher": s.publisher, "extract": s.extract, "claim": s.claim, "stance": s.stance,
             "verified": s.verified, "added_by": s.added_by, "episode": s.episode_id, "series": s.series_id}
 
 
 @api_view(["PATCH", "DELETE"])
 def source_detail(request, pk):
+    """PATCH/DELETE /api/sources/<pk> ⇐ ویرایش یا حذفِ منبع."""
     s = get_object_or_404(Source, pk=pk)
     if request.method == "DELETE":
         s.delete()
@@ -274,11 +297,13 @@ def source_detail(request, pk):
 # ------------------------------------------------------------------ episodes
 
 def _ep(pk) -> Episode:
+    """قسمت را با سریال، صفحه و قوس می‌گیرد (۴۰۴ اگر نبود)."""
     return get_object_or_404(Episode.objects.select_related("series__page", "arc"), pk=pk)
 
 
 @api_view(["GET", "PATCH", "DELETE"])
 def episode_detail(request, pk):
+    """GET/PATCH/DELETE /api/episodes/<pk> ⇐ خواندن، ویرایش یا حذفِ قسمت."""
     e = _ep(pk)
     if request.method == "DELETE":
         e.delete()
@@ -297,6 +322,7 @@ def episode_detail(request, pk):
 
 @api_view(["POST"])
 def episode_transition(request, pk):
+    """POST /api/episodes/<pk>/transition ⇐ وضعیتِ قسمت را با ماشینِ وضعیت جابه‌جا می‌کند (انتقالِ غیرمجاز ⇐ خطا)."""
     e = _ep(pk)
     to = request.data.get("to")
     services.transition(e, to, reason=request.data.get("reason", "manual"), actor="user")
@@ -325,6 +351,7 @@ def _to_scripting(e: Episode) -> None:
 
 @api_view(["POST"])
 def generate_script(request, pk):
+    """POST /api/episodes/<pk>/generate-script ⇐ نوشتنِ فیلم‌نامه با مدل را در صف می‌گذارد."""
     e = _ep(pk)
     _to_scripting(e)
     job = queue.enqueue("story.script", {"episode_id": e.pk}, episode=e, page=e.series.page_id, title=f"فیلم‌نامه‌ی قسمت {fa_digits(e.number)}",
@@ -334,6 +361,7 @@ def generate_script(request, pk):
 
 @api_view(["PUT"])
 def save_script(request, pk):
+    """PUT /api/episodes/<pk>/script ⇐ فیلم‌نامهٔ دستی را (با اعتبارسنجی و بازرسی) ذخیره می‌کند."""
     e = _ep(pk)
     d = request.data
     blocks = d.get("blocks") or []
@@ -353,6 +381,7 @@ def save_script(request, pk):
 
 @api_view(["POST"])
 def approve_script(request, pk):
+    """POST /api/episodes/<pk>/approve-script ⇐ فیلم‌نامه را تأیید می‌کند."""
     e = _ep(pk)
     if e.state != states.SCRIPT_REVIEW:
         raise DomainError("invalid_transition", "فقط در حالت «بازبینی فیلم‌نامه» می‌توان فیلم‌نامه را تأیید کرد.")
@@ -364,6 +393,7 @@ def approve_script(request, pk):
 
 @api_view(["POST"])
 def generate_storyboard(request, pk):
+    """POST /api/episodes/<pk>/generate-storyboard ⇐ استوری‌بورد را با مدل (یا اسکلتِ قطعی) در صف می‌گذارد."""
     e = _ep(pk)
     if e.state == states.SCRIPT_REVIEW:
         services.transition(e, states.STORYBOARDING, reason="script approved for storyboard", actor="user")
@@ -383,6 +413,7 @@ def generate_storyboard(request, pk):
 
 @api_view(["PUT"])
 def save_storyboard(request, pk):
+    """PUT /api/episodes/<pk>/storyboard ⇐ استوری‌بوردِ دستی را (با اعتبارسنجی و تعمیر) ذخیره می‌کند."""
     from instai.agents.jsonschema_lite import repair, validate
     from instai.agents.schemas import STORYBOARD
     from instai.agents.roles import normalize_storyboard
@@ -402,6 +433,7 @@ def save_storyboard(request, pk):
 
 @api_view(["POST"])
 def approve_storyboard(request, pk):
+    """POST /api/episodes/<pk>/approve-storyboard ⇐ استوری‌بورد را تأیید می‌کند."""
     e = _ep(pk)
     services.transition(e, states.ASSET_GENERATION, reason="storyboard approved", actor="user")
     return Response(episode_dict(e))
@@ -409,6 +441,7 @@ def approve_storyboard(request, pk):
 
 @api_view(["POST"])
 def episode_research(request, pk):
+    """POST /api/episodes/<pk>/research ⇐ پژوهشِ قسمت (منبع‌ها و ادعاها) را در صف می‌گذارد."""
     e = _ep(pk)
     job = queue.enqueue("story.research", {"episode_id": e.pk, "topic": request.data.get("topic", "")}, episode=e, page=e.series.page_id,
                         title=f"پژوهش و منبع (قسمت {fa_digits(e.number)})", idempotency_key=f"research:{e.pk}:{e.updated_at.timestamp()}")
@@ -417,6 +450,7 @@ def episode_research(request, pk):
 
 @api_view(["POST"])
 def episode_produce(request, pk):
+    """POST /api/episodes/<pk>/produce ⇐ تولید را شروع می‌کند (`pipeline.start`) در حالتِ پیش‌نویس یا نهایی."""
     from instai.production import pipeline
 
     from instai.production import fallbacks
@@ -443,6 +477,7 @@ def episode_preflight(request, pk):
 
 @api_view(["POST"])
 def episode_approve(request, pk):
+    """POST /api/episodes/<pk>/approve ⇐ قسمتِ ساخته‌شده را تأیید می‌کند."""
     e = _ep(pk)
     if e.state == states.QUALITY_REVIEW:
         services.transition(e, states.READY_FOR_APPROVAL, reason="quality review accepted by owner", actor="user")
@@ -452,6 +487,7 @@ def episode_approve(request, pk):
 
 @api_view(["POST"])
 def episode_revoke(request, pk):
+    """POST /api/episodes/<pk>/revoke ⇐ تأییدِ قسمت را پس می‌گیرد."""
     e = _ep(pk)
     services.transition(e, states.READY_FOR_APPROVAL, reason="approval revoked", actor="user")
     return Response(episode_dict(e))
@@ -459,6 +495,7 @@ def episode_revoke(request, pk):
 
 @api_view(["POST"])
 def episode_retry(request, pk):
+    """POST /api/episodes/<pk>/retry ⇐ قسمتِ ناموفق را از جایی که ایستاد ادامه می‌دهد."""
     from instai.production import pipeline
 
     e = _ep(pk)
@@ -473,12 +510,14 @@ def episode_retry(request, pk):
 
 @api_view(["GET"])
 def episode_versions(request, pk):
+    """GET /api/episodes/<pk>/versions ⇐ نسخه‌های فیلم‌نامه/استوری‌بورد (۵۰ تای آخر)."""
     vs = EpisodeVersion.objects.filter(episode_id=pk)[:50]
     return Response([{"id": v.pk, "kind": v.kind, "note": v.note, "created_at": v.created_at, "data": v.data} for v in vs])
 
 
 @api_view(["POST"])
 def restore_version(request, pk):
+    """POST /api/episodes/<pk>/restore-version ⇐ یک نسخه را برمی‌گرداند."""
     e = _ep(pk)
     v = get_object_or_404(EpisodeVersion, pk=request.data.get("version"), episode=e)
     if v.kind == "script":
@@ -491,6 +530,7 @@ def restore_version(request, pk):
 
 @api_view(["GET"])
 def episode_events(request, pk):
+    """GET /api/episodes/<pk>/events ⇐ رویدادهای قسمت (انتقال‌ها، خطاها)."""
     ev = EpisodeEvent.objects.filter(episode_id=pk)
     return Response([{"id": x.pk, "from": x.from_state, "to": x.to_state, "to_label": states.LABELS_FA.get(x.to_state, x.to_state), "reason": x.reason,
                       "actor": x.actor, "at": x.at} for x in ev])
@@ -498,6 +538,7 @@ def episode_events(request, pk):
 
 @api_view(["GET"])
 def episode_estimate(request, pk):
+    """GET /api/episodes/<pk>/estimate ⇐ برآوردِ زمانِ GPU/CPU پیش از اجرا."""
     e = _ep(pk)
     return Response(services.refresh_estimate(e))
 
@@ -506,6 +547,7 @@ def episode_estimate(request, pk):
 
 @api_view(["PATCH"])
 def shot_detail(request, pk):
+    """PATCH /api/shots/<pk> ⇐ ویرایشِ نما (توصیف، پرامپت، مدت، فن، ...)."""
     s = get_object_or_404(Shot.objects.select_related("scene__episode__series__page"), pk=pk)
     from instai.agents.schemas import TECHNIQUES
 
@@ -517,6 +559,7 @@ def shot_detail(request, pk):
 
 @api_view(["POST"])
 def shot_approve(request, pk):
+    """POST /api/shots/<pk>/approve ⇐ نما را تأیید می‌کند."""
     s = get_object_or_404(Shot, pk=pk)
     s.approved = bool(request.data.get("approved", True))
     s.save(update_fields=["approved"])
@@ -535,6 +578,7 @@ def shot_regenerate(request, pk):
 
 @api_view(["POST"])
 def scene_approve(request, pk):
+    """POST /api/scenes/<pk>/approve ⇐ همهٔ نماهای صحنه را تأیید می‌کند."""
     sc = get_object_or_404(Scene, pk=pk)
     sc.approved = bool(request.data.get("approved", True))
     sc.save(update_fields=["approved"])

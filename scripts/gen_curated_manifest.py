@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Regenerates manifests/curated.json: the curated, VERIFIED model library for an RTX 3060 12 GB (the Downloads page lists it).
+r"""مانیفستِ کتابخانهٔ مدل‌های برگزیدهٔ تأییدشده برای RTX 3060 با ۱۲ گیگ را دوباره می‌سازد (`manifests/curated.json`؛ کارتِ بالای صفحهٔ «دانلودها»): از API ی Hugging Face اندازه و sha256 و commit دقیق هر فایل را می‌گیرد. اجرا: `python scripts\\gen_curated_manifest.py` (نیازِ اینترنت). خروجی commit می‌شود.
+
+Regenerates manifests/curated.json: the curated, VERIFIED model library for an RTX 3060 12 GB (the Downloads page lists it).
 
 Run it on any PC with internet (Python 3.10+, standard library only):   python scripts/gen_curated_manifest.py [--out manifests/curated.json]
 
@@ -30,6 +32,7 @@ HF_API = "https://huggingface.co/api/models/"
 
 
 def get_json(url: str):
+    """یک آدرس را می‌خواند و JSON برمی‌گرداند."""
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
         return json.load(r)
 
@@ -50,6 +53,7 @@ def repo(repo_id: str) -> dict:
 
 
 def file_info(repo_id: str, path: str) -> dict | None:
+    """اندازه و sha256 یک فایل را از مخزنِ Hugging Face می‌گیرد."""
     r = repo(repo_id)
     folder = path.rsplit("/", 1)[0] if "/" in path else ""
     if folder not in r["dirs"]:
@@ -62,6 +66,7 @@ def file_info(repo_id: str, path: str) -> dict | None:
 
 
 def hf_item(pkg: str, iid: str, repo_id: str, path: str, dest: str, title: str, aliases: list[str] | None = None) -> dict:
+    """یک موردِ مانیفست از یک فایلِ Hugging Face (با commit، sha256، مسیرِ مقصد و آینه) می‌سازد."""
     r = repo(repo_id)
     f = file_info(repo_id, path)
     if not f or not f["size"]:
@@ -78,6 +83,7 @@ def hf_item(pkg: str, iid: str, repo_id: str, path: str, dest: str, title: str, 
 
 
 def github_zip(pkg: str, iid: str, gh: str, dest_dir: str, marker: str, title: str) -> dict:
+    """یک موردِ zipِ GitHub (با commit فعلیِ HEAD) برای نصبِ نود/ابزار می‌سازد."""
     out = subprocess.run(["git", "ls-remote", f"https://github.com/{gh}", "HEAD"], capture_output=True, text=True, timeout=60, check=True).stdout
     commit = out.split()[0]
     url = f"https://codeload.github.com/{gh}/zip/{commit}"
@@ -124,15 +130,18 @@ VRAM_FA = {
 
 
 def fa_en(fa: str, en: str) -> dict:
+    """یک جفتِ `{fa, en}`."""
     return {"fa": fa, "en": en}
 
 
 def build() -> dict:
+    """کلِ مانیفست (بسته‌ها و موردها) را می‌سازد."""
     packages: dict[str, dict] = {}
     items: list[dict] = []
 
     def pkg(pid: str, title: str, group: str, licence: str, commercial: str, why: dict, vram: str, note: dict | None = None, licence_url: str = "",
             order: int = 50, needs: list[str] | None = None) -> None:
+        """یک بسته (عنوان، گروه، مجوز، «تجاری آزاد؟»، توضیحِ دو زبانه) را ثبت می‌کند."""
         packages[pid] = {"title": title, "default": False, "licence": licence, "licence_verified": True,
                          "curated": {"group": group, "commercial": commercial, "vram": vram, "vram_fa": VRAM_FA.get(vram, ""), "why": why, "note": note or {},
                                      "licence_url": licence_url, "checked": TODAY, "order": order, "needs": needs or []}}
@@ -254,6 +263,7 @@ def flux_dev_facts() -> dict:
 
 
 def main() -> int:
+    """مانیفست را می‌سازد و در `manifests/curated.json` می‌نویسد."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "manifests", "curated.json"))
     args = ap.parse_args()

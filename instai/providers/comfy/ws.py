@@ -1,4 +1,6 @@
-"""A tiny WebSocket reader (standard library only) for ComfyUI's /ws: the sampler's "step 8 of 20" and which node is running.
+"""خوانندهٔ WebSocketِ باریک (فقط کتابخانهٔ استاندارد) برای `/ws` ی ComfyUI: «گام k از n» ی سمپلر و نودِ در حال اجرا. پیشرفتِ زنده فقط یک امکانِ جانبی است؛ هر خطا بی‌صدا نادیده گرفته می‌شود.
+
+A tiny WebSocket reader (standard library only) for ComfyUI's /ws: the sampler's "step 8 of 20" and which node is running.
 
 ComfyUI reports sampler progress only on its websocket (the HTTP /history call says nothing until the job is finished). The watcher runs in a
 background thread, never raises, and simply stays silent when the socket cannot be opened (old ComfyUI, proxy ...): the caller then shows
@@ -20,7 +22,10 @@ GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"
 
 
 class ProgressWatcher(threading.Thread):
+    """رشتهٔ پس‌زمینه که با WebSocket به `/ws` ی ComfyUI وصل می‌شود و «گام k از n» و نودِ در حال اجرا را نگه می‌دارد."""
+
     def __init__(self, base_url: str, client_id: str, connect_timeout: float = 3.0):
+        """آدرس، شناسهٔ مشتری و مهلتِ اتصال را نگه می‌دارد و وضعیتِ اولیه را می‌سازد."""
         super().__init__(daemon=True, name="comfy-ws")
         self.base_url, self.client_id, self.connect_timeout = base_url, client_id, connect_timeout
         self._state: dict = {"connected": False, "prompt_id": None, "step": None, "steps": None, "node": None, "executing": None, "updated": 0.0, "events": 0}
@@ -30,10 +35,12 @@ class ProgressWatcher(threading.Thread):
 
     # ---- public
     def snapshot(self) -> dict:
+        """رونوشتِ وضعیتِ فعلی (connected، prompt_id، step، steps، node)."""
         with self._lock:
             return dict(self._state)
 
     def stop(self) -> None:
+        """رشته را می‌ایستاند و سوکت را می‌بندد."""
         self._stop_evt.set()
         s = self._sock
         if s is not None:
@@ -48,6 +55,7 @@ class ProgressWatcher(threading.Thread):
 
     # ---- thread
     def run(self) -> None:
+        """حلقهٔ اصلی را اجرا می‌کند؛ هر خطا نادیده گرفته می‌شود (پیشرفت فقط یک امکانِ جانبی است)."""
         try:
             self._loop()
         except Exception:  # noqa: BLE001 - progress is a nicety
@@ -56,6 +64,7 @@ class ProgressWatcher(threading.Thread):
             self.stop()
 
     def _loop(self) -> None:
+        """اتصال و دست‌دادنِ WebSocket و خواندنِ فریم‌ها تا توقف."""
         u = urlsplit(self.base_url)
         if u.scheme not in ("http", ""):
             return                                                  # https/wss is not needed for a local ComfyUI
@@ -106,6 +115,7 @@ class ProgressWatcher(threading.Thread):
 
     @staticmethod
     def _send(sock: socket.socket, opcode: int, payload: bytes) -> None:
+        """یک فریمِ WebSocket با ماسکِ لازمِ مشتری می‌فرستد."""
         mask = os.urandom(4)
         masked = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
         head = bytes([0x80 | opcode, 0x80 | len(payload)]) if len(payload) < 126 else bytes([0x80 | opcode, 0x80 | 126]) + struct.pack(">H", len(payload))
@@ -127,6 +137,7 @@ class ProgressWatcher(threading.Thread):
         return True
 
     def _read_frame(self, sock: socket.socket, buf: bytearray):
+        """یک فریمِ کامل از بافر/سوکت می‌خواند (طول‌های ۱۲۶/۱۲۷، ماسک، تکه‌ها)؛ قطع ⇐ None."""
         if not self._need(sock, buf, 2):
             return None
         b1, b2 = buf[0], buf[1]
@@ -153,6 +164,7 @@ class ProgressWatcher(threading.Thread):
         return fin, opcode, payload
 
     def _handle(self, data: bytes) -> None:
+        """پیامِ JSON را تفسیر می‌کند و وضعیت را (execution_start، progress، executing ...) به‌روز می‌کند."""
         try:
             msg = json.loads(data.decode("utf-8", "replace"))
         except ValueError:

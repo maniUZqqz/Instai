@@ -31,14 +31,22 @@ export type ComponentDef = {
   sample: (lang: 'fa' | 'en') => Record<string, any>
 }
 
+/** فیلدِ «متنِ یک‌خطی» برای تعریفِ مؤلفه. */
 const T = (key: string, fa: string, en: string): DefField => ({ key, type: 'text', fa, en })
+/** فیلدِ «متنِ چندخطی». */
 const TA = (key: string, fa: string, en: string): DefField => ({ key, type: 'textarea', fa, en })
+/** فیلدِ «چک‌باکس». */
 const CK = (key: string, fa: string, en: string): DefField => ({ key, type: 'checkbox', fa, en })
+/** فیلدِ «فهرستِ خط‌ها». */
 const LN = (key: string, fa: string, en: string): DefField => ({ key, type: 'lines', fa, en })
+/** فیلدِ «عدد» با حداقل و حداکثر. */
 const NUM = (key: string, fa: string, en: string, min: number, max: number): DefField => ({ key, type: 'number', fa, en, min, max })
+/** فیلدِ «ردیف‌ها» با ستون‌ها. */
 const ROWS = (key: string, fa: string, en: string, cols: DefField['cols']): DefField => ({ key, type: 'rows', fa, en, cols })
 const SRC = T('source', 'منبع تأییدشده (اگر دارید؛ خالی = «نمونهٔ نمایشی»)', 'Verified source (if any; empty = «example»)')
+/** ستونِ «برچسب» برای ردیف‌های داده. */
 const lab = (key: string) => ({ key, kind: 'text' as const, fa: 'برچسب', en: 'Label' })
+/** ستونِ «مقدار» برای ردیف‌های داده. */
 const val = (key: string) => ({ key, kind: 'number' as const, fa: 'مقدار', en: 'Value' })
 
 const PLATFORMS = ['youtube', 'aparat', 'instagram', 'telegram', 'tiktok', 'eitaa', 'rubika', 'website', 'phone']

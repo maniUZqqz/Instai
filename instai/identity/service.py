@@ -1,4 +1,6 @@
-"""Character identity: create / edit / lock the identity of a character, and turn it into what a keyframe needs (identity words, colour key,
+"""هویتِ شخصیت: ساختن/ویرایش/قفل کردنِ هویتِ یک شخصیت و تبدیلِ آن به آنچه یک کیفریم لازم دارد (واژه‌های هویت، کلیدِ رنگ، seed، تصویرهای مرجع، گردش‌کارِ قابلِ اجرا). خطِ تولید `identities_for_shot` را صدا می‌زند.
+
+Character identity: create / edit / lock the identity of a character, and turn it into what a keyframe needs (identity words, colour key,
 seed, reference pictures, the workflow that can use them). The pipeline calls `plan_for_shot`, `hash_part` and `default_seed`; nothing here
 changes behaviour for a character that has no LOCKED identity."""
 from __future__ import annotations
@@ -25,14 +27,17 @@ IDENTITY_NEGATIVE = "different outfit, different hairstyle, different colours, i
 # ------------------------------------------------------------------ the lock row
 
 def get_lock(character: Character) -> CharacterLock | None:
+    """قفلِ هویتِ شخصیت یا None."""
     return CharacterLock.objects.filter(character=character).first()
 
 
 def _seed_for(character: Character) -> int:
+    """seedِ پایدار از شناسه و نامِ شخصیت."""
     return int(hashlib.sha256(f"{character.pk}|{character.name}".encode("utf-8")).hexdigest()[:8], 16) % (2 ** 31)
 
 
 def ensure_lock(character: Character) -> CharacterLock:
+    """قفلِ هویت را در صورتِ نبود می‌سازد."""
     lock = get_lock(character)
     if lock is None:
         lock = CharacterLock.objects.create(character=character, seed=_seed_for(character), anchor=(character.appearance or "")[:600])
@@ -53,10 +58,12 @@ def look_series(page, series_id: int | None = None):
 
 
 def _bad(code: str, fa: str, en: str, status: int = 409) -> DomainError:
+    """DomainError با کد، متنِ فارسی/انگلیسی و کدِ HTTP (پیش‌فرض ۴۰۹)."""
     return DomainError(code, fa, http_status=status, message_en=en)
 
 
 def edit_lock(character: Character, data: dict) -> CharacterLock:
+    """فیلدهای هویت (لنگر، پالت، seed، استراتژی، ...) را ویرایش می‌کند."""
     lock = ensure_lock(character)
     if lock.status == "locked":
         raise _bad("conflict", "هویت قفل است؛ برای ویرایش ابتدا قفل را باز کنید.", "The identity is locked; unlock it first to edit.")
@@ -123,6 +130,7 @@ def suggest_palette(image_path: Path, n: int = 6) -> list[dict]:
 
 
 def signature_of(image_path: Path) -> list[float]:
+    """امضای تصویر (بردارِ رنگ/ساختار) برای مقایسه."""
     from PIL import Image
 
     with Image.open(image_path) as im:
@@ -150,6 +158,7 @@ def lock_identity(character: Character) -> CharacterLock:
 
 
 def unlock_identity(character: Character) -> CharacterLock:
+    """قفل را برمی‌دارد و نسخه را بالا می‌برد."""
     lock = ensure_lock(character)
     lock.status = "draft"
     lock.save(update_fields=["status", "updated_at"])
@@ -195,6 +204,8 @@ def build_stick(character: Character, spec_in: dict | None = None) -> CharacterL
 
 @dataclass
 class Identity:
+    """هویتِ آمادهٔ یک شخصیت برای ساختِ کیفریم (شخصیت، قفل، مرجع‌ها، LoRA)."""
+
     character: Character
     lock: CharacterLock
     refs: list[Path] = field(default_factory=list)
@@ -203,6 +214,8 @@ class Identity:
 
 @dataclass
 class Plan:
+    """طرحِ ساختِ کیفریم با هویت: گردش‌کار، ورودی‌ها، فایل‌ها و یادداشت."""
+
     workflow: str            # "" = the page's own image workflow
     inputs: dict
     files: dict
@@ -212,11 +225,13 @@ class Plan:
 
 
 def characters_in_shot(shot, ep) -> list[Character]:
+    """شخصیت‌های حاضر در یک نما (از توصیف و صحنه)."""
     page = ep.series.page
     chars = {c.name: c for c in page.characters.all()}
     found: list[Character] = []
 
     def add(c: Character | None) -> None:
+        """یک شخصیت را (اگر نیست) به فهرست می‌افزاید."""
         if c is not None and c not in found:
             found.append(c)
 
@@ -232,6 +247,7 @@ def characters_in_shot(shot, ep) -> list[Character]:
 
 
 def _approved_lora(character: Character) -> str:
+    """نامِ LoRAِ تأییدشدهٔ شخصیت یا رشتهٔ خالی."""
     from instai.production.models import CharacterLora
 
     row = CharacterLora.objects.filter(character=character, approved=True, status="trained").exclude(lora_file="").first()
@@ -239,6 +255,7 @@ def _approved_lora(character: Character) -> str:
 
 
 def identities_for_shot(shot, ep) -> list[Identity]:
+    """هویت‌های آمادهٔ شخصیت‌های یک نما."""
     return identities_for_characters(characters_in_shot(shot, ep))
 
 
@@ -257,6 +274,7 @@ def default_seed(shot, ep) -> int | None:
 
 
 def identity_text(ids: list[Identity]) -> str:
+    """متنِ هویتِ شخصیت‌ها را برای افزودن به پرامپتِ تصویر می‌سازد."""
     bits = []
     for i in ids:
         pal = ", ".join(f"{p['name']} {p['role']}" for p in (i.lock.palette or [])[:6] if p.get("name"))
@@ -265,6 +283,7 @@ def identity_text(ids: list[Identity]) -> str:
 
 
 def _usable(strategy: str, ids: list[Identity], wf) -> bool:
+    """آیا استراتژی با این هویت‌ها و گردش‌کار قابلِ اجراست؟"""
     if strategy == "multiref_edit":
         return all(i.refs for i in ids) and strategies._workflow_ok(["qwen_image_edit_multiref"])
     if strategy == "sheet_edit":
@@ -275,6 +294,7 @@ def _usable(strategy: str, ids: list[Identity], wf) -> bool:
 
 
 def identities_for_characters(chars: list[Character]) -> list[Identity]:
+    """هویتِ آمادهٔ فهرستی از شخصیت‌ها."""
     out = []
     for c in chars:
         lock = get_lock(c)
@@ -294,6 +314,7 @@ def plan_for_characters(chars: list[Character], base_inputs: dict, reference_wor
 
 
 def _plan(ids: list[Identity], base_inputs: dict, reference_workflow) -> Plan | None:
+    """بهترین استراتژیِ ممکن را برای نما انتخاب و `Plan` می‌سازد (یا None بدونِ شخصیت)."""
     if not ids:
         return None
     pref = ids[0].lock.strategy

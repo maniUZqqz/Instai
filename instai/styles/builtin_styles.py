@@ -1,4 +1,6 @@
-"""Built-in style presets (read-only; users duplicate them to change them). No studio / artist / franchise names in any prompt."""
+"""سبک‌های داخلیِ نخستین (فقط‌خواندنی؛ مالک کپی می‌کند تا عوض کند). بدونِ نامِ استودیو/هنرمند/فرانچایز در هیچ پرامپتی. `BUILTIN_STYLES` از `_st(...)` پر می‌شود.
+
+Built-in style presets (read-only; users duplicate them to change them). No studio / artist / franchise names in any prompt."""
 from __future__ import annotations
 
 from .schema import normalize_style
@@ -7,6 +9,9 @@ from .style_base import NEG, NEG_BASE as _NEG_BASE, VNEG  # noqa: E402,F401 - sh
 
 
 def _st(key, realism, family, anim, fps, names, descs, pos, vid, pal, light, mood, tech, sample, theme, tags, neg=None, vneg=None) -> tuple[str, dict]:
+    """یک سبکِ داخلی را با همهٔ فیلدهایش (واقع‌گرایی، خانواده، انیمیشن، fps، نام‌ها، توضیح‌ها، پرامپت‌های تصویر/ویدئو، پالت ...) می‌سازد و نرمال
+    می‌کند.
+    """
     return key, normalize_style({
         "name_fa": names[0], "name_en": names[1], "description_fa": descs[0], "description_en": descs[1], "realism": realism, "family": family,
         "animation": anim, "fps_feel": fps, "image_positive": pos, "image_negative": neg or NEG[family], "video_positive": vid,

@@ -1,4 +1,6 @@
-"""Remotion jobs: `remotion.setup` (Node.js, npm packages, a browser: scripts/setup_remotion.py) and `remotion.render` (one composition -> an mp4 / png).
+"""کارهای Remotion (ویدئو با کد): `remotion.setup` (نصبِ خودکارِ Node، npm و مرورگر) و `remotion.render` (ساختِ یک ترکیب به mp4/png یا نمای موشن‌گرافیکِ یک قسمت).
+
+Remotion jobs: `remotion.setup` (Node.js, npm packages, a browser: scripts/setup_remotion.py) and `remotion.render` (one composition -> an mp4 / png).
 
 A render that is asked for before the toolchain is ready WAITS (wait code `remotion_setup`, nothing fails) and starts the setup in the background;
 it runs by itself when the setup has finished. The rendered file is registered as an Asset (Library) and linked in the job's result."""
@@ -30,6 +32,7 @@ HINTS = [
 
 
 def node_env(node_path: str) -> dict:
+    """متغیرهای محیطیِ اجرای Node: پوشهٔ node در PATH و سقفِ حافظهٔ ۳ گیگ."""
     env = dict(os.environ)
     env["PATH"] = os.path.dirname(os.path.abspath(node_path)) + os.pathsep + env.get("PATH", "")
     env["NODE_OPTIONS"] = (env.get("NODE_OPTIONS", "") + " --max-old-space-size=3072").strip()
@@ -37,6 +40,7 @@ def node_env(node_path: str) -> dict:
 
 
 def explain(message: str) -> str:
+    """پیامِ خطای Node/Remotion را با جدولِ `HINTS` به توضیحِ فارسی تبدیل می‌کند؛ ناشناخته ⇐ رشتهٔ خالی."""
     for rx, fa in HINTS:
         if rx.search(message or ""):
             return fa
@@ -45,11 +49,13 @@ def explain(message: str) -> str:
 
 @handler("remotion.setup", resource="net", timeout=2 * 3600)
 def setup(ctx):
+    """کارِ `remotion.setup`: `scripts/setup_remotion.py` را اجرا می‌کند (Node، بسته‌های npm، مرورگر) و پیشرفتش را گزارش می‌دهد."""
     cmd = [sys.executable, str(ROOT / "scripts" / "setup_remotion.py")]
     ctx.log("running: setup_remotion.py")
     ctx.live(phase="installing")
 
     def on_line(line: str) -> None:
+        """خروجیِ نصب را در لاگ می‌نویسد و درصد را به پیشرفت تبدیل می‌کند."""
         if line.strip():
             ctx.log(line[:300])
         m = re.search(r"(\d+)%", line)
@@ -103,6 +109,7 @@ def run_renderer(ctx, st: dict, spec: dict, *, work: Path, label: str = "", base
     state: dict = {"done": None, "error": None, "comp": None}
 
     def on_line(line: str) -> None:
+        """خروجیِ `render.mjs` را می‌خواند: خطوطِ رویداد (که با `INSTAI_REMOTION ` شروع می‌شوند) پیشرفت می‌شوند و بقیه لاگ."""
         if not line.startswith(EVENT):
             if line.strip():
                 ctx.log(line[:300], "info")
@@ -140,6 +147,9 @@ def run_renderer(ctx, st: dict, spec: dict, *, work: Path, label: str = "", base
 
 @handler("remotion.render", resource="cpu", timeout=2 * 3600)
 def render(ctx):
+    """کارِ `remotion.render`: یک ترکیب (Composition) را به mp4 یا PNG می‌سازد؛ اگر `shot_id` دارد نمای موشن‌گرافیکِ یک قسمت (برنامه، کنترل‌ها، کلیپ)
+    را رندر می‌کند.
+    """
     from instai.assets import storage
     from instai.remotion import kit as kitmod
     from instai.remotion import toolchain

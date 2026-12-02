@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""InstAI downloader: ONE tool for every model/tool InstAI can use. Python 3.10+ standard library only
+r"""دانلودکنندهٔ InstAI: «یک» ابزار برای هر مدل/ابزاری که برنامه می‌تواند استفاده کند (فقط کتابخانهٔ استاندارد). مانیفست‌های `manifests/*.json` می‌گویند چه چیزی کجا برود؛ دانلودِ قابل‌ادامه با آینهٔ Hugging Face، بررسیِ sha256، «تکراری دانلود نشود» (فایلِ موجودِ ComfyUI/NMarketing با همان sha256 پیوندِ سخت می‌شود) و تأییدِ مجوز برای مدل‌های غیرتجاری. اجرا از `Download-Models.bat` یا از `ops/downloads.py`.
+
+InstAI downloader: ONE tool for every model/tool InstAI can use. Python 3.10+ standard library only
 (it must run before the virtual environment exists). Console text is English on purpose (Windows console garbles Persian).
 
 Design adapted from Qasem processing-server/download_models.py (manifest driven, resumable, verified, mirrors, reuse of files
@@ -14,8 +16,8 @@ ComfyUI already has, nothing is ever deleted: a file that fails verification is 
     Download-Models.bat --all              also optional packages
     Download-Models.bat --status           JSON: installed/missing per package (no network)
     Download-Models.bat --hf-mirror https://hf-mirror.com
-Manifests: manifests\\*.json.  Log: data\\logs\\download-models.log.  Verification: a missing sha256 means "unverified" - the
-computed hash is recorded in data\\downloads\\verified.json the first time (trust on first use) and checked afterwards.
+Manifests: manifests\*.json.  Log: data\logs\download-models.log.  Verification: a missing sha256 means "unverified" - the
+computed hash is recorded in data\downloads\verified.json the first time (trust on first use) and checked afterwards.
 """
 from __future__ import annotations
 
@@ -46,6 +48,7 @@ CHUNK = 1 << 20
 
 
 def log(msg: str = "") -> None:
+    """یک خط را در لاگ و کنسول می‌نویسد."""
     try:
         print(msg, flush=True)
     except UnicodeEncodeError:
@@ -59,6 +62,7 @@ def log(msg: str = "") -> None:
 
 
 def human(n) -> str:
+    """اندازهٔ بایت را به متنِ خوانا (MB/GB) درمی‌آورد."""
     if n is None:
         return "?"
     n = float(n)
@@ -71,6 +75,7 @@ def human(n) -> str:
 # ------------------------------------------------------------------ manifests
 
 def load_manifests() -> tuple[dict, list]:
+    """همهٔ مانیفست‌ها را می‌خواند؛ (بسته‌ها، موردها)."""
     packages: dict[str, dict] = {}
     items: list[dict] = []
     for path in sorted(glob.glob(os.path.join(MANIFESTS, "*.json"))):
@@ -122,16 +127,19 @@ def found() -> dict:
 
 
 def _selected_comfy() -> dict:
+    """نصبِ ComfyUIِ انتخاب‌شدهٔ کشف‌شده ({} اگر نیست)."""
     d = found()
     sel = (d.get("comfyui") or {}).get("selected")
     return next((c for c in (d.get("comfyui") or {}).get("installs", []) if c.get("root") == sel), {})
 
 
 def comfy_dir() -> str:
+    """پوشهٔ ComfyUI: متغیرِ محیطی، تنظیمِ رابط یا کشف."""
     return os.environ.get("COMFYUI_DIR", "").strip() or _setting("comfyui_dir") or _selected_comfy().get("root") or ""
 
 
 def comfy_python() -> str:
+    """پایتونِ همراهِ ComfyUI."""
     c = _selected_comfy()
     if c.get("python") and (not comfy_dir() or os.path.normcase(c.get("root", "")) == os.path.normcase(comfy_dir())):
         return c["python"]
@@ -144,11 +152,13 @@ def comfy_python() -> str:
 
 
 def expand(s: str, hf: str) -> str:
+    """متغیرهای `{HF}`، `{MODELS}`، `{TOOLS}`، `{HOME}` را در یک مسیر/آدرس جایگزین می‌کند."""
     return (s.replace("{HF}", hf).replace("{MODELS}", MODELS).replace("{TOOLS}", TOOLS).replace("{HOME}", ROOT)
              .replace("{COMFYUI}", comfy_dir() or os.path.join(ROOT, "models", "comfyui")))
 
 
 def dest_of(item: dict) -> str:
+    """مسیرِ مقصدِ یک مورد روی دیسک."""
     return os.path.normpath(expand(item["dest"], HF).replace("\\", os.sep))      # manifests are written with Windows separators
 
 
@@ -209,6 +219,7 @@ def reuse_path(item: dict) -> str | None:
 
 
 def load_verified() -> dict:
+    """فهرستِ فایل‌هایی که sha256 آن‌ها پیش‌تر تأیید شده (`data/verified.json`)."""
     try:
         with open(VERIFIED, encoding="utf-8") as f:
             return json.load(f)
@@ -217,12 +228,14 @@ def load_verified() -> dict:
 
 
 def save_verified(d: dict) -> None:
+    """آن فهرست را ذخیره می‌کند."""
     os.makedirs(os.path.dirname(VERIFIED), exist_ok=True)
     with open(VERIFIED, "w", encoding="utf-8") as f:
         json.dump(d, f, indent=1)
 
 
 def sha256_of(path: str) -> str:
+    """SHA-256 یک فایل (تکه‌تکه)."""
     h = hashlib.sha256()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(CHUNK), b""):
@@ -234,6 +247,7 @@ ALIASES = os.path.join(DATA, "downloads", "aliases.json")
 
 
 def load_aliases() -> dict:
+    """نگاشتِ «مورد ⇐ مسیرِ فایلِ موجودِ هم‌ارز»."""
     try:
         with open(ALIASES, encoding="utf-8") as f:
             return json.load(f)
@@ -242,6 +256,7 @@ def load_aliases() -> dict:
 
 
 def save_alias(item_id: str, path: str) -> None:
+    """یک نگاشتِ هم‌ارز را ذخیره می‌کند."""
     d = load_aliases()
     d[item_id] = path
     os.makedirs(os.path.dirname(ALIASES), exist_ok=True)
@@ -308,11 +323,13 @@ def adopt_existing(item: dict) -> bool:
 
 
 def _site_packages(python: str) -> list[str]:
+    """پوشه‌های site-packages یک پایتون (برای بررسیِ نصبِ بسته)."""
     base = os.path.dirname(python)
     return [os.path.join(base, "Lib", "site-packages"), os.path.join(os.path.dirname(base), "Lib", "site-packages")]
 
 
 def is_installed(item: dict) -> tuple[bool, str]:
+    """آیا مورد نصب است؟ (فایل، پوشه، بستهٔ pip، نودِ ComfyUI)؛ (بله/خیر، توضیح)."""
     kind = item.get("kind", "file")
     d = dest_of(item)
     if kind == "pypi_member":
@@ -350,17 +367,20 @@ def is_installed(item: dict) -> tuple[bool, str]:
 # ------------------------------------------------------------------ transfer
 
 def open_url(url: str, start: int = 0, timeout: int = 60):
+    """یک آدرس را با پشتیبانی از Range (ادامه) باز می‌کند."""
     req = urllib.request.Request(url, headers={"User-Agent": UA, **({"Range": f"bytes={start}-"} if start else {})})
     return urllib.request.urlopen(req, timeout=timeout)
 
 
 def urls_for(item: dict, mirror: str | None) -> list[str]:
+    """آدرس‌های ممکنِ یک مورد را به ترتیب (آینه اگر داده شده) برمی‌گرداند."""
     urls = [expand(u, HF) for u in item.get("urls", [])]
     mirrors = [expand(u, mirror or HF_MIRROR) for u in item.get("urls", []) if "{HF}" in u]
     return urls + [m for m in mirrors if m not in urls]
 
 
 def head(url: str) -> tuple[bool, int | None, str]:
+    """اندازه و وجودِ یک آدرس را (HEAD) می‌سنجد."""
     try:
         req = urllib.request.Request(url, method="HEAD", headers={"User-Agent": UA})
         with urllib.request.urlopen(req, timeout=30) as r:
@@ -427,6 +447,7 @@ def download_file(urls: list[str], dest: str, size: int | None, retries: int = 1
 
 
 def verify(item: dict, path: str) -> bool:
+    """فایل را با sha256/اندازهٔ مانیفست می‌سنجد."""
     want = (item.get("sha256") or "").lower()
     got = sha256_of(path)
     if want:
@@ -489,6 +510,7 @@ def install_pypi_member(item: dict, dest: str) -> bool:
 
 
 def install(item: dict, mirror: str | None) -> bool:
+    """یک مورد را دانلود/نصب می‌کند (فایل، zip، pip، نود)؛ True اگر موفق."""
     kind = item.get("kind", "file")
     dest = dest_of(item)
     if kind == "pypi_member":
@@ -568,6 +590,7 @@ def install(item: dict, mirror: str | None) -> bool:
 # ------------------------------------------------------------------ main
 
 def select(packages: dict, items: list, args) -> list[dict]:
+    """مورد‌های انتخاب‌شده را بر پایهٔ `--only`، `--skip` و گروه‌ها فیلتر می‌کند."""
     only = {x.strip() for v in (args.only or []) for x in v.split(",") if x.strip()}
     skip = {x.strip() for v in (args.skip or []) for x in v.split(",") if x.strip()}
     chosen = []
@@ -590,6 +613,7 @@ def select(packages: dict, items: list, args) -> list[dict]:
 
 
 def fallbacks_for(items: list, failed: list[str], skip_ids: set) -> list[dict]:
+    """مورد‌های جایگزینِ موردهای شکست‌خورده."""
     return [i for i in items if i.get("fallback_for") in failed and i["id"] not in skip_ids]
 
 
@@ -614,6 +638,7 @@ def status_json(packages: dict, items: list, detail: bool = False) -> dict:
 
 
 def main(argv=None) -> int:
+    """خط فرمان (از جمله `--only` و `--status`) و حلقهٔ نصب با گزارشِ پیشرفت."""
     ap = argparse.ArgumentParser(description="InstAI model downloader")
     ap.add_argument("--list", action="store_true")
     ap.add_argument("--check", action="store_true")

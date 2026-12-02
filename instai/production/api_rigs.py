@@ -1,4 +1,6 @@
-"""Character rigs (2D puppets): create from the demo drawing, a ZIP/PSD of layers or (job) a character sheet; edit pivots/z; approve; preview."""
+"""ریگ‌های شخصیت (عروسکِ دوبعدی): ساختن از طرحِ نمایشی، ZIP/PSD لایه‌ها یا (با کار) از برگهٔ شخصیت؛ ویرایشِ محورها و ترتیبِ لایه‌ها؛ تأیید و پیش‌نمایش.
+
+Character rigs (2D puppets): create from the demo drawing, a ZIP/PSD of layers or (job) a character sheet; edit pivots/z; approve; preview."""
 from __future__ import annotations
 
 import base64
@@ -26,6 +28,7 @@ from .models import CharacterRig
 
 
 def rig_dict(r: CharacterRig) -> dict:
+    """ریگ را برای API می‌سازد (نسخه، قطعه‌ها با آدرسِ تصویر، وضعیت)."""
     spec = r.spec or {}
     parts = {n: {**p, "url": "/media/" + p["image"] if p.get("image") and not str(p["image"]).startswith("/") else p.get("image")}
              for n, p in (spec.get("parts") or {}).items()}
@@ -35,11 +38,13 @@ def rig_dict(r: CharacterRig) -> dict:
 
 
 def _next_version(ch: Character) -> int:
+    """شمارهٔ نسخهٔ بعدیِ ریگ برای شخصیت."""
     last = CharacterRig.objects.filter(character=ch).order_by("-version").first()
     return (last.version + 1) if last else 1
 
 
 def _b64(d: dict, key: str) -> bytes:
+    """یک فیلدِ base64 را به بایت می‌خواند (خطا ⇐ بایتِ خالی)."""
     try:
         return base64.b64decode(d.get(key) or "", validate=False)
     except (binascii.Error, ValueError):
@@ -47,6 +52,7 @@ def _b64(d: dict, key: str) -> bytes:
 
 
 def create_rig(ch: Character, source: str, d: dict) -> CharacterRig:
+    """ریگِ تازه می‌سازد از منبعِ demo، zip یا psd؛ فایلِ خالی یا منبعِ نامعتبر ⇐ خطا."""
     version = _next_version(ch)
     root = Path(settings.MEDIA_ROOT)
     folder = root / "characters" / str(ch.pk) / f"rig{version}"
@@ -74,6 +80,7 @@ def create_rig(ch: Character, source: str, d: dict) -> CharacterRig:
 
 @api_view(["GET", "POST"])
 def character_rigs(request, pk):
+    """GET/POST /api/characters/<pk>/rigs ⇐ فهرستِ ریگ‌ها یا ساختنِ ریگ (از برگه ⇐ کارِ rig.from_sheet)."""
     ch = get_object_or_404(Character, pk=pk)
     if request.method == "POST":
         source = str(request.data.get("source") or "demo")
@@ -89,6 +96,7 @@ def character_rigs(request, pk):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def rig_detail(request, pk):
+    """GET/PATCH/DELETE /api/rigs/<pk> ⇐ خواندن، ویرایش (محورها، z، تأیید) یا حذفِ ریگ."""
     rig = get_object_or_404(CharacterRig, pk=pk)
     if request.method == "DELETE":
         rig.delete()
@@ -127,6 +135,7 @@ def rig_detail(request, pk):
 
 @api_view(["POST"])
 def rig_preview(request, pk):
+    """POST /api/rigs/<pk>/preview ⇐ ساختِ ویدئوی پیش‌نمایشِ ریگ با یک حرکت (کارِ rig.preview)."""
     rig = get_object_or_404(CharacterRig, pk=pk)
     return job_response(queue.enqueue("rig.preview", {"rig_id": rig.pk, "motion": str(request.data.get("motion") or "")},
                                       title=f"پیش‌نمایش رِیگ «{rig.name}»", page=rig.character.page_id, priority=5))
@@ -134,6 +143,7 @@ def rig_preview(request, pk):
 
 @api_view(["GET"])
 def puppet_motions(request):
+    """GET /api/puppet/motions ⇐ حرکت‌های کتابخانهٔ عروسک (مدت، حلقه‌ای، قطعه‌ها)."""
     return Response([{"name": n, "duration": m["duration"], "loop": bool(m.get("loop")), "base": n in motions.BASE_MOTIONS,
                       "parts": sorted(m["tracks"])} for n, m in motions.MOTIONS.items()])
 

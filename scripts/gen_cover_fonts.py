@@ -14,6 +14,7 @@ the built-in shaper. Run it once with `pip install fonttools`:
 Upstream: https://github.com/google/fonts/tree/main/ofl/lalezar (SIL OFL 1.1, copyright 2015 The Lalezar Project Authors, no Reserved Font Name).
 Modified file: the only change is the cmap (documented in instai/covers/fonts/README.md); the licence text is shipped next to it.
 """
+# ابزارِ توسعه‌دهنده (برای اجرای InstAI لازم نیست): فونتِ نمایشیِ سازندهٔ کاور را برای موتورِ داخلی قابلِ استفاده می‌کند. `__doc__` ِ این ماژول به‌عنوان راهنمای استفاده چاپ می‌شود و نباید عوض شود.
 from __future__ import annotations
 
 import sys
@@ -46,6 +47,9 @@ def single_maps(font) -> dict[str, dict[str, str]]:
 
 
 def main(src: str, dst: str) -> int:
+    """فونتِ نمایشیِ سازندهٔ کاور را با fontTools به شکلی درمی‌آورد که موتورِ داخلی بتواند حروفِ فارسی را (فرم‌های جدا/اول/وسط/آخر) رسم کند و در `dst`
+    می‌نویسد.
+    """
     from fontTools.ttLib import TTFont
 
     font = TTFont(src)

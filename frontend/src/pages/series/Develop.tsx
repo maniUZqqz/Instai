@@ -1,3 +1,4 @@
+/** اتاقِ توسعهٔ سریال: قالب، گام‌ها (هر گام کامپوننتی در `dev/`) و تأیید/بازگشایی؛ کارتِ «ظاهرِ سریال». داده از `/api/series/<id>/development`. */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { Development, DevStepState } from '../../api/types'
@@ -32,6 +33,7 @@ const PANELS: Record<string, (p: StepProps) => JSX.Element> = {
 /** The development room of a series: the template's steps (source, research, brainstorm, map, bible, composition ...) and the approval gate. */
 export default function Develop({ seriesId }: { seriesId: number }) {
   const { t, lang } = useI18n()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<Development>(`/series/${seriesId}/development`, { interval: (d) => (d && d.running_jobs.length ? 3000 : false) })
   const tpl = useTemplates()
   const [picked, setPicked] = useStored<string>('devstep.' + seriesId, '')
@@ -89,12 +91,14 @@ export default function Develop({ seriesId }: { seriesId: number }) {
   )
 }
 
+/** کارتِ «ظاهرِ سریال» (سبک و تم؛ ارث‌بری از صفحه). */
 function LookCard({ dev, setDev, onClose }: { dev: Development; setDev: (d: Development) => void; onClose: () => void }) {
   const { t } = useI18n()
   const toast = useToast()
   const act = useAction()
   const [look, setLookState] = useState<Look>({ style_key: dev.look.style_key, realism: dev.look.realism, theme_key: dev.look.theme_key })
   const [langs, setLangs] = useState<string[]>(dev.languages)
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const d = await act.run(() => api.patch<Development>(`/series/${dev.series.id}/development`, { look, languages: langs }), { success: t('common.saved') })
     if (d) setDev(d)

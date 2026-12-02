@@ -1,4 +1,6 @@
-"""Durable queue, worker semantics and the GPU arbiter."""
+"""صفِ کار: برداشت، اجاره، تلاش، لغو.
+
+Durable queue, worker semantics and the GPU arbiter."""
 from __future__ import annotations
 
 import threading
@@ -25,6 +27,7 @@ def reg():
     added = []
 
     def add(kind, fn, **kw):
+        """تابعِ کمکیِ آزمون: add."""
         handler(kind, **kw)(fn)
         added.append(kind)
 
@@ -34,6 +37,7 @@ def reg():
 
 
 def test_enqueue_is_idempotent_and_failed_jobs_requeue():
+    """آزمون: enqueue is idempotent and failed jobs requeue."""
     a = queue.enqueue("t.noop", {"x": 1}, idempotency_key="k1")
     b = queue.enqueue("t.noop", {"x": 2}, idempotency_key="k1")
     assert a.pk == b.pk and Job.objects.count() == 1 and b.payload == {"x": 1}
@@ -43,6 +47,7 @@ def test_enqueue_is_idempotent_and_failed_jobs_requeue():
 
 
 def test_claim_order_priority_then_age_and_run_after():
+    """آزمون: claim order priority then age and run after."""
     low = queue.enqueue("t.a", priority=0)
     high = queue.enqueue("t.a", priority=5)
     later = queue.enqueue("t.a", priority=9, run_after=timezone.now() + timedelta(hours=1))
@@ -55,16 +60,19 @@ def test_claim_order_priority_then_age_and_run_after():
 
 
 def test_resource_lanes_do_not_steal_each_others_jobs():
+    """آزمون: resource lanes do not steal each others jobs."""
     g = queue.enqueue("t.g", resource="gpu")
     assert queue.claim("cpu-lane", ("cpu", "net")) is None
     assert queue.claim("gpu-lane", ("gpu",)).pk == g.pk
 
 
 def test_atomic_claim_under_contention():
+    """آزمون: atomic claim under contention."""
     ids = [queue.enqueue("t.race").pk for _ in range(12)]
     got, lock = [], threading.Lock()
 
     def lane(name):
+        """تابعِ کمکیِ آزمون: lane."""
         from django.db import connection
 
         while True:
@@ -82,7 +90,9 @@ def test_atomic_claim_under_contention():
 
 
 def test_success_progress_logs_and_time_accounting(reg):
+    """آزمون: success progress logs and time accounting."""
     def fn(ctx):
+        """تابعِ کمکیِ آزمون: fn."""
         ctx.progress(0.5, "halfway")
         ctx.log("hello from the handler")
         ctx.add_gpu_seconds(2.5, 4096)
@@ -99,9 +109,11 @@ def test_success_progress_logs_and_time_accounting(reg):
 
 
 def test_retry_with_backoff_then_permanent_failure(reg):
+    """آزمون: retry with backoff then permanent failure."""
     calls = []
 
     def flaky(ctx):
+        """تابعِ کمکیِ آزمون: flaky."""
         calls.append(1)
         raise ProviderError("network blip", retryable=True)
 
@@ -119,6 +131,7 @@ def test_retry_with_backoff_then_permanent_failure(reg):
 
 
 def test_non_retryable_errors_fail_at_once_and_handler_crash_is_contained(reg):
+    """آزمون: non retryable errors fail at once and handler crash is contained."""
     reg("t.fatal", lambda ctx: (_ for _ in ()).throw(ProviderError("bad model file", retryable=False, code="not_ready")))
     reg("t.crash", lambda ctx: 1 / 0)
     a, b = queue.enqueue("t.fatal"), queue.enqueue("t.crash", max_attempts=1)
@@ -131,9 +144,11 @@ def test_non_retryable_errors_fail_at_once_and_handler_crash_is_contained(reg):
 
 
 def test_cancel_queued_and_running(reg):
+    """آزمون: cancel queued and running."""
     started = threading.Event()
 
     def long(ctx):
+        """تابعِ کمکیِ آزمون: long."""
         started.set()
         for _ in range(200):
             ctx.sleep(0.05)
@@ -155,6 +170,7 @@ def test_cancel_queued_and_running(reg):
 
 
 def test_timeout_and_expired_lease_requeue(reg):
+    """آزمون: timeout and expired lease requeue."""
     reg("t.slow", lambda ctx: [ctx.sleep(0.05) for _ in range(100)])
     job = queue.enqueue("t.slow", timeout_sec=1, max_attempts=1)
     WorkerRunner("w").run_once()
@@ -170,6 +186,7 @@ def test_timeout_and_expired_lease_requeue(reg):
 
 
 def test_heartbeat_extends_lease_only_for_owner():
+    """آزمون: heartbeat extends lease only for owner."""
     queue.enqueue("t.hb")
     job = queue.claim("w1", ("cpu",), lease_sec=5)
     before = Job.objects.get(pk=job.pk).lease_expires
@@ -184,27 +201,37 @@ class FakeCtx:
     """Just enough of JobContext for the arbiter."""
 
     def __init__(self, pk):
+        """تابعِ کمکیِ آزمون: init."""
         self.job = type("J", (), {"pk": pk})()
         self.reasons: list[str] = []
         self.gpu = 0.0
         self.cancel = False
 
-    def waiting(self, r): self.reasons.append(r)
+    def waiting(self, r):
+        """تابعِ کمکیِ آزمون: waiting."""
+        self.reasons.append(r)
     def check(self):
+        """تابعِ کمکیِ آزمون: check."""
         if self.cancel:
             from instai.jobs.context import JobCancelled
             raise JobCancelled()
-    def sleep(self, s): time.sleep(s); self.check()
-    def add_gpu_seconds(self, s, peak=0): self.gpu += s
+    def sleep(self, s):
+        """تابعِ کمکیِ آزمون: sleep."""
+        time.sleep(s); self.check()
+    def add_gpu_seconds(self, s, peak=0):
+        """تابعِ کمکیِ آزمون: add gpu seconds."""
+        self.gpu += s
 
 
 def test_arbiter_serialises_gpu_jobs_and_unloads_others():
+    """آزمون: arbiter serialises gpu jobs and unloads others."""
     unloaded: list[str] = []
     arb = GPUArbiter(probe=lambda: None, unloaders={"llm": lambda: unloaded.append("llm"), "comfy": lambda: unloaded.append("comfy"),
                                                     "tts": lambda: unloaded.append("tts")})
     inside, overlap = [0], [False]
 
     def job(pk, occupant):
+        """تابعِ کمکیِ آزمون: job."""
         with arb.hold(FakeCtx(pk), occupant):
             inside[0] += 1
             overlap[0] = overlap[0] or inside[0] > 1
@@ -219,6 +246,7 @@ def test_arbiter_serialises_gpu_jobs_and_unloads_others():
 
 
 def test_arbiter_waits_while_another_program_uses_vram_and_shows_it():
+    """آزمون: arbiter waits while another program uses vram and shows it."""
     state = {"used": 9000}
     arb = GPUArbiter(probe=lambda: {"used_mb": state["used"], "total_mb": 12288}, unloaders={}, poll=0.05)
     ctx = FakeCtx(1)
@@ -232,6 +260,7 @@ def test_arbiter_waits_while_another_program_uses_vram_and_shows_it():
 
 
 def test_arbiter_wait_is_cancellable_and_no_gpu_means_no_wait():
+    """آزمون: arbiter wait is cancellable and no gpu means no wait."""
     arb = GPUArbiter(probe=lambda: {"used_mb": 11000, "total_mb": 12288}, unloaders={}, poll=0.05)
     ctx = FakeCtx(2)
     threading.Timer(0.2, lambda: setattr(ctx, "cancel", True)).start()
@@ -259,6 +288,7 @@ def test_arbiter_does_not_mistake_our_own_loaded_models_for_another_program():
 
 
 def test_arbiter_our_load_reads_ollama_and_comfy(monkeypatch):
+    """آزمون: arbiter our load reads ollama and comfy."""
     from instai.core import hardware
     from tests import fakes
 
@@ -271,9 +301,11 @@ def test_arbiter_our_load_reads_ollama_and_comfy(monkeypatch):
 
 
 def test_job_context_run_cmd_is_cancellable(reg):
+    """آزمون: job context run cmd is cancellable."""
     import sys
 
     def fn(ctx):
+        """تابعِ کمکیِ آزمون: fn."""
         rc, out = ctx.run_cmd([sys.executable, "-c", "import time; time.sleep(30)"])
         return {"rc": rc}
 
@@ -291,6 +323,7 @@ def test_job_context_run_cmd_is_cancellable(reg):
 
 
 def test_the_worker_waits_for_every_migration_not_just_the_first_table(monkeypatch):
+    """آزمون: the worker waits for every migration not just the first table."""
     from instai.core.management.commands import run_worker
 
     answers = iter([True, True, True, False])
@@ -304,6 +337,7 @@ def test_the_worker_waits_for_every_migration_not_just_the_first_table(monkeypat
 
 
 def test_a_fully_migrated_database_has_nothing_pending():
+    """آزمون: a fully migrated database has nothing pending."""
     from instai.core.management.commands import run_worker
 
     assert run_worker.migrations_pending() is False

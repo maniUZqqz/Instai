@@ -1,4 +1,6 @@
-"""Hashtags the way Instagram wants them, and repair of glued ones.
+"""هشتگ به شکلی که اینستاگرام می‌خواهد و تعمیرِ هشتگ‌های چسبیده (`repair`: «#روانشناسیموفقیت» را به واژه‌ها می‌شکند). برگرفته از NMarketing و برای سریال/قسمت تنظیم شده.
+
+Hashtags the way Instagram wants them, and repair of glued ones.
 
 SOURCE: ported from NMarketing:backend/apps/content/hashtags.py @ v3.02 (c23f861), adapted for series/episode producers: NMarketing's fitness / coaching / software
 word list is replaced by a generic everyday-Persian list (stories, series, video, learning, money, travel ...) and the page's OWN vocabulary (its niche, pillars,
@@ -52,6 +54,7 @@ def words_of(*texts) -> frozenset:
 
 
 def _words(extra) -> frozenset:
+    """واژه‌های مجاز (پایه + افزوده‌ها) برای تقسیمِ هشتگ‌های چسبیده."""
     return _BASE | extra if extra else _BASE
 
 

@@ -1,4 +1,6 @@
-"""Persian / Arabic-script text drawn with Pillow (posts, covers, model sheets, speech bubbles).
+"""متنِ فارسی/عربی با Pillow (پست‌ها، کاورها، برگهٔ مدل، حبابِ گفتار). زیرنویس‌ها با libass شکل می‌گیرند ولی تصویرِ ثابت با Pillow کشیده می‌شود و Pillow بدونِ raqm حروف را شکل‌دهی نمی‌کند؛ این ماژول شکل‌دهیِ زمینه‌ای (اول/وسط/آخر/جدا) و چینشِ راست‌به‌چپ را خودش انجام می‌دهد یا از raqm استفاده می‌کند. فونتِ Vazirmatn (OFL) همراه برنامه است.
+
+Persian / Arabic-script text drawn with Pillow (posts, covers, model sheets, speech bubbles).
 
 Why this exists: subtitles go through ffmpeg's libass (HarfBuzz + FriBidi), but a still picture is drawn with Pillow, and Pillow shapes
 Persian only when libraqm (+ FriBidi) is present. That is true on Linux, but the Windows wheels need a separate fribidi DLL, so on the
@@ -59,15 +61,18 @@ def digits_fa(text: str) -> str:
 
 
 def has_rtl(text: str) -> bool:
+    """True اگر متن حرفِ عربی/فارسی دارد."""
     return bool(RTL_RANGE.search(text or ""))
 
 
 def _joins_next(ch: str) -> bool:
+    """آیا این حرف به حرفِ بعد می‌چسبد؟"""
     f = _FORMS.get(ch)
     return bool(f and len(f) == 4)
 
 
 def _is_letter(ch: str) -> bool:
+    """آیا این نویسه یکی از حرف‌های شکل‌پذیر است؟"""
     return ch in _FORMS
 
 
@@ -79,12 +84,14 @@ def _contextual(text: str) -> str:
     i = 0
 
     def prev_base(k: int) -> str:
+        """حرفِ پایهٔ قبلی (با رد کردنِ حرکات)."""
         k -= 1
         while k >= 0 and chars[k] in HARAKAT:
             k -= 1
         return chars[k] if k >= 0 else ""
 
     def next_base(k: int) -> str:
+        """حرفِ پایهٔ بعدی (با رد کردنِ حرکات)."""
         k += 1
         while k < n and chars[k] in HARAKAT:
             k += 1
@@ -187,6 +194,7 @@ RAQM_OK = bool(features.check("raqm")) and bool(features.check("fribidi"))
 
 @functools.lru_cache(maxsize=64)
 def _font(size: int, bold: bool, raqm: bool):
+    """فونتِ Vazirmatn را (با اندازه و ضخامت و حالتِ raqm) بار و کش می‌کند."""
     name = "Vazirmatn-Bold.ttf" if bold else "Vazirmatn-Regular.ttf"
     engine = ImageFont.Layout.RAQM if raqm else ImageFont.Layout.BASIC
     try:
@@ -196,14 +204,17 @@ def _font(size: int, bold: bool, raqm: bool):
 
 
 def font(size: int, bold: bool = False, *, force_basic: bool = False):
+    """فونتِ آمادهٔ رسم (راه‌ورود عمومی)."""
     return _font(int(size), bool(bold), RAQM_OK and not force_basic)
 
 
 def _use_raqm(fnt) -> bool:
+    """True اگر این فونت با موتورِ raqm بار شده است."""
     return RAQM_OK and getattr(fnt, "layout_engine", None) == ImageFont.Layout.RAQM
 
 
 def text_width(text: str, fnt) -> float:
+    """عرضِ متن به پیکسل با شکل‌دهیِ درست."""
     if _use_raqm(fnt):
         return fnt.getlength(text, direction="rtl" if has_rtl(text) else None, language="fa" if has_rtl(text) else None)
     return fnt.getlength(shape(text))
@@ -240,6 +251,7 @@ def draw_text(draw: ImageDraw.ImageDraw, xy: tuple[float, float], text: str, fnt
 
 
 def line_height(fnt, spacing: float = 1.35) -> int:
+    """ارتفاعِ خط با فاصله (پیش‌فرض ۱٫۳۵)."""
     asc, desc = fnt.getmetrics()
     return int((asc + desc) * spacing)
 

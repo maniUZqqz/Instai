@@ -1,4 +1,6 @@
-"""Format registry: the platform is not limited to the three launch formats. Each format declares its wizard defaults,
+"""ثبتِ فرمت‌ها: پلتفرم به سه فرمتِ آغازین محدود نیست. هر فرمت پیش‌فرض‌های ویزارد، فن‌های پیش‌فرض و پرچم‌های سیاستِ محتوا را اعلام می‌کند؛ فرمتِ تازه = یک ورودی در `FORMATS` و ویزارد، برنامه‌ریز و اعلان‌های سیاست خودکار آن را برمی‌دارند.
+
+Format registry: the platform is not limited to the three launch formats. Each format declares its wizard defaults,
 default techniques and content-policy flags. Add a format here and the wizard, planner and policy notices pick it up."""
 from __future__ import annotations
 
@@ -91,6 +93,7 @@ class _LiveStyles(list):
     """
 
     def __iter__(self):
+        """سبک‌های زندهٔ کتابخانه (داخلی + مالک) را برمی‌شمرد."""
         from instai.styles import library
 
         try:
@@ -99,6 +102,7 @@ class _LiveStyles(list):
             return iter(list.__iter__(self))
 
     def __len__(self):
+        """شمارِ سبک‌های کتابخانه."""
         return len(list(iter(self)))
 
 
@@ -117,14 +121,17 @@ PRESETS = {
 
 
 def get_format(key: str) -> dict:
+    """تعریفِ یک فرمت را با کلید می‌دهد (ناشناخته ⇐ custom)."""
     return FORMATS.get(key) or FORMATS[CUSTOM]
 
 
 def choices() -> list[tuple[str, str]]:
+    """فهرستِ (کلید، برچسبِ انگلیسی) فرمت‌ها برای فیلدِ مدل."""
     return [(k, v["label_en"]) for k, v in FORMATS.items()]
 
 
 def public_registry() -> dict:
+    """ثبتِ عمومیِ فرمت‌ها، سبک‌ها و پیش‌تنظیم‌ها برای رابط (ویزارد)."""
     return {"formats": [{"key": k, **v} for k, v in FORMATS.items()], "styles": list(STYLES), "presets": PRESETS,
             "notices": {"fan": FAN_NOTICE_FA, "explainer": EXPLAINER_NOTICE_FA, "presenter": PRESENTER_NOTICE_FA},
             "notices_en": {"fan": FAN_NOTICE_EN, "explainer": EXPLAINER_NOTICE_EN, "presenter": PRESENTER_NOTICE_EN}}

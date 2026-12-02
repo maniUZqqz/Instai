@@ -1,4 +1,6 @@
-"""JSON schemas of the animation-studio pipeline roles (ladder stages, character identity, choice stories, mini-series channels)."""
+"""schemaهای JSONِ نقش‌های خطِ استودیو (مرحله‌های نردبان، هویتِ شخصیت، داستان‌های انتخابی و کانال‌های مینی‌سریال). فراخوان: agents/pipeline_roles.py.
+
+JSON schemas of the animation-studio pipeline roles (ladder stages, character identity, choice stories, mini-series channels)."""
 from __future__ import annotations
 
 from .schemas import _arr, _s

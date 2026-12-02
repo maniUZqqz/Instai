@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Remotion toolchain for InstAI (code-to-video page): makes sure this PC can render the compositions in remotion/, by itself.
+"""زنجیرهٔ ابزارِ Remotion برای صفحهٔ «ویدئو با کد»: مطمئن می‌شود این رایانه می‌تواند ترکیب‌های `remotion/` را رندر کند: Node.js (قابل‌حمل در `tools/node` اگر نبود، با sha256)، بسته‌های npm (با رجیستری‌های جایگزین) و یک مرورگر (Chrome/Edge موجود، وگرنه headless shell). فقط کتابخانهٔ استاندارد. وضعیت در `data/remotion/status.json` و لاگ در `data/logs/remotion-setup.log`. فراخوان: START.bat (پس‌زمینه)، کارِ `remotion.setup`.
+
+Remotion toolchain for InstAI (code-to-video page): makes sure this PC can render the compositions in remotion/, by itself.
 
 Python 3.8+ standard library only (it runs before / beside the app). Console text is English / ASCII; progress is also written to
 data/remotion/status.json (the Remotion page shows it) and data/logs/remotion-setup.log. Every step is idempotent: running it again
@@ -58,6 +60,7 @@ WIN = os.name == "nt"
 # ------------------------------------------------------------------ folders, log, status
 
 def folders() -> dict:
+    """پوشه‌های کاریِ Remotion (`data/remotion`، `tools/node`، پروژه، مرورگر)."""
     data = os.environ.get("INSTAI_DATA_DIR") or os.path.join(ROOT, "data")
     tools = os.environ.get("INSTAI_TOOLS_DIR") or os.path.join(ROOT, "tools")
     return {"root": ROOT, "data": data, "tools": tools, "project": os.path.join(ROOT, "remotion"), "work": os.path.join(data, "remotion"),
@@ -66,6 +69,7 @@ def folders() -> dict:
 
 
 def say(tag: str, msg: str) -> None:
+    """یک خطِ کنسولِ ASCII را چاپ و در `data/logs/remotion-setup.log` می‌نویسد."""
     line = f"  [{tag}] {msg}"
     try:
         print(line, flush=True)
@@ -81,6 +85,7 @@ def say(tag: str, msg: str) -> None:
 
 
 def read_status() -> dict:
+    """وضعیتِ نصبِ ذخیره‌شده را می‌خواند."""
     try:
         with open(folders()["status"], encoding="utf-8") as fh:
             return json.load(fh)
@@ -103,6 +108,7 @@ def write_status(**fields) -> dict:
 
 
 def env_value(name: str) -> str:
+    """مقدارِ یک تنظیم از محیط یا `.env`."""
     if os.environ.get(name):
         return os.environ[name]
     try:
@@ -119,6 +125,7 @@ def env_value(name: str) -> str:
 # ------------------------------------------------------------------ 1. Node.js
 
 def node_version(exe: str) -> str:
+    """نسخهٔ یک `node` (خروجی `node -v`)."""
     try:
         out = subprocess.run([exe, "-v"], capture_output=True, text=True, timeout=20, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
     except (OSError, subprocess.SubprocessError):
@@ -127,6 +134,7 @@ def node_version(exe: str) -> str:
 
 
 def node_ok(version: str) -> bool:
+    """True اگر نسخهٔ Node برای Remotion کافی است."""
     m = re.match(r"v(\d+)\.", version or "")
     return bool(m and int(m.group(1)) >= MIN_NODE)
 
@@ -165,6 +173,7 @@ def find_node() -> dict | None:
 
 
 def sha256_file(path: str) -> str:
+    """SHA-256 یک فایل."""
     h = hashlib.sha256()
     with open(path, "rb") as fh:
         for chunk in iter(lambda: fh.read(1 << 20), b""):
@@ -266,6 +275,7 @@ def ensure_node() -> dict:
 
 
 def check_space(path: str, need_gb: float) -> None:
+    """اگر فضای دیسک کمتر از `need_gb` است خطا می‌دهد."""
     probe = path
     while probe and not os.path.exists(probe) and os.path.dirname(probe) != probe:
         probe = os.path.dirname(probe)
@@ -277,6 +287,7 @@ def check_space(path: str, need_gb: float) -> None:
 # ------------------------------------------------------------------ 2. npm packages
 
 def project_hash(project: str) -> str:
+    """هشِ فایل‌های پروژهٔ Remotion (برای دانستنِ اینکه npm install دوباره لازم است)."""
     h = hashlib.sha256()
     for name in ("package.json", "package-lock.json"):
         p = os.path.join(project, name)
@@ -287,6 +298,7 @@ def project_hash(project: str) -> str:
 
 
 def packages_ready(project: str | None = None) -> bool:
+    """True اگر بسته‌های npm پروژه نصب و به‌روزند."""
     project = project or folders()["project"]
     marker = os.path.join(project, "node_modules", ".instai-installed")
     try:
@@ -309,6 +321,7 @@ def npm_cli(node: str) -> str | None:
 
 
 def run_stream(cmd: list[str], cwd: str, env: dict | None = None, timeout: float = 3600, tag: str = "npm") -> int:
+    """فرمانی را اجرا می‌کند و خروجی را خط‌به‌خط چاپ می‌کند (با مهلت)."""
     p = subprocess.Popen(cmd, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     end = time.time() + timeout
@@ -334,6 +347,7 @@ def isolated_npmrc(registry: str) -> str:
 
 
 def install_packages(node: dict, project: str | None = None) -> None:
+    """`npm install` را با رجیستری‌های جایگزین اجرا می‌کند."""
     f = folders()
     project = project or f["project"]
     if packages_ready(project):
@@ -379,11 +393,13 @@ def install_packages(node: dict, project: str | None = None) -> None:
 # ------------------------------------------------------------------ 3. the browser
 
 def is_headless_shell(path: str) -> bool:
+    """True اگر مسیرِ مرورگر «chrome-headless-shell» است."""
     b = os.path.basename(path).lower()
     return "headless" in b or "headless_shell" in b
 
 
 def browser_candidates() -> list[tuple[str, str]]:
+    """مرورگرهای ممکن روی رایانه (Chrome، Edge، headless shell) به ترتیب."""
     f = folders()
     out: list[tuple[str, str]] = []
     if env_value("INSTAI_BROWSER"):
@@ -417,6 +433,7 @@ def find_browser() -> dict | None:
 
 
 def ensure_browser() -> dict:
+    """یک مرورگر پیدا می‌کند یا headless shell را از آینه می‌گیرد."""
     found = find_browser()
     if found:
         say("OK", f"browser for the renderer: {found['path']} ({found['source']})")
@@ -455,6 +472,7 @@ def ensure_browser() -> dict:
 # ------------------------------------------------------------------ 4. proof
 
 def probe(node: dict, project: str | None = None) -> dict:
+    """با Node و مرورگر یک رندرِ کوچکِ آزمایشی می‌گیرد تا آماده بودن ثابت شود."""
     project = project or folders()["project"]
     p = subprocess.run([node["path"], os.path.join(project, "render.mjs"), "--probe"], cwd=project, capture_output=True, text=True, timeout=120,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), encoding="utf-8", errors="replace")
@@ -480,6 +498,7 @@ def status_now() -> dict:
 
 
 def lock_acquire() -> bool:
+    """قفلِ «یک نصب در لحظه»؛ False اگر نصبِ دیگری در حالِ اجراست."""
     f = folders()
     os.makedirs(f["work"], exist_ok=True)
     try:
@@ -498,6 +517,7 @@ def lock_acquire() -> bool:
 
 
 def pid_alive(pid: int) -> bool:
+    """True اگر پردازشی با این شناسه زنده است."""
     try:
         if WIN:
             out = subprocess.run(["tasklist", "/FI", f"PID eq {pid}", "/NH"], capture_output=True, text=True, timeout=15,
@@ -510,6 +530,7 @@ def pid_alive(pid: int) -> bool:
 
 
 def lock_release() -> None:
+    """قفل را برمی‌دارد."""
     try:
         os.remove(folders()["lock"])
     except OSError:
@@ -517,6 +538,7 @@ def lock_release() -> None:
 
 
 def setup() -> int:
+    """کلِ نصبِ خودکار: قفل، Node، بسته‌ها، مرورگر، آزمایش؛ کدِ خروج."""
     if not lock_acquire():
         say("..", "another Remotion setup is already running")
         return 0
@@ -565,6 +587,7 @@ def background() -> int:
 
 
 def main(argv=None) -> int:
+    """خط فرمان (START.bat آن را با `--background` در پس‌زمینه اجرا می‌کند)."""
     argv = sys.argv[1:] if argv is None else argv
     if "--check" in argv:
         st = status_now()

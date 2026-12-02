@@ -1,3 +1,4 @@
+/** مجموعهٔ کوچکِ آیکون‌های درون‌خطی (خطیِ ۲۴×۲۴) بدونِ کتابخانهٔ آیکون. آیکونِ تازه = یک ورودی در `PATHS` و نامش در `IconName`. */
 import type { ReactNode } from 'react'
 
 // Small inline icon set (24x24 stroke icons). No icon library on purpose.
@@ -87,6 +88,7 @@ const ICONS: Record<string, ReactNode> = {
 
 export type IconName = keyof typeof ICONS
 
+/** یک آیکون را با نام و اندازه رسم می‌کند. */
 export function Icon({ name, className, size }: { name: IconName; className?: string; size?: number }) {
   return (
     <svg

@@ -1,4 +1,6 @@
-"""GPU-first and living next to the NMarketing agent (0.8.0): Ollama keeps the owner's models completely on the graphics card (context / layers
+"""اشتراکِ GPU با برنامه‌های دیگر (داور، آزادسازی).
+
+GPU-first and living next to the NMarketing agent (0.8.0): Ollama keeps the owner's models completely on the graphics card (context / layers
 chosen from the free VRAM, never forced when it would not fit), a model stays in VRAM only minutes, ComfyUI's models are released when InstAI has no
 GPU work left, ComfyUI is not started twice when the other program is starting it, and a port clash never stops START.bat."""
 from __future__ import annotations
@@ -29,6 +31,7 @@ QWQ32 = {"name": "qwq:32b", "size_mb": 19900, "params_b": 32.8}
 # ------------------------------------------------------------------ the plan
 
 def test_a_model_that_fits_gets_every_layer_and_the_default_context():
+    """آزمون: a model that fits gets every layer and the default context."""
     from instai.gpu import ollama_tune as t
 
     p = t.plan(QWEN8, wanted_ctx=8192, vram_total_mb=12288, vram_free_mb=11300)
@@ -36,6 +39,7 @@ def test_a_model_that_fits_gets_every_layer_and_the_default_context():
 
 
 def test_the_context_shrinks_before_the_model_leaves_the_gpu():
+    """آزمون: the context shrinks before the model leaves the gpu."""
     from instai.gpu import ollama_tune as t
 
     p = t.plan(QWEN14, wanted_ctx=16384, vram_total_mb=12288, vram_free_mb=11800)
@@ -46,6 +50,7 @@ def test_the_context_shrinks_before_the_model_leaves_the_gpu():
 
 
 def test_never_forced_when_it_would_not_fit_and_never_below_the_default_context():
+    """آزمون: never forced when it would not fit and never below the default context."""
     from instai.gpu import ollama_tune as t
 
     p = t.plan(QWQ32, wanted_ctx=8192, vram_total_mb=12288, vram_free_mb=11300)
@@ -57,6 +62,7 @@ def test_never_forced_when_it_would_not_fit_and_never_below_the_default_context(
 
 
 def test_the_owners_own_num_gpu_always_wins():
+    """آزمون: the owners own num gpu always wins."""
     from instai.gpu import ollama_tune as t
 
     assert t.plan(QWEN8, wanted_ctx=8192, vram_total_mb=12288, vram_free_mb=11300, forced_gpu=20)["num_gpu"] == 20
@@ -67,6 +73,7 @@ def test_the_owners_own_num_gpu_always_wins():
 
 @pytest.fixture
 def gpu(monkeypatch):
+    """فیکسچرِ pytest «gpu»."""
     from instai.core import hardware
     from instai.gpu import ollama_tune
 
@@ -78,10 +85,12 @@ def gpu(monkeypatch):
 
 
 def chat_options(o) -> dict:
+    """تابعِ کمکیِ آزمون: chat options."""
     return next(r["body"]["options"] for r in o.requests if r["path"] == "/api/chat")
 
 
 def test_the_chat_request_carries_the_gpu_plan_and_a_short_keep_alive(gpu, monkeypatch):
+    """آزمون: the chat request carries the gpu plan and a short keep alive."""
     from instai.providers.ollama import OllamaProvider
 
     monkeypatch.delenv("INSTAI_OLLAMA_KEEP_ALIVE", raising=False)
@@ -95,6 +104,7 @@ def test_the_chat_request_carries_the_gpu_plan_and_a_short_keep_alive(gpu, monke
 
 
 def test_nothing_is_forced_when_the_model_does_not_fit_or_tuning_is_off(gpu, monkeypatch):
+    """آزمون: nothing is forced when the model does not fit or tuning is off."""
     from instai.gpu import ollama_tune
     from instai.providers.ollama import OllamaProvider
 
@@ -115,6 +125,7 @@ def test_nothing_is_forced_when_the_model_does_not_fit_or_tuning_is_off(gpu, mon
 
 
 def test_a_job_shows_the_context_and_forced_gpu_in_its_live_state(gpu, monkeypatch):
+    """آزمون: a job shows the context and forced gpu in its live state."""
     from instai.jobs import queue
     from instai.jobs.context import JobContext, set_current
     from instai.jobs.models import Job
@@ -140,6 +151,7 @@ def test_a_job_shows_the_context_and_forced_gpu_in_its_live_state(gpu, monkeypat
 # ------------------------------------------------------------------ the Ollama server's own settings
 
 def test_env_status_reports_what_is_missing_and_apply_is_windows_only(monkeypatch):
+    """آزمون: env status reports what is missing and apply is windows only."""
     from instai.core import gpu_diag
     from instai.gpu import ollama_tune as t
 
@@ -155,6 +167,7 @@ def test_env_status_reports_what_is_missing_and_apply_is_windows_only(monkeypatc
 
 
 def test_the_settings_endpoints(api, monkeypatch):
+    """آزمون: the settings endpoints."""
     from instai.gpu import ollama_tune
 
     monkeypatch.setattr(ollama_tune, "apply_env", lambda: {"saved": ["OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE"], "error": ""})
@@ -172,6 +185,7 @@ NM_PROCS = [{"pid": 4242, "name": "python.exe", "cmd": r'"C:\Users\QQz\Desktop\N
 
 
 def test_the_nm_agent_and_a_booting_comfyui_are_recognised(monkeypatch):
+    """آزمون: the nm agent and a booting comfyui are recognised."""
     from instai.gpu import coexist
 
     monkeypatch.setenv("INSTAI_COEXIST_PROCS", json.dumps(NM_PROCS))
@@ -188,6 +202,7 @@ def test_the_nm_agent_and_a_booting_comfyui_are_recognised(monkeypatch):
 
 
 def test_comfyui_is_not_started_twice(monkeypatch, tmp_path):
+    """آزمون: comfyui is not started twice."""
     from instai.providers.comfy import launcher
 
     monkeypatch.setenv("INSTAI_COEXIST_PROCS", json.dumps(NM_PROCS))
@@ -199,6 +214,7 @@ def test_comfyui_is_not_started_twice(monkeypatch, tmp_path):
 
 
 def test_the_report_names_the_neighbours_ports_and_the_card(api, monkeypatch):
+    """آزمون: the report names the neighbours ports and the card."""
     from instai.core import hardware
     from instai.gpu import coexist
 
@@ -214,6 +230,7 @@ def test_the_report_names_the_neighbours_ports_and_the_card(api, monkeypatch):
 
 
 def test_who_holds_the_vram_is_read_from_nvidia_smi(monkeypatch):
+    """آزمون: who holds the vram is read from nvidia smi."""
     import subprocess
 
     from instai.core import hardware
@@ -230,6 +247,7 @@ def test_who_holds_the_vram_is_read_from_nvidia_smi(monkeypatch):
 # ------------------------------------------------------------------ giving the card back
 
 def test_comfyui_is_freed_only_after_a_quiet_period_and_only_once(monkeypatch):
+    """آزمون: comfyui is freed only after a quiet period and only once."""
     from instai.gpu import coexist
     from instai.jobs import queue
     from instai.jobs.models import Job
@@ -272,10 +290,12 @@ def test_comfyui_is_not_freed_while_another_program_has_a_prompt_in_it(monkeypat
 
 
 def test_a_comfyui_without_a_queue_endpoint_is_treated_as_before(monkeypatch):
+    """آزمون: a comfyui without a queue endpoint is treated as before."""
     from instai.providers.base import ProviderError
     from instai.providers.comfy.client import ComfyClient
 
     def no_queue(self, path, timeout=10, **kw):
+        """تابعِ کمکیِ آزمون: no queue."""
         raise ProviderError("ComfyUI GET /queue failed")
 
     monkeypatch.setattr(ComfyClient, "_get", no_queue)
@@ -283,6 +303,7 @@ def test_a_comfyui_without_a_queue_endpoint_is_treated_as_before(monkeypatch):
 
 
 def test_a_comfyui_that_is_down_is_left_alone(monkeypatch):
+    """آزمون: a comfyui that is down is left alone."""
     from instai.gpu import coexist
 
     coexist.STATE["released_at"] = 0.0
@@ -293,6 +314,7 @@ def test_a_comfyui_that_is_down_is_left_alone(monkeypatch):
 
 @pytest.fixture
 def boot(tmp_path, monkeypatch):
+    """فیکسچرِ pytest «boot»."""
     sys.path.insert(0, str(ROOT / "scripts"))
     here = os.getcwd()
     b = importlib.import_module("bootstrap")
@@ -306,6 +328,7 @@ def boot(tmp_path, monkeypatch):
 
 
 def hold(port: int):
+    """تابعِ کمکیِ آزمون: hold."""
     s = socket.socket()
     s.bind(("127.0.0.1", port))
     s.listen(1)
@@ -313,12 +336,14 @@ def hold(port: int):
 
 
 def free_port() -> int:
+    """تابعِ کمکیِ آزمون: free port."""
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         return s.getsockname()[1]
 
 
 def test_a_port_held_by_another_program_moves_instai_to_the_next_free_port(boot, tmp_path, monkeypatch):
+    """آزمون: a port held by another program moves instai to the next free port."""
     (tmp_path / ".env").write_text("SECRET=mine", encoding="utf-8")
     monkeypatch.setattr(boot, "_is_instai", lambda port, host="127.0.0.1": False)
     real = boot._port_free
@@ -332,6 +357,7 @@ def test_a_port_held_by_another_program_moves_instai_to_the_next_free_port(boot,
 
 
 def test_the_owners_own_port_is_never_replaced_and_a_running_instai_is_fine(boot, tmp_path, monkeypatch):
+    """آزمون: the owners own port is never replaced and a running instai is fine."""
     (tmp_path / ".env").write_text("INSTAI_PORT=8800\n", encoding="utf-8")
     monkeypatch.setattr(boot, "_port_free", lambda port, host="127.0.0.1": False)
     monkeypatch.setattr(boot, "_is_instai", lambda port, host="127.0.0.1": False)

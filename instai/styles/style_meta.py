@@ -1,4 +1,6 @@
-"""Browse group, suitability, generation hints and preview motif of the 44 first-release styles (the newer ones carry theirs inside `styles_more.py`).
+"""گروهِ مرور، مناسب‌بودن، راهنمای تولید و نقشِ پیش‌نمایشِ ۴۴ سبکِ نسخهٔ نخست (سبک‌های تازه‌تر این‌ها را در `styles_more.py` دارند). `apply_meta` فقط سبکِ بدونِ گروه را پر می‌کند.
+
+Browse group, suitability, generation hints and preview motif of the 44 first-release styles (the newer ones carry theirs inside `styles_more.py`).
 
 `apply_meta` only fills a style that has no group yet, so it can be called again safely and never overrides a style that sets its own.
 """
@@ -57,6 +59,7 @@ META: dict[str, tuple] = {
 
 
 def apply_meta(styles: dict[str, dict]) -> None:
+    """به هر سبکِ بدونِ گروه، گروه و مناسب‌بودن و راهنمای تولید و نقشِ پیش‌نمایش را از `META` می‌دهد (می‌شود دوباره صدا زد)."""
     for key, st in styles.items():
         m = META.get(key)
         if not m or st.get("group"):

@@ -1,4 +1,6 @@
-"""The delivery table (0.16): nine networks with their size, frame rate, quality, length limit, safe-zone key and loudness target; the per-network plan (never a crop); and the
+"""جدولِ ۹ شبکهٔ تحویل: اندازه‌ها، نسبت‌ها و ناحیه‌های امن.
+
+The delivery table (0.16): nine networks with their size, frame rate, quality, length limit, safe-zone key and loudness target; the per-network plan (never a crop); and the
 file made for a network (size, loudness, GPU encoder with a CPU fallback). Real ffmpeg on tiny clips."""
 from __future__ import annotations
 
@@ -16,14 +18,17 @@ NINE = ["ig_reel", "ig_story", "ig_post", "ig_square", "yt_wide", "yt_shorts", "
 
 
 def ff():
+    """تابعِ کمکیِ آزمون: ff."""
     return ffmpeg.binaries()[0]
 
 
 def vertical(**kw):
+    """تابعِ کمکیِ آزمون: vertical."""
     return {"width": 1080, "height": 1920, "fps": 30.0, "duration": 45.0, "vcodec": "h264", **kw}
 
 
 def episode_mp4(tmp_path, name="ep", *, size="270x480", seconds=3.0, fps=30, lufs=-14.0):
+    """تابعِ کمکیِ آزمون: episode mp4."""
     wav = fx.write_wav(tmp_path / f"{name}.wav", fx.speechlike(seconds, seed=12))
     return fx.synthetic_video(tmp_path / f"{name}.mp4", wav, ffmpeg_exe=ff(), seconds=seconds, size=size, fps=fps, loudnorm_to=lufs)
 
@@ -31,6 +36,7 @@ def episode_mp4(tmp_path, name="ep", *, size="270x480", seconds=3.0, fps=30, luf
 # ------------------------------------------------------------------------------------------------------------------------------ the table
 
 def test_the_table_has_the_nine_networks_with_everything_a_network_wants():
+    """آزمون: the table has the nine networks with everything a network wants."""
     assert list(delivery.NETWORKS) == NINE and list(delivery.KEYS) == NINE
     for row in delivery.catalogue():
         assert row["fa"] and row["en"] and row["approximate"] is True
@@ -41,6 +47,7 @@ def test_the_table_has_the_nine_networks_with_everything_a_network_wants():
 
 
 def test_sizes_loudness_and_limits_follow_the_networks():
+    """آزمون: sizes loudness and limits follow the networks."""
     c = {r["key"]: r for r in delivery.catalogue()}
     assert (c["ig_reel"]["width"], c["ig_reel"]["height"]) == (1080, 1920) and c["ig_reel"]["max_seconds"] == 90
     assert (c["ig_post"]["width"], c["ig_post"]["height"]) == (1080, 1350)
@@ -55,6 +62,7 @@ def test_sizes_loudness_and_limits_follow_the_networks():
 
 
 def test_a_target_platform_means_one_network():
+    """آزمون: a target platform means one network."""
     assert delivery.network_for("ig_reel") == "ig_reel" and delivery.network_for("Telegram") == "telegram"
     assert delivery.network_for("instagram") == "ig_reel"                       # what every page said before the nine keys existed
     assert delivery.network_for("youtube", "9:16") == "yt_shorts" and delivery.network_for("youtube", "16:9") == "yt_wide" and delivery.network_for("youtube") == "yt_wide"
@@ -66,6 +74,7 @@ def test_a_target_platform_means_one_network():
 # ------------------------------------------------------------------------------------------------------------------------------ the plan: never a crop
 
 def test_a_vertical_episode_fits_the_vertical_networks_and_a_messenger():
+    """آزمون: a vertical episode fits the vertical networks and a messenger."""
     plans = {p["key"]: p for p in delivery.plan(vertical(), NINE)}
     for k in ("ig_reel", "ig_story", "yt_shorts", "tiktok", "telegram"):
         assert plans[k]["status"] == "ready" and plans[k]["mode"] == "native" and plans[k]["offers"] == [], k
@@ -74,6 +83,7 @@ def test_a_vertical_episode_fits_the_vertical_networks_and_a_messenger():
 
 
 def test_another_shape_is_said_in_both_languages_and_never_cropped():
+    """آزمون: another shape is said in both languages and never cropped."""
     plans = {p["key"]: p for p in delivery.plan(vertical(), NINE)}
     for k, want in (("yt_wide", "16:9"), ("aparat", "16:9"), ("ig_post", "4:5"), ("ig_square", "1:1")):
         p = plans[k]
@@ -84,6 +94,7 @@ def test_another_shape_is_said_in_both_languages_and_never_cropped():
 
 
 def test_the_rerender_offer_exists_only_for_a_shape_the_assembly_can_render():
+    """آزمون: the rerender offer exists only for a shape the assembly can render."""
     wide = {"width": 1920, "height": 1080, "fps": 30.0, "duration": 30.0, "vcodec": "h264"}
     p = delivery.plan_network("ig_reel", wide)
     assert p["status"] == "needs_aspect" and p["offers"] == ["rerender", "fit_blur"]         # 9:16 is a shape the assembly can render
@@ -92,6 +103,7 @@ def test_the_rerender_offer_exists_only_for_a_shape_the_assembly_can_render():
 
 
 def test_the_whole_frame_option_keeps_everything_and_sizes_the_canvas_like_the_network():
+    """آزمون: the whole frame option keeps everything and sizes the canvas like the network."""
     p = delivery.plan_network("yt_wide", vertical(), fit="blur")
     assert p["status"] == "fit" and p["mode"] == "fit" and (p["width"], p["height"]) == (1920, 1080) and "blurred" in p["notes"][0]["en"] and "محو" in p["notes"][0]["fa"]
     small = delivery.plan_network("yt_wide", {"width": 360, "height": 640, "fps": 15.0, "duration": 10, "vcodec": "h264"}, fit="blur")
@@ -100,12 +112,14 @@ def test_the_whole_frame_option_keeps_everything_and_sizes_the_canvas_like_the_n
 
 
 def test_a_file_is_never_larger_than_its_source():
+    """آزمون: a file is never larger than its source."""
     assert delivery.output_size("ig_reel", {"width": 360, "height": 640}, "native") == (360, 640)
     assert delivery.output_size("telegram", {"width": 1080, "height": 1920}, "native") == (720, 1280)
     assert delivery.output_size("ig_reel", {"width": 1080, "height": 1920}, "native") == (1080, 1920)
 
 
 def test_length_limits_and_a_preview_source_are_warnings_never_blockers():
+    """آزمون: length limits and a preview source are warnings never blockers."""
     p = delivery.plan_network("ig_reel", vertical(duration=120.0))
     assert p["status"] == "ready" and "تقریبی" in p["warnings"][0]["fa"] and "approximate" in p["warnings"][0]["en"]
     assert delivery.plan_network("yt_wide", {"width": 1920, "height": 1080, "duration": 4000, "vcodec": "h264"})["warnings"] == []          # no limit
@@ -117,6 +131,7 @@ def test_length_limits_and_a_preview_source_are_warnings_never_blockers():
 # ------------------------------------------------------------------------------------------------------------------------------ encoder choice
 
 def test_encoder_arguments_follow_the_networks_quality_and_the_gpu_flag():
+    """آزمون: encoder arguments follow the networks quality and the gpu flag."""
     cpu = delivery.video_args("ig_reel")
     assert cpu[:2] == ["-c:v", "libx264"] and cpu[cpu.index("-crf") + 1] == "18" and "yuv420p" in cpu
     assert delivery.video_args("telegram")[delivery.video_args("telegram").index("-crf") + 1] == "27"
@@ -125,12 +140,14 @@ def test_encoder_arguments_follow_the_networks_quality_and_the_gpu_flag():
 
 
 def test_the_gpu_encoder_is_used_when_it_works_and_the_cpu_one_when_it_does_not(tmp_path, ffmpeg_available, monkeypatch):
+    """آزمون: the gpu encoder is used when it works and the cpu one when it does not."""
     src = episode_mp4(tmp_path)
     info = ffmpeg.probe(src)
     real_run = ffmpeg.run
     calls = []
 
     def fake_run(args, **kw):
+        """تابعِ کمکیِ آزمون: fake run."""
         calls.append("nvenc" if "h264_nvenc" in args else "x264")
         if "h264_nvenc" in args:
             raise ffmpeg.FFmpegError("no NVENC capable device found")
@@ -151,6 +168,7 @@ def test_the_gpu_encoder_is_used_when_it_works_and_the_cpu_one_when_it_does_not(
 # ------------------------------------------------------------------------------------------------------------------------------ the file of a network
 
 def test_a_network_file_has_the_networks_size_frame_rate_and_loudness(tmp_path, ffmpeg_available):
+    """آزمون: a network file has the networks size frame rate and loudness."""
     src = episode_mp4(tmp_path, size="270x480", fps=15, lufs=-14.0)
     info = ffmpeg.probe(src)
     r = delivery.render_network(src, tmp_path / "o" / "ig.mp4", "ig_reel", info, gpu=False)
@@ -164,6 +182,7 @@ def test_a_network_file_has_the_networks_size_frame_rate_and_loudness(tmp_path, 
 
 
 def test_a_file_that_already_has_the_shape_and_rate_is_copied_not_re_encoded(tmp_path, ffmpeg_available):
+    """آزمون: a file that already has the shape and rate is copied not re encoded."""
     src = episode_mp4(tmp_path, size="270x480", fps=30, lufs=-14.0)
     # a 270x480 source is "smaller than the network", so output_size keeps it and the shape + rate already match
     r = delivery.render_network(src, tmp_path / "o" / "ig.mp4", "ig_reel", ffmpeg.probe(src), gpu=False)
@@ -171,6 +190,7 @@ def test_a_file_that_already_has_the_shape_and_rate_is_copied_not_re_encoded(tmp
 
 
 def test_the_whole_frame_option_makes_a_16_9_file_with_nothing_cut_away(tmp_path, ffmpeg_available):
+    """آزمون: the whole frame option makes a 16 9 file with nothing cut away."""
     src = episode_mp4(tmp_path, size="270x480", fps=15)
     info = ffmpeg.probe(src)
     plan = delivery.plan_network("yt_wide", info, fit="blur")
@@ -191,6 +211,7 @@ def test_the_whole_frame_option_makes_a_16_9_file_with_nothing_cut_away(tmp_path
 
 
 def test_no_file_is_left_half_written_when_the_source_is_broken(tmp_path, ffmpeg_available):
+    """آزمون: no file is left half written when the source is broken."""
     bad = tmp_path / "bad.mp4"
     bad.write_bytes(b"nope")
     with pytest.raises(ffmpeg.FFmpegError):

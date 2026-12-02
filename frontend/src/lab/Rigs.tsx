@@ -1,3 +1,6 @@
+/**
+ * ریگ‌های عروسکِ دوبعدی: ساخت از طرحِ نمایشی، ZIP/PSD لایه‌ها یا برگهٔ شخصیت؛ ویرایشِ محور و ترتیبِ لایه‌ها؛ کامل بودنِ قطعه‌ها؛ تأیید و پیش‌نمایش. داده از `/api/characters/<id>/rigs` و `/api/rigs/*`.
+ */
 import { useState } from 'react'
 import { api } from '../api/client'
 import { JobView } from '../components/domain'
@@ -12,11 +15,13 @@ import './lab.css'
 const MOUTHS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X']
 type Edit = { pivot?: [number, number]; pos?: [number, number]; z?: number }
 
+/** ویرایشگرِ قطعه‌ها (pivot، z، والد). */
 function PartsEditor({ rig, onSaved }: { rig: Rig; onSaved: () => void }) {
   const { s } = useL()
   const act = useAction()
   const [edits, setEdits] = useState<Record<string, Edit>>({})
   const names = Object.keys(rig.parts).sort((a, b) => rig.parts[a].z - rig.parts[b].z || a.localeCompare(b))
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (name: string, p: RigPart, field: 'pivot' | 'pos' | 'z', idx: number, value: number) => {
     setEdits((e) => {
       const cur = e[name] ?? {}
@@ -27,12 +32,14 @@ function PartsEditor({ rig, onSaved }: { rig: Rig; onSaved: () => void }) {
     })
   }
   const dirty = Object.keys(edits).length > 0
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () =>
     act.run(async () => {
       await api.patch(`/rigs/${rig.id}`, { parts: edits })
       setEdits({})
       onSaved()
     }, { success: s('rg.parts_saved') })
+  /** مقدارِ عددی را می‌خواند. */
   const num = (v: number | undefined, fallback: number) => (v === undefined || Number.isNaN(v) ? fallback : v)
   return (
     <details className="lab-parts" data-testid={`parts-${rig.id}`}>
@@ -97,6 +104,7 @@ function PartsEditor({ rig, onSaved }: { rig: Rig; onSaved: () => void }) {
   )
 }
 
+/** نشانِ کامل بودنِ ریگ (قطعه‌های لازم). */
 function Completeness({ rig }: { rig: Rig }) {
   const { s, f } = useL()
   const c = rig.completeness
@@ -128,6 +136,7 @@ function Completeness({ rig }: { rig: Rig }) {
   )
 }
 
+/** کارتِ یک ریگ. */
 function RigCard({ rig, motions, onChanged }: { rig: Rig; motions: MotionInfo[]; onChanged: () => void }) {
   const { s, f } = useL()
   const confirm = useConfirm()
@@ -135,11 +144,13 @@ function RigCard({ rig, motions, onChanged }: { rig: Rig; motions: MotionInfo[];
   const [motion, setMotion] = useState('')
   const preview = useJobRunner<{ url: string; asset_id: number }>()
   const parts = Object.entries(rig.parts).sort((a, b) => a[1].z - b[1].z)
+  /** حالتِ روشن/خاموش را برعکس می‌کند. */
   const toggle = () =>
     act.run(async () => {
       await api.patch(`/rigs/${rig.id}`, { approved: !rig.approved })
       onChanged()
     }, { success: rig.approved ? s('rg.unapproved') : s('rg.approved_done') })
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ title: s('rg.delete'), message: s('rg.delete_confirm', { name: rig.name }), confirmLabel: s('rg.delete'), danger: true }))) return
     await act.run(async () => {
@@ -201,11 +212,14 @@ function RigCard({ rig, motions, onChanged }: { rig: Rig; motions: MotionInfo[];
   )
 }
 
+/** کارتِ ساختِ ریگِ تازه. */
 function CreateCard({ characterId, sheets, onCreated }: { characterId: number; sheets: { id: number; label: string }[]; onCreated: () => void }) {
   const { s } = useL()
   const act = useAction()
   const [sheet, setSheet] = useState('')
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const fromSheet = useJobRunner<{ rig_id?: number }>({ onSucceeded: () => onCreated() })
+  /** یک مورد تازه می‌سازد. */
   const create = (body: Record<string, unknown>, success: string) =>
     act.run(async () => {
       await api.post(`/characters/${characterId}/rigs`, body)
@@ -264,6 +278,7 @@ function CreateCard({ characterId, sheets, onCreated }: { characterId: number; s
   )
 }
 
+/** بخشِ ریگ‌های یک شخصیت. */
 function RigsSection({ characterId, name }: { characterId: number; name: string }) {
   const { s } = useL()
   const q = useQuery<Rig[]>(`/characters/${characterId}/rigs`)
@@ -290,6 +305,7 @@ function RigsSection({ characterId, name }: { characterId: number; name: string 
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Rigs() {
   const { s } = useL()
   useTitle(s('rg.title'))

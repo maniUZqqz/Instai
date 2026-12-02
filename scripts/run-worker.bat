@@ -1,4 +1,6 @@
 @echo off
+REM Restart loop for the InstAI worker window opened by START.bat.
+REM Runs the job worker with manage.py run_worker and starts it again after a stop.
 cd /d "%~dp0.."
 set "IVER=?"
 if exist VERSION set /p IVER=<VERSION

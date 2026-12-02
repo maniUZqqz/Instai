@@ -1,4 +1,6 @@
-"""Style & theme library: shared vocabulary and normalisers.
+"""کتابخانهٔ سبک و تم: واژگانِ مشترک و نرمال‌سازها. «سبک» یک ظاهر است (سطحِ واقع‌گرایی + سبکِ انیمیشنِ مشخص + تکه‌های پرامپتِ تصویر و ویدئو)؛ «تم» پالت، نور، حال‌وهوا و تایپوگرافی. هر واژهٔ تازه در واژگانِ حرکت باید در `remotion/src/kit/motion.ts` هم بیاید.
+
+Style & theme library: shared vocabulary and normalisers.
 
 A *style preset* describes a LOOK (realism level + concrete animation style + prompt fragments for image and video models).
 A *theme* describes colour palette, lighting, mood and title/subtitle typography. A page picks one of each; both can be
@@ -98,21 +100,25 @@ _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def slug(text: str, fallback: str = "preset") -> str:
+    """متن را به کلیدِ انگلیسیِ کوتاه (حروف، عدد، _) تبدیل می‌کند."""
     s = _KEY.sub("_", (text or "").lower().strip()).strip("_")
     return (s or fallback)[:60]
 
 
 def _str(v: Any, default: str = "") -> str:
+    """مقدار را به رشتهٔ تمیز (یا پیش‌فرض) تبدیل می‌کند."""
     return default if v is None else str(v).strip()
 
 
 def _str_list(v: Any, limit: int = 40) -> list[str]:
+    """مقدار را به فهرستِ رشته‌های تمیز (تا سقف) تبدیل می‌کند."""
     if isinstance(v, str):
         v = re.split(r"[,\n،]", v)
     return [str(x).strip() for x in (v or []) if str(x).strip()][:limit]
 
 
 def _palette(v: Any) -> list[str]:
+    """پالت را به فهرستِ رنگ‌های معتبر `#rrggbb` تبدیل می‌کند."""
     out = []
     for c in v or []:
         c = str(c).strip()
@@ -182,6 +188,7 @@ def normalize_gen(v: Any) -> dict:
 
 
 def normalize_theme(data: dict | None) -> dict:
+    """دادهٔ تم را به شکلِ کامل و امن درمی‌آورد (فیلدهای ناشناخته می‌افتند)."""
     d = data or {}
     out: dict[str, Any] = {}
     for k, default in THEME_FIELDS.items():

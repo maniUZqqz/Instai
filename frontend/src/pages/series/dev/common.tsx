@@ -1,3 +1,4 @@
+/** اجزای مشترکِ گام‌های اتاقِ توسعه: عنوان و راهنمای گام، نشانِ وضعیت، قابِ گام و نشان‌های منبع. */
 import type { ReactNode } from 'react'
 import { api } from '../../../api/client'
 import type { DevStepState, Development, Job, StepStatus, TemplateStep } from '../../../api/types'
@@ -15,10 +16,13 @@ export interface StepProps {
   reload: () => void
 }
 
+/** عنوانِ گام به زبانِ رابط. */
 export const stepTitle = (s: Pick<TemplateStep, 'title_fa' | 'title_en'>, lang: Lang) => (lang === 'fa' ? s.title_fa || s.title_en : s.title_en || s.title_fa)
+/** راهنمای گام. */
 export const stepHelp = (s: Pick<TemplateStep, 'help_fa' | 'help_en'>, lang: Lang) => (lang === 'fa' ? s.help_fa || s.help_en : s.help_en || s.help_fa)
 
 const TONE: Record<StepStatus, Tone> = { todo: 'neutral', active: 'info', review: 'warn', done: 'ok', skipped: 'neutral' }
+/** نشانِ وضعیتِ گام. */
 export function StepStatusBadge({ step }: { step: Pick<DevStepState, 'status' | 'auto_approved'> }) {
   const { t } = useI18n()
   return (
@@ -39,6 +43,7 @@ export function LocalJob({ job, offline, onCancel }: { job: Job; offline?: boole
 export function StepFrame({ dev, step, setDev, children }: StepProps & { children: ReactNode }) {
   const { t, lang } = useI18n()
   const act = useAction()
+  /** وضعیتِ یک مورد را در سرور عوض می‌کند. */
   const setStatus = async (status: StepStatus) => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/dev/steps/${step.key}/status`, { status }), { success: status === 'done' ? t('dev.step_done_msg') : undefined })
     if (d) setDev(d)
@@ -83,10 +88,12 @@ export const LENS_FIELDS: Record<string, string[]> = {
   character_concept: ['look', 'flaw', 'want'],
 }
 
+/** برچسبِ منبعِ ایده/سند. */
 export function sourceLabel(dev: Development, id: number): string {
   return dev.sources.find((s) => s.id === id)?.title ?? `#${id}`
 }
 
+/** نشان‌های منبع. */
 export function SourceBadges({ dev, ids }: { dev: Development; ids: number[] | undefined }) {
   const { t } = useI18n()
   if (!ids || ids.length === 0) return <Badge tone="warn">{t('dev.no_source')}</Badge>

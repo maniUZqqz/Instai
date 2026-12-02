@@ -1,4 +1,6 @@
-"""Search-only names for the art/animation styles: what people TYPE to find a look ("ghibli", "lego", "ps2", "پیکسار" ...).
+"""نام‌های «فقط برای جست‌وجو» برای سبک‌های هنری/انیمیشن: چیزی که مردم می‌نویسند تا یک ظاهر را پیدا کنند («ghibli»، «lego»، «ps2»، «پیکسار» ...). جدا از فایلِ سبک‌ها چون قاعدهٔ پروژه این است که هیچ نامِ استودیو، فرانچایز، هنرمند یا سازنده‌ای در پرامپتِ سبک نیاید؛ این نام‌ها فقط به جست‌وجو کمک می‌کنند.
+
+Search-only names for the art/animation styles: what people TYPE to find a look ("ghibli", "lego", "ps2", "پیکسار" ...).
 
 Why a separate file: the project rule is that no studio, franchise, brand, artist or creator name may appear in a style's name, description or prompt
 (licence risk: the output must never be mistaken for a rights-holder's work; tests/test_styles.py scans the style data for such names). People still
@@ -118,8 +120,10 @@ KNOWN_AS: dict[str, str] = {
 
 
 def known_as(key: str) -> str:
+    """نامِ آشنایی که مردم برای این سبک می‌نویسند («ghibli» ...) یا رشتهٔ خالی."""
     return KNOWN_AS.get(key, "")
 
 
 def terms_for(key: str) -> list[str]:
+    """واژه‌های جست‌وجوی هم‌ارزِ یک سبک."""
     return ALIASES.get(key, [])

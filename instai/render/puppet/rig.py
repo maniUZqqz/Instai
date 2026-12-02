@@ -1,4 +1,6 @@
-"""Character rig: layered parts with pivots, a parent hierarchy and a z-order.
+"""ریگِ شخصیت: قطعه‌های لایه‌ای با لولا (pivot)، سلسله‌مراتبِ والد/فرزند و ترتیبِ z. مختصاتِ تصویرِ قطعه پیکسلِ خودِ PNG است؛ `pivot` مفصل در همان PNG و `pos` جای مفصل در دستگاهِ والد. فراخوان: render/puppet/renderer.py، production/api_rigs.py.
+
+Character rig: layered parts with pivots, a parent hierarchy and a z-order.
 
 Part image coordinates are pixels of the part's own PNG; `pivot` is the joint (in that PNG) and `pos` is where the joint sits in the
 parent's coordinate space (the parent's own PNG pixels; for root parts: the character's design canvas). Parts of one `group`
@@ -25,15 +27,20 @@ Z_DEFAULT = {"prop_back": 1, "leg_l": 5, "leg_r": 6, "body": 10, "arm_l": 12, "h
 
 
 def default_z(name: str) -> int:
+    """ترتیبِ z پیش‌فرضِ یک قطعه بر پایهٔ نامش."""
     return Z_DEFAULT.get(name, Z_DEFAULT.get(name.split("_")[0], 10))
 
 
 class RigError(ValueError):
+    """خطای مشخصاتِ ریگ."""
+
     pass
 
 
 @dataclass
 class Part:
+    """یک قطعهٔ ریگ (نام، تصویر، pivot، pos، والد، z، گروه)."""
+
     name: str
     image: str
     pivot: tuple[float, float] = (0.0, 0.0)
@@ -47,6 +54,8 @@ class Part:
 
 @dataclass
 class Rig:
+    """ریگِ کامل (اندازه، لنگر، قطعه‌ها، نسخه)."""
+
     size: tuple[int, int]
     anchor: tuple[float, float]
     parts: dict[str, Part] = field(default_factory=dict)
@@ -55,6 +64,7 @@ class Rig:
     # ---------------------------------------------------------------- build / validate
     @classmethod
     def from_spec(cls, spec: dict, media_root: Path | None = None, *, load_sizes: bool = True) -> "Rig":
+        """ریگ را از دیکشنریِ مشخصات می‌سازد (خالی یا بی‌قطعه ⇐ خطا)."""
         if not isinstance(spec, dict) or not spec.get("parts"):
             raise RigError("the rig has no parts")
         size = tuple(spec.get("size") or (1024, 1024))
@@ -78,6 +88,7 @@ class Rig:
         return rig
 
     def validate(self) -> None:
+        """درستیِ والدها و اندازه‌ها را می‌سنجد (حلقه یا والدِ ناموجود ⇐ RigError)."""
         for p in self.parts.values():
             if p.parent is not None and p.parent not in self.parts:
                 raise RigError(f"part {p.name}: unknown parent {p.parent}")
@@ -92,7 +103,9 @@ class Rig:
             raise RigError("no root part")
 
     def to_spec(self, media_root: Path | None = None) -> dict:
+        """ریگ را دوباره به دیکشنریِ مشخصات تبدیل می‌کند (مسیرها نسبت به media)."""
         def rel(img: str) -> str:
+            """مسیرِ تصویر را نسبت به ریشهٔ media درمی‌آورد."""
             try:
                 return str(Path(img).relative_to(media_root)).replace("\\", "/") if media_root else img
             except ValueError:
@@ -104,6 +117,7 @@ class Rig:
 
     # ---------------------------------------------------------------- queries
     def groups(self) -> dict[str, dict[str, Part]]:
+        """قطعه‌ها را به گروه (دهان، چشم، ابرو، ...) تقسیم می‌کند."""
         out: dict[str, dict[str, Part]] = {}
         for p in self.parts.values():
             if p.group and p.state:
@@ -111,6 +125,7 @@ class Rig:
         return out
 
     def mouth_shapes(self) -> list[str]:
+        """شکل‌های دهانِ موجودِ ریگ."""
         return sorted(self.groups().get("mouth", {}))
 
     def choose_state(self, group: str, wanted: str) -> str | None:
@@ -142,6 +157,7 @@ class Rig:
         mats: dict[str, g.Matrix] = {}
 
         def world(name: str) -> g.Matrix:
+            """ماتریسِ جهانیِ یک قطعه (با حافظه): ضربِ ماتریسِ والدها."""
             if name in mats:
                 return mats[name]
             p = self.parts[name]

@@ -1,4 +1,6 @@
-"""What happens to the SOUND of an episode right after the assembly, and what the quality panel reads from it (0.15, docs/DELIVERY.md).
+"""سرنوشتِ «صدا»ی قسمت بلافاصله پس از مونتاژ و آنچه پنلِ کیفیت از آن می‌خواند (0.15، docs/DELIVERY.md): `after_render` بلندی را به هدفِ صفحه می‌رساند و گزارشِ پیش/پس را در منشأ ویدئو می‌گذارد؛ `audio_rows` ردیف‌های کیفیتِ صدا را می‌سازد. فراخوان: `production/pipeline.step_assemble`.
+
+What happens to the SOUND of an episode right after the assembly, and what the quality panel reads from it (0.15, docs/DELIVERY.md).
 
 1. `after_render` (called by `pipeline.step_assemble` on the finished mp4, before it becomes an Asset): the file is measured with the platforms' meter and brought
    to the page's loudness target (`render/loudness.py`, a few seconds, the picture is not touched), then the mix is checked for a doubled voice, music over the voice
@@ -55,5 +57,6 @@ def audio_rows(video, path: Path) -> list[dict]:
 
 
 def settled_of(video) -> dict | None:
+    """گزارشِ تنظیمِ بلندیِ ثبت‌شده در منشأ ویدئو (یا None)."""
     rep = (video.provenance or {}).get("loudness")
     return rep if isinstance(rep, dict) and rep.get("before") is not None else None

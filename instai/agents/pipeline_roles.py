@@ -1,4 +1,6 @@
-"""Agent roles of the animation-studio pipeline: the writing and planning stages of the ladder (logline, treatment, beat sheet, dialogue, shot list,
+"""نقش‌های عاملِ خطِ استودیو: مرحله‌های نوشتن و برنامه‌ریزیِ نردبان (لاگ‌لاین، تریتمن، بیت‌شیت، گفتگو، فهرست نما، چیدمان، طراحیِ صدا، رنگ)، لنگرِ هویتِ شخصیت، طراحِ داستانِ انتخابی و برنامه‌ریزِ فصلِ کانال. مانندِ agents/roles.py: هر نقش یک `call_json`.
+
+Agent roles of the animation-studio pipeline: the writing and planning stages of the ladder (logline, treatment, beat sheet, dialogue, shot list,
 layout, sound design, grade), the character identity anchor, the choice-story planner and the mini-series season planner.
 
 Same rules as agents/roles.py: a role is ONE validated call_json that returns a plain dict and never touches the database. The text of every
@@ -21,16 +23,19 @@ TRANSITIONS = "cut, match cut, smash cut, dissolve, whip pan, fade"
 
 
 def _system(role: str, meta: dict, extra: str) -> str:
+    """پرامپتِ سیستمیِ یک نقش با ظاهرِ سریال و دستورِ اختصاصی."""
     look = meta.get("look") or {}
     look_line = ("\nVisual look of the project (everything must be producible in it): " + ", ".join(f"{k}={v}" for k, v in look.items() if v)) if look else ""
     return _base_system(role, meta) + look_line + "\n" + extra
 
 
 def _ctx(meta: dict, keys: tuple[str, ...]) -> str:
+    """بخشِ «Context» پرامپت را فقط از کلیدهای نیازمند و غیرخالیِ متا می‌سازد."""
     return "Context:\n" + _j({k: meta.get(k) for k in keys if meta.get(k) not in (None, "", [], {})})
 
 
 def _instruction(meta: dict) -> str:
+    """دستورِ اضافیِ مالک (`instruction`) را به پرامپت می‌افزاید."""
     ins = str(meta.get("instruction") or "").strip()
     return f"\nThe director's note for this version (obey it): {ins}" if ins else ""
 
@@ -38,6 +43,7 @@ def _instruction(meta: dict) -> str:
 # ------------------------------------------------------------------ character identity
 
 def identity_anchor(meta: dict, provider=None) -> AgentResult:
+    """نقشِ «لنگرِ هویت»: یک توصیفِ انگلیسیِ فشرده از ظاهرِ ثابتِ یک شخصیت."""
     extra = ("\nWrite the IDENTITY ANCHOR of ONE character: a single compact English description (at most 60 words) that an image model can read in every "
              "prompt so the character looks identical every time: silhouette and proportions, head/face shape, hair, skin or fill colour, outfit and accessories "
              "WITH their colours, and the art-style words. Use concrete visual facts only (no personality, no story). 'avoid' lists what must never change or appear. "
@@ -50,6 +56,7 @@ def identity_anchor(meta: dict, provider=None) -> AgentResult:
 # ------------------------------------------------------------------ development stages (series)
 
 def logline_writer(meta: dict, provider=None) -> AgentResult:
+    """نقشِ لاگ‌لاین‌نویس: یک جمله (حداکثر ۳۵ کلمه) با قهرمان، هدف و مانع."""
     extra = ("\nWrite the LOGLINE of the series: ONE sentence (at most 35 words) that names the protagonist, the want, the obstacle and the stakes, and makes a stranger "
              "want to watch. Then 'hook' (the one-line promise to the audience), 'stakes' (what is lost if the hero fails) and up to 3 'alternatives' with different angles."
              + _instruction(meta))
@@ -59,6 +66,7 @@ def logline_writer(meta: dict, provider=None) -> AgentResult:
 
 
 def treatment_writer(meta: dict, provider=None) -> AgentResult:
+    """نقشِ تریتمن‌نویس: کلِ داستان به زمانِ حال در ۳ تا ۶ بند."""
     extra = ("\nWrite the TREATMENT: the whole story in present tense as prose, 3-6 short paragraphs in 'synopsis' (beginning, escalation, midpoint turn, crisis, ending or "
              "season-ending cliffhanger), then 'acts' (name + one-paragraph summary of each act), the 'tone' and the 'themes'. Build ONLY on the approved logline; do not "
              "contradict it." + _instruction(meta))
@@ -70,6 +78,7 @@ def treatment_writer(meta: dict, provider=None) -> AgentResult:
 # ------------------------------------------------------------------ episode stages
 
 def beat_sheet_writer(meta: dict, provider=None) -> AgentResult:
+    """نقشِ بیت‌شیت: بیت‌های داستان به‌اندازهٔ مدت."""
     secs = int(meta.get("duration_sec") or 45)
     extra = (f"\nWrite the BEAT SHEET of ONE short episode of about {secs} seconds: 5-9 beats, each a story event (not a camera direction): hook, setup, inciting problem, "
              "escalation, midpoint turn, crisis, resolution or cliffhanger, and a closing line. Give every beat 'seconds' (they must sum to about the episode length) and "
@@ -81,6 +90,7 @@ def beat_sheet_writer(meta: dict, provider=None) -> AgentResult:
 
 
 def dialogue_writer(meta: dict, provider=None) -> AgentResult:
+    """نقشِ گفتگونویس: بلوک‌های گفتگو و روایت به زبانِ کار."""
     lang = meta.get("language") or "fa"
     extra = (f"\nWrite the DIALOGUE pass of the approved script: every spoken line in order, as the characters would really say it (short, speakable, natural {lang}). "
              "For each line give the speaker, the text, the 'emotion' (one word), the 'subtext' (what the character really means, one short phrase) and 'pause_after' in "
@@ -91,6 +101,7 @@ def dialogue_writer(meta: dict, provider=None) -> AgentResult:
 
 
 def shot_list_writer(meta: dict, provider=None) -> AgentResult:
+    """نقشِ فیلم‌بردار: فهرستِ نما (اندازه، زاویه، حرکت) برای گفتگوی تأییدشده."""
     extra = ("\nAs director of photography write the SHOT LIST for the approved dialogue: one entry per shot in order. For each: 'scene' (1-based scene number), 'size' "
              f"(one of: {SHOT_SIZES}), 'angle' ({ANGLES}), 'movement' ({MOVES}), 'characters' (names in frame), 'action' (what is seen, one sentence), 'seconds' "
              f"(1.5-8), 'transition' into the next shot ({TRANSITIONS}) and 'notes'. Vary the sizes, open on the hook, put the key reveal in a close-up, keep the 180-degree "
@@ -100,6 +111,7 @@ def shot_list_writer(meta: dict, provider=None) -> AgentResult:
 
 
 def layout_artist(meta: dict, provider=None) -> AgentResult:
+    """نقشِ چیدمان: پس‌زمینه و صحنه‌پردازیِ هر نمای استوری‌بورد."""
     extra = ("\nAs layout artist write the LAYOUT of every shot of the approved storyboard: 'shot' (1-based index in order), 'background' (the location and what is in it), 'staging' "
              "(where each character stands and what they do, left/right/foreground/background), 'camera' (lens feel and framing in one phrase), 'lighting' (key light, mood) and "
              "'props'. Characters and props must match the model sheets; do not invent new characters." + _instruction(meta))
@@ -108,6 +120,7 @@ def layout_artist(meta: dict, provider=None) -> AgentResult:
 
 
 def sound_designer(meta: dict, provider=None) -> AgentResult:
+    """نقشِ صداگذار: فضا، فولی و موسیقی برای قسمت."""
     extra = ("\nAs sound designer write the CUE SHEET of the episode: 'ambience' beds per location, 'foley' (footsteps, cloth, doors, props), 'sfx' (impacts, whooshes, stingers "
              "on the beats and the cliffhanger), 'music' cues (mood, tempo, instruments, where it enters and leaves) and deliberate 'silence' before the reveal. Each cue: kind, "
              "'shot' (1-based, 0 = the whole episode), start_sec, end_sec, a plain description, an ENGLISH 'prompt' a sound generator can use, 'gain_db' (ambience -30..-24, music "
@@ -118,6 +131,7 @@ def sound_designer(meta: dict, provider=None) -> AgentResult:
 
 
 def colourist(meta: dict, provider=None) -> AgentResult:
+    """نقشِ رنگ‌پرداز: برنامهٔ تصحیحِ رنگ برای هر صحنه از میانِ پریست‌ها."""
     extra = ("\nAs colourist write the GRADE PLAN: for each scene a 'preset' (one of: neutral, warm_dusk, cold_night, high_contrast, faded, vivid, desaturated, tension), the 'mood', "
              "3-5 hex 'palette' colours of the scene (from the colour script) and short 'notes'. Keep one consistent look across scenes; change the grade only for story reasons. "
              "'global_notes' says what must never change (skin or fill colours of the characters)." + _instruction(meta))
@@ -128,6 +142,7 @@ def colourist(meta: dict, provider=None) -> AgentResult:
 # ------------------------------------------------------------------ choice stories and channels
 
 def choice_planner(meta: dict, provider=None) -> AgentResult:
+    """نقشِ طراحِ داستانِ انتخابی: گرافِ پست‌ها (تعدادِ پست از متا)."""
     n = int(meta.get("post_count") or 14)
     extra = (f"\nPlan an INTERACTIVE CHOICE STORY for social posts: about {n} posts as a branching graph. Each post is one picture + short text. The first post is id 'p1' "
              "(kind start). 'story' posts lead on with exactly one choice (label 'continue'); 'choice' posts end with 2 (rarely 3) choices; 'ending' posts have no choices and "
@@ -141,6 +156,7 @@ def choice_planner(meta: dict, provider=None) -> AgentResult:
 
 
 def choice_caption_writer(meta: dict, provider=None) -> AgentResult:
+    """نقشِ کپشن‌نویسِ پست‌های داستانِ انتخابی."""
     extra = ("\nWrite the CAPTION of each post of a choice story, in the working language. The caption restates the situation in one or two lines, then asks the choice. "
              "Do NOT write post numbers yourself: write the placeholder {go:ID} where the number of post ID must appear (for example 'if you choose A go to post {go:p4}'); the system fills in "
              "the real numbers. Add up to 6 hashtags for the first post only. 'alt' is a short description of the picture for accessibility.")
@@ -149,6 +165,7 @@ def choice_caption_writer(meta: dict, provider=None) -> AgentResult:
 
 
 def season_planner(meta: dict, provider=None) -> AgentResult:
+    """نقشِ برنامه‌ریزِ فصلِ مینی‌سریال (قسمت‌ها، قلاب‌ها، کلیف‌هنگرها)."""
     n = int(meta.get("episodes_count") or 8)
     secs = int(meta.get("runtime_sec") or 30)
     extra = (f"\nPlan a MINI-SERIES SEASON of exactly {n} short episodes of about {secs} seconds in the format of vertical stick-figure survival/escape series: a HOOK in the first 2 seconds, "
@@ -159,6 +176,7 @@ def season_planner(meta: dict, provider=None) -> AgentResult:
              + _instruction(meta))
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: شماره‌های قسمت پیوسته و بدونِ تکرار باشد."""
         nums = sorted(e["number"] for e in d["episodes"])
         errs = []
         if nums != list(range(1, len(nums) + 1)):

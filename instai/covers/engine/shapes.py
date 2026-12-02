@@ -1,4 +1,6 @@
-"""Decorative shapes: arrow, burst badge, underline marker, ring, confetti, tape, list icon...
+"""شکل‌های تزئینی: فلش، نشانِ انفجاری، خط‌زیرِ ماژیکی، حلقه، کنفتی، نوارِ چسب، آیکونِ فهرست و ... همه RGBA با لبهٔ هموار؛ جابه‌جاییِ لبه‌ای که `primitives.stylized` اضافه می‌کند را نگه نمی‌دارند و فراخواننده با `bbox` وسط می‌گذارد.
+
+Decorative shapes: arrow, burst badge, underline marker, ring, confetti, tape, list icon...
 
 All return RGBA (smooth edges) and do not keep the edge offset that ``primitives.stylized`` adds;
 the caller centres them with ``bbox``. No Django.
@@ -16,6 +18,7 @@ from . import primitives as P
 
 
 def _bezier(p0, p1, p2, n=48):
+    """نقطه‌های یک منحنیِ بزیهٔ درجه ۲."""
     pts = []
     for i in range(n + 1):
         t = i / n
@@ -77,6 +80,7 @@ def burst(radius: float, fill: str, outline: str | None = None, ow: float = 0.0,
 
 def circle(radius: float, fill: str | None = None, ring: str | None = None, ring_w: float = 0.0, shadow: bool = False,
            alpha: float = 1.0) -> Image.Image:
+    """دایره (پر یا حلقه) با شعاع."""
     r = int(radius)
     pad = int(ring_w + radius * 0.2 + 4)
     S = 2 * r + 2 * pad
@@ -99,6 +103,7 @@ def ring(radius: float, width: float, color: str, alpha: float = 1.0, dash: bool
     S = 2 * r + 2 * pad
 
     def fn(d, k):
+        """تابعِ رسمِ حلقه (پیوسته یا خط‌چین) روی بومِ بیش‌نمونه‌شده."""
         if dash:
             n = 28
             for i in range(n):
@@ -122,6 +127,7 @@ def brush_stripe(w: float, h: float, color: str, slant: float = 0.18, rough: flo
 
 
 def tape(w: float, h: float, color: str = "#f6e7a6", rot: float = -6.0, alpha: float = 0.85) -> Image.Image:
+    """نوارِ چسبِ نیمه‌شفاف با کمی چرخش."""
     W, H = int(w), int(h)
     m = P.polygon_mask((W, H), [(0, 2), (W * 0.04, H * 0.2), (0, H * 0.4), (W * 0.03, H * 0.62), (0, H - 2),
                                 (W, H - 2), (W * 0.97, H * 0.6), (W, H * 0.38), (W * 0.96, H * 0.18), (W, 2)])
@@ -151,6 +157,7 @@ def checklist(w: float, h: float, fg: str, bg: str, accent: str, rows: int = 4) 
 
 
 def _at(layer: Image.Image, size, xy) -> Image.Image:
+    """لایه را روی بومِ شفافِ بزرگ‌تر در مختصاتِ داده‌شده می‌گذارد."""
     out = Image.new("RGBA", size, (0, 0, 0, 0))
     out.paste(layer, (int(xy[0]), int(xy[1])), layer)
     return out
@@ -211,6 +218,7 @@ def chevrons(w: float, h: float, color: str, n: int = 3, thick: float = 0.18, al
     W, H = int(w), int(h)
 
     def fn(d, k):
+        """تابعِ رسمِ پیکان‌های پی‌درپی."""
         step = W * k / n
         for i in range(n):
             x = i * step
@@ -221,6 +229,7 @@ def chevrons(w: float, h: float, color: str, n: int = 3, thick: float = 0.18, al
 
 
 def lightning(w: float, h: float, fill: str = "#ffe600", outline: str = "#0b1020", ow: float = 4.0) -> Image.Image:
+    """نمادِ رعد."""
     W, H = int(w), int(h)
     pts = [(W * 0.55, 0), (W * 0.12, H * 0.58), (W * 0.45, H * 0.58), (W * 0.3, H), (W * 0.9, H * 0.38), (W * 0.55, H * 0.38), (W * 0.78, 0)]
     img, _ = P.stylized(P.polygon_mask((W, H), pts), fill, outline=outline, ow=ow,
@@ -229,6 +238,7 @@ def lightning(w: float, h: float, fill: str = "#ffe600", outline: str = "#0b1020
 
 
 def film_grain_overlay(size: tuple[int, int], amount: float = 0.04, seed: int = 2) -> Image.Image:
+    """لایهٔ دانهٔ فیلم (نویزِ قطعی با seed)."""
     import numpy as np
 
     rng = np.random.default_rng(seed)
@@ -246,6 +256,7 @@ def quote_mark(size: float, color: str, closing: bool = True, alpha: float = 1.0
     pad = 4
 
     def one(d, k, ox):
+        """یک علامتِ نقل‌قولِ تک (دایره + دمِ منحنی)."""
         # circle + curved tail (comma). closing: circle on top and the tail to the lower left; opening: vertically/horizontally mirrored
         cx, cy = ox + r * 1.4, r * 1.3
         d.ellipse([(cx - r) * k, (cy - r) * k, (cx + r) * k, (cy + r) * k], fill=255)
@@ -255,6 +266,7 @@ def quote_mark(size: float, color: str, closing: bool = True, alpha: float = 1.0
         d.polygon([(x * k, y * k) for x, y in outer + inner], fill=255)
 
     def fn(d, k):
+        """تابعِ رسمِ علامتِ نقل‌قول (دو تا)."""
         one(d, k, pad)
         one(d, k, pad + gap)
 

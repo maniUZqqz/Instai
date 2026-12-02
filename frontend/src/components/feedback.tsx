@@ -1,3 +1,6 @@
+/**
+ * بازخوردِ رابط: توست‌ها (پیام کوتاه)، پنجرهٔ تأیید (`useConfirm`) و پنجرهٔ انتخاب (`useChoose`). همهٔ صفحه‌ها از `useToast`/`useConfirm` استفاده می‌کنند؛ تأمین‌کننده در پوسته است.
+ */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { Icon } from './Icon'
@@ -11,6 +14,7 @@ export function Modal({ title, onClose, children, actions, wide }: { title: stri
     ;(first ?? ref.current)?.focus()
     return () => prev?.focus?.()
   }, [])
+  /** کلیدِ فشرده‌شده را پردازش می‌کند. */
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.stopPropagation()
@@ -63,6 +67,7 @@ interface Ctx {
 }
 const FeedbackCtx = createContext<Ctx | null>(null)
 
+/** تأمین‌کنندهٔ توست و تأیید برای کلِ برنامه. */
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n()
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -73,8 +78,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     setToasts((l) => [...l.slice(-3), { id, kind, text }])
     window.setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), kind === 'err' ? 9000 : 4000)
   }, [])
+  /** یکی از گزینه‌ها را برمی‌گزیند. */
   const choose = useCallback((o: ConfirmOpts) => new Promise<Choice>((resolve) => setDlg({ ...o, resolve })), [])
   const confirm = useCallback((o: ConfirmOpts) => choose(o).then((v) => v === 'yes'), [choose])
+  /** مقدارِ فعلی را برمی‌گرداند. */
   const value = useMemo(() => ({ push, confirm, choose }), [push, confirm, choose])
   const close = (v: Choice) => {
     dlg?.resolve(v)
@@ -118,17 +125,21 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   )
 }
 
+/** دسترسی به زمینهٔ بازخورد (داخلی). */
 function useFeedback(): Ctx {
   const c = useContext(FeedbackCtx)
   if (!c) throw new Error('FeedbackProvider missing')
   return c
 }
 
+/** هوکِ نمایشِ توست (`ok`، `err`، `info`). */
 export function useToast() {
   const { push } = useFeedback()
+  /** توضیحِ مورد را برمی‌گرداند. */
   return useMemo(() => ({ info: (s: string) => push('info', s), ok: (s: string) => push('ok', s), err: (s: string) => push('err', s) }), [push])
 }
 
+/** هوکِ پنجرهٔ تأیید که Promise برمی‌گرداند. */
 export function useConfirm() {
   return useFeedback().confirm
 }

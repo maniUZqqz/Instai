@@ -1,4 +1,6 @@
-"""Sound-effect and music generators (MOSS-SoundEffect, ACE-Step 1.5) plus the on-demand local servers (`services`).
+"""مولدهای افکتِ صوتی (MOSS-SoundEffect) و موسیقی (ACE-Step 1.5) و مولدِ آزمونیِ `FakeAudio`؛ سرورهای محلیِ آن‌ها در `services.py` در لحظهٔ نیاز روشن می‌شوند. `get_generator(kind)` مولدِ مناسب را برمی‌گرداند. فراخوان: gpu/executors.py و production/.
+
+Sound-effect and music generators (MOSS-SoundEffect, ACE-Step 1.5) plus the on-demand local servers (`services`).
 Protocols follow the NMarketing agent (Qasem processing-server/agent.py h_voice_sfx / h_voice_music)."""
 from __future__ import annotations
 
@@ -20,6 +22,8 @@ from . import services
 
 @dataclass
 class AudioResult:
+    """نتیجهٔ ساختِ صدا: مسیرِ فایل، مدت، نامِ موتور، ثانیهٔ رندر و مجوز."""
+
     path: Path
     seconds: float
     engine: str
@@ -44,6 +48,8 @@ def write_tone(path: Path, seconds: float, freq: float = 220.0, rate: int = 2400
 
 
 class AudioGenerator(abc.ABC):
+    """پایهٔ انتزاعیِ مولدِ صدا (kind = sfx یا music؛ resource = gpu/cpu/net)."""
+
     id = "base"
     label = ""
     kind = "sfx"            # sfx | music
@@ -52,23 +58,32 @@ class AudioGenerator(abc.ABC):
     max_seconds = 30.0
 
     @abc.abstractmethod
-    def available(self) -> tuple[bool, str]: ...
+    def available(self) -> tuple[bool, str]:
+        """(آماده است؟، توضیح) را برمی‌گرداند."""
+        ...
 
     @abc.abstractmethod
-    def generate(self, prompt: str, seconds: float, out_path: Path, *, seed: int | None = None, ctx=None, **kw) -> AudioResult: ...
+    def generate(self, prompt: str, seconds: float, out_path: Path, *, seed: int | None = None, ctx=None, **kw) -> AudioResult:
+        """از روی `prompt` و مدت صدا می‌سازد و در `out_path` می‌نویسد."""
+        ...
 
 
 class FakeAudio(AudioGenerator):
+    """مولدِ آزمایشی که فقط یک بوقِ ساده می‌سازد (بدونِ GPU)."""
+
     id, label, resource, licence = "fake", "Fake (test tone)", "cpu", "n/a"
 
     def __init__(self, kind: str = "sfx"):
+        """نوعِ مولد (sfx/music) و حداکثرِ مدت."""
         self.kind = kind
         self.max_seconds = 240.0
 
     def available(self):
+        """همیشه آماده."""
         return True, "test tone"
 
     def generate(self, prompt, seconds, out_path, *, seed=None, ctx=None, **kw):
+        """یک موجِ سینوسی تا ۶۰ ثانیه می‌نویسد و `AudioResult` می‌دهد."""
         t0 = time.time()
         write_tone(out_path, min(seconds, 60.0), freq=330.0 if self.kind == "music" else 660.0)
         return AudioResult(out_path, min(seconds, 60.0), self.id, time.time() - t0, self.licence)
@@ -81,6 +96,7 @@ class MossSFX(AudioGenerator):
     max_seconds = 30.0
 
     def available(self):
+        """آماده اگر سرور روشن است یا نصب شده و در لحظهٔ نیاز روشن می‌شود؛ وگرنه راهنمای نصب."""
         h = services.health("sfx")
         if h["status"] == "ready":
             return True, "server ready"
@@ -89,6 +105,7 @@ class MossSFX(AudioGenerator):
         return False, "MOSS-SoundEffect is not installed (Download-Models.bat --only moss-sfx)"
 
     def generate(self, prompt, seconds, out_path, *, seed=None, ctx=None, **kw):
+        """سرورِ MOSS-SoundEffect را (در صورت نیاز) روشن می‌کند، متن را می‌فرستد و فایلِ wav را می‌گیرد."""
         url = services.MANAGER.ensure_ready("sfx", ctx)
         t0 = time.time()
         seconds = max(0.5, min(self.max_seconds, float(seconds)))
@@ -112,6 +129,7 @@ class AceStepMusic(AudioGenerator):
     max_seconds = 240.0
 
     def available(self):
+        """مانندِ MossSFX برای سرورِ ACE-Step."""
         h = services.health("music")
         if h["status"] == "ready":
             return True, "server ready"
@@ -121,6 +139,7 @@ class AceStepMusic(AudioGenerator):
 
     @staticmethod
     def _call(url, method, path, body=None, timeout=120):
+        """یک درخواستِ HTTP به سرورِ ACE-Step می‌زند و خطای سطحِ برنامه (`code`/`error`) را به ProviderError تبدیل می‌کند."""
         r = requests.request(method, url + path, json=body, timeout=timeout)
         j = r.json()
         if isinstance(j, dict) and "data" in j and ("code" in j or "error" in j):
@@ -130,6 +149,7 @@ class AceStepMusic(AudioGenerator):
         return j
 
     def generate(self, prompt, seconds, out_path, *, seed=None, ctx=None, **kw):
+        """موسیقیِ بی‌کلام را با ACE-Step می‌سازد (مدت ۱۰ ثانیه تا حداکثر): کار را می‌فرستد، منتظر می‌ماند و فایل را می‌گیرد."""
         import json
 
         url = services.MANAGER.ensure_ready("music", ctx)
@@ -183,6 +203,7 @@ def get_generator(kind: str) -> AudioGenerator:
 
 
 def audio_status() -> list[dict]:
+    """وضعیتِ مولدهای صدا را برای صفحهٔ «مدل‌ها» برمی‌گرداند."""
     out = []
     for g in (MossSFX(), AceStepMusic()):
         ok, detail = g.available()

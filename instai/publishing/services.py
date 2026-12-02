@@ -1,4 +1,6 @@
-"""Release 1 publishing: a ready package for MANUAL upload (video, cover, caption, hashtags, schedule reminder).
+"""انتشارِ نسخهٔ ۱: بستهٔ آمادهٔ «بارگذاریِ دستی» (ویدئو، کاور، کپشن، هشتگ‌ها، یادآورِ زمان‌بندی). هیچ‌چیز خودکار پست نمی‌شود؛ رابطِ آداپتور اینجا هست تا بعداً API رسمیِ اینستاگرام اضافه شود. `export_package` بسته را می‌سازد.
+
+Release 1 publishing: a ready package for MANUAL upload (video, cover, caption, hashtags, schedule reminder).
 Nothing is ever posted automatically; the adapter interface is here so the official Instagram Graph API can be added later."""
 from __future__ import annotations
 
@@ -13,6 +15,7 @@ from .adapters import ManualExport, PublishAdapter  # noqa: E402,F401  (the adap
 
 
 def best_video(ep) -> Asset | None:
+    """بهترین ویدئوی قسمت برای انتشار: نهایی، وگرنه پیش‌نمایش (یا None)."""
     for role in ("final", "preview"):
         a = Asset.objects.filter(episode=ep, role=role, is_current=True).order_by("-id").first()
         if a:

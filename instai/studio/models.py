@@ -1,3 +1,6 @@
+"""مدل‌های دیتابیسِ استودیو: قالبِ ساخته‌شدهٔ مالک (`FormatTemplate`)، گام‌های توسعهٔ سریال (`DevStep`)، ایده‌های تخته‌ها (`Idea`)، سندهای پژوهش
+(`ResearchDoc`)، بایبل (`SeriesBible`)، برگه‌های طراحی (`DesignSheet`)، درخواستِ بازگرفت (`RetakeRequest`) و نردبان (`StageDoc` و `StageVersion`).
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -12,6 +15,8 @@ class FormatTemplate(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ شناسه."""
+
         ordering = ["id"]
 
 
@@ -30,6 +35,8 @@ class DevStep(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ سریال و جایگاه؛ هر کلید در هر سریال یکتاست."""
+
         ordering = ["series_id", "index"]
         unique_together = [("series", "key")]
 
@@ -57,6 +64,8 @@ class Idea(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ سریال، تخته و جایگاه؛ شاخص روی (سریال، تخته، وضعیت)."""
+
         ordering = ["series_id", "board", "position", "id"]
         indexes = [models.Index(fields=["series", "board", "status"])]
 
@@ -76,6 +85,8 @@ class ResearchDoc(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """هر نوعِ سند در هر سریال یکتاست."""
+
         ordering = ["series_id", "kind"]
         unique_together = [("series", "kind")]
 
@@ -115,6 +126,8 @@ class DesignSheet(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ قسمت و نوع."""
+
         ordering = ["episode_id", "kind", "id"]
 
 
@@ -132,6 +145,8 @@ class RetakeRequest(models.Model):
     resolved_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
@@ -151,6 +166,8 @@ class StageDoc(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """دو محدودیتِ یکتایی: (سریال، کلید) برای مرحله‌های سریال و (قسمت، کلید) برای مرحله‌های قسمت."""
+
         ordering = ["series_id", "episode_id", "id"]
         constraints = [
             models.UniqueConstraint(fields=["series", "key"], condition=models.Q(episode__isnull=True), name="stagedoc_unique_series_key"),
@@ -172,5 +189,7 @@ class StageVersion(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ شمارهٔ نسخه (نزولی)؛ هر شماره در هر سند یکتاست."""
+
         ordering = ["-number"]
         unique_together = [("doc", "number")]

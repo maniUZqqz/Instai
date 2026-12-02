@@ -1,4 +1,6 @@
-"""The SCENE PLAN: the single source of truth of a motion-graphics shot; validation and cleaning on the server side.
+"""«برنامهٔ صحنه»: تنها منبعِ حقیقتِ یک نمای موشن‌گرافیک؛ اعتبارسنجی و پاک‌سازیِ سمتِ سرور (سقف‌ها، رنگ‌ها، مرجع‌های دارایی، مؤلفه‌ها). `normalize_spec` هر برنامه را به شکلِ امن درمی‌آورد.
+
+The SCENE PLAN: the single source of truth of a motion-graphics shot; validation and cleaning on the server side.
 
 SOURCE: ported from NMarketing:backend/apps/motion/specs.py @ motion v2, adapted for InstAI: the plan names an InstAI art style (the kit of the style
 library) instead of NMarketing's catalogue, the size is one of the three sizes of remotion/src/catalog.ts, the brand / audio blocks became the series
@@ -50,6 +52,7 @@ class SpecError(ValueError):
     """A validation error; `str(e)` is Persian, `e.en` the English text."""
 
     def __init__(self, fa: str, en: str = ""):
+        """پیامِ فارسی/انگلیسیِ خطای برنامه را نگه می‌دارد."""
         super().__init__(fa)
         self.fa = fa
         self.en = en or fa
@@ -62,6 +65,7 @@ def note(notes, fa: str, en: str) -> None:
 
 
 def _s(v, n: int, field: str = "") -> str:
+    """رشته را وارسی/کوتاه می‌کند (خطا با نامِ فیلد)."""
     if v is None:
         return ""
     if not isinstance(v, (str, int, float)) or isinstance(v, bool):
@@ -72,6 +76,7 @@ def _s(v, n: int, field: str = "") -> str:
 
 
 def _ref(v, field: str) -> str:
+    """مرجعِ دارایی (آدرس یا data URI) را وارسی می‌کند."""
     s = _s(v, 4_000_000, field)
     if not s:
         return ""
@@ -82,6 +87,7 @@ def _ref(v, field: str) -> str:
 
 
 def _num(v, lo: float, hi: float, default=None, notes=None, field: str = ""):
+    """عدد را در بازه می‌گیرد؛ نامعتبر ⇐ پیش‌فرض و یادداشت."""
     try:
         x = float(v)
     except (TypeError, ValueError):
@@ -95,6 +101,7 @@ def _num(v, lo: float, hi: float, default=None, notes=None, field: str = ""):
 
 
 def _hex(v) -> str | None:
+    """رنگِ `#rrggbb` یا None."""
     if isinstance(v, str) and HEX_RE.match(v.strip()):
         t = v.strip()
         return (t if t.startswith("#") else "#" + t).lower()
@@ -154,6 +161,7 @@ def _field(spec: dict, v, name: str, notes=None):
 
 
 def _fields(comp: dict, sc: dict, notes=None) -> dict:
+    """فیلدهای یک صحنه را بر پایهٔ طرحِ مؤلفه پاک می‌کند."""
     out = {}
     for key, spec in comp["fields"].items():
         if key not in sc:
@@ -170,11 +178,13 @@ def _fields(comp: dict, sc: dict, notes=None) -> dict:
 
 
 def _has(out: dict, key: str) -> bool:
+    """True اگر فیلد مقدارِ واقعی دارد."""
     v = out.get(key)
     return bool(v) or v == 0 and isinstance(v, (int, float)) and not isinstance(v, bool) and key in ("value", "score", "from")
 
 
 def _check_need(comp: dict, out: dict, where: str, where_en: str) -> None:
+    """پیش‌نیازِ مؤلفه (فیلدهای ضروری) را می‌سنجد."""
     need = comp["need"]
     if need and not any(_has(out, k) for k in need):
         raise SpecError(f"{where} («{comp['label_fa']}») «{' یا '.join(need)}» ندارد.", f"{where_en} (“{comp['label_en']}”) has no {' or '.join(need)}.")
@@ -199,6 +209,7 @@ def _honesty(comp_id: str, out: dict, allowed_sources) -> None:
 # ───────────────────────────────────────────── one scene
 
 def _tokens(t, notes) -> dict:
+    """توکن‌های سبک (رنگ‌ها، فونت‌ها) را وارسی می‌کند."""
     out: dict = {}
     if not isinstance(t, dict):
         return out
@@ -219,6 +230,7 @@ def _tokens(t, notes) -> dict:
 
 
 def _cues(raw, dur: float) -> list:
+    """نشانه‌های زمانیِ روایت را در بازهٔ مدتِ صحنه می‌گیرد."""
     out = []
     if not isinstance(raw, (list, tuple)):
         return out
@@ -233,6 +245,7 @@ def _cues(raw, dur: float) -> list:
 
 
 def normalize_overlay(ov, idx: int, dur: float, notes=None, allowed_sources=None) -> dict:
+    """یک رویهٔ (overlay) صحنه را پاک و نرمال می‌کند."""
     if not isinstance(ov, dict):
         raise SpecError(f"رویهٔ {idx + 1} معتبر نیست.", f"Overlay {idx + 1} is not valid.")
     typ = _s(ov.get("type"), 24)
@@ -262,6 +275,7 @@ def normalize_overlay(ov, idx: int, dur: float, notes=None, allowed_sources=None
 
 
 def normalize_scene(sc: dict, idx: int = 0, notes=None, allowed_sources=None) -> dict:
+    """یک صحنه را پاک و نرمال می‌کند (نوع، فیلدها، گذار، دوربین، نشانه‌ها)."""
     if not isinstance(sc, dict):
         raise SpecError(f"صحنهٔ {idx + 1} معتبر نیست.", f"Scene {idx + 1} is not valid.")
     typ = _s(sc.get("type"), 24) or "title"
@@ -340,6 +354,7 @@ def normalize_series(s) -> dict:
 
 
 def total_seconds(spec: dict, kit: dict | None = None) -> float:
+    """مجموعِ مدتِ برنامه (با گذارها) به ثانیه."""
     return timeline.total_seconds(spec, kit) if spec.get("scenes") else 0.0
 
 
@@ -432,6 +447,7 @@ def asset_refs(spec: dict) -> list:
 
 
 def sample_spec(style: str = "", template: str = "explainer", size: str = DEFAULT_SIZE, lang: str = "fa") -> dict:
+    """برنامهٔ نمونه برای یک قالب، سبک و اندازه."""
     tpl = next((t for t in TEMPLATES if t["id"] == template), TEMPLATES[0])
     return {"version": SCHEMA_VERSION, "style": style, "size": size, "fps": 30, "lang": lang, "digits": "auto",
             "series": {"title": "", "episode": 0, "episode_title": "", "channel": "", "characters": []},
@@ -439,4 +455,5 @@ def sample_spec(style: str = "", template: str = "explainer", size: str = DEFAUL
 
 
 def word_count(text: str) -> int:
+    """شمارِ کلمات (فقط واژه‌های واقعی)."""
     return len([w for w in re.split(r"\s+", text or "") if re.search(r"\w", w)])

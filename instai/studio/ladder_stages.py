@@ -1,4 +1,6 @@
-"""The catalogue of the studio ladder: every stage of the way from idea to delivery, in the order a real animation studio works, with what each one needs,
+"""کاتالوگِ نردبانِ استودیو: هر مرحله از ایده تا تحویل به ترتیبِ کارِ یک استودیوی واقعی با پیش‌نیاز، سازنده (مدل، مشتق از کارهای دیگر یا پل به چیزی در InstAI) و طرحِ ستون/فیلد. `STAGES` و `BY_KEY`؛ مرحلهٔ تازه = یک ورودی. فراخوان: studio/ladder.py، ladder_api.py.
+
+The catalogue of the studio ladder: every stage of the way from idea to delivery, in the order a real animation studio works, with what each one needs,
 who makes it (model, derived from other work, or a bridge to something InstAI already has) and the fields the review screen shows.
 
 Phases: development (idea -> bible -> look -> characters), pre-production (beats -> script -> dialogue -> shot list -> storyboard -> animatic -> model sheets -> layout),
@@ -13,10 +15,12 @@ T, L, R = "text", "long", "rows"
 
 
 def col(key: str, fa: str, en: str, kind: str = T, **kw) -> dict:
+    """تعریفِ یک ستونِ جدولی در طرحِ مرحله (کلید، برچسب فارسی/انگلیسی، نوع)."""
     return {"key": key, "label_fa": fa, "label_en": en, "type": kind, **kw}
 
 
 def field(key: str, fa: str, en: str, kind: str = L, **kw) -> dict:
+    """تعریفِ یک فیلد در طرحِ مرحله."""
     return {"key": key, "label_fa": fa, "label_en": en, "type": kind, **kw}
 
 
@@ -111,10 +115,12 @@ HUMAN = {
 
 
 def needs_human(page, key: str) -> bool:
+    """True اگر در سطحِ خودکار بودنِ صفحه این مرحله تأییدِ انسان می‌خواهد."""
     level = page.automation_level if page.automation_level in HUMAN else "manual"
     req = HUMAN[level]
     return True if req is None else key in req
 
 
 def public() -> dict:
+    """کاتالوگِ عمومی نردبان (فازها، مرحله‌ها بدونِ جزئیاتِ داخلی، دروازه) برای رابط."""
     return {"phases": PHASES, "stages": [{k: v for k, v in s.items() if k != "task"} for s in STAGES], "gate": PREPRODUCTION_GATE}

@@ -1,4 +1,6 @@
-"""Logical agent roles (strategist, story architect, scriptwriter, researcher, storyboarder, continuity manager).
+"""نقش‌های منطقیِ عامل (استراتژیست، معمارِ داستان، فیلم‌نامه‌نویس، پژوهشگر، استوری‌بوردر، مدیرِ پیوستگی). نقش مدلِ جدا نیست: یک `call_json` با پرامپت، schema و بازرسی‌های معنایی. همه دیکشنریِ اعتبارسنجی‌شده برمی‌گردانند؛ نوشتن در دیتابیس با `story/services.py`.
+
+Logical agent roles (strategist, story architect, scriptwriter, researcher, storyboarder, continuity manager).
 
 These are roles, not separate models: each is one validated call_json with its own prompt, schema and guard rails.
 They return plain dicts and never touch the database; story/services.py persists the results.
@@ -32,14 +34,17 @@ FORMAT_GUIDE = {
 
 
 def _lang(meta: dict) -> str:
+    """نامِ زبانِ کار (Persian/English/...) از متا."""
     return LANG_NAME.get((meta.get("language") or "fa")[:2], meta.get("language") or "Persian")
 
 
 def _j(obj: Any) -> str:
+    """ساختار را به JSONِ خوانا (ensure_ascii=False) می‌نویسد."""
     return json.dumps(obj, ensure_ascii=False, indent=1)
 
 
 def _base_system(role: str, meta: dict) -> str:
+    """پرامپتِ سیستمیِ پایهٔ همهٔ نقش‌ها (استودیوی ویدئوی انیمیشنیِ عمودی، زبان، قالب)."""
     return (f"You are the {role} of a content studio that produces short vertical animated videos for a social-media page.\n"
             f"{FORMAT_GUIDE.get(meta.get('format') or 'custom', '')}\n"
             f"Write every user-facing text in {_lang(meta)}. Keep JSON keys in English exactly as the schema says.")
@@ -48,6 +53,7 @@ def _base_system(role: str, meta: dict) -> str:
 # ------------------------------------------------------------------ strategist
 
 def strategist(meta: dict, provider=None) -> AgentResult:
+    """نقشِ استراتژیست: ایدهٔ مالک را به استراتژیِ محتوا (جایگاه، ستون‌ها، لحن، مخاطب، شخصیت‌ها) تبدیل می‌کند."""
     system = _base_system("strategist", meta) + ("\nTurn the owner's idea into a content strategy: positioning, audience insight, tone, "
                                                  "content pillars, 1-4 series ideas (with branch point for What-If), a realistic posting plan, "
                                                  "hashtags, risks, and (for story formats) 1-4 original characters.")
@@ -59,6 +65,7 @@ def strategist(meta: dict, provider=None) -> AgentResult:
 # ------------------------------------------------------------------ story architect
 
 def story_architect(meta: dict, provider=None) -> AgentResult:
+    """نقشِ معمارِ داستان: سریال را به قوس‌ها و قسمت‌ها (تعدادِ متا) تقسیم می‌کند."""
     n = int(meta.get("episodes_count") or 5)
     system = _base_system("story architect", meta) + (
         f"\nDesign a series plan with exactly {n} episodes numbered 1..{n}, grouped into arcs (field 'arc' = 1-based arc number). "
@@ -69,6 +76,7 @@ def story_architect(meta: dict, provider=None) -> AgentResult:
                                     if meta.get(k) not in (None, "", [])})
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: شماره‌های قسمت پیوسته و یکتا باشند."""
         nums = sorted(e["number"] for e in d["episodes"])
         errs = []
         if nums != list(range(1, len(nums) + 1)):
@@ -80,6 +88,7 @@ def story_architect(meta: dict, provider=None) -> AgentResult:
         return errs
 
     def transform(d: dict) -> dict:
+        """خروجی را پس‌پردازش می‌کند (پاک‌سازیِ قسمت‌ها)."""
         for e in d.get("episodes", []):
             e.setdefault("arc", 1)
             e.setdefault("duration_sec", int(meta.get("episode_length_sec") or 45))
@@ -92,6 +101,7 @@ def story_architect(meta: dict, provider=None) -> AgentResult:
 # ------------------------------------------------------------------ scriptwriter
 
 def reading_stats(script: dict, language: str, target_sec: int) -> dict:
+    """آمارِ خواندن (تعدادِ کلمه، مدتِ تخمینی با ۲٫۴/۲٫۶ کلمه در ثانیه) و تفاوت با مدتِ هدف."""
     wps = 2.4 if language.startswith("fa") else 2.6
     text = " ".join([b.get("text", "") for b in script.get("blocks", [])] + [script.get("cta", "") or ""])
     n = words(text)
@@ -111,6 +121,7 @@ def reading_stats(script: dict, language: str, target_sec: int) -> dict:
 
 
 def scriptwriter(meta: dict, provider=None) -> AgentResult:
+    """نقشِ فیلم‌نامه‌نویس: بلوک‌های روایت با قلاب و پایان؛ بازرسیِ زمان با `reading_stats`."""
     target = int(meta.get("duration_sec") or 45)
     lang = (meta.get("language") or "fa")
     wps = 2.4 if lang.startswith("fa") else 2.6
@@ -124,6 +135,7 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
                                                                "previous_summaries", "bible", "channel", "beats") if meta.get(k) not in (None, "", [])})
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: مدتِ خواندنِ فیلم‌نامه در محدودهٔ مدتِ هدف باشد."""
         st = reading_stats(d, lang, target)
         errs = []
         if st["est_duration_sec"] > target * 1.6:
@@ -142,12 +154,14 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
 # ------------------------------------------------------------------ researcher (two small steps; sources come from a fetcher)
 
 def researcher_queries(meta: dict, provider=None) -> AgentResult:
+    """نقشِ پژوهشگر: تا ۶ عبارتِ جست‌وجوی دانشنامه‌ای."""
     system = _base_system("researcher", meta) + "\nList up to 6 short search queries (encyclopedia style) to ground an explainer episode, and the key points it must cover."
     user = "Topic context:\n" + _j({k: meta.get(k) for k in ("topic", "series_title", "premise", "episode") if meta.get(k)})
     return call_json("research_queries", schemas.RESEARCH_QUERIES, system=system, user=user, meta=meta, provider=provider, max_tokens=800)
 
 
 def researcher_claims(meta: dict, provider=None) -> AgentResult:
+    """نقشِ راستی‌آزما: از روی منبع‌های شماره‌دار ادعاها و تشبیه‌ها را فقط با ارجاع به همان منبع‌ها می‌نویسد."""
     system = _base_system("researcher and fact-checker", meta) + (
         "\nFrom ONLY the numbered source extracts given, write the claims the episode may state. Mark each claim 'established' (clearly "
         "supported), 'contested' (sources disagree or it is a debated interpretation) or 'speculative'. List the supporting source ids. "
@@ -155,6 +169,7 @@ def researcher_claims(meta: dict, provider=None) -> AgentResult:
     user = "Sources:\n" + _j(meta.get("sources") or []) + "\nTopic: " + str(meta.get("topic") or "")
 
     def transform(d: dict) -> dict:
+        """ادعاهایی را که به منبعِ ناموجود ارجاع دارند «بی‌منبع» علامت می‌زند."""
         valid = {s["id"] for s in meta.get("sources") or []}
         for c in d.get("claims", []):
             c["source_ids"] = [i for i in c.get("source_ids", []) if i in valid]
@@ -169,10 +184,12 @@ def researcher_claims(meta: dict, provider=None) -> AgentResult:
 # ------------------------------------------------------------------ storyboarder
 
 def _norm(s: str) -> list[str]:
+    """متن را به فهرستِ کلمه‌های ساده می‌کند."""
     return [w for w in (s or "").replace("،", " ").replace(".", " ").split() if w]
 
 
 def coverage(script: dict, storyboard: dict) -> float:
+    """چند درصد از کلماتِ گفته‌شدهٔ فیلم‌نامه در متنِ نماهای استوری‌بورد پوشش داده شده است."""
     spoken = _norm(" ".join(b.get("text", "") for b in script.get("blocks", [])))
     if not spoken:
         return 1.0
@@ -221,6 +238,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
     user = "Storyboard input:\n" + _j({k: meta.get(k) for k in ("script", "characters", "visual_style", "format", "duration_sec") if meta.get(k)})
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: پوششِ فیلم‌نامه توسطِ استوری‌بورد کافی باشد."""
         cov = coverage(script, d)
         return [f"the shots' narration covers only {int(cov * 100)}% of the script; every script line must be spoken in some shot"] if cov < 0.85 else []
 
@@ -244,6 +262,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
 # ------------------------------------------------------------------ continuity manager
 
 def continuity_manager(meta: dict, provider=None) -> AgentResult:
+    """نقشِ مدیرِ پیوستگی: از فیلم‌نامه ورودی‌های حافظهٔ داستان (حقیقت، حالتِ شخصیت، رشتهٔ باز...) را بیرون می‌کشد."""
     system = _base_system("continuity manager", meta) + (
         "\nRead the finished episode script and the current story memory. Extract ONLY what the episode newly established: a one-paragraph "
         "episode summary, new facts, changed character states, relationship changes, timeline events, open threads (new, or "

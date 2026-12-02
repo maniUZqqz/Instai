@@ -1,4 +1,6 @@
-"""Hardware and service detection. Nothing is assumed: every probe degrades to "missing" with a Persian hint.
+"""شناساییِ سخت‌افزار و سرویس‌ها (پایتون، CPU، رم، دیسک، GPU با nvidia-smi، Ollama، ComfyUI، FFmpeg، موتورهای صدا، Rhubarb و Blender). هیچ‌چیز فرض نمی‌شود: هر بررسی در بدترین حالت «missing» با راهنمای فارسی می‌دهد. `detect_all()` همه را موازی اجرا و چند ثانیه کش می‌کند. فراخوان: صفحهٔ سیستم، checklist.py، بنچمارک و کارگر.
+
+Hardware and service detection. Nothing is assumed: every probe degrades to "missing" with a Persian hint.
 
 Each item: {id, label, status: ok|warn|missing|error, detail, data, hint}
 """
@@ -34,6 +36,7 @@ def _item(id_: str, label: str, status: str, detail: str = "", data: dict | None
 
 
 def _run(cmd: list[str], timeout: float = 8) -> tuple[int, str]:
+    """یک فرمانِ سیستمی را با مهلت اجرا می‌کند؛ (کدِ خروج، خروجی)؛ نبودنِ برنامه ⇐ (۱۲۷، "")."""
     try:
         creationflags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, creationflags=creationflags)
@@ -43,6 +46,7 @@ def _run(cmd: list[str], timeout: float = 8) -> tuple[int, str]:
 
 
 def _get_json(url: str, timeout: float = 1.5) -> Any:
+    """یک آدرس HTTP را می‌خواند و JSON برمی‌گرداند (خطا را بالا می‌اندازد)."""
     r = requests.get(url, timeout=timeout)
     r.raise_for_status()
     return r.json()
@@ -55,6 +59,8 @@ def ram_info() -> dict:
     try:
         if sys.platform.startswith("win"):
             class MEMSTAT(ctypes.Structure):
+                """ساختار ctypes برای `GlobalMemoryStatusEx` ویندوز (حافظهٔ فیزیکی و مجازی)."""
+
                 _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
                             ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
                             ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
@@ -74,6 +80,7 @@ def ram_info() -> dict:
 
 
 def cpu_name() -> str:
+    """نامِ پردازنده (در ویندوز از رجیستری، وگرنه platform)."""
     if sys.platform.startswith("win"):
         try:
             import winreg
@@ -86,6 +93,7 @@ def cpu_name() -> str:
 
 
 def disk_info(path: Path) -> dict:
+    """فضای آزاد و کلِ دیسکِ پوشهٔ داده‌شده (تا نزدیک‌ترین پوشهٔ موجود بالاتر)."""
     p = path
     while not p.exists() and p.parent != p:
         p = p.parent
@@ -94,6 +102,7 @@ def disk_info(path: Path) -> dict:
 
 
 def check_system() -> list[dict]:
+    """موردهای پایه (پایتون، CPU، رم، دیسکِ داده) را به‌صورت فهرستِ `_item` برمی‌گرداند."""
     ram = ram_info()
     items = [
         _item("python", "Python", "ok", f"{platform.python_version()} ({platform.system()} {platform.release()})",
@@ -117,6 +126,7 @@ def check_system() -> list[dict]:
 # ---------------------------------------------------------------- GPU
 
 def _nvidia_smi() -> str | None:
+    """مسیرِ nvidia-smi را از PATH یا مسیرهای معمولِ ویندوز پیدا می‌کند؛ نبود ⇐ None."""
     exe = shutil.which("nvidia-smi")
     if exe:
         return exe
@@ -140,6 +150,7 @@ def gpu_status() -> dict | None:
         return None
 
     def num(s: str) -> int | None:
+        """رشته را به عددِ صحیح تبدیل می‌کند؛ نشد ⇐ None."""
         try:
             return int(float(s))
         except ValueError:
@@ -181,6 +192,7 @@ def node_stats() -> dict:
 
 
 def check_gpu() -> dict:
+    """کارت NVIDIA را بررسی می‌کند (نام، حافظه، درایور)؛ ۱۱ گیگ یا بیشتر ok، کمتر warn، نبودن missing."""
     g = gpu_status()
     if not g:
         return _item("gpu", "کارت گرافیک (NVIDIA)", "missing", "درایورِ NVIDIA پیدا نشد", {},
@@ -195,6 +207,7 @@ def check_gpu() -> dict:
 # ---------------------------------------------------------------- services
 
 def check_ollama(url: str | None = None) -> dict:
+    """به Ollama وصل می‌شود و مدل‌های نصب‌شده را می‌شمارد (ok اگر مدلی هست، warn اگر نه، missing اگر پاسخ نمی‌دهد)."""
     url = (url or runtime.ollama_url()).rstrip("/")
     try:
         tags = _get_json(url + "/api/tags", 1.5)
@@ -232,11 +245,13 @@ def comfy_object_info(url: str | None = None, force: bool = False) -> dict | Non
 
 
 def comfy_nodes(url: str | None = None, force: bool = False) -> list[str] | None:
+    """نامِ همهٔ نودهای ComfyUI روشن (یا None)."""
     info = comfy_object_info(url, force)
     return sorted(info.keys()) if info is not None else None
 
 
 def check_comfyui(url: str | None = None) -> dict:
+    """ComfyUI روشن را می‌سنجد؛ اگر روشن نیست ولی روی دیسک پیدا شده «warn» با نشانی‌اش می‌دهد."""
     url = (url or runtime.comfyui_url()).rstrip("/")
     info = comfy_object_info(url)
     if info is None:
@@ -269,6 +284,7 @@ def check_comfyui(url: str | None = None) -> dict:
 
 
 def check_ffmpeg() -> dict:
+    """FFmpeg و قابلیت‌های لازم (libx264، ass، zoompan، xfade) را می‌سنجد."""
     info = runtime.ffmpeg_info()
     if not info["ffmpeg"]:
         return _item("ffmpeg", "FFmpeg (مونتاژ ویدئو)", "missing", "پیدا نشد", {},
@@ -281,6 +297,7 @@ def check_ffmpeg() -> dict:
 
 
 def check_tts() -> list[dict]:
+    """وضعیتِ هر موتورِ TTS را از `providers.tts` به قالبِ `_item` درمی‌آورد."""
     from instai.providers.tts import tts_status
 
     out = []
@@ -312,6 +329,7 @@ def check_models() -> dict:
 
 
 def check_tools() -> list[dict]:
+    """ابزارهای اختیاری (Rhubarb برای دهان، Blender) را می‌سنجد."""
     items = []
     rh = runtime.find_tool("rhubarb")
     items.append(_item("rhubarb", "Rhubarb Lip Sync (حرکتِ دهانِ عروسک)", "ok" if rh else "missing", rh or "نصب نیست",
@@ -326,6 +344,7 @@ def check_tools() -> list[dict]:
 # ---------------------------------------------------------------- all
 
 def detect_all(refresh: bool = False) -> dict:
+    """همهٔ بررسی‌ها را موازی (رشته‌ها) اجرا می‌کند و نتیجه را `CACHE_SECONDS` ثانیه کش می‌کند؛ `refresh=True` کش را رد می‌کند."""
     now = time.time()
     if not refresh and _CACHE["value"] and now - _CACHE["at"] < CACHE_SECONDS:
         return _CACHE["value"]
@@ -333,7 +352,9 @@ def detect_all(refresh: bool = False) -> dict:
 
     # network probes run in parallel: a closed local port can take ~2 s to be refused on Windows
     def threaded(fn):                     # settings are read from the database: close the helper thread's connection afterwards
+        """تابعِ بررسی را طوری می‌پیچد که اتصالِ دیتابیسِ رشتهٔ کمکی بعد از کار بسته شود."""
         def run():
+            """تابعِ پیچیده‌شده را اجرا و در پایان `connections.close_all()` را صدا می‌زند."""
             from django.db import connections
 
             try:
@@ -355,6 +376,7 @@ def detect_all(refresh: bool = False) -> dict:
 
 
 def machine_fingerprint(items: list[dict] | None = None) -> dict:
+    """خلاصهٔ ماشین (سیستم‌عامل، CPU، رم، GPU، درایور) برای ثبت در بنچمارک و گزارش."""
     items = items or []
     by = {i["id"]: i for i in items}
     gpu = (by.get("gpu") or {}).get("data") or {}

@@ -1,3 +1,4 @@
+/** گام‌های پایانیِ اتاقِ توسعه: «ترکیبِ نهایی» و «تأییدِ توسعه» که قسمت‌ها را باز می‌کند. */
 import { api } from '../../../api/client'
 import type { Development, SeriesDetail } from '../../../api/types'
 import { ErrorState, Loading, Badge, Button, Card, LinkButton, Notice } from '../../../components/ui'
@@ -6,6 +7,7 @@ import { useI18n } from '../../../i18n'
 import { PlanTab } from '../../SeriesBuilder'
 import { StepFrame, StepStatusBadge, stepTitle, type StepProps } from './common'
 
+/** گامِ «ترکیبِ نهایی» (خلاصه پیش از دروازه). */
 export function CompositionStep(p: StepProps) {
   const { t } = useI18n()
   const { dev, reload } = p
@@ -38,6 +40,7 @@ export function CompositionStep(p: StepProps) {
   )
 }
 
+/** گامِ «تأییدِ توسعه» که قسمت‌ها را باز می‌کند. */
 export function GateStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, setDev } = p
@@ -46,10 +49,12 @@ export function GateStep(p: StepProps) {
   const bibleOk = dev.bible.status === 'approved'
   const planOk = dev.has_plan
   const approved = dev.dev_status === 'approved'
+  /** مورد را تأیید می‌کند. */
   const approve = async () => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/development/approve`, {}), { success: t('gate.approved_msg') })
     if (d) setDev(d)
   }
+  /** مورد را دوباره باز می‌کند. */
   const reopen = async () => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/development/reopen`, {}))
     if (d) setDev(d)

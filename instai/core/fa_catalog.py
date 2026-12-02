@@ -1,4 +1,6 @@
-"""Persian pages get Persian catalogue texts (audit 2026-11-14: English sentences and command lines on /settings, /models, /downloads, /system,
+"""فارسی‌سازیِ متن‌های «کاتالوگ» (مدل‌ها، مجوزها، بسته‌ها، گردش‌کارها، پیام‌های ارائه‌دهنده) برای صفحه‌های فارسی: میان‌افزارِ `PersianCatalogMiddleware` پاسخ JSONِ آدرس‌های کاتالوگ را وقتی رابط فارسی است ترجمه می‌کند. متن‌های جفت‌شده در `fa_catalog_data.py` هستند؛ برای متنِ تازه همان‌جا یک جفت اضافه کنید.
+
+Persian pages get Persian catalogue texts (audit 2026-11-14: English sentences and command lines on /settings, /models, /downloads, /system,
 /lab/voices for an owner who reads Persian only and never types a command).
 
 `translate(payload, "fa")` walks an API answer and replaces the known English texts of the catalogue fields (title, name, role, licence, vram,
@@ -46,6 +48,7 @@ DETAIL_RULES = [
 
 
 def persian(field: str, value: str) -> str | None:
+    """متنِ فارسیِ یک مقدار انگلیسی را از جدول‌های `FIELDS` (یا قاعده‌های `DETAIL_RULES` برای «detail») برمی‌گرداند؛ پیدا نشد ⇐ None."""
     for table in FIELDS.get(field, ()):
         fa = table.get(value) or table.get(value.strip())
         if fa:
@@ -66,6 +69,7 @@ def translate(obj, lang: str = "fa"):
 
 
 def _walk(o):
+    """یک ساختار JSON (لیست/دیکشنری) را بازگشتی می‌گردد و فیلدهای شناخته‌شده را فارسی می‌کند."""
     if isinstance(o, list):
         return [_walk(x) for x in o]
     if isinstance(o, dict):
@@ -86,9 +90,13 @@ class PersianCatalogMiddleware:
     """Persian catalogue texts on the catalogue endpoints of a Persian page (see the module docstring)."""
 
     def __init__(self, get_response):
+        """تابعِ بعدیِ زنجیرهٔ میان‌افزار را نگه می‌دارد."""
         self.get_response = get_response
 
     def __call__(self, request):
+        """برای GET روی آدرس‌های کاتالوگ با جوابِ ۲۰۰ و JSON، اگر هدرِ `X-Lang` انگلیسی نباشد بدنه را فارسی می‌کند؛ هر خطا بی‌صدا نادیده گرفته می‌شود
+        و پاسخِ اصلی می‌رود.
+        """
         response = self.get_response(request)
         try:
             if (request.method == "GET" and request.path.startswith(PREFIXES) and response.status_code == 200

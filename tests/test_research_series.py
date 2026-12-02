@@ -1,4 +1,6 @@
-"""Real-series lookup: AniList / Wikipedia / Fandom / Jikan parsing with canned answers (no internet), failure handling, and the What-If chain
+"""جست‌وجوی سریالِ واقعی (AniList، Jikan، ویکی).
+
+Real-series lookup: AniList / Wikipedia / Fandom / Jikan parsing with canned answers (no internet), failure handling, and the What-If chain
 (source search -> canon research -> ideas -> map -> bible -> composition -> episode -> animatic) with the HTTP layer mocked."""
 from __future__ import annotations
 
@@ -28,17 +30,23 @@ FANDOM_PAGE = {"query": {"pages": [{"title": "Arta", "revisions": [{"slots": {"m
 
 
 class Resp:
+    """کلاسِ کمکیِ آزمون: Resp."""
+
     def __init__(self, data, status=200):
+        """تابعِ کمکیِ آزمون: init."""
         self._d, self.status_code = data, status
 
     def json(self):
+        """تابعِ کمکیِ آزمون: json."""
         if self._d is None:
             raise ValueError("no json")
         return self._d
 
 
 def fake_http(monkeypatch, *, anilist=True, wiki=True, fandom=True):
+    """تابعِ کمکیِ آزمون: fake http."""
     def post(url, **kw):
+        """تابعِ کمکیِ آزمون: post."""
         if "anilist" in url:
             if not anilist:
                 raise requests.ConnectionError("blocked")
@@ -46,6 +54,7 @@ def fake_http(monkeypatch, *, anilist=True, wiki=True, fandom=True):
         raise AssertionError(url)
 
     def get(url, **kw):
+        """تابعِ کمکیِ آزمون: get."""
         p = kw.get("params") or {}
         if "wikipedia" in url:
             if not wiki:
@@ -62,6 +71,7 @@ def fake_http(monkeypatch, *, anilist=True, wiki=True, fandom=True):
 
 
 def test_anilist_search_and_material_parse(monkeypatch):
+    """آزمون: anilist search and material parse."""
     fake_http(monkeypatch)
     res = rs.search_series("Sample", ["anilist"])
     c = res["candidates"][0]
@@ -73,6 +83,7 @@ def test_anilist_search_and_material_parse(monkeypatch):
 
 
 def test_wikipedia_sections_and_dedupe(monkeypatch):
+    """آزمون: wikipedia sections and dedupe."""
     fake_http(monkeypatch)
     t = rs.wiki_sections(WIKI_TEXT)
     assert "Premise" in t and "Characters" in t and "Production" not in t and "Reception" not in t and t.startswith("Sample Sorcery is a series.")
@@ -84,6 +95,7 @@ def test_wikipedia_sections_and_dedupe(monkeypatch):
 
 
 def test_fandom_wikitext_is_cleaned(monkeypatch):
+    """آزمون: fandom wikitext is cleaned."""
     fake_http(monkeypatch)
     cand = rs.search_fandom("Arta", "sample-wiki")[0]
     assert cand["id"] == "sample-wiki|Arta" and "sample-wiki.fandom.com" in cand["url"]
@@ -93,6 +105,7 @@ def test_fandom_wikitext_is_cleaned(monkeypatch):
 
 
 def test_failures_are_reported_never_raised(monkeypatch):
+    """آزمون: failures are reported never raised."""
     fake_http(monkeypatch, anilist=False, wiki=False)
     r = rs.search_series("Sample", ["anilist", "wikipedia"])
     assert r["candidates"] == [] and len(r["errors"]) == 2 and all("blocked" in e["message"] for e in r["errors"])
@@ -110,6 +123,7 @@ def test_failures_are_reported_never_raised(monkeypatch):
 
 
 def test_jikan_is_off_by_default_and_parses_when_asked(monkeypatch):
+    """آزمون: jikan is off by default and parses when asked."""
     assert "jikan" not in rs.DEFAULT_PROVIDERS
     monkeypatch.setattr(rs, "http_get", lambda url, **kw: Resp({"data": [{"mal_id": 7, "title": "Sample Kaisen", "title_english": "Sample Sorcery", "year": 2020, "type": "TV", "episodes": 24,
                                                                          "status": "Finished Airing", "genres": [{"name": "Action"}], "synopsis": "Synopsis.", "score": 8.6,

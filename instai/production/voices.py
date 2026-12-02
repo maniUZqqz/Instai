@@ -1,4 +1,6 @@
-"""Voice casting: which engine and voice speak for a character, per language (fa / en), and the consent rules for cloned voices.
+"""انتخابِ صدا: برای هر شخصیت و هر زبان (fa/en) کدام موتور و صدا بگوید، و قاعده‌های رضایت برای صداهای کلون‌شده. ترتیبِ تعیین برای یک نما: `VoiceCast` ⇐ `Character.voice` (قدیمی) ⇐ پیش‌فرضِ موتور. فراخوان: production/pipeline.step_tts، production/api_voices.py.
+
+Voice casting: which engine and voice speak for a character, per language (fa / en), and the consent rules for cloned voices.
 
 Resolution order for a shot: VoiceCast(character, language) -> Character.voice (older free-form JSON) -> the page's narration voice
 (audio profile) -> engine defaults per language. A cloned voice is only ever used when its recording carries the owner's consent.
@@ -26,6 +28,7 @@ MIN_REF_SECONDS, MAX_REF_SECONDS = 3.0, 30.0
 
 
 def language_of(page) -> str:
+    """زبانِ دو حرفیِ صفحه (پیش‌فرض fa)."""
     return (page.language or "fa")[:2]
 
 
@@ -65,6 +68,7 @@ def effective_engine(engine: str, language: str) -> str:
 
 
 def default_voice(engine: str, language: str) -> str:
+    """صدای پیش‌فرضِ یک موتور برای یک زبان."""
     return tts_mod.DEFAULT_VOICES.get(engine, {}).get(language[:2], "")
 
 
@@ -132,12 +136,14 @@ def save_reference(character, *, language: str, label: str, person_name: str, co
 
 
 def ref_dict(r) -> dict:
+    """صدای مرجع (برچسب، نامِ صاحب، رضایت، هدف) را برای API می‌سازد."""
     return {"id": r.pk, "character": r.character_id, "language": r.language, "label": r.label, "person_name": r.person_name,
             "consent_given": r.consent_given, "consented_at": r.consented_at, "purpose": r.purpose,
             "audio_url": r.asset.url if r.asset_id else None, "duration_sec": r.asset.duration_sec if r.asset_id else None}
 
 
 def cast_dict(c) -> dict:
+    """انتخابِ صدای یک شخصیت (موتور، صدا، مرجع، مجوز) را برای API می‌سازد."""
     lic = tts_mod.licence_of(c.engine if c.engine != "auto" else "moss")
     return {"id": c.pk, "character": c.character_id, "language": c.language, "engine": c.engine, "voice_id": c.voice_id,
             "reference": c.reference_id, "speed": c.speed, "licence": lic if c.engine != "auto" else None}

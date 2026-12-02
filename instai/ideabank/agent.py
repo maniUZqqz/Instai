@@ -1,4 +1,6 @@
-"""The idea generator: one validated model call that writes NEW bank ideas (Persian + English) for a category, in the spirit of the ones the owner liked.
+"""تولیدکنندهٔ ایده: یک فراخوانیِ اعتبارسنجی‌شده که برای یک دسته ایده‌های تازهٔ بانک (فارسی + انگلیسی) می‌نویسد به سبکِ ایده‌هایی که مالک پسندیده. مانندِ نقش‌های agents: یک `call_json` و دیکشنریِ ساده. فراخوان: jobs/handlers/ideas.py.
+
+The idea generator: one validated model call that writes NEW bank ideas (Persian + English) for a category, in the spirit of the ones the owner liked.
 
 Same rules as the other agent roles: one `call_json`, plain dicts out, nothing touches the database here (`bank.add_generated` saves them).
 Registers a deterministic output for the fake text provider so tests, demo mode and a PC without a text model still work.
@@ -34,6 +36,7 @@ CATEGORY_GUIDE = {
 
 
 def idea_generator(meta: dict, provider=None) -> AgentResult:
+    """نقشِ ایده‌پرداز: ایده‌های تازه برای یک دسته (mystery، fitness، ...) با راهنمای دسته."""
     cat = meta.get("category") if meta.get("category") in CATEGORIES else "mystery"
     n = max(1, min(8, int(meta.get("count") or 5)))
     system = (
@@ -46,6 +49,7 @@ def idea_generator(meta: dict, provider=None) -> AgentResult:
     user = "Context:\n" + json.dumps({k: meta.get(k) for k in ("existing_titles", "liked", "instruction") if meta.get(k)}, ensure_ascii=False)
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: عنوانِ انگلیسیِ ایده‌ها تکراری نباشد."""
         titles = [i["title_en"].strip().lower() for i in d["ideas"]]
         taken = {str(t).strip().lower() for t in (meta.get("existing_titles") or [])}
         errs = []
@@ -56,6 +60,7 @@ def idea_generator(meta: dict, provider=None) -> AgentResult:
         return errs
 
     def transform(d: dict) -> dict:
+        """تعدادِ ایده‌ها را به مقدارِ خواسته می‌برد."""
         d["ideas"] = d.get("ideas", [])[:n]
         return d
 
@@ -64,6 +69,7 @@ def idea_generator(meta: dict, provider=None) -> AgentResult:
 
 
 def _fake_ideas(meta: dict) -> dict:
+    """ایده‌های جعلی برای ارائه‌دهندهٔ جعلی (آزمون و حالتِ نمایشی)."""
     cat = meta.get("category") if meta.get("category") in CATEGORIES else "mystery"
     n = int(meta.get("count") or 5)
     start = len(meta.get("existing_titles") or []) + 1

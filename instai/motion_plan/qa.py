@@ -1,4 +1,6 @@
-"""Rule-based quality control (no model) and the loop «measure => fix => measure again».
+"""بازرسیِ قاعده‌ای (بدونِ مدل) و حلقهٔ «اندازه بگیر ⇐ اصلاح کن ⇐ دوباره اندازه بگیر»: یافته‌های ایستا (خوانایی، تراکم، زمان، کنتراست) و هندسی (بیرون‌زدگی، هم‌پوشانی، ناحیهٔ امن) و اعمالِ اصلاح‌های خودکار. فراخوان: کارِ `motion.qa`.
+
+Rule-based quality control (no model) and the loop «measure => fix => measure again».
 
 SOURCE: ported from NMarketing:backend/apps/motion/qa.py @ motion v2, adapted for InstAI: the colours come from the style KIT (colors.palette_from_kit,
 the same eight roles the renderer draws), there is no brand, every finding carries Persian AND English text, and the platforms are InstAI's.
@@ -37,10 +39,12 @@ SIDES = {"left": "چپ", "right": "راست", "top": "بالا", "bottom": "پا
 
 
 def fa(n) -> str:
+    """عدد را با ارقامِ فارسی می‌نویسد."""
     return str(n).translate(FA_NUM)
 
 
 def parse_color(c):
+    """رنگ را به RGB می‌خواند (از `colors.parse`)."""
     return colors.parse(c)
 
 
@@ -57,6 +61,7 @@ def _finding(code, severity, scene, msg, ops=None, **extra) -> dict:
 
 
 def _scene_words(sc: dict) -> int:
+    """تعدادِ کلماتِ متنِ یک صحنه."""
     comp = components.get(sc.get("type", ""))
     if not comp:
         return 0
@@ -95,6 +100,7 @@ def reading_needed(sc: dict, lang: str = "fa") -> float:
 
 
 def speech_needed(sc: dict) -> float:
+    """ثانیه‌های لازم برای خواندنِ متنِ صحنه (بر پایهٔ نشانه‌های زمان/کلمه‌ها)."""
     cues = sc.get("cues") or []
     if cues:
         return round(max(c["e"] for c in cues) + 0.45, 2)
@@ -103,6 +109,7 @@ def speech_needed(sc: dict) -> float:
 
 
 def _items_count(sc: dict) -> int:
+    """تعدادِ اقلامِ فهرستیِ یک صحنه."""
     comp = components.get(sc.get("type", "")) or {}
     key = comp.get("items")
     if key and isinstance(sc.get(key), list):
@@ -117,12 +124,14 @@ def simultaneous(sc: dict) -> int:
 
 
 def _can_split(sc: dict) -> bool:
+    """True اگر صحنه را می‌شود به دو بخش تقسیم کرد."""
     return len(patch_mod.split_scene(sc)) == 2
 
 
 # ───────────────────────────────────────────── layer 1: from the plan itself
 
 def static_findings(spec: dict, kit: dict | None = None) -> list:
+    """یافته‌های بازرسیِ ایستا (بدونِ رندر): خوانایی، تراکم، زمان، کنتراست ... فهرستِ دیکشنری."""
     out: list = []
     lang = spec.get("lang", "fa")
     kit = kit or timeline.kit_of(spec)
@@ -202,16 +211,19 @@ def key_frames(spec: dict, per_scene: int = 2, kit: dict | None = None) -> list:
 # ───────────────────────────────────────────── layer 2: from the real frames
 
 def _rect(b: dict):
+    """جعبه `{x,y,w,h}` را به چهارتایی `(x1,y1,x2,y2)` تبدیل می‌کند."""
     return (b["x"], b["y"], b["x"] + b["w"], b["y"] + b["h"])
 
 
 def _inter(a, b) -> float:
+    """مساحتِ اشتراکِ دو جعبه (فاصلهٔ هم‌پوشانی)."""
     w = min(a[2], b[2]) - max(a[0], b[0])
     h = min(a[3], b[3]) - max(a[1], b[1])
     return max(0.0, w) * max(0.0, h)
 
 
 def _ancestors(box: dict, by_id: dict) -> set:
+    """والدهای یک جعبه در درختِ DOM اندازه‌گیری‌شده."""
     out, cur, guard = set(), box.get("parent", -1), 0
     while cur is not None and cur >= 0 and guard < 50:
         out.add(cur)
@@ -251,6 +263,7 @@ def sample_background(image, box: dict, scale: float, text_rgb) -> tuple | None:
 
 
 def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
+    """یافته‌های هندسی از روی فریم‌های واقعیِ اندازه‌گیری‌شده (بیرون‌زدگی، هم‌پوشانی، نواحی امن)."""
     out: list = []
     seen: set = set()
     kit = kit or timeline.kit_of(spec)
@@ -266,6 +279,7 @@ def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
         cur_fs = float(((scene.get("tokens") or {}).get("font_scale")) or 1.0)
 
         def add(f):
+            """یک یافته را (بدونِ تکرار) به فهرست می‌افزاید."""
             key = (f["code"], f["scene"], f.get("key", ""))
             if key not in seen:
                 seen.add(key)
@@ -369,6 +383,7 @@ def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
 
 
 def _accent_colours(kit: dict, scene: dict) -> list:
+    """رنگ‌های تأکیدِ مجازِ صحنه از پالتِ کیت."""
     pal = colors.palette_from_kit(kit)
     out = [pal.get(k) for k in ("accent", "accent2", "accent3")]
     out.append((scene.get("tokens") or {}).get("accent"))
@@ -376,6 +391,7 @@ def _accent_colours(kit: dict, scene: dict) -> list:
 
 
 def _overlay_index(scene: dict, kind) -> int | None:
+    """شاخصِ رویه‌ای از نوعِ داده‌شده در صحنه."""
     if not kind:
         return None
     for i, ov in enumerate(scene.get("overlays") or []):
@@ -385,6 +401,7 @@ def _overlay_index(scene: dict, kind) -> int | None:
 
 
 def _slim(b: dict) -> dict:
+    """یک جعبه را به فیلدهای اصلی و گردشده کاهش می‌دهد."""
     return {k: (round(v, 1) if isinstance(v, float) else v) for k, v in b.items() if k in ("x", "y", "w", "h", "size", "role", "text", "overlay")}
 
 
@@ -394,6 +411,7 @@ GROUP = {"duration": "duration", "font_scale": "font", "tokens/text": "color", "
 
 
 def _group(op: dict) -> str:
+    """گروهِ یک عملِ patch (برای ادغامِ اصلاح‌ها)."""
     path = str(op.get("path", ""))
     if op.get("op") in ("split_scene", "remove_scene"):
         return "struct"
@@ -404,10 +422,12 @@ def _group(op: dict) -> str:
 
 
 def _slim_finding(f: dict) -> dict:
+    """یافته را بدونِ تصویر می‌کند (برای ذخیره)."""
     return {k: v for k, v in f.items() if k not in ("_image",)}
 
 
 def _order(findings: list) -> list:
+    """یافته‌ها را به ترتیبِ اولویتِ کد و شدت مرتب می‌کند."""
     return sorted(findings, key=lambda f: (PRIORITY.index(f["code"]) if f["code"] in PRIORITY else 99, SEVERITY_ORDER.get(f["severity"], 3)))
 
 
@@ -497,10 +517,12 @@ def run_loop(spec: dict, *, measure=None, rounds: int = 3, max_total: float = sp
 
 
 def _shot_meta(s: dict) -> dict:
+    """فراداده‌ی فریمِ اندازه‌گیری‌شده (صحنه، نوع، شماره، مسیر تصویر، ابعاد)."""
     return {k: s.get(k) for k in ("scene", "kind", "frame", "image_rel", "W", "H") if k in s}
 
 
 def summary(report: dict, lang: str = "fa") -> str:
+    """خلاصهٔ گزارشِ QA به یک جمله (چند مورد اصلاح شد، چند مورد ماند)."""
     fixed, rem = report.get("fixed", 0), len(report.get("remaining") or [])
     if lang == "en":
         geo = "" if report.get("geometry") else " (the geometry check of the frame was not done: the renderer was not available)"
@@ -514,6 +536,7 @@ def summary(report: dict, lang: str = "fa") -> str:
 
 
 def open_image(path):
+    """تصویر را با PIL باز می‌کند."""
     from PIL import Image
 
     im = Image.open(Path(path))

@@ -44,6 +44,7 @@ const Title: SC = ({ sc }) => {
   );
 };
 
+/** قالبِ «فهرستِ نکته‌ها». */
 const List: SC = ({ sc }) => {
   const { u, wide, style, rtl, fps, pal } = useCtx();
   const items: string[] = (sc.items || []).map(String).slice(0, 6);
@@ -66,6 +67,7 @@ const List: SC = ({ sc }) => {
   );
 };
 
+/** قالبِ «نقل‌قول». */
 const Quote: SC = ({ sc }) => {
   const { wide, u } = useCtx();
   const text = String(sc.text || "");
@@ -78,6 +80,7 @@ const Quote: SC = ({ sc }) => {
   );
 };
 
+/** قالبِ «عددِ بزرگ». */
 const Stat: SC = ({ sc }) => {
   const ctx = useCtx();
   const { fps, u, faDigits, wide } = ctx;

@@ -1,4 +1,6 @@
-"""Core views: health, hardware detection, media serving (with Range for video seeking) and the SPA shell."""
+"""نمایش‌های پایه: سلامت، سخت‌افزار، پخشِ فایل‌های ساخته‌شده (با Range برای پرشِ ویدئو) و پوستهٔ صفحهٔ React. فراخوان: `instai/urls.py` و `core/urls.py`.
+
+Core views: health, hardware detection, media serving (with Range for video seeking) and the SPA shell."""
 from __future__ import annotations
 
 import mimetypes
@@ -34,6 +36,7 @@ def health(request):
 
 @api_view(["GET"])
 def hardware_view(request):
+    """GET /api/system/hardware ⇐ نتیجهٔ `hardware.detect_all` (با `?refresh=1` کش را رد می‌کند)."""
     return Response(hardware.detect_all(refresh=request.query_params.get("refresh") in ("1", "true")))
 
 
@@ -43,6 +46,7 @@ _RANGE = re.compile(r"bytes=(\d*)-(\d*)")
 
 
 def serve_media(request, path: str):
+    """GET /media/<مسیر> ⇐ فایلِ ساخته‌شده را از `MEDIA_ROOT` می‌دهد (با Range برای پرشِ ویدئو)؛ بیرون از آن پوشه یا ناموجود ⇐ ۴۰۴."""
     root = Path(settings.MEDIA_ROOT).resolve()
     full = (root / path).resolve()
     if root not in full.parents or not full.is_file():
@@ -63,6 +67,7 @@ def serve_media(request, path: str):
         length = end - start + 1
 
         def chunks(fh=f, remaining=length):
+            """فایل را تکه‌های ۱ مگابایتی می‌خواند و می‌دهد و در پایان می‌بندد."""
             try:
                 while remaining > 0:
                     data = fh.read(min(1 << 20, remaining))
@@ -85,6 +90,7 @@ def serve_media(request, path: str):
 
 
 def api_not_found(request, rest=""):
+    """هر آدرسِ ناشناخته زیرِ /api ⇐ JSON استانداردِ ۴۰۴ (به‌جای صفحهٔ HTML)."""
     from rest_framework.response import Response as R
 
     from .errors import MESSAGES_FA

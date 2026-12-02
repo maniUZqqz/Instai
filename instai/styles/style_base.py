@@ -1,4 +1,6 @@
-"""Shared building blocks of the built-in art/animation styles: negative-prompt bases, technique sets and the maker used by `styles_more.py`.
+"""اجزای مشترکِ سبک‌های داخلی: پایه‌های پرامپتِ منفی، مجموعه‌های فن و سازندهٔ `mk` که `styles_more.py` هم استفاده می‌کند. جدا از `builtin_styles.py` تا هر دو بتوانند بدونِ import حلقوی آن را بگیرند.
+
+Shared building blocks of the built-in art/animation styles: negative-prompt bases, technique sets and the maker used by `styles_more.py`.
 
 Kept apart from `builtin_styles.py` so that module and `styles_more.py` can both import it without a circular import.
 No studio, franchise, artist or character name may appear in anything built here (tests/test_styles.py scans for them).
@@ -43,10 +45,12 @@ SUIT = {"i": "image", "v": "video", "c": "character"}
 
 
 def suit(code: str) -> list[str]:
+    """کدِ مناسب‌بودن (حروف) را به فهرستِ نوعِ مناسب (image/video/character) تبدیل می‌کند."""
     return [SUIT[c] for c in code if c in SUIT]
 
 
 def gen(preset: str = "flux", **over) -> dict:
+    """تنظیمِ تولیدِ یک سبک: پیش‌فرض‌های `GEN_FIELDS` + پریستِ مدل (مثلاً flux) + تغییرها."""
     return {**GEN_FIELDS, **GEN_PRESETS[preset], **over}
 
 

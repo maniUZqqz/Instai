@@ -1,3 +1,6 @@
+/**
+ * نقطهٔ ورودِ React: برنامه را داخلِ `BrowserRouter`، تأمین‌کنندهٔ زبان (`I18nProvider`) و بازخورد (`FeedbackProvider`) در `#root` سوار می‌کند و `styles.css` را وارد می‌کند.
+ */
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'

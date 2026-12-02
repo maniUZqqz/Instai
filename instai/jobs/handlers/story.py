@@ -1,4 +1,6 @@
-"""Story jobs: LLM-driven generation. Each handler builds a context from the DB, calls an agent role (validated JSON) with the page's own text-model
+"""کارهای داستانی با LLM: strategy، plan، script، storyboard، continuity، research و ... هر handler از دیتابیس زمینه می‌سازد، یک نقشِ عامل (خروجیِ JSON اعتبارسنجی‌شده) را با مدلِ متنِ همان صفحه صدا می‌زند و نتیجه را ذخیره می‌کند.
+
+Story jobs: LLM-driven generation. Each handler builds a context from the DB, calls an agent role (validated JSON) with the page's own text-model
 choice (instai.agents.llm: per page and per task group, with fallback), and persists through application services.
 (The development-room and pre-production jobs live in instai/studio/jobs.py.)"""
 from __future__ import annotations
@@ -14,6 +16,7 @@ from instai.story.models import Episode, Series, Source
 
 
 def _page_of(payload: dict) -> ContentPage | None:
+    """صفحهٔ محتوایی را که کار به آن وابسته است از payload پیدا می‌کند (سریال، قسمت یا خودِ صفحه) یا None."""
     if payload.get("series_id"):
         s = Series.objects.filter(pk=payload["series_id"]).select_related("page").first()
         return s.page if s else None
@@ -26,6 +29,7 @@ def _page_of(payload: dict) -> ContentPage | None:
 
 
 def _resource(task: str):
+    """منبعِ کار را از روی مدلِ متنِ آن صفحه (cpu برای سرویسِ API، gpu برای Ollama) می‌سازد."""
     return lambda payload: llm.resource_for(_page_of(payload), task)
 
 
@@ -33,9 +37,11 @@ class _Llm:
     """The page's provider for `task`; holds the GPU arbiter only while a local (Ollama) model runs."""
 
     def __init__(self, ctx, page, task: str):
+        """ارائه‌دهندهٔ متنِ صفحه برای این وظیفه را انتخاب می‌کند."""
         self.ctx, self.provider, self.cm = ctx, llm.resolve(page, task), None
 
     def __enter__(self):
+        """اگر مدل روی GPU است قفلِ GPU (ARBITER) را می‌گیرد و ارائه‌دهنده را برمی‌گرداند."""
         if self.provider.resource == "gpu":
             from instai.gpu.arbiter import ARBITER
 
@@ -44,10 +50,12 @@ class _Llm:
         return self.provider
 
     def __exit__(self, *exc):
+        """قفلِ GPU را آزاد می‌کند."""
         return self.cm.__exit__(*exc) if self.cm else False
 
 
 def page_meta(page) -> dict:
+    """ورودیِ پایهٔ عامل‌های LLM از روی صفحه (نام، قالب، زبان، ایده، مخاطب، لحن، طولِ قسمت‌ها)."""
     ident, prod = page.profile("identity"), page.profile("production")
     return {"page_name": page.name, "format": page.format, "language": page.language, "idea": page.idea, "niche": ident["niche"],
             "audience": ident["audience"], "tone": ident["tone"], "episodes_count": prod["episodes_per_series"],
@@ -68,6 +76,7 @@ def bible_digest(series: Series) -> dict:
 
 
 def series_meta(series: Series) -> dict:
+    """`page_meta` + اطلاعاتِ سریال (عنوان، فرض، نقطهٔ انشعاب، خط زمانیِ جایگزین، ...)."""
     page = series.page
     m = page_meta(page)
     if series.languages:
@@ -82,6 +91,7 @@ def series_meta(series: Series) -> dict:
 
 
 def episode_meta(ep: Episode) -> dict:
+    """`series_meta` + اطلاعاتِ قسمت و حافظهٔ داستان (خلاصهٔ قسمت‌های قبل) برای نوشتنِ فیلم‌نامه و استوری‌بورد."""
     s = ep.series
     m = series_meta(s)
     m.update(series_title=s.title, memory=services.memory_digest(s, before_episode=ep.number), duration_sec=ep.duration_sec,
@@ -131,6 +141,9 @@ def plan(ctx):
 
 @handler("story.script", resource=_resource("script"), timeout=1800)
 def script(ctx):
+    """کارِ `story.script`: قسمت را در حالتِ «در حال نوشتن» می‌گذارد، فیلم‌نامه را با نقشِ «فیلم‌نامه‌نویس» می‌نویسد و ذخیره می‌کند و قسمت را به
+    «بازبینیِ فیلم‌نامه» می‌برد؛ هر چیزی که کار را قطع کند (خطا، لغو، انتظار) قسمت را به حالتِ قبل برمی‌گرداند و همان استثنا بالا می‌رود.
+    """
     ep = Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"])
     prev = ep.state
     if ep.state not in (states.SCRIPTING,):
@@ -153,6 +166,7 @@ def script(ctx):
 
 @handler("story.storyboard", resource=_resource("storyboard"), timeout=1800)
 def storyboard(ctx):
+    """کارِ `story.storyboard`: از فیلم‌نامه استوری‌بورد (نماها) می‌سازد و برنامهٔ موشن‌گرافیک را هم تولید می‌کند."""
     ep = Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"])
     if not ep.script:
         raise DomainError("not_ready", "ابتدا فیلم‌نامه را بسازید.")
@@ -219,6 +233,7 @@ def research_job(ctx):
 
 @handler("story.continuity", resource=_resource("continuity"), timeout=900)
 def continuity(ctx):
+    """کارِ `story.continuity`: مدیرِ پیوستگی ورودی‌های حافظهٔ داستان را از فیلم‌نامه استخراج می‌کند."""
     ep = Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"])
     meta = episode_meta(ep)
     meta["script"] = ep.script

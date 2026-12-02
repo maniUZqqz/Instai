@@ -1,4 +1,6 @@
-"""Build the React UI into instai/static/app (committed to git, so the GPU PC needs only Python).
+"""ساختِ UIِ React در `instai/static/app` (در git commit می‌شود تا رایانهٔ GPUدار فقط پایتون بخواهد). فقط وقتی منبع عوض شده باشد می‌سازد (هشِ محتوا، نه زمان). START.bat آن را وقتی Node هست اجرا می‌کند؛ بدونِ Node از ساختِ commitشده استفاده می‌شود. `python scripts/build_ui.py --force` همیشه می‌سازد.
+
+Build the React UI into instai/static/app (committed to git, so the GPU PC needs only Python).
 
   python scripts/build_ui.py            build only if the sources changed since the last build (content hash, not timestamps)
   python scripts/build_ui.py --force    always build
@@ -17,6 +19,9 @@ STAMP = os.path.join(OUT, ".build-hash")
 
 
 def source_hash() -> str:
+    """هشِ SHA-256 همهٔ فایل‌های منبعِ UI (`frontend` و `remotion/src`: ts، tsx، css، html، json، svg) با نامِ نسبی؛ پایانِ خط یکسان می‌شود.
+    `.build-hash` ساخته‌شده با آن مقایسه می‌شود.
+    """
     h = hashlib.sha256()
     files = []
     for base, dirs, names in os.walk(FRONT):
@@ -36,6 +41,9 @@ def source_hash() -> str:
 
 
 def main() -> int:
+    """اگر منبع از آخرین ساخت عوض شده و Node هست `npm install` (در صورتِ نیاز) و `npm run build` را می‌زند و هش را در `instai/static/app/.build-hash`
+    می‌نویسد؛ بدونِ Node بی‌صدا از ساختِ commitشده استفاده می‌شود.
+    """
     if not os.path.isfile(os.path.join(FRONT, "package.json")):
         return 0
     node, npm = shutil.which("node"), shutil.which("npm")

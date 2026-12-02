@@ -1,4 +1,6 @@
-"""The queue says exactly what is happening: for every job, in plain Persian (and English), WHAT step it is, WHAT IT IS FOR (page, series,
+"""صف دقیقاً می‌گوید چه می‌شود: برای هر کار به فارسی (و انگلیسی) مرحله چیست، برای چیست (صفحه، سریال، قسمت)، روی کدام مدل/دستگاه و چرا منتظر است. متنِ عنوانِ هر نوعِ کار در `KIND_TEXT` است؛ نوعِ کارِ تازه باید همان‌جا یک جفتِ فارسی/انگلیسی بگیرد (آزمونِ i18n وارسی می‌کند).
+
+The queue says exactly what is happening: for every job, in plain Persian (and English), WHAT step it is, WHAT IT IS FOR (page, series,
 episode, shot), WHICH model on WHICH device (GPU / CPU), and a live line (tokens so far, sampler step x of y).
 
 `activity(job)` is a pure function of the job row (kind, payload, links, `live` written by the running code through JobContext.live, the waiting
@@ -83,14 +85,17 @@ _GPU_BUSY = re.compile(r"GPU busy: another program uses ([\d.]+) GB", re.I)
 
 
 def fa_num(v) -> str:
+    """عدد را با ارقامِ فارسی می‌نویسد."""
     return str(v).translate(_FA_DIGITS)
 
 
 def _num(v, digits: int = 0) -> str:
+    """عدد را با تعدادِ ارقامِ اعشارِ مشخص (یا گردشده) به متن درمی‌آورد."""
     return f"{v:.{digits}f}" if digits else str(int(round(v)))
 
 
 def _waiting_fa(reason: str) -> str:
+    """دلیلِ انتظارِ انگلیسیِ کار (مثلاً حافظهٔ GPU که برنامهٔ دیگر گرفته) را به جملهٔ فارسیِ ساده تبدیل می‌کند."""
     low = reason.lower()
     m = _GPU_BUSY.search(reason)
     if m:
@@ -139,6 +144,7 @@ def _lookups(job, cache: dict) -> dict:
 
 
 def _for_text(info: dict, live: dict) -> tuple[str, str]:
+    """«برای چه» را می‌سازد: «صفحهٔ ... · سریال ... · قسمت ...» (فارسی، انگلیسی)."""
     fa, en = [], []
     if info["page"]:
         fa.append(f"صفحهٔ «{info['page']}»")
@@ -182,6 +188,7 @@ def _device(job, live: dict) -> tuple[str, str, str, bool]:
 
 
 def _title(job, live: dict) -> tuple[str, str]:
+    """عنوانِ کار به دو زبان (از `KIND_TEXT`؛ برای آزمونِ مدل نامِ مدل هم اضافه می‌شود)."""
     fa, en = KIND_TEXT.get(job.kind, (job.title or job.kind, job.title or job.kind))
     if job.kind == "models.test":
         name = str((job.payload or {}).get("id") or "").split(":", 1)[-1]

@@ -1,4 +1,6 @@
-"""The cover layouts - each one a real layered composition (background, cut-out character, title with outline and shadow, decoration, badge, logo).
+"""چیدمان‌های کاور: هر کدام یک ترکیبِ لایه‌ایِ واقعی (پس‌زمینه، شخصیتِ بریده، عنوان با لبه و سایه، تزئین، نشان، لوگو). الگوهای رایجِ کاورهای قابلِ کلیک و پوسترِ فیلم‌اند، نه کپی. هر چیدمان تابعی `fn(c: Ctx)` است که با `StyleDef` در `STYLES` ثبت می‌شود؛ چیدمانِ تازه = یک تابع + یک ورودی (و در صورت لزوم آرکی‌تایپ در archetypes.py).
+
+The cover layouts - each one a real layered composition (background, cut-out character, title with outline and shadow, decoration, badge, logo).
 
 The layouts are common patterns of clickable video covers and film posters, not copies of one work: big character face + bold text, before / after (what-if),
 number / list, curiosity question (cliffhanger), minimal luxury, cinema poster (series poster), sticker outline, neon, news headline, versus, magazine cover,
@@ -29,6 +31,8 @@ from .typo import TextStyle
 
 @dataclass
 class StyleDef:
+    """تعریفِ یک چیدمان (کلید، نام فارسی/انگلیسی، توضیح، موتورِ تابع، نوع‌های مجاز)."""
+
     key: str
     title_fa: str
     title_en: str
@@ -48,6 +52,7 @@ class StyleDef:
     origin: str = "ported"             # ported (from NMarketing) | instai (written for this studio)
 
     def public(self) -> dict:
+        """توضیحِ عمومیِ چیدمان برای رابط."""
         return {"key": self.key, "title_fa": self.title_fa, "title_en": self.title_en, "short_fa": self.short_fa, "short_en": self.short_en,
                 "pattern_fa": self.pattern_fa, "pattern_en": self.pattern_en, "mood": self.mood,
                 "mood_fa": pm.MOOD_FA.get(self.mood, ""), "mood_en": pm.MOOD_EN.get(self.mood, ""), "font": self.font, "family": self.family, "subject": self.subject,
@@ -58,6 +63,7 @@ class StyleDef:
 # ───────────────────────────── shared helpers
 
 def _title_style(c: Ctx, **kw) -> TextStyle:
+    """سبکِ متنِ عنوان (رنگ، لبه، سایه) از پالتِ طرح."""
     p = c.pal
     base = dict(fill="#ffffff", stroke=p.ink, stroke_w=0.095, shadow=(0.02, 0.05, 0.035, "#000000", 0.55), hl=p.accent,
                 auto_hl=True, font_key=c.font_key, weight=typo.FONT_CHOICES.get(c.font_key, ("", 800))[1], line_gap=1.04)
@@ -66,6 +72,7 @@ def _title_style(c: Ctx, **kw) -> TextStyle:
 
 
 def _sub_style(c: Ctx, **kw) -> TextStyle:
+    """سبکِ متنِ زیرعنوان."""
     p = c.pal
     base = dict(fill="#ffffff", stroke=p.ink, stroke_w=0.06, shadow=(0.0, 0.05, 0.04, "#000000", 0.5), font_key=c.font_key
                 if c.font_key != "lalezar" else "sahel", weight=700, line_gap=1.2)
@@ -74,6 +81,7 @@ def _sub_style(c: Ctx, **kw) -> TextStyle:
 
 
 def _text_align(c: Ctx) -> str:
+    """ترازِ متن: «start» برای قابِ افقی، وگرنه وسط."""
     return c.start if c.orient == "wide" else "center"
 
 
@@ -119,6 +127,7 @@ def _fallback_hero(c: Ctx, rect, accent: str | None = None, alt: str | None = No
 
 
 def _kicker(c: Ctx, rect, *, bg: str | None = None, fg: str | None = None, align: str = "right", px: float = 0.036, slant: float = 0.0):
+    """نوار/برچسبِ کوچکِ بالای عنوان («kicker») را می‌گذارد."""
     text = c.content.get("kicker", "")
     if not typo.plain(text):
         return None
@@ -133,6 +142,7 @@ def _kicker(c: Ctx, rect, *, bg: str | None = None, fg: str | None = None, align
 
 
 def _badge_burst(c: Ctx, center, radius: float, fill: str, fg: str | None = None, outline: str | None = None, rot: float = -10):
+    """نشانِ انفجاریِ گرد با متنِ نشان."""
     text = c.content.get("badge", "")
     if not typo.plain(text):
         return None
@@ -147,6 +157,7 @@ def _badge_burst(c: Ctx, center, radius: float, fill: str, fg: str | None = None
 # ───────────────────────────── 1. big character face + bold text
 
 def character_face(c: Ctx) -> None:
+    """چیدمانِ «چهرهٔ شخصیت» (چهرهٔ درشت + عنوان)."""
     p = c.pal
     z = c.zones(sub_frac=0.46, text_h=0.42, overlap=0.05)
     tr, sr, side = z["text"], z["subject"], z["side"]
@@ -188,6 +199,7 @@ def character_face(c: Ctx) -> None:
 # ───────────────────────────── 2. before / after (what-if)
 
 def split_ba(c: Ctx) -> None:
+    """چیدمانِ «قبل/بعد» دو نیمه."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe
@@ -289,10 +301,12 @@ def split_ba(c: Ctx) -> None:
 
 
 def _flip_v(mask: Image.Image) -> Image.Image:
+    """ماسک را وارونهٔ عمودی می‌کند."""
     return mask.transpose(Image.Transpose.FLIP_TOP_BOTTOM)
 
 
 def _desaturate(img: Image.Image) -> Image.Image:
+    """تصویر را کم‌رنگ (سیاه‌وسفید) می‌کند و آلفا را نگه می‌دارد."""
     a = img.getchannel("A") if img.mode == "RGBA" else None
     g = P.adjust(img.convert("RGB"), brightness=0.8, saturation=0.12)
     out = g.convert("RGBA")
@@ -304,6 +318,7 @@ def _desaturate(img: Image.Image) -> Image.Image:
 # ───────────────────────────── 3. number / list
 
 def number_list(c: Ctx) -> None:
+    """چیدمانِ «عددِ درشت + فهرست»."""
     p = c.pal
     W, H = c.W, c.H
     z = c.zones(sub_frac=0.42, text_h=0.60)
@@ -346,6 +361,7 @@ def number_list(c: Ctx) -> None:
 
 
 def _lead_number(title: str) -> str:
+    """عددِ آغازِ عنوان را برمی‌دارد (یا رشتهٔ خالی)."""
     import re
 
     m = re.match(r"^\s*\*?([۰-۹0-9]{1,3})\*?(?=\s|$|[:\-–—])", title or "")
@@ -353,6 +369,7 @@ def _lead_number(title: str) -> str:
 
 
 def _strip_number(title: str, num: str) -> str:
+    """عددِ آغازِ عنوان را از متن حذف می‌کند."""
     import re
 
     t = typo.clean(title)
@@ -366,6 +383,7 @@ def _strip_number(title: str, num: str) -> str:
 # ───────────────────────────── 4. question / curiosity
 
 def question_hook(c: Ctx) -> None:
+    """چیدمانِ «پرسشِ قلاب»."""
     p = c.pal
     W, H = c.W, c.H
     z = c.zones(sub_frac=0.44, text_h=0.46, overlap=0.02)
@@ -413,6 +431,7 @@ def question_hook(c: Ctx) -> None:
 # ───────────────────────────── 5. minimal luxury
 
 def minimal_luxury(c: Ctx) -> None:
+    """چیدمانِ «مینیمالِ لوکس»."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe
@@ -466,6 +485,7 @@ def minimal_luxury(c: Ctx) -> None:
 # ───────────────────────────── 6. cinema poster
 
 def cinema_poster(c: Ctx) -> None:
+    """چیدمانِ «پوسترِ سینمایی»."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe
@@ -522,12 +542,14 @@ def cinema_poster(c: Ctx) -> None:
 
 
 def _inset(r, d):
+    """مستطیل را از چهار طرف به‌اندازهٔ d کوچک می‌کند."""
     return (r[0] + d, r[1] + d, r[2] - d, r[3] - d)
 
 
 # ───────────────────────────── 9. sticker outline
 
 def sticker_outline(c: Ctx) -> None:
+    """چیدمانِ «حاشیهٔ استیکر» دورِ شخصیت."""
     p = c.pal
     W, H = c.W, c.H
     z = c.zones(sub_frac=0.46, text_h=0.44, overlap=0.06)
@@ -568,6 +590,7 @@ def sticker_outline(c: Ctx) -> None:
 # ───────────────────────────── 10. neon
 
 def neon(c: Ctx) -> None:
+    """چیدمانِ «نئون»."""
     p = c.pal
     W, H = c.W, c.H
     z = c.zones(sub_frac=0.44, text_h=0.44, overlap=0.03)
@@ -627,6 +650,7 @@ def neon(c: Ctx) -> None:
 # ───────────────────────────── 11. news headline
 
 def news_bold(c: Ctx) -> None:
+    """چیدمانِ «خبرِ درشت»."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe
@@ -676,6 +700,7 @@ def news_bold(c: Ctx) -> None:
 # ───────────────────────────── 12. versus
 
 def versus(c: Ctx) -> None:
+    """چیدمانِ «رودررو» (دو شخصیت)."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe

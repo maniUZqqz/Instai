@@ -1,3 +1,4 @@
+/** فیلدهای فرمِ یک شخصیت (نام، نقش، توصیف، ظاهر، توانایی‌ها، انگیزه، صدا ...) که در ویزارد و تبِ شخصیت‌ها مشترک است. */
 import type { ReactNode } from 'react'
 import type { CharacterVoice } from '../api/types'
 import { useI18n } from '../i18n'
@@ -16,11 +17,13 @@ export interface CharDraft {
   voice?: CharacterVoice
 }
 
+/** یک پیش‌نویسِ خالیِ شخصیت می‌سازد. */
 export const emptyChar = (): CharDraft => ({ name: '', role: '', personality: '', appearance: '', is_original: true, franchise: '' })
 
 /** The fields of one character. `extended` adds abilities, motivations, background and voice settings (page workspace). */
 export function CharacterFields({ value, onChange, extended, children }: { value: CharDraft; onChange: (c: CharDraft) => void; extended?: boolean; children?: ReactNode }) {
   const { t } = useI18n()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<CharDraft>) => onChange({ ...value, ...patch })
   const voice = value.voice ?? {}
   const setVoice = (patch: Partial<CharacterVoice>) => set({ voice: { ...voice, ...patch } })

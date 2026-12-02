@@ -1,3 +1,6 @@
+/**
+ * کتابخانهٔ سبک و تم در مرورگر: خواندن با کش (`useLibrary`، `useTemplates`)، نامِ فارسی/انگلیسی، فیلترِ جست‌وجو با همان قاعدهٔ «نادیده‌گرفتنِ نیم‌فاصله و ارقام» که سرور دارد (`tests/test_style_library.py` فهرستِ نویسه‌های نادیده را با سرور مقایسه می‌کند) و ساختِ گرادیانِ پالت.
+ */
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api/client'
 import type { Library, StylePreset, TemplatesPayload, ThemePreset } from './api/types'
@@ -8,12 +11,14 @@ let libCache: Promise<Library> | null = null
 let tplCache: Promise<TemplatesPayload> | null = null
 const listeners = new Set<() => void>()
 
+/** کشِ کتابخانه را باطل می‌کند تا بار بعد از سرور خوانده شود. */
 export function invalidateLibrary() {
   libCache = null
   tplCache = null
   listeners.forEach((f) => f())
 }
 
+/** هوکِ خواندنِ یک آدرس با کشِ ماژول. */
 function useCached<T>(get: () => Promise<T>, reset: () => void) {
   const [data, setData] = useState<T | undefined>()
   const [error, setError] = useState<unknown>(null)
@@ -38,10 +43,12 @@ function useCached<T>(get: () => Promise<T>, reset: () => void) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick])
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = useCallback(() => invalidateLibrary(), [])
   return { data, error, reload }
 }
 
+/** هوکِ سبک‌ها و تم‌ها. */
 export function useLibrary() {
   const r = useCached<Library>(
     () => (libCache ??= api.get<Library>('/library')),
@@ -54,11 +61,13 @@ export function useLibrary() {
   }
 }
 
+/** هوکِ قالب‌های توسعه. */
 export function useTemplates() {
   const r = useCached<TemplatesPayload>(
     () => (tplCache ??= api.get<TemplatesPayload>('/templates')),
     () => (tplCache = null),
   )
+  /** مورد را با کلید برمی‌گرداند. */
   return { ...r, byKey: (key: string) => r.data?.templates.find((t) => t.key === key) }
 }
 
@@ -67,10 +76,12 @@ export function nm(x: { name_fa: string; name_en: string } | undefined, lang: La
   if (!x) return ''
   return (lang === 'fa' ? x.name_fa || x.name_en : x.name_en || x.name_fa) || ''
 }
+/** توضیحِ یک پیش‌تنظیم به زبانِ رابط. */
 export function desc(x: { description_fa: string; description_en: string } | undefined, lang: Lang): string {
   if (!x) return ''
   return (lang === 'fa' ? x.description_fa || x.description_en : x.description_en || x.description_fa) || ''
 }
+/** برچسبِ یک واژهٔ ثابتِ سبک‌ها (واقع‌گرایی، گروه ...) به زبانِ رابط. */
 export function vocab(list: { key: string; fa: string; en: string }[] | undefined, key: string, lang: Lang): string {
   const v = list?.find((x) => x.key === key)
   return v ? (lang === 'fa' ? v.fa : v.en) : key
@@ -86,6 +97,7 @@ export function styleImage(s: Pick<StylePreset, 'thumbnail_url' | 'preview_url'>
 export const FILLER = new Set(['style', 'styles', 'look', 'looks', 'like', 'سبک', 'استایل'])
 // Brackets, quotes and commas around a pasted name ("Chrome 22K (chrome metallic type)", «Pixel Art») are no part of any word; the same set as `_PUNCTUATION` in instai/styles/library.py.
 const PUNCTUATION = /[()[\]{}<>«»"“”‘’,;:!?،؛؟/\\|]/g
+/** متن را برای جست‌وجو ساده می‌کند (نیم‌فاصله، ارقام و حروفِ مشابه؛ باید با سرور یکی باشد). */
 export function fold(text: string): string {
   return (text || '')
     .replace(PUNCTUATION, ' ')
@@ -124,6 +136,7 @@ export function paletteGradient(p: string[] | undefined): string {
   return `linear-gradient(135deg, ${c.map((x, i) => `${x} ${Math.round((i / (c.length - 1)) * 100)}%`).join(', ')})`
 }
 
+/** زبانِ جاریِ رابط برای کتابخانه. */
 export function useLang() {
   return useI18n().lang
 }

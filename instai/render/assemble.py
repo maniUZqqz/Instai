@@ -1,4 +1,6 @@
-"""FFmpeg assembly: shot clips (2.5D camera motion over stills, or generated video) -> one 9:16 episode with narration,
+"""مونتاژِ ffmpeg: کلیپ‌های نما (حرکتِ دوربینِ ۲٫۵بعدی روی تصویر یا ویدئوی ساخته‌شده) ⇐ یک قسمتِ ۹:۱۶ با روایت، موسیقیِ اختیاری با duck، یکسان‌سازیِ بلندی و زیرنویسِ فارسیِ سوخته. دو مرحله: کلیپ‌های هر نما کش می‌شوند و فقط نمای ویرایش‌شده دوباره ساخته می‌شود؛ سپس گرافِ فیلترِ نهایی. فراخوان: production/pipeline.step_assemble.
+
+FFmpeg assembly: shot clips (2.5D camera motion over stills, or generated video) -> one 9:16 episode with narration,
 optional music with ducking, loudness normalisation and burned-in Persian subtitles.
 
 Two stages so that editing one shot re-renders only that shot: (1) `render_shot_clip` makes a silent clip per shot (cacheable),
@@ -24,6 +26,8 @@ DUCK_FILTER = "sidechaincompress=threshold=0.03:ratio=8:attack=20:release=400"
 
 @dataclass
 class ShotSpec:
+    """مشخصاتِ یک نما برای مونتاژ (کلید، مدت، تصویر یا ویدئو، روایت، حرکتِ دوربین، گذار ...)."""
+
     key: str                              # stable id (shot pk) - names the cached clip
     duration: float                       # planned seconds (narration may extend it)
     image: str | None = None
@@ -41,6 +45,8 @@ class ShotSpec:
 
 @dataclass
 class RenderOptions:
+    """گزینه‌های رندر (اندازه، fps، crf، زیرنویس، بلندی ...)."""
+
     width: int = 1080
     height: int = 1920
     fps: int = 30
@@ -61,6 +67,7 @@ class RenderOptions:
 
     @classmethod
     def for_mode(cls, mode: str, final_height: int = 1920, preview_height: int = 640, fps: int = 30, **kw) -> "RenderOptions":
+        """گزینه‌های آماده برای حالتِ «preview» (کوچک و سریع) یا «final» (اندازهٔ کامل)."""
         if mode == "preview":
             h = preview_height // 2 * 2
             return cls(width=int(h * 9 / 16) // 2 * 2, height=h, fps=min(fps, 15), crf=30, preset="ultrafast", mode="preview", **kw)
@@ -88,6 +95,7 @@ def plan_timeline(shots: list[ShotSpec]) -> list[dict]:
 
 
 def total_duration(timeline: list[dict]) -> float:
+    """مدتِ کلِ خطِ زمانی (پایانِ آخرین نما)."""
     return timeline[-1]["end"] if timeline else 0.0
 
 
@@ -129,6 +137,7 @@ def render_shot_clip(spec: ShotSpec, opts: RenderOptions, out_path: Path, *, dur
 # ------------------------------------------------------------------ stage 2: join, mix, subtitle
 
 def build_cues(shots: list[ShotSpec], timeline: list[dict]) -> list[subtitles.Cue]:
+    """نشانه‌های زیرنویس (Cue) را از روایتِ نماها و خطِ زمانی می‌سازد."""
     cues: list[subtitles.Cue] = []
     for s, t in zip(shots, timeline):
         if not s.subtitle.strip():
@@ -160,6 +169,7 @@ def caption_segments(shots: list[ShotSpec], timeline: list[dict]) -> list[dict]:
 
 def build_filter(shots: list[ShotSpec], timeline: list[dict], opts: RenderOptions, n_clips: int, audio_first_input: int,
                  has_subs: bool) -> str:
+    """گرافِ `filter_complex` ffmpeg را برای ترکیبِ نماها، گذارها، زیرنویس و صدا می‌سازد."""
     parts: list[str] = []
     # video: chain clips with cut (concat) or crossfade (xfade). Every stream gets the same fps/timebase first: ffmpeg 7.1's
     # xfade refuses inputs whose timebases differ (a concat output has 1/1000000, an mp4 clip 1/15360).
@@ -306,6 +316,7 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
 
 
 def extract_cover(video: Path, out_png: Path, at: float = 1.0) -> Path:
+    """یک فریم از ویدئو را در `out_png` می‌نویسد (برای کاورِ قسمت)."""
     ffmpeg.run(["-ss", f"{at:.2f}", "-i", str(video), "-frames:v", "1", "-q:v", "2", str(out_png)])
     return out_png
 

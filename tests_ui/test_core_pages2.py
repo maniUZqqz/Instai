@@ -1,4 +1,6 @@
-"""Audit batch "ia_core", second pass (2026-11-15): the pages a browser sweep found with English or Latin digits after 0.15.0, at desktop and phone width, in Persian.
+"""صفحه‌های هسته (دورِ ۲).
+
+Audit batch "ia_core", second pass (2026-11-15): the pages a browser sweep found with English or Latin digits after 0.15.0, at desktop and phone width, in Persian.
 
 * /lab/compare (the model notes and licences, no command line, a link to the Downloads page) and /lab/automation (why automatic posting is off);
 * the home page, the workspace, the series and the episode pages: the titles the program writes carry Persian digits;
@@ -18,6 +20,7 @@ SIZES = ["desktop", "phone"]
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("path", ["/lab/compare", "/lab/automation"])
 def test_lab_pages_are_plain_persian(browser, server, seeded, path, size):
+    """آزمون: lab pages are plain persian."""
     ctx, page, _ = visit(browser, server, path, size, "fa")
     try:
         page.wait_for_timeout(1200)
@@ -33,6 +36,7 @@ def test_lab_pages_are_plain_persian(browser, server, seeded, path, size):
 @pytest.mark.parametrize("size", SIZES)
 @pytest.mark.parametrize("name", ["/", "workspace", "workspace/episodes", "series", "explainer-series"])
 def test_the_pages_that_list_episodes_have_persian_digits(browser, server, seeded, name, size):
+    """آزمون: the pages that list episodes have persian digits."""
     path = routes(seeded)[name]
     ctx, page, _ = visit(browser, server, path, size, "fa", wait="domcontentloaded")
     try:
@@ -45,6 +49,7 @@ def test_the_pages_that_list_episodes_have_persian_digits(browser, server, seede
 
 @pytest.mark.parametrize("size", SIZES)
 def test_the_history_tab_gives_the_reasons_in_persian(browser, server, seeded, size):
+    """آزمون: the history tab gives the reasons in persian."""
     path = routes(seeded)["workspace/history"]
     ctx, page, _ = visit(browser, server, path, size, "fa", wait="domcontentloaded")
     try:
@@ -60,6 +65,7 @@ def test_the_history_tab_gives_the_reasons_in_persian(browser, server, seeded, s
 
 @pytest.mark.parametrize("size", SIZES)
 def test_the_episode_events_and_production_tabs_are_plain_persian(browser, server, seeded, size):
+    """آزمون: the episode events and production tabs are plain persian."""
     path = routes(seeded)["episode"]
     ctx, page, _ = visit(browser, server, path, size, "fa", wait="domcontentloaded")
     try:
@@ -92,7 +98,9 @@ def _running_job(text_fa: str, text_en: str) -> dict:
 
 @pytest.mark.parametrize("size", SIZES)
 def test_a_running_job_on_the_home_page_shows_its_progress_line_in_persian(browser, server, seeded, size):
+    """آزمون: a running job on the home page shows its progress line in persian."""
     def fake(route):
+        """تابعِ کمکیِ آزمون: fake."""
         data = route.fetch().json()
         data["active_jobs"] = [_running_job("کلیپِ شاتِ ۳ از ۵", "shot clip 3/5")]
         route.fulfill(json=data)

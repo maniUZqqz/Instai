@@ -1,4 +1,6 @@
-"""The studio screens in Persian (RTL) AND English (LTR), at desktop and phone width: style / theme / template library, wizard look step, the development
+"""صفحه‌های استودیو.
+
+The studio screens in Persian (RTL) AND English (LTR), at desktop and phone width: style / theme / template library, wizard look step, the development
 room (What-If: source search -> canon research -> brainstorm -> map -> bible), the episode Studio tab (animatic, design sheets, casting, gate) and the
 per-page text-model card. Texts are looked up in the real dictionaries, so a renamed string does not break the tests."""
 from __future__ import annotations
@@ -17,6 +19,7 @@ FA, EN = texts()
 
 
 def tx(key: str, lang: str, **params) -> str:
+    """تابعِ کمکیِ آزمون: tx."""
     s = (FA if lang == "fa" else EN)[key]
     for k, v in params.items():
         s = s.replace("{" + k + "}", str(v))
@@ -31,10 +34,12 @@ def stray_persian(text: str) -> str | None:
 
 
 def exact(text: str):
+    """تابعِ کمکیِ آزمون: exact."""
     return re.compile("^" + re.escape(text) + "$")
 
 
 def check_shell(page, lang: str, name: str, failures: list[str]) -> None:
+    """تابعِ کمکیِ آزمون: check shell."""
     html = page.locator("html")
     want_dir = "rtl" if lang == "fa" else "ltr"
     if html.get_attribute("dir") != want_dir or not (html.get_attribute("lang") or "").startswith(lang):
@@ -77,6 +82,7 @@ def studio_seed(server):
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_library_gallery_filters_duplicate_and_tabs(browser, server, size, lang):
+    """آزمون: library gallery filters duplicate and tabs."""
     SHOTS.mkdir(parents=True, exist_ok=True)
     ctx, page, problems = open_page(browser, server, size, "/library", lang)
     failures: list[str] = []
@@ -120,6 +126,7 @@ def test_library_gallery_filters_duplicate_and_tabs(browser, server, size, lang)
 
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_new_style_editor_saves_a_user_style(browser, server, lang):
+    """آزمون: new style editor saves a user style."""
     from tests_ui.conftest import Api
 
     ctx, page, problems = open_page(browser, server, "desktop", "/library", lang)
@@ -141,6 +148,7 @@ def test_new_style_editor_saves_a_user_style(browser, server, lang):
 @pytest.mark.parametrize("lang", ["fa", "en"])
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_wizard_template_and_look_steps(browser, server, size, lang):
+    """آزمون: wizard template and look steps."""
     ctx, page, problems = open_page(browser, server, size, "/pages/new", lang)
     failures: list[str] = []
     try:
@@ -169,12 +177,14 @@ def test_wizard_template_and_look_steps(browser, server, size, lang):
 
 # ------------------------------------------------------------------ development room
 def step_button(page, lang: str, key: str):
+    """تابعِ کمکیِ آزمون: step button."""
     return page.locator(".dev-step", has_text=tx(key, lang))
 
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_development_room_renders_and_is_bilingual(browser, server, studio_seed, size, lang):
+    """آزمون: development room renders and is bilingual."""
     sid = studio_seed["whatif"]["series"]
     ctx, page, problems = open_page(browser, server, size, f"/series/{sid}", lang)
     failures: list[str] = []
@@ -257,6 +267,7 @@ def test_development_room_whatif_flow_in_english(browser, server, studio_seed):
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 @pytest.mark.parametrize("lang", ["fa", "en"])
 def test_episode_studio_tab(browser, server, studio_seed, size, lang):
+    """آزمون: episode studio tab."""
     from tests_ui.conftest import Api
 
     ep = studio_seed["cat"]["episode"]
@@ -292,6 +303,7 @@ def test_episode_studio_tab(browser, server, studio_seed, size, lang):
 
 
 def test_page_text_model_card_saves_a_choice(browser, server, studio_seed):
+    """آزمون: page text model card saves a choice."""
     from tests_ui.conftest import Api
 
     lang = "en"

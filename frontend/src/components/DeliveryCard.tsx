@@ -1,3 +1,6 @@
+/**
+ * کارتِ «تحویل»: انتخابِ شبکه‌های مقصد، نسبت و ناحیهٔ امن برای یک قسمت و فهرستِ ۹ شبکه. داده از `/api/publications/<id>/delivery` و `/api/delivery/networks`.
+ */
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { DeliveryNetworkPlan, DeliveryPlan, PageTarget } from '../api/types'
@@ -108,6 +111,7 @@ export function NetworksCard({ pageId, onChanged }: { pageId: number; onChanged?
   const [pick, setPick] = useState('')
   const have = new Set((targets.data ?? []).map((x) => x.network))
   const options = (cat.data?.networks ?? []).filter((n) => !have.has(n.key))
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     if (!pick) return
     const r = await act.run(() => api.post(`/pages/${pageId}/targets`, { platform: pick }), { success: t('dl.nets_added') })
@@ -117,11 +121,13 @@ export function NetworksCard({ pageId, onChanged }: { pageId: number; onChanged?
       onChanged?.()
     }
   }
+  /** ویرایشِ جزئی را به API می‌فرستد. */
   const patch = async (id: number, body: Record<string, unknown>) => {
     await act.run(() => api.patch(`/targets/${id}`, body), { success: t('dl.nets_saved') })
     targets.reload()
     onChanged?.()
   }
+  /** توضیحِ مورد را برمی‌گرداند. */
   const info = (key: string | null) => (cat.data?.networks ?? []).find((n) => n.key === key)
   return (
     <div className="stack-sm" data-testid="networks-card">

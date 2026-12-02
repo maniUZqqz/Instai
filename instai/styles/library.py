@@ -1,4 +1,6 @@
-"""The style & theme library: built-ins (code) + user presets (database), with duplicate / edit / export / import and prompt composition."""
+"""کتابخانهٔ سبک و تم: داخلی‌ها (کد) + پیش‌تنظیم‌های مالک (دیتابیس) با کپی، ویرایش، صدور/ورود و ساختِ پرامپتِ نهایی (`compose_for`). «ظاهرِ» یک صفحه/سریال (`look_of`) از همین‌جا به پرامپت و تنظیمِ رندر تبدیل می‌شود. فراخوان: styles/api.py، production/pipeline.py.
+
+The style & theme library: built-ins (code) + user presets (database), with duplicate / edit / export / import and prompt composition."""
 from __future__ import annotations
 
 import time
@@ -24,6 +26,7 @@ GROUP_ORDER = [k for k, _ in sorted(schema.GROUPS.items(), key=lambda kv: kv[1][
 
 
 def clear_cache() -> None:
+    """کشِ فهرستِ سبک‌ها و نمونه‌ها را خالی می‌کند."""
     _CACHE.update(at=0.0, rows=None, previews=None)
 
 
@@ -52,6 +55,7 @@ def _preview_urls() -> dict[str, str]:
 
 
 def _entry(kind: str, key: str, data: dict, *, builtin: bool, based_on: str = "", origin: str = "builtin") -> dict:
+    """یک ردیفِ فهرست (کلید، نوع، داخلی؟، مبنا، منشأ + داده) می‌سازد."""
     out = {"key": key, "kind": kind, "builtin": builtin, "based_on": based_on, "origin": origin, **data}
     if kind == "style":
         if data.get("thumbnail_asset"):
@@ -69,6 +73,7 @@ def _entry(kind: str, key: str, data: dict, *, builtin: bool, based_on: str = ""
 
 
 def list_presets(kind: str) -> list[dict]:
+    """همهٔ پیش‌تنظیم‌های یک نوع: داخلی‌ها (کد) + مالک (دیتابیس)."""
     out = [_entry(kind, k, v, builtin=True) for k, v in _BUILTIN[kind].items()]
     out += [_entry(kind, r.key, _NORMALIZE[kind](r.data), builtin=False, based_on=r.based_on, origin=r.origin) for r in _user_rows() if r.kind == kind]
     if kind == "style":
@@ -80,10 +85,12 @@ def list_presets(kind: str) -> list[dict]:
 
 
 def resolve_key(kind: str, key: str) -> str:
+    """نامِ قدیمیِ سبک را به کلیدِ فعلی نگاشت می‌کند (فقط برای style)."""
     return LEGACY_ALIASES.get(key, key) if kind == "style" else key
 
 
 def get_preset(kind: str, key: str) -> dict | None:
+    """یک پیش‌تنظیم را با کلید (و نام‌های قدیمی) می‌دهد یا None."""
     key = resolve_key(kind, key or "")
     if key in _BUILTIN[kind]:
         return _entry(kind, key, _BUILTIN[kind][key], builtin=True)
@@ -94,6 +101,7 @@ def get_preset(kind: str, key: str) -> dict | None:
 
 
 def get_style(key: str) -> dict | None:
+    """سبک را با کلید می‌دهد."""
     return get_preset("style", key)
 
 
@@ -118,10 +126,12 @@ def check_look(look: dict) -> dict:
 
 
 def get_theme(key: str) -> dict | None:
+    """تم را با کلید می‌دهد."""
     return get_preset("theme", key)
 
 
 def _unique_key(kind: str, wanted: str) -> str:
+    """کلیدی یکتا (در برابرِ داخلی‌ها و مالک) برای پیش‌تنظیمِ تازه می‌سازد."""
     taken = set(_BUILTIN[kind]) | {r.key for r in UserPreset.objects.filter(kind=kind)}
     base, n, key = schema.slug(wanted), 2, schema.slug(wanted)
     while key in taken:
@@ -131,6 +141,7 @@ def _unique_key(kind: str, wanted: str) -> str:
 
 
 def _validate(kind: str, data: dict) -> dict:
+    """داده را با نرمال‌ساز و قاعده‌ها وارسی می‌کند (خطا ⇐ DomainError)."""
     norm = _NORMALIZE[kind](data)
     if not (norm["name_fa"] or norm["name_en"]):
         raise DomainError("validation_error", "نام پیش‌تنظیم لازم است.", http_status=400, details={"name_fa": ["required"]})
@@ -140,6 +151,7 @@ def _validate(kind: str, data: dict) -> dict:
 
 
 def create_preset(kind: str, data: dict, *, key: str | None = None, based_on: str = "", origin: str = "user") -> dict:
+    """پیش‌تنظیمِ مالکِ تازه می‌سازد."""
     norm = _validate(kind, data)
     k = _unique_key(kind, key or norm["name_en"] or norm["name_fa"] or kind)
     UserPreset.objects.create(kind=kind, key=k, data=norm, based_on=based_on, origin=origin)
@@ -148,6 +160,7 @@ def create_preset(kind: str, data: dict, *, key: str | None = None, based_on: st
 
 
 def duplicate_preset(kind: str, key: str, overrides: dict | None = None) -> dict:
+    """یک پیش‌تنظیم را کپی می‌کند (با تغییرهای اختیاری)."""
     src = get_preset(kind, key)
     if not src:
         raise DomainError("not_found", http_status=404)
@@ -162,6 +175,7 @@ def duplicate_preset(kind: str, key: str, overrides: dict | None = None) -> dict
 
 
 def update_preset(kind: str, key: str, data: dict) -> dict:
+    """پیش‌تنظیمِ مالک را ویرایش می‌کند (داخلی را نمی‌شود)."""
     if key in _BUILTIN[kind]:
         raise DomainError("conflict", "پیش‌تنظیم‌های پیش‌فرض قابل ویرایش نیستند؛ از آن کپی بگیرید.")
     row = UserPreset.objects.filter(kind=kind, key=key).first()
@@ -175,6 +189,7 @@ def update_preset(kind: str, key: str, data: dict) -> dict:
 
 
 def delete_preset(kind: str, key: str) -> None:
+    """پیش‌تنظیمِ مالک را حذف می‌کند (داخلی را نمی‌شود)."""
     if key in _BUILTIN[kind]:
         raise DomainError("conflict", "پیش‌تنظیم‌های پیش‌فرض حذف نمی‌شوند.")
     n, _ = UserPreset.objects.filter(kind=kind, key=key).delete()
@@ -188,6 +203,7 @@ def delete_preset(kind: str, key: str) -> None:
 def export_bundle(style_keys: list[str] | None = None, theme_keys: list[str] | None = None) -> dict:
     """User presets by default; named keys (including built-ins) are exported as plain copies."""
     def pick(kind: str, keys: list[str] | None) -> list[dict]:
+        """پیش‌تنظیم‌های مالک (یا کلیدهای انتخاب‌شده) را برای بسته برمی‌دارد."""
         rows = list_presets(kind)
         sel = [r for r in rows if (r["key"] in keys if keys else not r["builtin"])]
         fields = _NORMALIZE[kind]({}).keys()
@@ -196,6 +212,7 @@ def export_bundle(style_keys: list[str] | None = None, theme_keys: list[str] | N
 
 
 def import_bundle(bundle: dict) -> dict:
+    """بسته‌ای صادرشده را وارد می‌کند (قالبِ نامعتبر ⇐ خطا)؛ شمارِ واردشده/ردشده را می‌دهد."""
     if not isinstance(bundle, dict) or bundle.get("format") != BUNDLE_FORMAT:
         raise DomainError("validation_error", "این فایل، بستهٔ استایل InstAI نیست.", http_status=400, details={"format": ["invalid"]})
     made = {"styles": [], "themes": []}
@@ -215,6 +232,7 @@ def import_bundle(bundle: dict) -> dict:
 # ------------------------------------------------------------------ prompt composition
 
 def _join(*parts: str) -> str:
+    """تکه‌های پرامپت را بدونِ تکرار با کاما می‌چسباند."""
     seen: list[str] = []
     for p in parts:
         for piece in [x.strip() for x in (p or "").split(",")]:
@@ -257,6 +275,7 @@ def look_of(page, series=None) -> dict:
 
 
 def compose_for(page, series=None) -> dict:
+    """پرامپت و تنظیمِ نهایی «ظاهر» را برای یک صفحه (و سریال) از سبک و تم می‌سازد."""
     lk = look_of(page, series)
     return compose(lk["style_key"], lk["theme_key"], lk["style_notes"])
 
@@ -283,14 +302,17 @@ def visual_patch(style_key: str, theme_key: str | None = None, *, realism: str =
 
 
 def compose_for_page(page) -> dict:
+    """`compose_for` برای صفحه."""
     return compose_for(page)
 
 
 def compose_for_series(series) -> dict:
+    """`compose_for` برای سریال."""
     return compose_for(series.page, series)
 
 
 def compose_for_episode(ep) -> dict:
+    """`compose_for` برای قسمت."""
     return compose_for(ep.series.page, ep.series)
 
 
@@ -335,6 +357,7 @@ def matches(entry: dict, q: str) -> bool:
 
 
 def filter_styles(rows: list[dict], *, q: str = "", group: str = "", realism: str = "", suitability: str = "", family: str = "") -> list[dict]:
+    """سبک‌ها را بر پایهٔ متنِ جست‌وجو، گروه، واقع‌گرایی و مناسب‌بودن فیلتر می‌کند."""
     out = []
     for r in rows:
         if group and r.get("group") != group:

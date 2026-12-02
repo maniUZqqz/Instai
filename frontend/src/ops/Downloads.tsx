@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «دانلودها و زمان‌بندی»: صفِ دانلودها، افزودنِ دانلود (بسته یا مدلِ Ollama) با «الان/ساعت/بازهٔ شبانه» روی این رایانه یا رایانهٔ دوم، و تنظیماتِ زمان‌بندی. داده از `/api/downloads/queue` و `/api/ops/config`.
+ */
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import { Modal, useConfirm } from '../components/feedback'
@@ -21,6 +24,7 @@ function SettingsCard({ cfg, onSaved }: { cfg: OpsConfig; onSaved: () => void })
   const [end, setEnd] = useState(cfg.download_window.split('-')[1] ?? '07:00')
   const [wait, setWait] = useState<number | null>(cfg.max_wait_hours)
   const [keep, setKeep] = useState<number | null>(cfg.retention_days)
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const ok = await act.run(() => api.put<OpsConfig>('/ops/config', { download_mode: mode, download_window: `${start}-${end}`, max_wait_hours: wait ?? 0, retention_days: keep ?? 30 }), { success: t('common.saved') })
     if (ok) onSaved()
@@ -107,10 +111,12 @@ function AddCard({ cat, onAdded }: { cat: Catalog; onAdded: () => void }) {
   )
 }
 
+/** پنجرهٔ تغییرِ زمانِ یک دانلود. */
 function RescheduleModal({ row, onClose, onDone }: { row: QueueRow; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n()
   const act = useAction()
   const when = useRef<When>({ mode: 'now' })
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const ok = await act.run(() => api.post(`/jobs/${row.id}/schedule`, { when: when.current }), { success: t('ops.dl.rescheduled') })
     if (ok) {
@@ -125,6 +131,7 @@ function RescheduleModal({ row, onClose, onDone }: { row: QueueRow; onClose: () 
   )
 }
 
+/** صفحهٔ دانلودها. */
 export default function DownloadsPage() {
   const { t, lang, f } = useI18n()
   useTitle(t('ops.dl.title'))
@@ -133,12 +140,15 @@ export default function DownloadsPage() {
   const list = useQuery<{ jobs: QueueRow[]; config: OpsConfig }>('/downloads/queue', { interval: 4000 })
   const cat = useQuery<Catalog>('/downloads/catalog')
   const [edit, setEdit] = useState<QueueRow | null>(null)
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = () => { list.reload(); cat.reload() }
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = async (r: QueueRow) => {
     if (!(await confirm({ message: t('ops.q.cancel_ask', { title: lang === 'en' ? r.title_en : r.title_fa }), confirmLabel: t('ops.q.cancel'), danger: true }))) return
     await act.run(() => api.post(`/jobs/${r.id}/cancel`, {}), { success: t('mon.cancel_sent') })
     list.reload()
   }
+  /** یک درخواستِ POST می‌فرستد. */
   const post = async (r: QueueRow, path: string, ok: string) => {
     await act.run(() => api.post(`/jobs/${r.id}/${path}`, {}), { success: ok })
     list.reload()

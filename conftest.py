@@ -1,4 +1,6 @@
-"""Pytest bootstrap: an isolated data dir per test run and no real services. Loaded before Django settings."""
+"""راه‌اندازیِ pytest برای کلِ مخزن: پوشهٔ دادهٔ موقت، کلید و موتورهای جعلی (fake)، و خاموش بودنِ همهٔ سرویس‌های واقعی (Ollama، ComfyUI، دیسکِ این رایانه). پیش از تنظیماتِ Django بار می‌شود و همهٔ آزمون‌ها از آن استفاده می‌کنند.
+
+Pytest bootstrap: an isolated data dir per test run and no real services. Loaded before Django settings."""
 import atexit
 import os
 import shutil

@@ -1,4 +1,6 @@
-"""Puppet scene renderer: layered parallax background + rigged actors + camera -> frames (Pillow) -> H.264 (ffmpeg pipe).
+"""رندررِ صحنهٔ عروسک: پس‌زمینهٔ پارالاکسِ لایه‌ای + بازیگرانِ ریگ‌شده + دوربین ⇐ فریم‌ها (Pillow) ⇐ H.264 (لولهٔ ffmpeg). قطعی (همان صحنه و صدا = همان پیکسل)، فقط CPU و بدونِ وابستگیِ اضافه. فراخوان: production/pipeline.py، render/stick/compose.py.
+
+Puppet scene renderer: layered parallax background + rigged actors + camera -> frames (Pillow) -> H.264 (ffmpeg pipe).
 
 Deterministic (same scene + same audio = same pixels), CPU only, no extra dependency. Scene spec (dict):
   {"width", "height", "fps", "duration", "color": "#202028",
@@ -24,6 +26,7 @@ from .rig import Rig
 
 
 def hex_rgb(s: str) -> tuple[int, int, int]:
+    """رنگِ `#rrggbb` را به سه‌تایی می‌دهد (پیش‌فرض تیره)."""
     s = (s or "#202028").lstrip("#")
     return int(s[0:2], 16), int(s[2:4], 16), int(s[4:6], 16)
 
@@ -34,6 +37,7 @@ def camera_at(track: list[dict], t: float) -> tuple[float, float, float]:
         return 0.0, 0.0, 1.0
     keys = sorted(track, key=lambda k: k["t"])
     def val(field: str, default: float) -> float:
+        """مقدارِ یک کانالِ دوربین را در زمانِ t از کلیدها می‌گیرد."""
         return g.track_value([(k["t"], k.get(field, default), k.get("ease", "inout")) for k in keys], t, default)
     return val("x", 0.0), val("y", 0.0), max(1.0, val("zoom", 1.0))
 
@@ -55,7 +59,10 @@ def camera_from_move(move: str, intensity: float, duration: float) -> list[dict]
 
 
 class _Layer:
+    """یک لایهٔ پس‌زمینه با پارالاکس."""
+
     def __init__(self, spec: dict, w: int, h: int):
+        """تصویر و ضریبِ پارالاکس را از مشخصات می‌خواند."""
         self.parallax = float(spec.get("parallax", 0.25))
         self.front = bool(spec.get("front", False))
         im = Image.open(spec["image"])
@@ -73,6 +80,7 @@ class _Layer:
         self.has_alpha = big.getextrema()[3][0] < 255
 
     def draw(self, canvas: Image.Image, cam: tuple[float, float, float]) -> None:
+        """لایه را با جابه‌جاییِ دوربین (و زوم) روی بوم می‌کشد."""
         w, h = canvas.size
         cx, cy, zoom = cam
         zl = 1.0 + (zoom - 1.0) * (0.3 + 0.7 * min(1.5, self.parallax))
@@ -103,7 +111,10 @@ def _blit(canvas: Image.Image, layer: Image.Image, x: int, y: int) -> None:
 
 
 class _Actor:
+    """یک بازیگرِ ریگ‌شده روی صحنه."""
+
     def __init__(self, spec: dict, duration: float, w: int, h: int, zoom_max: float, media_root: Path | None):
+        """ریگ، خطِ زمانیِ حرکت، چشمک و مکان را آماده می‌کند."""
         self.spec = spec
         self.rig = Rig.from_spec(spec["rig"], media_root)
         self.duration = duration
@@ -118,6 +129,7 @@ class _Actor:
         self._images: dict[str, Image.Image] = {}
 
     def image(self, part) -> Image.Image:
+        """تصویرِ یک قطعه (کش‌شده، با مقیاس)."""
         im = self._images.get(part.name)
         if im is None:
             src = Image.open(part.image).convert("RGBA")
@@ -128,6 +140,7 @@ class _Actor:
         return im
 
     def draw(self, canvas: Image.Image, t: float, cam: tuple[float, float, float]) -> None:
+        """قطعه‌های بازیگر را در زمانِ t با ماتریسِ جهانی و ترتیبِ z می‌کشد."""
         w, h = canvas.size
         cx, cy, zoom = cam
         sp = self.spec
@@ -162,7 +175,10 @@ class _Actor:
 
 
 class PuppetRenderer:
+    """رندررِ کلِ صحنه."""
+
     def __init__(self, scene: dict, media_root: Path | None = None):
+        """مشخصاتِ صحنه (اندازه، fps، دوربین، لایه‌ها، بازیگران) و ریشهٔ media را نگه می‌دارد."""
         self.scene = scene
         self.w, self.h = int(scene["width"]), int(scene["height"])
         self.fps = int(scene.get("fps", 15))
@@ -177,9 +193,11 @@ class PuppetRenderer:
 
     @property
     def frames(self) -> int:
+        """تعدادِ کلِ فریم‌ها."""
         return max(2, int(round(self.duration * self.fps)))
 
     def frame(self, t: float) -> Image.Image:
+        """فریمِ زمانِ t را می‌کشد."""
         cam = camera_at(self.camera, t)
         canvas = Image.new("RGBA", (self.w, self.h), self.color + (255,))
         for layer in self.back:

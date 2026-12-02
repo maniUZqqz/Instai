@@ -1,3 +1,6 @@
+/**
+ * هویتِ شخصیت: کارتِ قفلِ هویت (واژه‌ها، پالت، seed، مرجع‌ها، استراتژی)، ویرایشگرِ آدمک چوبی و تختهٔ ثباتِ شخصیت در نماهای قسمت. داده از `/api/characters/<id>/identity` و `/api/episodes/<id>/consistency`.
+ */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { AreaField, Badge, Button, Card, ErrorState, Loading, Notice, NumberField, SelectField, TextField } from '../components/ui'
@@ -24,6 +27,7 @@ const CODE: Record<string, [string, string]> = {
   vision_not_run: ['بررسی عمیق اجرا نشد (مدل بینایی نصب نیست)', 'Deep check not run (no vision model installed)'],
 }
 
+/** متنِ دو زبانهٔ هویتِ شخصیت از روی کلید. */
 const tx = (m: Record<string, [string, string]>, k: string): [string, string] => m[k] ?? [k, k]
 
 /** The identity of one character: stick-figure editor, identity words, colour key, model sheets, strategy and the lock. */
@@ -34,6 +38,7 @@ export function IdentityCard({ characterId, onChanged }: { characterId: number; 
   const act = useAction()
   const [edit, setEdit] = useState<Partial<Lock> | null>(null)
   const [showStick, setShowStick] = useState(false)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const anchorJob = useJobRunner({ onFinished: () => q.reload() })
   const sheetJob = useJobRunner({ onFinished: () => q.reload() })
   if (q.error && !q.data) return <ErrorState error={q.error} onRetry={q.reload} />
@@ -41,7 +46,9 @@ export function IdentityCard({ characterId, onChanged }: { characterId: number; 
   const d = q.data
   const lock = d.lock
   const locked = lock?.status === 'locked'
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (nd: Ident) => { q.setData(nd); onChanged?.() }
+  /** یک درخواستِ API را می‌فرستد و نتیجه را برمی‌گرداند. */
   const call = async (path: string, body: unknown = {}, method: 'post' | 'patch' = 'post') => {
     const nd = await act.run(() => (method === 'post' ? api.post<Ident>(`/characters/${characterId}/identity${path}`, body) : api.patch<Ident>(`/characters/${characterId}/identity${path}`, body)))
     if (nd) { set(nd); setEdit(null) }
@@ -142,6 +149,7 @@ export function IdentityCard({ characterId, onChanged }: { characterId: number; 
   )
 }
 
+/** ویرایشگرِ آدمک چوبی (سر، رنگ‌ها، لوازم) با پیش‌نمایش. */
 function StickEditor({ characterId, opts, start, onSaved }: { characterId: number; opts: Opts; start: Record<string, any>; onSaved: (d: Ident) => void }) {
   const { L, lang } = usePL()
   const act = useAction()
@@ -160,6 +168,7 @@ function StickEditor({ characterId, opts, start, onSaved }: { characterId: numbe
     }, 350)
     return () => window.clearTimeout(timer.current)
   }, [spec, pose, expr, bg])
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (k: string, v: unknown) => setSpec((s) => ({ ...s, [k]: v }))
   const CH: [string, string, string][] = [['head_style', 'شکل سر', 'Head'], ['eye_style', 'چشم', 'Eyes'], ['hat', 'کلاه', 'Hat'], ['hair', 'مو', 'Hair'], ['neck', 'دور گردن', 'Neck'], ['extra', 'اضافه', 'Extra'], ['prop', 'وسیله در دست', 'Prop']]
   const COL: [string, string, string][] = [['limb_colour', 'رنگ دست و پا', 'Limb colour'], ['head_fill', 'رنگ سر', 'Head colour'], ['hat_colour', 'رنگ کلاه', 'Hat colour'], ['hair_colour', 'رنگ مو', 'Hair colour'], ['neck_colour', 'رنگ شال/کراوات', 'Scarf/tie colour'], ['extra_colour', 'رنگ اضافه', 'Extra colour']]
@@ -193,6 +202,7 @@ function StickEditor({ characterId, opts, start, onSaved }: { characterId: numbe
   )
 }
 
+/** یک ردیفِ بررسیِ ثبات. */
 interface CRow { shot: number; label: string; keyframe_url: string | null; stale: boolean; characters: { id: number; name: string; lock_version: number; check: Check | null }[] }
 interface CReport { shots: CRow[]; flagged: number[]; checked: number; ok: number; locked_characters: string[] }
 
@@ -203,6 +213,7 @@ export function ConsistencyBoard({ episodeId }: { episodeId: number }) {
   const act = useAction()
   if (!q.data) return q.error ? <ErrorState error={q.error} onRetry={q.reload} /> : <Loading />
   const r = q.data
+  /** عمل را اجرا می‌کند. */
   const run = async (deep: boolean) => { const d = await act.run(() => api.post<CReport>(`/episodes/${episodeId}/consistency/run`, { deep })); if (d) q.setData(d) }
   const retakes = async () => { const d = await act.run(() => api.post<{ opened: number; report: CReport }>(`/episodes/${episodeId}/consistency/retakes`, {}), { success: L('درخواست بازسازی ثبت شد.', 'Retake requests opened.') }); if (d) q.setData(d.report) }
   return (

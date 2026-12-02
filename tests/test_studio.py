@@ -1,4 +1,6 @@
-"""The studio workflow end to end with the fake text provider: templates, source lookup (mocked), brainstorm boards, canon research, consequence map,
+"""استودیو: اتاقِ توسعه و پیش‌تولید.
+
+The studio workflow end to end with the fake text provider: templates, source lookup (mocked), brainstorm boards, canon research, consequence map,
 timeline, series bible, composition, development approval, automation-level gates, pre-production stages, casting, design sheets, translation, retakes,
 text-model choice per page and task."""
 from __future__ import annotations
@@ -11,6 +13,7 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def make_page(api, fmt="anime_whatif", level="manual", **extra):
+    """تابعِ کمکیِ آزمون: make page."""
     body = {"name": "صفحهٔ آزمایشی", "format": fmt, "languages": ["fa"], "idea": "ایده", "automation_level": level, **extra}
     r = api.post("/api/pages", body, format="json")
     assert r.status_code == 201, r.content
@@ -18,26 +21,31 @@ def make_page(api, fmt="anime_whatif", level="manual", **extra):
 
 
 def make_series(api, page_id, title="مجموعهٔ آزمایشی", **extra):
+    """تابعِ کمکیِ آزمون: make series."""
     r = api.post(f"/api/pages/{page_id}/series", {"title": title, "premise": "", "target_episodes": 4, **extra}, format="json")
     assert r.status_code == 201, r.content
     return r.json()
 
 
 def dev(api, sid):
+    """تابعِ کمکیِ آزمون: dev."""
     return api.get(f"/api/series/{sid}/development").json()
 
 
 def step(d, key):
+    """تابعِ کمکیِ آزمون: step."""
     return next(s for s in d["steps"] if s["key"] == key)
 
 
 def run_job(api, worker, resp, expect="succeeded"):
+    """تابعِ کمکیِ آزمون: run job."""
     return finish(api, worker, resp, expect=expect)
 
 
 # ------------------------------------------------------------------ templates
 
 def test_builtin_templates_and_user_template(api):
+    """آزمون: builtin templates and user template."""
     t = api.get("/api/templates").json()
     keys = {x["key"] for x in t["templates"]}
     assert {"anime_whatif", "recurring_character", "concept_explainer", "custom"} <= keys
@@ -70,6 +78,7 @@ def test_builtin_templates_and_user_template(api):
 # ------------------------------------------------------------------ What-If, the whole development room
 
 def test_whatif_development_room_end_to_end(api, worker):
+    """آزمون: whatif development room end to end."""
     page = make_page(api, "anime_whatif", "manual")
     assert page["template_key"] == ""
     s = make_series(api, page["id"])
@@ -177,6 +186,7 @@ def test_manual_source_works_when_the_internet_is_blocked(api, worker, monkeypat
     settings_store.set_setting("research_fetch", "off")
 
     def blocked(*a, **kw):
+        """تابعِ کمکیِ آزمون: blocked."""
         raise requests.ConnectionError("blocked")
 
     monkeypatch.setattr(research_series, "http_post", blocked)
@@ -202,6 +212,7 @@ def test_manual_source_works_when_the_internet_is_blocked(api, worker, monkeypat
 # ------------------------------------------------------------------ the other two templates
 
 def test_recurring_character_template(api, worker):
+    """آزمون: recurring character template."""
     page = make_page(api, "recurring_character")
     s = make_series(api, page["id"])
     d = dev(api, s["id"])
@@ -220,6 +231,7 @@ def test_recurring_character_template(api, worker):
 
 
 def test_explainer_template_sourced_claims_and_factcheck_rule(api, worker):
+    """آزمون: explainer template sourced claims and factcheck rule."""
     from instai.core import settings_store
 
     settings_store.set_setting("research_fetch", "fake")
@@ -242,6 +254,7 @@ def test_explainer_template_sourced_claims_and_factcheck_rule(api, worker):
 # ------------------------------------------------------------------ gates follow the automation level
 
 def _prep_series_until_bible(api, worker, level):
+    """تابعِ کمکیِ آزمون: prep series until bible."""
     from instai.core import settings_store
 
     settings_store.set_setting("research_fetch", "fake")
@@ -253,6 +266,7 @@ def _prep_series_until_bible(api, worker, level):
 
 
 def test_gates_follow_the_automation_level(api, worker):
+    """آزمون: gates follow the automation level."""
     # manual: the bible waits for a click
     _, s = _prep_series_until_bible(api, worker, "manual")
     d = dev(api, s["id"])
@@ -281,6 +295,7 @@ def test_gates_follow_the_automation_level(api, worker):
 # ------------------------------------------------------------------ text model per page and task
 
 def test_text_model_choice_per_page_and_task_with_fallback(api, monkeypatch):
+    """آزمون: text model choice per page and task with fallback."""
     from instai.agents import llm
     from instai.pages.models import ContentPage
     from instai.providers.base import ProviderError
@@ -304,9 +319,12 @@ def test_text_model_choice_per_page_and_task_with_fallback(api, monkeypatch):
     from instai.providers.fake import FakeProvider
 
     class Down(FakeProvider):
+        """کلاسِ کمکیِ آزمون: Down."""
+
         name = "down"
 
         def generate(self, *a, **k):
+            """تابعِ کمکیِ آزمون: generate."""
             raise ProviderError("offline")
 
     ok = FakeProvider()
@@ -335,6 +353,7 @@ def test_job_uses_the_pages_own_provider(api, worker):
 # ------------------------------------------------------------------ pre-production
 
 def _episode_with_storyboard(api, worker, level="manual", studio_mode=True):
+    """تابعِ کمکیِ آزمون: episode with storyboard."""
     page = make_page(api, "recurring_character", level)
     if studio_mode:
         api.put(f"/api/pages/{page['id']}/profiles/production", {"studio_mode": True}, format="json")
@@ -351,6 +370,7 @@ def _episode_with_storyboard(api, worker, level="manual", studio_mode=True):
 
 
 def test_preproduction_stages_gate_and_studio_mode(api, worker):
+    """آزمون: preproduction stages gate and studio mode."""
     from instai.core import settings_store
 
     settings_store.set_setting("tts_engine", "fake")
@@ -407,11 +427,13 @@ def test_preproduction_stages_gate_and_studio_mode(api, worker):
 
 
 def test_studio_mode_off_keeps_the_old_flow(api, worker):
+    """آزمون: studio mode off keeps the old flow."""
     _, _, ep = _episode_with_storyboard(api, worker, studio_mode=False)
     assert api.post(f"/api/episodes/{ep}/approve-storyboard").status_code == 200
 
 
 def test_assisted_level_auto_passes_the_light_stages(api, worker):
+    """آزمون: assisted level auto passes the light stages."""
     from instai.core import settings_store
 
     settings_store.set_setting("tts_engine", "fake")
@@ -423,6 +445,7 @@ def test_assisted_level_auto_passes_the_light_stages(api, worker):
 
 
 def test_translate_episode_and_retake(api, worker):
+    """آزمون: translate episode and retake."""
     page, s, ep = _episode_with_storyboard(api, worker, studio_mode=False)
     j = run_job(api, worker, api.post(f"/api/episodes/{ep}/translate", {"language": "en"}, format="json"))
     assert j["result"]["blocks"] >= 3 and j["result"]["shots"] >= 1
@@ -447,6 +470,7 @@ def test_translate_episode_and_retake(api, worker):
 
 @pytest.mark.slow
 def test_animatic_renders_a_video(api, worker, ffmpeg_available):
+    """آزمون: animatic renders a video."""
     from instai.core import settings_store
 
     settings_store.set_setting("tts_engine", "fake")
@@ -461,6 +485,7 @@ def test_animatic_renders_a_video(api, worker, ffmpeg_available):
 
 
 def test_errors_are_answered_in_english_when_the_browser_asks(api):
+    """آزمون: errors are answered in english when the browser asks."""
     import re
 
     page = make_page(api, "custom")

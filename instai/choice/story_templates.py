@@ -1,4 +1,6 @@
-"""Ready-made choice stories (Persian): complete, hand-written branching stories with ORIGINAL characters, so the owner can start from a real story even when no
+"""داستان‌های انتخابیِ آماده (فارسی): داستان‌های شاخه‌ایِ کامل و دست‌نویس با شخصیت‌های اصیل، تا مالک حتی بدونِ مدل از یک داستانِ واقعی شروع کند (برنامه‌ریز به‌جای جای‌نگهدار از این‌ها استفاده می‌کند): زندان، زامبی، خانهٔ ارواح، کارآگاه، فضا، چغر.
+
+Ready-made choice stories (Persian): complete, hand-written branching stories with ORIGINAL characters, so the owner can start from a real story even when no
 text model is reachable (the planner falls back to these instead of placeholder text), and a language model has real examples of the form.
 
 Every story is plain data: a cast of stick-figure specs (see render/stick/spec.py) and posts (id, title, text, location = a stick background, characters, pose,
@@ -16,11 +18,13 @@ import copy
 
 
 def P(pid: str, title: str, text: str, where: str, who: list[str], pose: str = "stand", expr: str = "neutral", go: tuple = (), end: str = "") -> dict:
+    """یک پستِ قالب (شناسه، عنوان، متن، مکان، شخصیت‌ها، ژست، حالت، گزینه‌ها ...) را می‌سازد."""
     return {"id": pid, "title": title, "text": text, "location": where, "characters": list(who), "pose": pose, "expression": expr,
             "choices": [{"label": a, "to": b} for a, b in go], "ending": end, "kind": "ending" if end else "story"}
 
 
 def C(name: str, role: str, appearance: str, **spec) -> dict:
+    """یک شخصیتِ قالب (نام، نقش، ظاهر، مشخصاتِ آدمک چوبی) را می‌سازد."""
     return {"name": name, "role": role, "appearance": appearance, "spec": spec}
 
 
@@ -259,6 +263,7 @@ for _t in TEMPLATES:
 
 
 def get(key: str) -> dict | None:
+    """قالب را با کلید می‌دهد (یا None)."""
     return BY_KEY.get(key)
 
 

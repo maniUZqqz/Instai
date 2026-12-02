@@ -1,3 +1,6 @@
+/**
+ * هوک‌های مشترکِ داده و عمل: `useQuery` (خواندن از API با تازه‌سازیِ خودکار)، `useAction` (اجرای یک عمل با وضعیتِ در حال کار و خطا)، `useJobPoll`/`useJobRunner` (پیگیریِ کارِ صف)، `useStored` (حالتِ ذخیره‌شده در مرورگر)، `useTitle` (عنوانِ برگه) و `useHashTab` (زبانهٔ فعال در `#hash`).
+ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, errorText, ApiError } from './api/client'
 import type { Job } from './api/types'
@@ -35,6 +38,7 @@ export function useQuery<T>(path: string | null, opts: { interval?: number | ((d
     const ctrl = new AbortController()
     setState((s) => (s.path === path ? s : { path, data: undefined, error: null, loading: true }))
     if (state.path !== path) dataRef.current = undefined
+    /** عمل را اجرا می‌کند. */
     const run = async () => {
       if (document.hidden && dataRef.current !== undefined) {
         timer = window.setTimeout(run, 2000)
@@ -62,6 +66,7 @@ export function useQuery<T>(path: string | null, opts: { interval?: number | ((d
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [path, tick])
 
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = useCallback(() => setTick((n) => n + 1), [])
   const setData = useCallback((d: T | undefined | ((prev: T | undefined) => T | undefined)) => {
     setState((s) => {
@@ -79,6 +84,7 @@ export function useAction() {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  /** عمل را اجرا می‌کند. */
   const run = useCallback(
     async <T,>(fn: () => Promise<T>, o?: { success?: string; silent?: boolean }): Promise<T | undefined> => {
       setBusy(true)
@@ -102,6 +108,7 @@ export function useAction() {
 }
 
 const TERMINAL = ['succeeded', 'failed', 'cancelled']
+/** True اگر وضعیتِ کار پایانی است (موفق، ناموفق، لغو). */
 export const isTerminal = (j: Pick<Job, 'status'> | null | undefined) => !!j && TERMINAL.includes(j.status)
 
 /** Poll one job every ~1.5 s until it is finished. */
@@ -159,6 +166,7 @@ export function useJobRunner<R = Record<string, any>>(opts: { onSucceeded?: (j: 
     if (j.status === 'succeeded') optsRef.current.onSucceeded?.(j)
   })
   const job = polled ?? seed
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = useCallback(
     async (fn: () => Promise<{ job?: Job | null } | undefined>) => {
       setStarting(true)
@@ -186,6 +194,7 @@ export function useJobRunner<R = Record<string, any>>(opts: { onSucceeded?: (j: 
     setSeed(null)
     setJobId(id)
   }, [])
+  /** مقدارها را به حالتِ اولیه برمی‌گرداند. */
   const reset = useCallback(() => {
     setJobId(null)
     setSeed(null)
@@ -217,6 +226,7 @@ export function useStored<T extends string>(key: string, initial: T): [T, (v: T)
       return initial
     }
   })
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = useCallback(
     (nv: T) => {
       setV(nv)
@@ -240,6 +250,7 @@ export function useTitle(title: string | undefined) {
 
 /** A tab kept in the URL hash (#arcs) so reload and the back button keep it. */
 export function useHashTab<T extends string>(keys: readonly T[], def: T): [T, (k: T) => void] {
+  /** مقدار را می‌خواند. */
   const read = (): T => {
     const h = window.location.hash.slice(1)
     return (keys as readonly string[]).includes(h) ? (h as T) : def
@@ -251,6 +262,7 @@ export function useHashTab<T extends string>(keys: readonly T[], def: T): [T, (k
     return () => window.removeEventListener('hashchange', on)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = useCallback((k: T) => {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${k}`)
     setTab(k)
@@ -260,6 +272,7 @@ export function useHashTab<T extends string>(keys: readonly T[], def: T): [T, (k
 
 /** Like useHashTab but returns null when the URL has no (valid) hash, so the caller can pick a smart default. */
 export function useHashTabOpt<T extends string>(keys: readonly T[]): [T | null, (k: T) => void] {
+  /** مقدار را می‌خواند. */
   const read = (): T | null => {
     const h = window.location.hash.slice(1)
     return (keys as readonly string[]).includes(h) ? (h as T) : null
@@ -271,6 +284,7 @@ export function useHashTabOpt<T extends string>(keys: readonly T[]): [T | null, 
     return () => window.removeEventListener('hashchange', on)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = useCallback((k: T) => {
     window.history.replaceState(window.history.state, '', `${window.location.pathname}${window.location.search}#${k}`)
     setTab(k)

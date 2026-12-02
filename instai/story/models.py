@@ -1,3 +1,6 @@
+"""مدل‌های دیتابیسِ داستان: سریال (`Series`)، قوس (`StoryArc`)، قسمت (`Episode`)، رویداد و نسخهٔ قسمت، صحنه (`Scene`)، نما (`Shot`)، حافظهٔ داستان
+(`StoryMemory`/`StoryMemoryEntry`) و منبع (`Source`).
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -6,6 +9,8 @@ from . import states
 
 
 class Series(models.Model):
+    """یک سریال: عنوان، فرض، نقطهٔ انشعاب و خط زمانیِ جایگزین (What-If)، قواعدِ محتوا، منبع و فرانچایز، ظاهر، قالب، وضعیتِ توسعه."""
+
     page = models.ForeignKey("pages.ContentPage", related_name="series", on_delete=models.CASCADE)
     title = models.CharField(max_length=200)
     premise = models.TextField(blank=True, default="")
@@ -27,11 +32,15 @@ class Series(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
         verbose_name_plural = "series"
 
 
 class StoryArc(models.Model):
+    """یک قوس (فصل) از سریال."""
+
     series = models.ForeignKey(Series, related_name="arcs", on_delete=models.CASCADE)
     index = models.IntegerField(default=1)
     title = models.CharField(max_length=200)
@@ -40,11 +49,15 @@ class StoryArc(models.Model):
     cliffhanger = models.TextField(blank=True, default="")
 
     class Meta:
+        """به ترتیبِ سریال و شماره؛ هر شماره یکتاست."""
+
         ordering = ["series_id", "index"]
         unique_together = [("series", "index")]
 
 
 class Episode(models.Model):
+    """یک قسمت: شماره، عنوان، لاگ‌لاین، وضعیت (ماشینِ وضعیت)، فیلم‌نامه، برآورد، استودیو، ترجمه‌ها، کپشن."""
+
     series = models.ForeignKey(Series, related_name="episodes", on_delete=models.CASCADE)
     arc = models.ForeignKey(StoryArc, null=True, blank=True, on_delete=models.SET_NULL, related_name="episodes")
     number = models.IntegerField(default=1)
@@ -69,6 +82,8 @@ class Episode(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """به ترتیبِ سریال و شماره؛ هر شماره یکتاست."""
+
         ordering = ["series_id", "number"]
         unique_together = [("series", "number")]
 
@@ -84,6 +99,8 @@ class EpisodeEvent(models.Model):
     at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ ثبت."""
+
         ordering = ["id"]
 
 
@@ -97,10 +114,14 @@ class EpisodeVersion(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
 class Scene(models.Model):
+    """یک صحنه از قسمت (مکان، خلاصه، شخصیت‌ها)."""
+
     episode = models.ForeignKey(Episode, related_name="scenes", on_delete=models.CASCADE)
     index = models.IntegerField(default=1)
     title = models.CharField(max_length=200, blank=True, default="")
@@ -110,11 +131,15 @@ class Scene(models.Model):
     approved = models.BooleanField(default=False)
 
     class Meta:
+        """به ترتیبِ قسمت و شماره؛ هر شماره یکتاست."""
+
         ordering = ["episode_id", "index"]
         unique_together = [("episode", "index")]
 
 
 class Shot(models.Model):
+    """یک نما: توصیف، پرامپتِ تصویر، روایت، مدت، فنِ تولید (`TECHNIQUES`)، دوربین، seed و ..."""
+
     TECHNIQUES = [(t, t) for t in ["still_kenburns", "parallax_25d", "puppet_2d", "motion_graphics", "wan_i2v", "wan_flf",
                                    "talking_video", "three_d"]]
     scene = models.ForeignKey(Scene, related_name="shots", on_delete=models.CASCADE)
@@ -136,6 +161,8 @@ class Shot(models.Model):
     last_error = models.TextField(blank=True, default="")
 
     class Meta:
+        """به ترتیبِ صحنه و شماره؛ هر شماره یکتاست."""
+
         ordering = ["scene_id", "index"]
         unique_together = [("scene", "index")]
 
@@ -148,6 +175,8 @@ class StoryMemory(models.Model):
 
 
 class StoryMemoryEntry(models.Model):
+    """یک ورودیِ حافظهٔ داستان: نوع (fact، character_state، relationship، timeline، open_thread، episode_summary، future_goal)، موضوع، متن و وضعیت."""
+
     KINDS = [("fact", "fact"), ("character_state", "character_state"), ("relationship", "relationship"),
              ("timeline", "timeline"), ("open_thread", "open_thread"), ("episode_summary", "episode_summary"),
              ("future_goal", "future_goal")]
@@ -161,6 +190,8 @@ class StoryMemoryEntry(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ ثبت؛ شاخص روی (حافظه، نوع، وضعیت)."""
+
         ordering = ["id"]
         indexes = [models.Index(fields=["memory", "kind", "status"])]
 
@@ -186,4 +217,6 @@ class Source(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ ثبت."""
+
         ordering = ["id"]

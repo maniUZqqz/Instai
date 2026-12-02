@@ -1,4 +1,6 @@
-"""Built-in ideas: mystery scenarios. The first two are the owner's own ideas (teleportation, the million-dollar escape); the rest are original premises
+"""ایده‌های داخلی: سناریوهای رازآلود. دو ایدهٔ اول از خودِ مالک است (تله‌پورت، فرار با یک میلیون دلار) و بقیه فرض‌های اصیل برای مینی‌سریال‌های کوتاه با آدم‌ها و مکان‌ها و قاعده‌های ساختگی.
+
+Built-in ideas: mystery scenarios. The first two are the owner's own ideas (teleportation, the million-dollar escape); the rest are original premises
 for short mini-series, with made-up people, places and rules. No real person, brand, franchise or event."""
 from __future__ import annotations
 

@@ -1,4 +1,6 @@
-"""Ollama on the GPU, completely (0.8.0): the context size, the layers and the cache settings that keep the owner's models on the graphics card.
+"""Ollama کاملاً روی GPU: اندازهٔ زمینه (num_ctx)، تعدادِ لایه‌ها و تنظیمِ کشِ KV را طوری انتخاب می‌کند که مدل‌های مالک روی کارت گرافیک بمانند؛ و دکمهٔ «اعمال تنظیمات Ollama» (Flash Attention و کشِ فشرده) را پیاده می‌کند. فراخوان: providers/ollama.py، core/api_gpu.py.
+
+Ollama on the GPU, completely (0.8.0): the context size, the layers and the cache settings that keep the owner's models on the graphics card.
 
 The owner's models are never changed (no pull, no delete, no re-quantising); only HOW they are loaded:
 
@@ -145,6 +147,7 @@ def apply_env() -> dict:
 
 
 def ollama_app_path() -> str:
+    """مسیرِ برنامهٔ دسکتاپِ Ollama در ویندوز (`ollama app.exe`) یا رشتهٔ خالی."""
     for base in (os.environ.get("LOCALAPPDATA", ""), os.environ.get("ProgramFiles", "")):
         for rel in (r"Programs\Ollama\ollama app.exe", r"Ollama\ollama app.exe"):
             p = os.path.join(base, rel) if base else ""

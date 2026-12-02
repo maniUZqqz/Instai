@@ -1,4 +1,6 @@
-"""Django settings for InstAI - a local, single-user application."""
+"""تنظیماتِ Django برای InstAI (برنامهٔ محلی و تک‌کاربره): خواندنِ `.env`، کلیدِ ثابتِ هر نصب، HOST/PORT (پیش‌فرض 127.0.0.1:8765)، پوشه‌های data/media/models/tools، پایگاهِ SQLite در حالتِ WAL، DRF با خطای یکسان، لاگِ JSON بی‌راز و برنامه‌های نصب‌شده (`INSTALLED_APPS`). در آزمون (`INSTAI_TESTING` یا pytest) دادهٔ موقت استفاده می‌شود.
+
+Django settings for InstAI - a local, single-user application."""
 from __future__ import annotations
 
 import os
@@ -15,6 +17,7 @@ from .version import VERSION  # noqa: E402  (the VERSION file at the project roo
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
+    """متغیرِ محیطی را به True/False تبدیل می‌کند (1، true، yes، on = درست)؛ نبود ⇐ مقدار پیش‌فرض."""
     return os.environ.get(name, "1" if default else "0").strip().lower() in ("1", "true", "yes", "on")
 
 
