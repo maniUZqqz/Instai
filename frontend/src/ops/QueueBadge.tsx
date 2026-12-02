@@ -1,3 +1,4 @@
+/** نشانِ شمارندهٔ صفِ پردازش در نوارِ بالا (پیوند به صفحهٔ صف). */
 import { Link } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useQuery } from '../hooks'

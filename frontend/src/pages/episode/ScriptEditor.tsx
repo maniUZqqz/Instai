@@ -1,3 +1,4 @@
+/** ویرایشگرِ فیلم‌نامهٔ قسمت: بلوک‌ها، آمارِ زنده (کلمات و مدتِ خواندن)، تولید با مدل و تأیید. */
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api/client'
 import type { Character, Episode, Script, ScriptBlock } from '../../api/types'

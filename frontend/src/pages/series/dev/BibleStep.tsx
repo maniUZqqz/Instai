@@ -1,3 +1,4 @@
+/** گامِ «بایبلِ سریال» در اتاقِ توسعه: جهان، قواعد، شخصیت‌ها و قوس‌ها با تولید، تأیید و پس‌گرفتن. */
 import { useEffect, useState } from 'react'
 import { api } from '../../../api/client'
 import type { Bible, BibleCharacter, BibleData, Development } from '../../../api/types'

@@ -1,3 +1,4 @@
+/** ویرایشگرِ استوری‌بوردِ قسمت: صحنه‌ها و نماها (توصیف، پرامپتِ تصویر، مدت، فنِ تولید)، تولید با مدل و تأیید. */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../api/client'
 import type { Episode, EpisodeEstimate, PageDetail, Preflight, Shot, ShotFallback } from '../../api/types'

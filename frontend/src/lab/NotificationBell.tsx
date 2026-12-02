@@ -1,3 +1,4 @@
+/** زنگِ اعلان‌ها در نوارِ بالا: شمارِ خوانده‌نشده و فهرستِ کشوییِ آخرین اعلان‌ها (`/api/notifications`). */
 import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { api } from '../api/client'

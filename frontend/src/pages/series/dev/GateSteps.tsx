@@ -1,3 +1,4 @@
+/** گام‌های پایانیِ اتاقِ توسعه: «ترکیبِ نهایی» و «تأییدِ توسعه» که قسمت‌ها را باز می‌کند. */
 import { api } from '../../../api/client'
 import type { Development, SeriesDetail } from '../../../api/types'
 import { ErrorState, Loading, Badge, Button, Card, LinkButton, Notice } from '../../../components/ui'

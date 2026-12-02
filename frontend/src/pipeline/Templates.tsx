@@ -1,3 +1,4 @@
+/** گالریِ داستان‌ها و فصل‌های آماده برای شروعِ سریع (داستانِ انتخابی و مینی‌سریال). */
 import { useState } from 'react'
 import { Badge, Button, ErrorState, Loading } from '../components/ui'
 import { useQuery } from '../hooks'

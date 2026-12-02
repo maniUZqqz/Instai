@@ -1,3 +1,4 @@
+/** اتاقِ توسعهٔ سریال: قالب، گام‌ها (هر گام کامپوننتی در `dev/`) و تأیید/بازگشایی؛ کارتِ «ظاهرِ سریال». داده از `/api/series/<id>/development`. */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { Development, DevStepState } from '../../api/types'

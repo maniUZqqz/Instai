@@ -1,3 +1,4 @@
+/** گامِ «منبع»: جست‌وجوی سریالِ واقعی در فهرست‌های عمومی، انتخابِ نامزد یا پاک کردن. */
 import { useState } from 'react'
 import { api } from '../../../api/client'
 import type { Development, SourceCandidate, SourceSearchResult } from '../../../api/types'

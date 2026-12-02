@@ -1,3 +1,4 @@
+/** اجزای مشترکِ گام‌های اتاقِ توسعه: عنوان و راهنمای گام، نشانِ وضعیت، قابِ گام و نشان‌های منبع. */
 import type { ReactNode } from 'react'
 import { api } from '../../../api/client'
 import type { DevStepState, Development, Job, StepStatus, TemplateStep } from '../../../api/types'

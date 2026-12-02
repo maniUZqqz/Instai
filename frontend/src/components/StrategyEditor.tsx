@@ -1,3 +1,4 @@
+/** ویرایشگرِ استراتژیِ محتوا (جایگاه، ستون‌ها، لحن، مخاطب) که مدل پیشنهاد داده و مالک پیش از اعمال ویرایش می‌کند. */
 import type { Strategy } from '../api/types'
 import { useI18n } from '../i18n'
 import { AreaField, Button, Card, NumberField, StringListField, TagsField, TextField } from './ui'

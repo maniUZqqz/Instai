@@ -1,3 +1,4 @@
+/** زبانهٔ «پروفایل‌ها» در کارگاهِ صفحه: فرم‌های شش پروفایل (هویت، بصری، صدا، تولید، انتشار، استراتژی) با ذخیره و قالب. */
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { Formats, PageDetail, ProfileKind, ProfileTemplate, Strategy } from '../../api/types'

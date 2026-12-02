@@ -1,3 +1,4 @@
+/** گام‌های دادهٔ اتاقِ توسعه: «نقشهٔ پیامدها»، «خطِ زمانیِ جایگزین»، «پروفایلِ شخصیت‌ها» و «راستی‌آزمایی». */
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../../api/client'
 import type { Development } from '../../../api/types'

@@ -1,3 +1,4 @@
+/** گامِ «طوفانِ ایده»: تخته‌ها، تولیدِ ایده با مدل، امتیاز، بازنویسی، ادغام و تأیید. */
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../../api/client'
 import type { Idea } from '../../../api/types'

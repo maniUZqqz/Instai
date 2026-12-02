@@ -1,3 +1,4 @@
+/** زبانهٔ «انتشار» در کارگاهِ صفحه: مرکزِ انتشار (کپشن، هشتگ، کاور، زمان، بستهٔ تحویل، مقصدها). هیچ‌چیز خودکار منتشر نمی‌شود. */
 import { useEffect, useState } from 'react'
 import { api } from '../../api/client'
 import type { EpisodeBrief, PageBrief, Publication } from '../../api/types'

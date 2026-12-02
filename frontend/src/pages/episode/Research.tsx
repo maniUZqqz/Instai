@@ -1,3 +1,4 @@
+/** زبانهٔ «پژوهش» قسمت: منبع‌ها و ادعاها، نسخه‌های فیلم‌نامه/استوری‌بورد با بازگردانی و تاریخچهٔ رویدادها. */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { Episode, EpisodeEvent, EpisodeVersion, ResearchClaim } from '../../api/types'

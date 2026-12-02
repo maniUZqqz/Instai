@@ -1,3 +1,4 @@
+/** کارتِ بازشونده (`Fold`) با `<details>` بومی؛ در صفحه‌های رابط برای بخش‌های کم‌اهمیت‌تر استفاده می‌شود. */
 import type { ReactNode } from 'react'
 
 /** A card that opens and closes (a native <details>: keyboard, screen readers and "find in page" work without any script). It keeps the long, rarely needed

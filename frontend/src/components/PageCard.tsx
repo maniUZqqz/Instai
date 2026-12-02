@@ -1,3 +1,4 @@
+/** کارتِ یک صفحهٔ محتوایی در فهرستِ صفحه‌ها (نام، قالب، شمارِ سریال و قسمت). */
 import type { PageBrief } from '../api/types'
 import { useFormats } from '../formats'
 import { useI18n } from '../i18n'

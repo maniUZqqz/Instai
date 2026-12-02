@@ -1,3 +1,4 @@
+/** زبانهٔ «تولید» در ویرایشگرِ قسمت: شروعِ تولید (پیش‌نویس/نهایی)، برآوردِ زمان، پیشرفتِ کارها، ویدئو و کنترلِ کیفیت. */
 import { api } from '../../api/client'
 import type { Episode, EpisodeEstimate, Job, PageDetail, Shot } from '../../api/types'
 import { useChoose, useConfirm } from '../../components/feedback'

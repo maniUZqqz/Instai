@@ -1,3 +1,4 @@
+/** پخش‌کنندهٔ ویدئوی قسمت و خلاصهٔ کنترلِ کیفیت. */
 import type { ReactNode } from 'react'
 import type { Episode, VideoAsset } from '../../api/types'
 import { Badge } from '../../components/ui'

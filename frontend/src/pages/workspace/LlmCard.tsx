@@ -1,3 +1,4 @@
+/** کارتِ «مدلِ متنِ هر وظیفه» در پروفایلِ تولیدِ صفحه: برای هر گروهِ وظیفه (ایده، پژوهش، بایبل، فیلم‌نامه، ترجمه، استراتژی) ارائه‌دهنده و مدل. */
 import type { LlmConfig, LlmSpec, ProviderInfo, SettingsPayload } from '../../api/types'
 import { Badge, Notice, SelectField, TextField } from '../../components/ui'
 import { useQuery } from '../../hooks'

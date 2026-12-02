@@ -1,3 +1,6 @@
+/**
+ * زبانهٔ «استودیو» (پیش‌تولید): مرحله‌ها و دروازهٔ تأیید، انیماتیک، برگه‌های طراحی، انتخابِ صدا، بازگرفتِ نما و ترجمه. داده از `/api/episodes/<id>/studio`.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api/client'
 import type { CastingRow, DesignSheet, Episode, PageDetail, Retake, StageRow, StudioPayload } from '../../api/types'

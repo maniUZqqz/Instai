@@ -1,3 +1,4 @@
+/** کارتِ کپشنِ قسمت: پیش‌فرضِ صفحه یا جایگزینِ همین قسمت (با `CaptionPicker`). داده از `/api/episodes/<id>/captions`. */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { CaptionCatalogue, CaptionConfig, Episode, EpisodeCaptions } from '../../api/types'

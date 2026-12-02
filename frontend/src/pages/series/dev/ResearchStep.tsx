@@ -1,3 +1,4 @@
+/** گامِ «پژوهش» اتاقِ توسعه: پژوهشِ canon (سریالِ واقعی) یا موضوعی، با منبع و ادعاهای ارجاع‌دار. */
 import { useState } from 'react'
 import { api } from '../../../api/client'
 import type { ResearchDocT } from '../../../api/types'

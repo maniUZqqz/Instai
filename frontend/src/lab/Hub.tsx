@@ -1,3 +1,4 @@
+/** صفحهٔ اولِ «آزمایشگاه تولید»: کاشی‌های پیوند به بخش‌ها (فهرست از `registry.ts`). */
 import { Badge, Card, Link, PageHead } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useTitle } from '../hooks'

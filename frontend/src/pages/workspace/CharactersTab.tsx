@@ -1,3 +1,4 @@
+/** زبانهٔ «شخصیت‌ها» در کارگاهِ صفحه: افزودن، ویرایش، تأیید و مرجع‌ها (تصویر، برگه، LoRA، صدا). */
 import { useState } from 'react'
 import { api } from '../../api/client'
 import type { Character } from '../../api/types'

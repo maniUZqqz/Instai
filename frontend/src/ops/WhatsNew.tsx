@@ -1,3 +1,4 @@
+/** صفحهٔ «چه خبر»: تغییراتِ هر نسخه به زبانِ رابط (از `/api/version/changelog`). */
 import { Async, Badge, Card, CardSkeletons, PageHead } from '../components/ui'
 import { useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'

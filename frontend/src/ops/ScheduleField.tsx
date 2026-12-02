@@ -1,3 +1,4 @@
+/** فیلدِ «چه زمانی» برای کارهای دانلود (الان، ساعتِ مشخص، بازهٔ شبانه) که به رشتهٔ `when` سرور تبدیل می‌شود. */
 import { useEffect, useId, useState } from 'react'
 import { useQuery } from '../hooks'
 import { useI18n } from '../i18n'

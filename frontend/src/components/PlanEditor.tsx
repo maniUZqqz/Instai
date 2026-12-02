@@ -1,3 +1,4 @@
+/** ویرایشگرِ برنامهٔ سریال (قوس‌ها و قسمت‌ها) که مدل پیشنهاد داده و مالک پیش از اعمال ویرایش می‌کند. */
 import type { SeriesPlan } from '../api/types'
 import { useI18n } from '../i18n'
 import { AreaField, Button, Card, NumberField, SelectField, StringListField, TextField } from './ui'

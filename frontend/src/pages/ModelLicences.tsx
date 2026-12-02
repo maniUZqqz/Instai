@@ -1,3 +1,4 @@
+/** جدولِ مجوزِ مدل‌ها و ابزارها (در صفحهٔ «مدل‌ها»): نامِ مدل، مجوز، تجاری‌بودن و تاریخِ تأیید. */
 import { useState } from 'react'
 import type { ModelRow, ModelsPayload } from '../api/types'
 import { Async, Badge, CardSkeletons, Link, type Tone } from '../components/ui'

@@ -1,3 +1,4 @@
+/** صفحهٔ کاملِ اعلان‌ها: فهرست، علامتِ خوانده و رفتن به پیوندِ هر اعلان. */
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'

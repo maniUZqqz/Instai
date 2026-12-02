@@ -1,3 +1,4 @@
+/** فهرستِ صفحه‌های محتوایی (کارت‌ها) و دکمهٔ «صفحهٔ تازه». */
 import { useState } from 'react'
 import type { PageBrief } from '../api/types'
 import { PageCard } from '../components/PageCard'

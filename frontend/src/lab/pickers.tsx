@@ -1,3 +1,4 @@
+/** انتخابگرهای مشترکِ آزمایشگاه (صفحه، قسمت) که انتخاب را در پارامترهای آدرس نگه می‌دارند تا لینک‌پذیر باشد. */
 import { useCallback, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Empty, LinkButton, Loading, SelectField } from '../components/ui'

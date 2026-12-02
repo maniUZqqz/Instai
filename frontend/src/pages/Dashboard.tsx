@@ -1,3 +1,4 @@
+/** صفحهٔ اول: خلاصهٔ صفحه‌ها، قسمت‌های در جریان، کارهای صف، انتشارها و رایانه‌ها (از `/api/dashboard`). */
 import type { Dashboard as DashboardData } from '../api/types'
 import { GpuMeter, JobView, StateBadge } from '../components/domain'
 import { PageCard } from '../components/PageCard'
