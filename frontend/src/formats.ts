@@ -1,3 +1,6 @@
+/**
+ * فرمت‌های محتوا و سبک‌ها از `/api/formats` (کشِ ماژول) برای ویزارد و کارت‌ها: `useFormats()` فهرست، نام و برچسبِ هر فرمت/سبک را می‌دهد و فن‌های مجازِ پیش‌فرض را نگه می‌دارد.
+ */
 import { useEffect, useState } from 'react'
 import { api } from './api/client'
 import type { FormatDef, Formats } from './api/types'
@@ -6,6 +9,7 @@ import { useI18n } from './i18n'
 // The format registry (formats, styles, presets, notices, profile defaults, techniques) is fetched once per visit.
 let cache: Promise<Formats> | null = null
 
+/** هوکِ فرمت‌ها: `{ formats, byKey, formatLabel, styleLabel }`. */
 export function useFormats() {
   const { lang } = useI18n()
   const [data, setData] = useState<Formats | undefined>()

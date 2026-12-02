@@ -8,6 +8,7 @@ import type { NotificationRow, NotificationsPayload } from './api2'
 import { useL } from './useL'
 import './lab.css'
 
+/** رنگِ نشانِ اعلان بر پایهٔ سطح. */
 export function levelTone(l: NotificationRow['level']): 'ok' | 'warn' | 'err' | 'info' {
   return l === 'ok' ? 'ok' : l === 'warn' ? 'warn' : l === 'error' ? 'err' : 'info'
 }

@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «رایانه‌ها»: دستگاه‌های GPU (این رایانه و رایانهٔ دوم)، کدِ جفت‌سازی و آدرسِ LAN، کلیدِ شنوندهٔ LAN، توان‌ها و سرعت‌ها، بنچمارکِ هر کارگر و کارهای راه‌دور. داده از `/api/workers/*`.
+ */
 import { useState } from 'react'
 import { api } from '../api/client'
 import { Modal, useConfirm } from '../components/feedback'
@@ -8,6 +11,7 @@ import { CopyButton, useTicker } from './shared'
 import { useL } from './useL'
 import './lab.css'
 
+/** نوارِ حافظهٔ کارت. */
 function VramMeter({ total, free }: { total: number; free: number }) {
   const { s, f } = useL()
   if (!total) return <span className="small muted">{s('wk.vram_unknown')}</span>
@@ -25,6 +29,7 @@ function VramMeter({ total, free }: { total: number; free: number }) {
   )
 }
 
+/** نشانِ توان‌های یک رایانه. */
 function Caps({ caps }: { caps: string[] }) {
   const { s } = useL()
   if (caps.length === 0) return <span className="small muted">{s('wk.no_caps')}</span>
@@ -51,6 +56,7 @@ function Caps({ caps }: { caps: string[] }) {
   )
 }
 
+/** جدولِ سرعت‌های اندازه‌گیری‌شده. */
 function Speeds({ speed }: { speed: Record<string, { avg: number; n: number }> }) {
   const { s, f } = useL()
   const rows = Object.entries(speed || {})
@@ -66,6 +72,7 @@ function Speeds({ speed }: { speed: Record<string, { avg: number; n: number }> }
   )
 }
 
+/** خلاصهٔ بنچمارکِ یک کارگر. */
 function BenchSummary({ worker }: { worker: WorkerRow }) {
   const { s, f } = useL()
   const b = worker.measured?.bench
@@ -94,6 +101,7 @@ function BenchSummary({ worker }: { worker: WorkerRow }) {
   )
 }
 
+/** کارتِ یک دستگاه. */
 function DeviceCard({ d, w, tasks, onChanged }: { d: Device; w?: WorkerRow; tasks: RemoteTaskRow[]; onChanged: () => void }) {
   const { s, f } = useL()
   const confirm = useConfirm()
@@ -182,6 +190,7 @@ function DeviceCard({ d, w, tasks, onChanged }: { d: Device; w?: WorkerRow; task
   )
 }
 
+/** پنلِ کدِ جفت‌سازی و روشن/خاموش کردنِ شنوندهٔ LAN. */
 function PairingPanel({ pairing, lan, onClose }: { pairing: PairingInfo; lan: LanStatus; onClose: () => void }) {
   const { s, f } = useL()
   const now = useTicker(1000)
@@ -238,6 +247,7 @@ function PairingPanel({ pairing, lan, onClose }: { pairing: PairingInfo; lan: La
   )
 }
 
+/** جدولِ کارهای راه‌دور. */
 function TasksTable({ tasks }: { tasks: RemoteTaskRow[] }) {
   const { s, f } = useL()
   if (tasks.length === 0) return <Empty icon="list" title={s('wk.tasks_empty')} text={s('wk.tasks_empty_text')} />

@@ -1,3 +1,6 @@
+/**
+ * «بانکِ ایده»: جست‌وجو و فیلتر، مورد علاقه/پنهان، ساخت و ویرایش، تولیدِ ایدهٔ تازه با مدل و «شروعِ پروژه از این ایده». نامِ فارسیِ برچسب‌ها از `ideaTags.ts`. داده از `/api/ideas/*`.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../api/client'
@@ -39,6 +42,7 @@ type Source = '' | 'builtin' | 'mine'
 /** The grid shows this many ideas first and this many more on each press of «نمایش بیشتر» (121 cards at once made the page 24 000 px tall). */
 export const IDEA_PAGE = 24
 
+/** صفحهٔ اصلی. */
 export default function IdeasPage() {
   const { t, lang, f } = useI18n()
   useTitle(t('ideas.title'))
@@ -200,6 +204,7 @@ export default function IdeasPage() {
   )
 }
 
+/** کارتِ یک ایده. */
 function IdeaCard({ idea: i, cats, open, onToggle, onFav, onHide, onStart, onEdit, onChanged, starting, onCloseStart, onStarted }: {
   idea: BankIdea
   cats: IdeasPayload['categories']
@@ -367,6 +372,7 @@ function GenerateBar({ categories, category, onDone }: { categories: IdeasPayloa
   )
 }
 
+/** ویرایشگرِ ایده. */
 function IdeaEditor({ draft, categories, formats, onClose, onSaved }: { draft: Partial<BankIdea>; categories: IdeasPayload['categories']; formats: IdeasPayload['formats']; onClose: () => void; onSaved: () => void }) {
   const { t, lang } = useI18n()
   const lib = useLibrary()

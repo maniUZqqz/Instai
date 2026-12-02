@@ -8,6 +8,7 @@ import { useI18n } from '../../i18n'
 
 const WORDS_PER_SEC = { fa: 2.4, other: 2.6 } // same reading speed as the server (agents/roles.py reading_stats)
 
+/** آمارِ زندهٔ فیلم‌نامه (کلمات، مدتِ خواندن). */
 function liveStats(d: Draft, lang: string, target: number) {
   const text = [...d.blocks.map((b) => b.text), d.cta].join(' ')
   const words = text.split(/\s+/).filter(Boolean).length
@@ -28,6 +29,7 @@ interface Draft {
   blocks: ScriptBlock[]
 }
 
+/** فیلم‌نامه را به پیش‌نویسِ قابلِ ویرایش تبدیل می‌کند. */
 function toDraft(ep: Episode): Draft {
   const s = ep.script as Script
   return {
@@ -38,8 +40,10 @@ function toDraft(ep: Episode): Draft {
   }
 }
 
+/** بلوکِ خالیِ فیلم‌نامه. */
 const blank = (): ScriptBlock => ({ speaker: '', text: '', emotion: '' })
 
+/** ویرایشگرِ فیلم‌نامه (بلوک‌ها، تولید با مدل، تأیید). */
 export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onUnlock, rewriteBusy, onDirty }: {
   ep: Episode
   characters: Character[]

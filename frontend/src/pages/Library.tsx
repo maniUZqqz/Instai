@@ -1,3 +1,6 @@
+/**
+ * «کتابخانهٔ سبک و تم»: سبک‌ها، تم‌ها و قالب‌ها؛ ساخت، کپی، ویرایش، صدور/ورود، پیش‌نمایشِ پرامپت و بارگذاریِ تصویرِ کوچک؛ نمونه‌تصویرهای ساخته‌شده با GPU. داده از `/api/library/*`.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { DevTemplate, StepKind, StylePreset, Suit, TemplateStep, ThemePreset, Job } from '../api/types'
@@ -16,6 +19,7 @@ export const STYLE_PAGE = 36
 const TABS = ['styles', 'themes', 'templates'] as const
 type Tab = (typeof TABS)[number]
 
+/** صفحهٔ اصلی با سه زبانه. */
 export default function LibraryPage() {
   const { t } = useI18n()
   useTitle(t('lib.title'))
@@ -66,6 +70,7 @@ function Toolbar({ kind, onNew, extraExport }: { kind: 'style' | 'theme'; onNew:
 
 // ---------------------------------------------------------------- styles
 type StyleDraft = Omit<StylePreset, 'key' | 'kind' | 'builtin' | 'based_on' | 'origin' | 'thumbnail_url' | 'preview_url' | 'search_terms'> & { key?: string }
+/** پیش‌نویسِ خالیِ سبک. */
 const blankStyle = (): StyleDraft => ({
   name_fa: '', name_en: '', description_fa: '', description_en: '', realism: 'anime', family: 'anime', animation: 'limited_2d', fps_feel: 12, image_positive: '', image_negative: '',
   video_positive: '', video_negative: '', palette: ['#EAF2FF', '#3E7BFA', '#FF6F91', '#FFC857', '#243B6B'], lighting: '', mood: '', techniques: ['still_kenburns', 'parallax_25d'],
@@ -74,6 +79,7 @@ const blankStyle = (): StyleDraft => ({
   gen: { model: 'flux_dev', alt_model: '', lora: [], sampler: 'euler', scheduler: 'simple', cfg: 1, guidance: 3.5, steps: 24, aspect: '9:16' },
 })
 
+/** زبانهٔ سبک‌ها. */
 function StylesTab() {
   const { t, lang, f: fmt } = useI18n()
   const lib = useLibrary()
@@ -193,6 +199,7 @@ function SamplesBar() {
   )
 }
 
+/** بارگذاریِ تصویرِ کوچکِ سبک. */
 function ThumbnailUpload({ style }: { style: StylePreset }) {
   const { t } = useI18n()
   const act = useAction()
@@ -217,6 +224,7 @@ function ThumbnailUpload({ style }: { style: StylePreset }) {
   )
 }
 
+/** ویرایشگرِ سبک. */
 function StyleEditor({ draft, onClose, onSaved }: { draft: StyleDraft; onClose: () => void; onSaved: (key: string) => void }) {
   const { t, lang } = useI18n()
   const lib = useLibrary()

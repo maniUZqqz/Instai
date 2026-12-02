@@ -11,6 +11,7 @@ import { eventReason } from '../../api/eventReason'
 
 const STANCES = ['established', 'contested', 'speculative'] as const
 
+/** زبانهٔ پژوهشِ قسمت: منبع‌ها، ادعاها و راستی‌آزمایی. */
 export function Research({ ep, onChanged }: { ep: Episode; onChanged: () => void }) {
   const { t, f, tr } = useI18n()
   const [topic, setTopic] = useState(ep.research?.topic || ep.title)

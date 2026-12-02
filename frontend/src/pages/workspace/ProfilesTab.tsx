@@ -17,6 +17,7 @@ import { CaptionPicker } from '../../components/CaptionPicker'
 
 type Draft = Record<string, any>
 
+/** زبانهٔ پروفایل‌های صفحه (هویت، بصری، صدا، تولید، انتشار، استراتژی). */
 export function ProfilesTab() {
   const { t } = useI18n()
   const { page, setPage } = useWs()
@@ -58,6 +59,7 @@ export function ProfilesTab() {
   )
 }
 
+/** ویرایشگرِ یک پروفایل. */
 function ProfileEditor({ kind, page, setPage, formats, draft, setDraft, dirty, reset }: {
   kind: ProfileKind
   page: PageDetail
@@ -118,6 +120,7 @@ function ProfileEditor({ kind, page, setPage, formats, draft, setDraft, dirty, r
 // ---------------------------------------------------------------- per-kind forms
 type FormProps = { draft: Draft; set: (p: Draft) => void }
 
+/** فرمِ پروفایلِ هویت. */
 function IdentityForm({ draft, set, pageName, setPageName }: FormProps & { pageName: string; setPageName: (v: string) => void }) {
   const { t } = useI18n()
   const langs: string[] = draft.languages ?? []
@@ -150,6 +153,7 @@ function IdentityForm({ draft, set, pageName, setPageName }: FormProps & { pageN
   )
 }
 
+/** فرمِ استراتژی. */
 function StrategyForm({ draft, set }: FormProps) {
   const { t } = useI18n()
   return (
@@ -165,6 +169,7 @@ function StrategyForm({ draft, set }: FormProps) {
   )
 }
 
+/** فهرستِ رنگ‌های برند. */
 function ColorList({ label, value, onChange }: { label: string; value: string[]; onChange: (v: string[]) => void }) {
   const { t } = useI18n()
   return (
@@ -185,6 +190,7 @@ function ColorList({ label, value, onChange }: { label: string; value: string[];
   )
 }
 
+/** فرمِ ظاهرِ بصری (سبک، کپشن، زیرنویس). */
 function VisualForm({ draft, set, formats, pageId }: FormProps & { formats: Formats; pageId: number }) {
   const { t } = useI18n()
   const sub = draft.subtitle ?? {}
@@ -235,6 +241,7 @@ function VisualForm({ draft, set, formats, pageId }: FormProps & { formats: Form
 
 /** The named loudness targets (render/loudness.py PROFILES); the stored number is `target_lufs`, a number that is none of these is «custom». */
 const LOUDNESS_PROFILES = { social: -14, messenger: -16, broadcast: -23 } as const
+/** پروفایلِ بلندیِ صدا برای یک پلتفرم. */
 function loudnessProfile(lufs: unknown): keyof typeof LOUDNESS_PROFILES | 'custom' {
   const n = Number(lufs)
   return (Object.keys(LOUDNESS_PROFILES) as (keyof typeof LOUDNESS_PROFILES)[]).find((k) => Math.abs(LOUDNESS_PROFILES[k] - n) < 0.05) ?? 'custom'

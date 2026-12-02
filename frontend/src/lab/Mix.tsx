@@ -1,3 +1,4 @@
+/** میکسِ صدای قسمت: ترک‌های موسیقی، فضا و افکت، طرح‌ریزیِ خودکار، ساخت و بلندی/محو. داده از `/api/episodes/<id>/mix`. */
 import { useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
@@ -17,6 +18,7 @@ interface MixPayload {
 
 type Draft = Partial<Pick<MixTrackRow, 'prompt' | 'gain_db' | 'start_sec' | 'end_sec' | 'duck'>>
 
+/** یک ردیفِ ترکِ میکس. */
 function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -58,6 +60,7 @@ function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => v
   )
 }
 
+/** فرمِ افزودنِ ترک. */
 function AddTrack({ episodeId, onAdded }: { episodeId: number; onAdded: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -86,6 +89,7 @@ function AddTrack({ episodeId, onAdded }: { episodeId: number; onAdded: () => vo
   )
 }
 
+/** پنلِ میکسِ یک قسمت. */
 export function MixPanel({ episodeId }: { episodeId: number }) {
   const { s } = useL()
   const act = useAction()
@@ -130,6 +134,7 @@ export function MixPanel({ episodeId }: { episodeId: number }) {
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Mix() {
   const { s } = useL()
   useTitle(s('title.mix'))

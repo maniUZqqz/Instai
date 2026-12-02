@@ -6,6 +6,7 @@ import type { LabKey } from './i18n'
 import { useL } from './useL'
 import './lab.css'
 
+/** صفحهٔ اولِ «آزمایشگاه تولید»: کاشی‌های پیوند به بخش‌ها (رایانه‌ها، صداها، ریگ‌ها، مقایسه، ...). */
 export default function Hub() {
   const { s } = useL()
   useTitle(s('lab.title'))

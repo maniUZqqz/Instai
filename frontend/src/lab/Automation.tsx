@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «خودکارسازی» در آزمایشگاه تولید: سطحِ خودکار بودنِ صفحه (دستی/نیمه/کامل)، بودجه‌های هفتگی GPU و API، پنجره‌های رندر، ریتمِ انتشار، انتشارِ خودکار (با تأیید)، مقصدها و انتشارها. داده از `/api/pages/<id>/automation` و `/api/targets/*`.
+ */
 import { useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
@@ -12,9 +15,11 @@ import { useL } from './useL'
 import './lab.css'
 
 const DAYS = ['sat', 'sun', 'mon', 'tue', 'wed', 'thu', 'fri'] as const
+/** انتخابگرِ سطحِ خودکارسازی. */
 type Level = 'manual' | 'assisted' | 'automatic'
 const LEVELS: Level[] = ['manual', 'assisted', 'automatic']
 
+/** نوارِ مصرفِ بودجه. */
 function Meter({ label, used, budget, unit, testid }: { label: string; used: number; budget: number; unit: string; testid: string }) {
   const { s, f } = useL()
   const frac = budget > 0 ? used / budget : 0
@@ -29,6 +34,7 @@ function Meter({ label, used, budget, unit, testid }: { label: string; used: num
   )
 }
 
+/** توضیحِ سطح‌ها. */
 function Levels({ info, onChanged }: { info: AutomationInfo; onChanged: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -53,6 +59,7 @@ function Levels({ info, onChanged }: { info: AutomationInfo; onChanged: () => vo
   )
 }
 
+/** فرمِ بودجه‌های هفتگی. */
 function Budgets({ info, onChanged }: { info: AutomationInfo; onChanged: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -75,6 +82,7 @@ function Budgets({ info, onChanged }: { info: AutomationInfo; onChanged: () => v
   )
 }
 
+/** ویرایشگرِ پنجره‌های رندر («فقط شب‌ها»). */
 function Windows({ info, onChanged }: { info: AutomationInfo; onChanged: () => void }) {
   const { s, f } = useL()
   const act = useAction()
@@ -125,6 +133,7 @@ function Windows({ info, onChanged }: { info: AutomationInfo; onChanged: () => v
   )
 }
 
+/** تنظیمِ ریتمِ انتشار (چند بار در هفته، کدام روزها). */
 function Rhythm({ info, schedule }: { info: AutomationInfo; schedule: ScheduleInfo | undefined }) {
   const { s, f } = useL()
   return (
@@ -148,6 +157,7 @@ function Rhythm({ info, schedule }: { info: AutomationInfo; schedule: ScheduleIn
   )
 }
 
+/** کنترلِ انتشارِ خودکار با تأییدِ صریح. */
 function AutoPublish({ info, onChanged }: { info: AutomationInfo; onChanged: () => void }) {
   const { s, f, lang } = useL()
   const act = useAction()
@@ -183,6 +193,7 @@ function AutoPublish({ info, onChanged }: { info: AutomationInfo; onChanged: () 
   )
 }
 
+/** کارتِ یک مقصدِ انتشار. */
 function TargetCard({ id, onChanged }: { id: number; onChanged: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -229,6 +240,7 @@ function TargetCard({ id, onChanged }: { id: number; onChanged: () => void }) {
   )
 }
 
+/** فهرستِ مقصدها. */
 function Targets({ page }: { page: PageLite }) {
   const { s } = useL()
   const act = useAction()
@@ -251,6 +263,7 @@ function Targets({ page }: { page: PageLite }) {
   )
 }
 
+/** فهرستِ انتشارها. */
 function Publications({ page }: { page: PageLite }) {
   const { s, f } = useL()
   const confirm = useConfirm()
@@ -295,6 +308,7 @@ function Publications({ page }: { page: PageLite }) {
   )
 }
 
+/** خودکارسازیِ یک صفحه. */
 function PageAutomation({ page }: { page: PageLite }) {
   const { s } = useL()
   const q = useQuery<AutomationInfo>(`/pages/${page.id}/automation`, { interval: 15000 })
@@ -324,6 +338,7 @@ function PageAutomation({ page }: { page: PageLite }) {
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Automation() {
   const { s } = useL()
   useTitle(s('title.automation'))

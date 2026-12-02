@@ -12,6 +12,7 @@ import { word } from '../../pipeline/kit'
 
 const REF_KINDS = ['sheet', 'image', 'pose', 'expression', 'lora', 'voice']
 
+/** زبانهٔ شخصیت‌های صفحه: افزودن، ویرایش و مرجع‌ها. */
 export function CharactersTab() {
   const { t } = useI18n()
   const { page, reload } = useWs()
@@ -59,10 +60,12 @@ export function CharactersTab() {
   )
 }
 
+/** شخصیت را به پیش‌نویسِ فرم تبدیل می‌کند. */
 function toDraft(c: Character): CharDraft {
   return { name: c.name, role: c.role, personality: c.personality, appearance: c.appearance, abilities: c.abilities, motivations: c.motivations, profile: c.profile, is_original: c.is_original, franchise: c.franchise, voice: c.voice ?? {} }
 }
 
+/** کارتِ یک شخصیت. */
 function CharacterCard({ c, onChanged }: { c: Character; onChanged: () => void }) {
   const { t, lang } = useI18n()
   const confirm = useConfirm()
@@ -131,6 +134,7 @@ function CharacterCard({ c, onChanged }: { c: Character; onChanged: () => void }
   )
 }
 
+/** فهرستِ مرجع‌های شخصیت. */
 function References({ c, onChanged }: { c: Character; onChanged: () => void }) {
   const { t, tr } = useI18n()
   const confirm = useConfirm()

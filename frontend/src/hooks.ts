@@ -1,3 +1,6 @@
+/**
+ * هوک‌های مشترکِ داده و عمل: `useQuery` (خواندن از API با تازه‌سازیِ خودکار)، `useAction` (اجرای یک عمل با وضعیتِ در حال کار و خطا)، `useJobPoll`/`useJobRunner` (پیگیریِ کارِ صف)، `useStored` (حالتِ ذخیره‌شده در مرورگر)، `useTitle` (عنوانِ برگه) و `useHashTab` (زبانهٔ فعال در `#hash`).
+ */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, errorText, ApiError } from './api/client'
 import type { Job } from './api/types'
@@ -102,6 +105,7 @@ export function useAction() {
 }
 
 const TERMINAL = ['succeeded', 'failed', 'cancelled']
+/** True اگر وضعیتِ کار پایانی است (موفق، ناموفق، لغو). */
 export const isTerminal = (j: Pick<Job, 'status'> | null | undefined) => !!j && TERMINAL.includes(j.status)
 
 /** Poll one job every ~1.5 s until it is finished. */

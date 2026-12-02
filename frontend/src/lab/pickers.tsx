@@ -6,6 +6,7 @@ import type { PageLite } from './api'
 import type { EpisodeBrief } from './api2'
 import { useL } from './useL'
 
+/** هوکِ تنظیمِ یک پارامترِ query آدرس. */
 function useParamSetter() {
   const [params, setParams] = useSearchParams()
   const set = useCallback(
@@ -57,6 +58,7 @@ export function EpisodeForPage({ page, children }: { page: PageLite; children: (
   return <EpisodeSelect page={page} params={params} set={set}>{children}</EpisodeSelect>
 }
 
+/** لیستِ کشوییِ قسمت‌ها. */
 function EpisodeSelect({ page, params, set, children }: { page: PageLite; params: URLSearchParams; set: (n: Record<string, number | null>) => void; children: (page: PageLite, ep: EpisodeBrief) => ReactNode }) {
   const { s } = useL()
   const eps = useQuery<EpisodeBrief[]>(`/pages/${page.id}/episodes`)

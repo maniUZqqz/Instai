@@ -6,6 +6,7 @@ import { useI18n } from '../../../i18n'
 import { PlanTab } from '../../SeriesBuilder'
 import { StepFrame, StepStatusBadge, stepTitle, type StepProps } from './common'
 
+/** گامِ «ترکیبِ نهایی» (خلاصه پیش از دروازه). */
 export function CompositionStep(p: StepProps) {
   const { t } = useI18n()
   const { dev, reload } = p
@@ -38,6 +39,7 @@ export function CompositionStep(p: StepProps) {
   )
 }
 
+/** گامِ «تأییدِ توسعه» که قسمت‌ها را باز می‌کند. */
 export function GateStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, setDev } = p

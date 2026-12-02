@@ -1,3 +1,4 @@
+/** هوکِ متنِ آزمایشگاه: `useL()` تابعی می‌دهد که کلیدِ آزمایشگاه را به متنِ زبانِ رابط (از `i18n.ts`/`i18n2.ts`) با پارامتر درمی‌آورد. */
 import { useCallback } from 'react'
 import { useI18n } from '../i18n'
 import { labEn, labFa, type LabKey } from './i18n'

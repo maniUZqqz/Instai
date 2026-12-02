@@ -1,3 +1,6 @@
+/**
+ * ریگ‌های عروسکِ دوبعدی: ساخت از طرحِ نمایشی، ZIP/PSD لایه‌ها یا برگهٔ شخصیت؛ ویرایشِ محور و ترتیبِ لایه‌ها؛ کامل بودنِ قطعه‌ها؛ تأیید و پیش‌نمایش. داده از `/api/characters/<id>/rigs` و `/api/rigs/*`.
+ */
 import { useState } from 'react'
 import { api } from '../api/client'
 import { JobView } from '../components/domain'
@@ -12,6 +15,7 @@ import './lab.css'
 const MOUTHS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'X']
 type Edit = { pivot?: [number, number]; pos?: [number, number]; z?: number }
 
+/** ویرایشگرِ قطعه‌ها (pivot، z، والد). */
 function PartsEditor({ rig, onSaved }: { rig: Rig; onSaved: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -97,6 +101,7 @@ function PartsEditor({ rig, onSaved }: { rig: Rig; onSaved: () => void }) {
   )
 }
 
+/** نشانِ کامل بودنِ ریگ (قطعه‌های لازم). */
 function Completeness({ rig }: { rig: Rig }) {
   const { s, f } = useL()
   const c = rig.completeness
@@ -128,6 +133,7 @@ function Completeness({ rig }: { rig: Rig }) {
   )
 }
 
+/** کارتِ یک ریگ. */
 function RigCard({ rig, motions, onChanged }: { rig: Rig; motions: MotionInfo[]; onChanged: () => void }) {
   const { s, f } = useL()
   const confirm = useConfirm()
@@ -201,6 +207,7 @@ function RigCard({ rig, motions, onChanged }: { rig: Rig; motions: MotionInfo[];
   )
 }
 
+/** کارتِ ساختِ ریگِ تازه. */
 function CreateCard({ characterId, sheets, onCreated }: { characterId: number; sheets: { id: number; label: string }[]; onCreated: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -264,6 +271,7 @@ function CreateCard({ characterId, sheets, onCreated }: { characterId: number; s
   )
 }
 
+/** بخشِ ریگ‌های یک شخصیت. */
 function RigsSection({ characterId, name }: { characterId: number; name: string }) {
   const { s } = useL()
   const q = useQuery<Rig[]>(`/characters/${characterId}/rigs`)
@@ -290,6 +298,7 @@ function RigsSection({ characterId, name }: { characterId: number; name: string 
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Rigs() {
   const { s } = useL()
   useTitle(s('rg.title'))

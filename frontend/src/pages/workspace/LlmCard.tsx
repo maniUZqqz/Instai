@@ -34,6 +34,7 @@ export function TextModelsCard({ value, onChange }: { value: LlmConfig | undefin
   )
 }
 
+/** یک ردیفِ گروهِ وظیفه. */
 function SpecRow({ label, hint, spec, providers, onChange, global, inheritLabel, id }: {
   label: string
   hint?: string

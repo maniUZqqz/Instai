@@ -17,6 +17,7 @@ interface CanonContent {
   caveats?: string[]
 }
 
+/** گامِ پژوهش (canon یا موضوعی). */
 export function ResearchStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, step, reload } = p
@@ -60,6 +61,7 @@ export function ResearchStep(p: StepProps) {
   )
 }
 
+/** نمایشِ پژوهشِ canon. */
 function CanonView({ dev, doc, reload }: StepProps & { doc: ResearchDocT }) {
   const { t } = useI18n()
   const c = doc.content as CanonContent
@@ -134,6 +136,7 @@ function Group({ title, n, children }: { title: string; n?: number; children: Re
   )
 }
 
+/** نمایشِ پژوهشِ موضوعی. */
 function TopicView({ dev, doc }: StepProps & { doc: ResearchDocT }) {
   const { t } = useI18n()
   const c = doc.content as { claims?: { claim: string; stance: string; source_ids: number[]; unsupported?: boolean }[]; analogies?: string[]; visual_metaphors?: string[]; caveats?: string[]; unsupported_count?: number }

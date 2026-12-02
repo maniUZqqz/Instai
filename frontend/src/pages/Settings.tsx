@@ -1,3 +1,4 @@
+/** صفحهٔ «تنظیمات»: حالتِ نمایشی، ارائه‌دهندهٔ متن و کلیدِ API، سرویس‌ها (آدرس‌ها)، رایانهٔ دوم، پیش‌تنظیم‌ها و مسیرها. داده از `/api/settings`. */
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { Monitor, ModelsPayload, SettingsPayload } from '../api/types'
@@ -10,6 +11,7 @@ import { useI18n } from '../i18n'
 
 type Values = Record<string, string>
 
+/** صفحهٔ اصلی. */
 export default function Settings() {
   const { t } = useI18n()
   useTitle(t('nav.settings'))
@@ -249,6 +251,7 @@ function WorkersCard() {
   )
 }
 
+/** کارتِ پیش‌تنظیم‌ها. */
 function PresetsCard() {
   const { t } = useI18n()
   const fm = useFormats()
@@ -267,6 +270,7 @@ function PresetsCard() {
   )
 }
 
+/** کارتِ مسیرِ پوشه‌ها. */
 function PathsCard({ s }: { s: SettingsPayload }) {
   const { t, tr } = useI18n()
   return (

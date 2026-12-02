@@ -1,3 +1,4 @@
+/** پایشِ کارها: فهرستِ کارها با فیلتر، پیشرفت، لغو/تلاشِ دوباره و لاگِ زنده. داده از `/api/jobs/*`. */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Job, JobLogLine, Monitor as MonitorData } from '../api/types'
@@ -7,6 +8,7 @@ import { Async, Badge, Button, Card, CardSkeletons, Empty, Link, Notice, PageHea
 import { useAction, useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
 
+/** صفحهٔ اصلی. */
 export default function Monitor() {
   const { t, f, lang } = useI18n()
   const jobTitle = useJobTitle()
@@ -151,6 +153,7 @@ export default function Monitor() {
   )
 }
 
+/** پیوندهای یک کار به قسمت/صفحه. */
 function JobLinks({ j }: { j: Job }) {
   const { t } = useI18n()
   return j.episode ? <Link to={`/episodes/${j.episode}`} className="small">{t('mon.open_episode')}</Link> : j.page ? <Link to={`/pages/${j.page}`} className="small">{t('mon.open_page')}</Link> : null

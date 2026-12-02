@@ -7,6 +7,7 @@ import { useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
 import { PcSelfTestStrip } from './PcSelfTest'
 
+/** صفحهٔ اول: خلاصهٔ صفحه‌ها، قسمت‌های در جریان، کارهای صف، انتشارها و رایانه‌ها (از `/api/dashboard`). */
 export default function Dashboard() {
   const { t, f, tr } = useI18n()
   useTitle(t('nav.dashboard'))

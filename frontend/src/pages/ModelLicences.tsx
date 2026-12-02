@@ -28,6 +28,7 @@ export function LicencesFold() {
   )
 }
 
+/** جدولِ مجوزها. */
 function LicencesBody() {
   const { t, f, tr } = useI18n()
   const q = useQuery<ModelsPayload>('/models')
@@ -86,6 +87,7 @@ function LicencesBody() {
   )
 }
 
+/** کارتِ یک مدل با مجوز و وضعیتِ نصب. */
 function ModelCard({ r, size }: { r: ModelRow; size: number | undefined }) {
   const { t, f } = useI18n()
   const c = COMMERCIAL[r.commercial] ?? COMMERCIAL.unknown

@@ -1,3 +1,6 @@
+/**
+ * صداها: موتورهای گفتار با نشانِ مجوز و هشدار، انتخابِ صدای هر شخصیت برای هر زبان، صدای مرجعِ رضایت‌دار (ثبت و حذف) و پیش‌شنوش. داده از `/api/voices/*` و `/api/characters/<id>/voices`.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { useConfirm } from '../components/feedback'
@@ -27,10 +30,12 @@ function useWarningText() {
   }
 }
 
+/** رنگِ هشدار. */
 function warningTone(e: { commercial: string }): 'warn' | 'info' {
   return e.commercial === 'no' ? 'warn' : 'info'
 }
 
+/** نمایشِ هشدارِ موتور. */
 function EngineWarning({ engine, testid }: { engine: Pick<EngineInfo, 'warning' | 'warning_text' | 'commercial' | 'id'>; testid?: string }) {
   const wt = useWarningText()
   if (!engine.warning) return null
@@ -219,6 +224,7 @@ function readDuration(file: File): Promise<number | null> {
   })
 }
 
+/** کارتِ صداهای مرجع و رضایت. */
 function RefsCard({ characterId, refs, templates, onChanged }: { characterId: number; refs: VoiceRef[]; templates: { fa: string; en: string }; onChanged: () => void }) {
   const { s, f } = useL()
   const confirm = useConfirm()

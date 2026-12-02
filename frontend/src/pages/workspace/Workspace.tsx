@@ -1,3 +1,6 @@
+/**
+ * کارگاهِ یک صفحه: نمای کلی، سریال‌ها، قسمت‌ها، شخصیت‌ها، پروفایل‌ها، انتشار، تاریخچه، داستانِ انتخابی و کانال؛ زمینهٔ مشترک `useWs()` برای زبانه‌ها. داده از `/api/pages/<id>`.
+ */
 import { useOutletContext, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api/client'
 import type { EpisodeBrief, HistoryEvent, PageDetail, SeriesBrief } from '../../api/types'
@@ -18,6 +21,7 @@ export interface WsCtx {
   setPage: (p: PageDetail) => void
   reload: () => void
 }
+/** دسترسی به زمینهٔ کارگاه (صفحه، بازخوانی). */
 export const useWs = () => useOutletContext<WsCtx>()
 
 const TABS = [
@@ -31,6 +35,7 @@ const TABS = [
   { to: 'history', key: 'ws.tab_history' },
 ] as const
 
+/** صفحهٔ اصلیِ کارگاه با زبانه‌ها. */
 export function Workspace() {
   const { t, tr } = useI18n()
   const { id } = useParams()

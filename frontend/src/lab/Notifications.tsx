@@ -8,6 +8,7 @@ import { levelTone } from './NotificationBell'
 import { useL } from './useL'
 import './lab.css'
 
+/** صفحهٔ کاملِ اعلان‌ها (فهرست، علامتِ خوانده، رفتن به پیوند). */
 export default function Notifications() {
   const { s, f } = useL()
   useTitle(s('title.notifications'))

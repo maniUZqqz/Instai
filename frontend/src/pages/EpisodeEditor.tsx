@@ -1,3 +1,6 @@
+/**
+ * ویرایشگرِ قسمت: زبانه‌ها (پژوهش، فیلم‌نامه، استوری‌بورد، استودیو، تولید، کپشن)، مراحلِ وضعیت و دکمهٔ «گامِ بعد». هر زبانه کامپوننتی در `pages/episode/` است. داده از `/api/episodes/<id>`.
+ */
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -21,14 +24,17 @@ import { LadderPanel } from '../pipeline/Ladder'
 
 const TABS = ['script', 'storyboard', 'studio', 'ladder', 'production', 'research', 'versions', 'events'] as const
 type Tab = (typeof TABS)[number]
+/** True اگر وضعیتِ قسمت «در حال کار» است (کارِ فعال دارد). */
 const isActive = (j: Job) => j.status === 'queued' || j.status === 'running'
 
+/** زبانهٔ پیش‌فرض بر پایهٔ وضعیتِ قسمت. */
 function defaultTab(s: EpisodeState): Tab {
   if (['draft', 'planned', 'scripting', 'script_review'].includes(s)) return 'script'
   if (s === 'storyboarding') return 'storyboard'
   return 'production'
 }
 
+/** صفحهٔ اصلی. */
 export default function EpisodeEditor() {
   const { t, f } = useI18n()
   const { id } = useParams()

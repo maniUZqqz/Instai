@@ -18,6 +18,7 @@ interface MapNode {
 }
 const NODE_KINDS = ['divergence', 'direct', 'ripple', 'character', 'world', 'theme']
 
+/** گامِ «نقشهٔ پیامدها». */
 export function MapStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, step, setDev } = p
@@ -92,6 +93,7 @@ interface Row {
   note: string
 }
 
+/** گامِ «خطِ زمانیِ جایگزین». */
 export function TimelineStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, step, setDev } = p
@@ -158,6 +160,7 @@ interface Ch {
 }
 const blankCh = (): Ch => ({ name: '', role: '', appearance: '', personality: '', motivations: '', abilities: '', catchphrases: [], visual_hooks: [], voice_notes: '', is_original: true })
 
+/** گامِ «پروفایلِ شخصیت‌ها» و همگام‌سازی با شخصیت‌های صفحه. */
 export function ProfileStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, step, setDev } = p
@@ -228,6 +231,7 @@ interface Claim {
   unsupported?: boolean
 }
 
+/** گامِ «راستی‌آزمایی». */
 export function FactcheckStep(p: StepProps) {
   const { t } = useI18n()
   const { dev, reload } = p

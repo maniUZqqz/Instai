@@ -1,3 +1,6 @@
+/**
+ * تبِ «ثبات و LoRA»: LoRAِ شخصیت‌ها (آموزش، تأیید)، و جدولِ رندرهای نماها با عددهای کنترلِ کیفیت. داده از `/api/characters/<id>/loras` و `/api/episodes/<id>/renders`.
+ */
 import { useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
@@ -11,6 +14,7 @@ import { PageCharacterPicker } from './shared'
 import { useL } from './useL'
 import './lab.css'
 
+/** کارتِ یک LoRA. */
 function LoraCard({ lora, onChanged }: { lora: LoraRow; onChanged: () => void }) {
   const { s, f } = useL()
   const act = useAction()
@@ -47,6 +51,7 @@ function LoraCard({ lora, onChanged }: { lora: LoraRow; onChanged: () => void })
   )
 }
 
+/** پنلِ LoRAهای یک شخصیت. */
 function LoraPanel({ characterId }: { characterId: number }) {
   const { s } = useL()
   const confirm = useConfirm()
@@ -78,6 +83,7 @@ function LoraPanel({ characterId }: { characterId: number }) {
   )
 }
 
+/** جدولِ رندرهای قسمت. */
 function RendersTable({ episode }: { episode: EpisodeBrief }) {
   const { s, f } = useL()
   const q = useQuery<ShotRenderRow[]>(`/episodes/${episode.id}/renders`)
@@ -122,6 +128,7 @@ function RendersTable({ episode }: { episode: EpisodeBrief }) {
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Consistency() {
   const { s } = useL()
   useTitle(s('title.consistency'))

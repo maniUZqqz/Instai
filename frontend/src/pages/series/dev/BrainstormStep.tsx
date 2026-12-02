@@ -10,6 +10,7 @@ import { LENS_FIELDS, LocalJob, StepFrame, type StepProps } from './common'
 
 type Filter = 'active' | 'approved' | 'rejected' | 'all'
 
+/** گامِ «طوفانِ ایده»: تخته‌ها، تولیدِ ایده با مدل، امتیاز، ادغام و تأیید. */
 export function BrainstormStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, step, reload } = p
@@ -85,6 +86,7 @@ export function BrainstormStep(p: StepProps) {
   )
 }
 
+/** فرمِ افزودنِ ایده. */
 function AddIdea({ dev, board, lens, onDone }: StepProps & { board: string; lens: string; onDone: () => void }) {
   const { t, tr, lang } = useI18n()
   const act = useAction()
@@ -113,6 +115,7 @@ function AddIdea({ dev, board, lens, onDone }: StepProps & { board: string; lens
   )
 }
 
+/** امتیازِ ستاره‌ای. */
 function Stars({ value, onChange, disabled }: { value: number; onChange: (n: number) => void; disabled?: boolean }) {
   const { t } = useI18n()
   return (
@@ -126,6 +129,7 @@ function Stars({ value, onChange, disabled }: { value: number; onChange: (n: num
   )
 }
 
+/** کارتِ ایده. */
 function IdeaCard({ idea, lens, selected, onSelect, reload, busy, onMore, onRefine, onDelete, parent }: {
   idea: Idea
   lens: string

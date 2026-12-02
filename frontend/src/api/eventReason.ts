@@ -1,3 +1,6 @@
+/**
+ * دلیلِ رویدادهای تاریخچهٔ قسمت (که سرور به‌صورتِ واژهٔ انگلیسیِ ثابت می‌نویسد) را به جملهٔ فارسی/انگلیسی تبدیل می‌کند. رویدادِ تازه = یک ورودی در `SLUG` و کلید در بستهٔ i18n.
+ */
 import type { Params } from '../i18n'
 
 /** The reasons the program writes into an episode's history are English words stored as they were (old rows stay as they are); the Persian interface shows them in Persian. */
@@ -34,6 +37,7 @@ const SLUG: Record<string, string> = {
 
 type T = (key: string, params?: Params) => string
 
+/** متنِ قابلِ فهمِ یک دلیل (با پارامترها) به زبانِ رابط. */
 export function eventReason(reason: string, lang: string, t: T): string {
   if (!reason || lang !== 'fa') return reason
   const slug = SLUG[reason]

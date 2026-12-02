@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «مدل‌ها»: آنچه کشفِ خودکار روی این رایانه پیدا کرده (ComfyUI، Ollama، صدا)، چه چیزی کم است، پیشنهادهای دانلود، آزمونِ یک‌دکمه‌ایِ هر مدل و روشن کردنِ ComfyUI. داده از `/api/models/*`.
+ */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { LoadedModel } from '../api/types'
@@ -117,6 +120,7 @@ interface ModelsFound {
 
 const COMMERCIAL_TONE: Record<string, Tone> = { yes: 'ok', conditional: 'warn', no: 'err', unknown: 'neutral' }
 
+/** صفحهٔ اصلی. */
 export default function Models() {
   const { t } = useI18n()
   useTitle(t('nav.models'))
@@ -163,6 +167,7 @@ function FitBadge({ d }: { d: OllamaModelDetail }) {
   return <Badge>{t('mdl.fit.unknown')}</Badge>
 }
 
+/** ردیفِ یک مدلِ زبانی. */
 function LlmRow({ d }: { d: OllamaModelDetail }) {
   const { t, tr, f } = useI18n()
   const test = useModelTest('ollama:' + d.name, true)
@@ -198,6 +203,7 @@ function LlmRow({ d }: { d: OllamaModelDetail }) {
   )
 }
 
+/** کارتِ Ollama و مدل‌ها. */
 function OllamaCard({ m }: { m: ModelsFound }) {
   const { t, f, lang } = useI18n()
   const item = m.items.find((i) => i.id === 'ollama')
@@ -235,6 +241,7 @@ function OllamaCard({ m }: { m: ModelsFound }) {
   )
 }
 
+/** خلاصهٔ آمادگیِ گردش‌کارها. */
 function Summary({ m }: { m: ModelsFound }) {
   const { t, f } = useI18n()
   const comfyItems = m.items.filter((i) => i.kind === 'comfy')

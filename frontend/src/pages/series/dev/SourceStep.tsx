@@ -9,6 +9,7 @@ import { LocalJob, StepFrame, type StepProps } from './common'
 
 const PROVIDERS = ['anilist', 'wikipedia', 'fandom', 'jikan'] as const
 
+/** گامِ «منبع»: جست‌وجوی سریالِ واقعی، انتخابِ نامزد، پاک کردن. */
 export function SourceStep(p: StepProps) {
   const { t, f, lang } = useI18n()
   const { dev, setDev } = p

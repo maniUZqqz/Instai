@@ -1,3 +1,6 @@
+/**
+ * مسیریابیِ برنامه: همهٔ صفحه‌ها فرزندِ `Shell` هستند (پوسته با نوار و منو). صفحه‌های سنگین با `lazy` بار می‌شوند؛ مسیرهای «آزمایشگاه تولید» از `lab/routes.tsx` می‌آیند. مسیرِ تازه = یک `<Route>` اینجا + پیوند در `components/Shell.tsx`.
+ */
 import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { Shell } from './components/Shell'
@@ -29,6 +32,7 @@ import WhatsNew from './ops/WhatsNew'
 // the Remotion page carries the Remotion player: loaded only when the page is opened
 const RemotionPage = lazy(() => import('./remotion/RemotionPage'))
 
+/** صفحهٔ «پیدا نشد» برای مسیرِ ناشناخته. */
 function NotFound() {
   const { t } = useI18n()
   return (
@@ -45,6 +49,7 @@ function NotFound() {
   )
 }
 
+/** ریشهٔ مسیریابی. */
 export default function App() {
   return (
     <>

@@ -1,3 +1,6 @@
+/**
+ * کتابخانهٔ سبک و تم در مرورگر: خواندن با کش (`useLibrary`، `useTemplates`)، نامِ فارسی/انگلیسی، فیلترِ جست‌وجو با همان قاعدهٔ «نادیده‌گرفتنِ نیم‌فاصله و ارقام» که سرور دارد (`tests/test_style_library.py` فهرستِ نویسه‌های نادیده را با سرور مقایسه می‌کند) و ساختِ گرادیانِ پالت.
+ */
 import { useCallback, useEffect, useState } from 'react'
 import { api } from './api/client'
 import type { Library, StylePreset, TemplatesPayload, ThemePreset } from './api/types'
@@ -8,6 +11,7 @@ let libCache: Promise<Library> | null = null
 let tplCache: Promise<TemplatesPayload> | null = null
 const listeners = new Set<() => void>()
 
+/** کشِ کتابخانه را باطل می‌کند تا بار بعد از سرور خوانده شود. */
 export function invalidateLibrary() {
   libCache = null
   tplCache = null
@@ -42,6 +46,7 @@ function useCached<T>(get: () => Promise<T>, reset: () => void) {
   return { data, error, reload }
 }
 
+/** هوکِ سبک‌ها و تم‌ها. */
 export function useLibrary() {
   const r = useCached<Library>(
     () => (libCache ??= api.get<Library>('/library')),
@@ -54,6 +59,7 @@ export function useLibrary() {
   }
 }
 
+/** هوکِ قالب‌های توسعه. */
 export function useTemplates() {
   const r = useCached<TemplatesPayload>(
     () => (tplCache ??= api.get<TemplatesPayload>('/templates')),

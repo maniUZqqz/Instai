@@ -11,8 +11,10 @@ import { useI18n } from '../../i18n'
 import { useWs } from './Workspace'
 
 const ELIGIBLE = ['ready_for_approval', 'approved', 'scheduled', 'published']
+/** رنگِ نشانِ وضعیتِ انتشار. */
 const pubTone = (s: string): Tone => (s === 'published' ? 'ok' : s === 'scheduled' ? 'info' : s === 'exported' ? 'primary' : s === 'failed' ? 'err' : 'neutral')
 
+/** زمان را به مقدارِ فیلدِ datetime-local تبدیل می‌کند. */
 function toLocalInput(iso: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
@@ -21,11 +23,13 @@ function toLocalInput(iso: string | null): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
 
+/** زبانهٔ انتشارِ صفحه. */
 export function PublishingTab() {
   const { page } = useWs()
   return <PublishingPanel pageId={page.id} />
 }
 
+/** اقلامِ یک انتشار. */
 function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover: (episode: number) => void }) {
   const { t } = useI18n()
   const pubs = useQuery<Publication[]>(`/pages/${pageId}/publications`)
@@ -86,6 +90,7 @@ function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover
   )
 }
 
+/** کارتِ یک انتشار (کپشن، هشتگ، زمان، بسته). */
 function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Publication; onChanged: () => void; netTick?: number; onMakeCover: (episode: number) => void }) {
   const { t, f, tr } = useI18n()
   const confirm = useConfirm()
@@ -185,6 +190,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
   )
 }
 
+/** پنلِ انتشار. */
 export function PublishingPanel({ pageId }: { pageId: number }) {
   const { t } = useI18n()
   const [tab, setTab] = useState<'items' | 'cover'>('items')
@@ -243,6 +249,7 @@ interface Row extends Publication {
   pageName: string
 }
 
+/** مرکزِ انتشار. */
 export default function PublishingCentre() {
   const { t, f, tr } = useI18n()
   useTitle(t('nav.publishing'))

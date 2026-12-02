@@ -1,3 +1,4 @@
+/** سازندهٔ سریال: زبانه‌های اطلاعات، قوس‌ها، قسمت‌ها، برنامه‌ریزی با مدل و حافظهٔ داستان. داده از `/api/series/<id>`. */
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -17,6 +18,7 @@ import { ChannelTab } from '../pipeline/Channel'
 const TABS = ['develop', 'ladder', 'channel', 'info', 'arcs', 'episodes', 'plan', 'memory', 'sources'] as const
 type Tab = (typeof TABS)[number]
 
+/** صفحهٔ اصلی. */
 export default function SeriesBuilder() {
   const { t, lang } = useI18n()
   const { id } = useParams()
@@ -145,6 +147,7 @@ function ArcsTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   )
 }
 
+/** کارتِ یک قوس. */
 function ArcCard({ a, reload }: { a: Arc; reload: () => void }) {
   const { t } = useI18n()
   const confirm = useConfirm()
@@ -219,6 +222,7 @@ function EpisodesTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   )
 }
 
+/** کارتِ یک قسمت. */
 function EpisodeCard({ e, arcs, reload }: { e: EpisodeBrief; arcs: Arc[]; reload: () => void }) {
   const { t, f } = useI18n()
   const confirm = useConfirm()
@@ -326,6 +330,7 @@ export function PlanTab({ s, isAnime, onApplied }: { s: SeriesDetail; isAnime: b
 // ---------------------------------------------------------------- continuity (story memory)
 const KINDS: MemoryKind[] = ['fact', 'character_state', 'relationship', 'timeline', 'open_thread', 'episode_summary', 'future_goal']
 
+/** زبانهٔ حافظهٔ داستان. */
 function MemoryTab({ s }: { s: SeriesDetail }) {
   const { t, f, tr } = useI18n()
   const confirm = useConfirm()

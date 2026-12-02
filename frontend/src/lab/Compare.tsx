@@ -1,3 +1,4 @@
+/** مقایسهٔ مدل‌های ویدئوی انیمه: ساختِ مقایسه از تصویرهای ثابت، اجرا، نمایشِ کلیپ‌ها کنار هم و رأیِ مالک. داده از `/api/comparisons/*`. */
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -12,6 +13,7 @@ import { licenceTone } from './shared'
 import { useL } from './useL'
 import './lab.css'
 
+/** فهرستِ مدل‌های نامزد و آماده بودنشان. */
 function Candidates({ list }: { list: AnimeCandidate[] }) {
   const { s, f } = useL()
   return (
@@ -51,6 +53,7 @@ function Candidates({ list }: { list: AnimeCandidate[] }) {
   )
 }
 
+/** خانهٔ یک کلیپ در جدولِ مقایسه. */
 function ClipCell({ clip }: { clip: CompareClip | undefined }) {
   const { s, f } = useL()
   if (!clip) return <span className="muted">—</span>
@@ -70,6 +73,7 @@ function ClipCell({ clip }: { clip: CompareClip | undefined }) {
   )
 }
 
+/** شبکهٔ کلیپ‌ها بر پایهٔ تصویر × مدل. */
 function Grid({ cmp, candidates, onVoted }: { cmp: Comparison; candidates: AnimeCandidate[]; onVoted: () => void }) {
   const { s } = useL()
   const act = useAction()
@@ -134,6 +138,7 @@ function Grid({ cmp, candidates, onVoted }: { cmp: Comparison; candidates: Anime
   )
 }
 
+/** فرمِ ساختِ مقایسه. */
 function CreateForm({ page, candidates, onCreated }: { page: PageLite; candidates: AnimeCandidate[]; onCreated: (c: Comparison, job: Job | undefined) => void }) {
   const { s } = useL()
   const eps = useQuery<EpisodeBrief[]>(`/pages/${page.id}/episodes`)
@@ -189,6 +194,7 @@ function CreateForm({ page, candidates, onCreated }: { page: PageLite; candidate
   )
 }
 
+/** مقایسه‌های یک صفحه. */
 function PageCompare({ page, candidates }: { page: PageLite; candidates: AnimeCandidate[] }) {
   const { s, f } = useL()
   const act = useAction()
@@ -272,6 +278,7 @@ function PageCompare({ page, candidates }: { page: PageLite; candidates: AnimeCa
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Compare() {
   const { s } = useL()
   useTitle(s('title.compare'))

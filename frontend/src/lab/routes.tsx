@@ -1,3 +1,4 @@
+/** مسیرهای «آزمایشگاه تولید» (`/lab/...`) که `App.tsx` اضافه می‌کند؛ از `registry.ts` ساخته می‌شود. */
 import { Route } from 'react-router-dom'
 import Hub from './Hub'
 import { LAB_SCREENS } from './registry'

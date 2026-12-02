@@ -1,3 +1,6 @@
+/**
+ * مشتریِ HTTPِ API: `api.get/post/put/patch/del` با JSON، هدرِ `X-Lang` (زبانِ رابط) و تبدیلِ خطا به `ApiError` (کد، پیام، جزئیات؛ یا `network` وقتی سرور نیست). `errorText` متنِ مناسبِ خطا را می‌دهد.
+ */
 import { currentLang, translate } from '../i18n'
 
 /** Error from the API (`{"error": {"code", "message", "details"}}`) or from the network (`code: 'network'`). */
@@ -13,6 +16,7 @@ export class ApiError extends Error {
   }
 }
 
+/** یک درخواست را می‌فرستد و JSON را برمی‌گرداند؛ خطای API/شبکه ⇐ ApiError. */
 async function request<T>(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
   let res: Response
   try {
@@ -56,6 +60,7 @@ export function detailFields(err: unknown): string {
   return keys.length ? keys.join('، ') : ''
 }
 
+/** پیامِ خطا را به زبانِ رابط برمی‌گرداند. */
 export function errorText(e: unknown): string {
   if (e instanceof ApiError) {
     const f = e.code === 'validation_error' ? detailFields(e) : ''

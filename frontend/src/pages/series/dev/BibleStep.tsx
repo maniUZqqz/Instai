@@ -7,8 +7,10 @@ import { useAction, useJobRunner } from '../../../hooks'
 import { useI18n } from '../../../i18n'
 import { LocalJob, StepFrame, type StepProps } from './common'
 
+/** شخصیتِ خالی در بایبل. */
 const blankChar = (): BibleCharacter => ({ name: '', role: '', appearance: '', personality: '', motivations: '', abilities: '', is_original: true })
 
+/** گامِ بایبلِ سریال (جهان، قواعد، شخصیت‌ها، قوس‌ها) با تولید، تأیید و پس‌گرفتن. */
 export function BibleStep(p: StepProps) {
   const { t, lang } = useI18n()
   const { dev, step, setDev } = p

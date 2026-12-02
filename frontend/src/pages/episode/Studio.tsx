@@ -8,6 +8,7 @@ import { useAction, useJobRunner, useQuery } from '../../hooks'
 import { useI18n } from '../../i18n'
 
 const STAGE_TONE: Record<StageRow['status'], Tone> = { todo: 'neutral', ready: 'warn', stale: 'err', approved: 'ok', auto: 'info' }
+/** True اگر قسمت در حالتِ کار است. */
 const isActive = (s: string) => s === 'queued' || s === 'running'
 
 /** Pre-production of one episode, the studio way: animatic, design sheets, voice casting, retakes, translation and the approval gate. */
@@ -42,6 +43,7 @@ export function Studio({ ep, page, onChanged }: { ep: Episode; page: PageDetail 
   )
 }
 
+/** تختهٔ مرحله‌ها با تأیید/پس‌گرفتن. */
 function StageBoard({ ep, st, set }: { ep: Episode; st: StudioPayload; set: (d: StudioPayload) => void }) {
   const { t } = useI18n()
   const act = useAction()
@@ -123,6 +125,7 @@ function AnimaticCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; relo
 // ---------------------------------------------------------------- design sheets
 const SHEET_KINDS = ['character', 'expression', 'background', 'prop', 'colour_script'] as const
 
+/** کارتِ برگه‌های طراحی. */
 function DesignCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload: () => void }) {
   const { t, lang } = useI18n()
   const runner = useJobRunner({ onSucceeded: reload })
@@ -149,6 +152,7 @@ function DesignCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload
   )
 }
 
+/** فرمِ برگهٔ طراحیِ تازه. */
 function NewSheet({ ep, onDone }: { ep: Episode; onDone: () => void }) {
   const { t } = useI18n()
   const act = useAction()
@@ -169,6 +173,7 @@ function NewSheet({ ep, onDone }: { ep: Episode; onDone: () => void }) {
   )
 }
 
+/** کارتِ یک برگه. */
 function SheetCard({ sheet, reload }: { sheet: DesignSheet; reload: () => void }) {
   const { t } = useI18n()
   const confirm = useConfirm()

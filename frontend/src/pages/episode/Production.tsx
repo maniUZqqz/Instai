@@ -11,9 +11,11 @@ import { Icon } from '../../components/Icon'
 import { VideoPlayer, topVideo } from './Player'
 import { CaptionsCard } from './CaptionsCard'
 
+/** True اگر کارِ تولید فعال است. */
 const isActive = (j: Job) => j.status === 'queued' || j.status === 'running'
 const EDIT_STATES = ['storyboarding', 'asset_generation', 'quality_review', 'ready_for_approval', 'failed']
 
+/** کارهای تولیدِ فعالِ قسمت. */
 export function activeProdJobs(ep: Episode): Job[] {
   return ep.jobs.filter((j) => isActive(j) && j.kind.startsWith('prod.'))
 }
@@ -83,6 +85,7 @@ export function EstimateCard({ ep, page, fold, open }: { ep: Episode; page: Page
   return fold ? <Fold title={t('prod.estimate_title')} badge={sourceBadge} open={open} testid="fold-estimate">{body}</Fold> : <Card title={t('prod.estimate_title')} actions={sourceBadge}>{body}</Card>
 }
 
+/** زبانهٔ تولید: شروع (پیش‌نویس/نهایی)، پیشرفتِ کارها، ویدئو و کنترل کیفیت. */
 export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; page: PageDetail | undefined; onChanged: () => void; onProduced: () => void }) {
   const { t, f, tr } = useI18n()
   const confirm = useConfirm()
@@ -192,6 +195,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
   )
 }
 
+/** کارتِ ویدئوی ساخته‌شده. */
 function VideoCard({ ep }: { ep: Episode }) {
   const { t, f } = useI18n()
   const above = topVideo(ep)          // the newest video is already playing at the top of the page: here only its facts, no second player
@@ -240,6 +244,7 @@ function VideoCard({ ep }: { ep: Episode }) {
   )
 }
 
+/** کارتِ کنترلِ کیفیت. */
 function QcCard({ ep }: { ep: Episode }) {
   const { t, tr, lang } = useI18n()
   const checks = ep.qc?.checks ?? []

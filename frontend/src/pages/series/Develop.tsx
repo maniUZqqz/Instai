@@ -89,6 +89,7 @@ export default function Develop({ seriesId }: { seriesId: number }) {
   )
 }
 
+/** کارتِ «ظاهرِ سریال» (سبک و تم؛ ارث‌بری از صفحه). */
 function LookCard({ dev, setDev, onClose }: { dev: Development; setDev: (d: Development) => void; onClose: () => void }) {
   const { t } = useI18n()
   const toast = useToast()

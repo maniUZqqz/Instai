@@ -1,3 +1,4 @@
+/** کارتِ «خودآزمونِ این رایانه»: نتیجهٔ بررسی‌ها (قبول/هشدار/رد/در انتظار) و دکمهٔ «همین حالا اجرا کن». داده از `/api/system/selftest`. */
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Loading, Notice, type Tone } from '../components/ui'
@@ -68,6 +69,7 @@ export function PcSelfTestCard() {
   )
 }
 
+/** نشانِ وضعیتِ کلی (سالم، نیازِ توجه، مشکل، منتظر). */
 function StateBadge({ state, summary }: { state: Summary['state'] | null; summary?: Summary }) {
   const { L, n } = usePL()
   if (!state || !summary) return null

@@ -1,3 +1,6 @@
+/**
+ * بازگرفتِ بازهٔ ویدئو: انتخابِ بازه (ثانیه)، دستور، حالتِ صدا (نگه‌دار، جایگزین، بی‌صدا، ببر)، اجرا و بازگردانی. داده از `/api/episodes/<id>/video-retakes`.
+ */
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
@@ -206,6 +209,7 @@ export function RetakePanel({ episodeId }: { episodeId: number }) {
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function Retake() {
   const { s } = useL()
   useTitle(s('title.retake'))
