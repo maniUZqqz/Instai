@@ -1,4 +1,6 @@
-"""Deterministic fake text provider: tests, demos and the GPU-less dev PC. Output is schema-valid and clearly a demo.
+"""ارائه‌دهندهٔ متنِ جعلی و قطعی: برای آزمون، نمایش و رایانهٔ بدونِ GPU. خروجی‌اش با طرحِ (schema) سازگار است ولی به‌روشنی «نمایشی» برچسب می‌خورد (`DEMO_TAG_*`). برای هر نقشِ عامل (strategy، series_plan، script، storyboard، research، continuity ...) یک تابعِ سازنده دارد.
+
+Deterministic fake text provider: tests, demos and the GPU-less dev PC. Output is schema-valid and clearly a demo.
 
 It reads the structured `task` / `meta` the agents pass (real providers ignore them), so no prompt parsing is needed.
 `fail_first` makes the first N calls return broken text, which exercises the validate/repair/retry loop.
@@ -18,18 +20,23 @@ DEMO_TAG_EN = "[demo]"
 
 
 def _h(*parts) -> int:
+    """هشِ عددیِ پایدار از چند مقدار (برای انتخابِ قطعی)."""
     return int(hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()[:8], 16)
 
 
 def _pick(seq, *keys):
+    """از فهرست یک عنصر را به‌صورتِ قطعی بر پایهٔ کلیدها برمی‌دارد."""
     return seq[_h(*keys) % len(seq)]
 
 
 class FakeProvider(TextProvider):
+    """ارائه‌دهندهٔ متنِ جعلی (resource=cpu)."""
+
     name = "fake"
     resource = "cpu"
 
     def __init__(self, fail_first: int = 0, garbage: str = "این یک پاسخ نامعتبر است {", latency: float = 0.0):
+        """تعدادِ شکستِ اول (`fail_first`)، متنِ خرابِ دلخواه و تأخیر را برای آزمونِ مسیرهای خطا نگه می‌دارد."""
         self.fail_first = fail_first
         self.garbage = garbage
         self.latency = latency
@@ -37,13 +44,16 @@ class FakeProvider(TextProvider):
 
     @property
     def model(self) -> str:
+        """همیشه "fake-1"."""
         return "fake-1"
 
     def health(self) -> dict:
+        """همیشه سالم با یک مدل."""
         return {"ok": True, "detail": "fake provider (demo content)", "models": ["fake-1"]}
 
     def generate(self, messages, *, schema=None, temperature=0.4, max_tokens=4096, task=None, meta=None,
                  model=None, timeout=600) -> LLMResult:
+        """بر پایهٔ `task` پاسخِ جعلیِ مناسب را می‌سازد (یا `fail_first` بار خرابِ JSON برمی‌گرداند)؛ فراخوانی‌ها را در `calls` ثبت می‌کند."""
         self.calls.append({"task": task, "meta": meta, "messages": messages})
         if self.latency:
             time.sleep(self.latency)
@@ -62,25 +72,30 @@ class FakeProvider(TextProvider):
 # ------------------------------------------------------------------ helpers
 
 def _fa(meta: dict) -> bool:
+    """True اگر زبانِ متا فارسی است."""
     return (meta.get("language") or "fa").startswith("fa")
 
 
 def _fmt(meta: dict) -> str:
+    """قالبِ محتوا از متا (پیش‌فرض anime_whatif)."""
     return meta.get("format") or "anime_whatif"
 
 
 def _hero(meta: dict) -> str:
+    """نامِ قهرمان: نخستین شخصیت یا «قهرمان / the hero»."""
     chars = meta.get("characters") or []
     return chars[0] if chars else ("قهرمان" if _fa(meta) else "the hero")
 
 
 def _topic(meta: dict) -> str:
+    """موضوع: topic یا ایده یا نامِ صفحه."""
     return meta.get("topic") or meta.get("idea") or meta.get("page_name") or ("موضوع" if _fa(meta) else "the topic")
 
 
 # ------------------------------------------------------------------ strategy
 
 def strategy(meta: dict) -> dict:
+    """خروجیِ جعلیِ نقشِ «استراتژیست» (ستون‌های محتوا، لحن، ...)."""
     fa, fmt, name = _fa(meta), _fmt(meta), meta.get("page_name") or "InstAI"
     idea = meta.get("idea") or ""
     tag = DEMO_TAG_FA if fa else DEMO_TAG_EN
@@ -128,6 +143,7 @@ def strategy(meta: dict) -> dict:
 # ------------------------------------------------------------------ series plan
 
 def series_plan(meta: dict) -> dict:
+    """برنامهٔ جعلیِ سریال (عنوان و قسمت‌ها) به تعدادِ و طولِ خواسته‌شده."""
     fa, fmt = _fa(meta), _fmt(meta)
     n = int(meta.get("episodes_count") or 5)
     dur = int(meta.get("episode_length_sec") or 45)
@@ -217,6 +233,7 @@ _EN_BLOCKS = {
 
 
 def script(meta: dict) -> dict:
+    """فیلم‌نامهٔ جعلیِ یک قسمت با بلوک‌های روایت به‌اندازهٔ مدتِ خواسته."""
     fa, fmt = _fa(meta), _fmt(meta)
     ep = meta.get("episode") or {}
     dur = int(meta.get("duration_sec") or 45)
@@ -252,6 +269,7 @@ def script(meta: dict) -> dict:
 # ------------------------------------------------------------------ storyboard
 
 def storyboard(meta: dict) -> dict:
+    """استوری‌بوردِ جعلی را با `shots_from_script` از روی فیلم‌نامه می‌سازد."""
     from instai.agents.storyboard_builder import shots_from_script
 
     fa = _fa(meta)
@@ -263,12 +281,14 @@ def storyboard(meta: dict) -> dict:
 # ------------------------------------------------------------------ research / continuity
 
 def research_queries(meta: dict) -> dict:
+    """عبارت‌های جست‌وجوی جعلی برای پژوهش."""
     topic = _topic(meta)
     return {"queries": [topic, f"{topic} history" if not _fa(meta) else f"تاریخچه {topic}"],
             "key_points": ["تعریف", "تاریخچه", "دیدگاه‌های مختلف"] if _fa(meta) else ["definition", "history", "different views"]}
 
 
 def research_claims(meta: dict) -> dict:
+    """ادعاهای جعلی از روی منابع (حداکثر ۳) به‌همراه تشبیه‌ها."""
     srcs = meta.get("sources") or []
     fa = _fa(meta)
     claims = []
@@ -284,6 +304,7 @@ def research_claims(meta: dict) -> dict:
 
 
 def continuity(meta: dict) -> dict:
+    """خروجیِ جعلیِ مدیرِ پیوستگی برای یک قسمت."""
     fa = _fa(meta)
     ep = meta.get("episode") or {}
     k = ep.get("number") or 1

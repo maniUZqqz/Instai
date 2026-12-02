@@ -1,4 +1,6 @@
-"""Which Ollama model fits this PC's graphics card, and where a loaded model really runs (GPU or CPU).
+"""«کدام مدلِ Ollama در کارتِ گرافیکِ این رایانه جا می‌شود» و «مدلِ بارشده واقعاً روی GPU است یا CPU»: برآوردِ حجمِ مدل و کشِ KV، انتخابِ مدلِ پیش‌فرض به‌اندازهٔ VRAM (هرگز `names[0]`)، شناختنِ مدل‌های embedding/vision/استدلال‌گر. فراخوان: providers/ollama.py، core/gpu_diag.py، core/model_status.py.
+
+Which Ollama model fits this PC's graphics card, and where a loaded model really runs (GPU or CPU).
 
 Ollama puts as many layers of a model on the GPU as fit into the free VRAM and runs the rest on the CPU. A 32B model on a 12 GB card is
 ~40% on the GPU and 60% on the CPU: Task Manager shows the GPU nearly idle and generation takes minutes. So InstAI
@@ -53,6 +55,7 @@ def kind_of(name: str, details: dict | None = None) -> str:
 
 
 def is_reasoner(name: str) -> bool:
+    """True اگر نامِ مدل از خانوادهٔ «استدلال‌گر» است (برای مهلتِ فکر کردن)."""
     low = name.lower()
     return any(low.startswith(h) or h in low for h in REASONER_HINTS)
 
@@ -132,6 +135,7 @@ def pick_default(models: list[dict], vram_mb: float | None) -> dict | None:
 
 
 def _fa(n) -> str:
+    """عدد را با ارقامِ فارسی می‌نویسد."""
     return str(n).translate(str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫"))
 
 
@@ -170,4 +174,5 @@ def same_model(a: str, b: str) -> bool:
 
 
 def loaded_one(base_url: str, model: str, timeout: float = 2.0) -> dict | None:
+    """وضعیتِ بارِ یک مدلِ مشخص را (اگر الان در حافظه است) برمی‌گرداند یا None."""
     return next((r for r in (loaded(base_url, timeout) or []) if same_model(r["name"], model)), None)

@@ -1,4 +1,6 @@
-"""Ollama adapter (local models, uses the GPU). Structured output: the JSON schema goes in `format`.
+"""آداپتورِ Ollama (مدل‌های محلی روی GPU). خروجیِ ساخت‌یافته: طرحِ JSON در `format` می‌رود. پاسخ به‌صورت جریانی خوانده می‌شود و «سکوت» (نه کلِ زمان) محدود است؛ خطاها متنِ فارسی دارند. مدل پس از ۳ دقیقه از VRAM آزاد می‌شود تا ComfyUI و عاملِ NMarketing هم جا داشته باشند.
+
+Ollama adapter (local models, uses the GPU). Structured output: the JSON schema goes in `format`.
 
 The answer is streamed (`stream: true`), so
   * a long generation never dies on one fixed read timeout: only SILENCE is limited (`first_token_timeout` for model loading + reading the
@@ -31,6 +33,7 @@ _THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
 def _env_float(name: str, default: float) -> float:
+    """عددِ اعشاری از متغیرِ محیطی؛ نبود/خراب ⇐ پیش‌فرض."""
     try:
         return float(os.environ.get(name, "") or default)
     except ValueError:
@@ -50,23 +53,31 @@ class _Conn(Exception):
     """The connection could not be made or broke (before or during the answer)."""
 
     def __init__(self, err: BaseException, got_tokens: bool = False):
+        """خطای اتصال و اینکه پیش از آن توکنی رسیده بود یا نه را نگه می‌دارد."""
         super().__init__(f"{type(err).__name__}: {err}")
         self.err, self.got_tokens = err, got_tokens
 
 
 class _Http(Exception):
+    """استثنای داخلی: پاسخِ HTTPِ غیرِ ۲۰۰ از Ollama."""
+
     def __init__(self, status: int, text: str):
+        """کدِ وضعیت و متنِ خطا را نگه می‌دارد."""
         super().__init__(f"HTTP {status}: {text[:300]}")
         self.status, self.text = status, text
 
 
 class _Silence(Exception):
+    """استثنای داخلی: مدتی هیچ داده‌ای از مدل نیامد."""
+
     def __init__(self, seconds: float, got_tokens: bool):
+        """ثانیه‌های سکوت و اینکه توکنی رسیده بود یا نه."""
         super().__init__(f"no data for {int(seconds)} s")
         self.seconds, self.got_tokens = seconds, got_tokens
 
 
 def _fa_num(n) -> str:
+    """عدد را با ارقامِ فارسی می‌نویسد."""
     return str(n).translate(str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫"))
 
 
@@ -85,12 +96,14 @@ class _Watch(threading.Thread):
     Touches no database (the job thread applies what it finds)."""
 
     def __init__(self, base_url: str, model: str, first_delay: float = 1.0, interval: float = 2.5):
+        """رشتهٔ دیدبان برای مدلِ در حال بارگیری: آدرس، مدل و فاصله‌های سرکشی."""
         super().__init__(daemon=True)
         self.base_url, self.model, self.first_delay, self.interval = base_url, model, first_delay, interval
         self.info: dict | None = None
         self._stop_evt = threading.Event()
 
     def run(self) -> None:
+        """تا توقف، هر چند ثانیه می‌پرسد مدل واقعاً روی GPU/CPU کجا بار شده و نتیجه را در `info` می‌گذارد."""
         delay = self.first_delay
         while not self._stop_evt.wait(delay):
             delay = self.interval
@@ -102,15 +115,19 @@ class _Watch(threading.Thread):
                 self.info = info
 
     def stop(self) -> None:
+        """رشتهٔ دیدبان را می‌ایستاند."""
         self._stop_evt.set()
 
 
 class OllamaProvider(TextProvider):
+    """ارائه‌دهندهٔ متنِ Ollama (resource=gpu)."""
+
     name = "ollama"
     resource = "gpu"
 
     def __init__(self, base_url: str = "http://127.0.0.1:11434", model: str = "", keep_alive: str | None = None, num_ctx: int | None = None,
                  num_gpu: int | None = None, first_token_timeout: float | None = None, idle_timeout: float | None = None):
+        """آدرس، مدل، مدتِ نگه‌داشتنِ مدل در VRAM (پیش‌فرض ۳ دقیقه) و گزینه‌های زمینه/لایه را نگه می‌دارد."""
         self.base_url = base_url.rstrip("/")
         self._model = model
         # a model stays in VRAM this long after our last request; short on purpose: the NMarketing agent and ComfyUI share this graphics card
@@ -126,9 +143,11 @@ class OllamaProvider(TextProvider):
 
     @property
     def model(self) -> str:
+        """مدلِ انتخاب‌شده."""
         return self._model
 
     def options(self, temperature: float, max_tokens: int, tune: dict | None = None) -> dict:
+        """گزینه‌های درخواست (دما، حداکثر توکن، num_ctx، num_gpu) را می‌سازد."""
         o = {"temperature": temperature, "num_predict": max_tokens, "num_ctx": int((tune or {}).get("num_ctx") or self.num_ctx)}
         gpu = self.num_gpu if self.num_gpu is not None else (tune or {}).get("num_gpu")
         if gpu is not None:
@@ -145,6 +164,7 @@ class OllamaProvider(TextProvider):
         return ollama_tune.plan_for(self.base_url, mdl, self.num_ctx, forced_gpu=self.num_gpu)
 
     def health(self) -> dict:
+        """`/api/tags` را می‌پرسد: روشن بودن و نامِ مدل‌های نصب‌شده."""
         try:
             r = requests.get(self.base_url + "/api/tags", timeout=1.5)
             r.raise_for_status()
@@ -156,6 +176,7 @@ class OllamaProvider(TextProvider):
     # ---- which model
     @staticmethod
     def _vram_mb() -> float | None:
+        """حافظهٔ کلِ کارت گرافیک به مگابایت یا None."""
         try:
             from instai.core import hardware
 
@@ -184,6 +205,7 @@ class OllamaProvider(TextProvider):
         return self._model or self.default_choice()["model"]
 
     def _pick_model(self, model: str | None) -> str:
+        """مدلِ داده‌شده یا مدلِ مؤثر (پیش‌فرضِ متناسب با VRAM)."""
         return model or self.effective_model()
 
     # ---- chat
@@ -260,6 +282,9 @@ class OllamaProvider(TextProvider):
 
     # ---- one streamed request
     def _stream_once(self, body: dict, mdl: str, first_t: float, idle_t: float, ctx, max_tokens: int) -> dict:
+        """یک درخواستِ `/api/chat` را جریانی می‌فرستد و پاسخ را در رشته‌ای می‌خواند؛ سکوتِ بیش از حد `_Silence`، قطعِ اتصال `_Conn` و پاسخِ بد `_Http`
+        بالا می‌اندازد.
+        """
         u = urlsplit(self.base_url)
         host, port = u.hostname or "127.0.0.1", u.port or (443 if u.scheme == "https" else 80)
         path = (u.path.rstrip("/") or "") + "/api/chat"
@@ -268,6 +293,7 @@ class OllamaProvider(TextProvider):
         holder: dict = {}
 
         def worker() -> None:
+            """رشتهٔ خواندنِ جریان: اتصال می‌گیرد، درخواست می‌فرستد و تکه‌ها را در صف می‌گذارد."""
             conn = None
             try:
                 cls = http.client.HTTPSConnection if u.scheme == "https" else http.client.HTTPConnection
@@ -299,6 +325,7 @@ class OllamaProvider(TextProvider):
                 q.put(("err", e))
 
         def abort() -> None:
+            """اتصال را می‌بندد (shutdown تا رشتهٔ منتظرِ recv بیدار شود)."""
             conn = holder.get("conn")
             if conn is not None:
                 try:
@@ -392,6 +419,7 @@ class OllamaProvider(TextProvider):
 
     @staticmethod
     def _show_placement(ctx, mdl: str, place: dict, t_first, final: bool = False) -> None:
+        """اگر کاری در جریان است، دستگاهِ واقعیِ مدل (GPU/CPU) و درصدِ GPU را به‌صورت زنده به کار گزارش می‌کند و روی CPU بودن را هشدار می‌دهد."""
         if not ctx:
             return
         dev = PLACEMENT_TO_DEVICE.get(place["placement"], "")
@@ -404,6 +432,7 @@ class OllamaProvider(TextProvider):
 
     @staticmethod
     def _sleep(seconds: float, ctx) -> None:
+        """با `ctx.sleep` (قابلِ لغو) می‌خوابد، یا `time.sleep` اگر ctx نیست."""
         if ctx:
             ctx.sleep(seconds)
         else:
@@ -411,6 +440,7 @@ class OllamaProvider(TextProvider):
 
     # ---- plain-language errors
     def _raise_server_error(self, mdl: str, status: int, text: str, tries: int) -> None:
+        """خطای سرور را به `ProviderError` مناسب تبدیل می‌کند (کمبودِ حافظه ⇐ llm_oom غیرِ قابلِ تلاش، خطاهای دیگر ⇐ قابلِ تلاش)."""
         msg = text
         try:
             msg = str(json.loads(text).get("error") or text)
@@ -426,6 +456,7 @@ class OllamaProvider(TextProvider):
                                 fa=f"Ollama با خطا جواب داد: {msg[:160]}. اگر تکرار شد، Ollama را ببندید و دوباره روشن کنید.")
 
     def _silence_error(self, mdl: str, e: _Silence, first_t: float, idle_t: float) -> ProviderError:
+        """برای سکوتِ طولانی پیامِ دقیق می‌سازد (مدل روی CPU بار شده؟ بارِ اول؟) و `ProviderError` با کدِ llm_stalled برمی‌گرداند."""
         place = None
         try:
             place = ollama_fit.loaded_one(self.base_url, mdl, timeout=1.5)
@@ -444,6 +475,7 @@ class OllamaProvider(TextProvider):
 
     # ---- housekeeping
     def loaded_models(self) -> list[str]:
+        """نامِ مدل‌های الان بارشده در حافظه (`/api/ps`)؛ خطا ⇐ []."""
         try:
             r = requests.get(self.base_url + "/api/ps", timeout=3)
             return [m.get("name", "") for m in r.json().get("models", [])]

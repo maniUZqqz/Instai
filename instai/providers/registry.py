@@ -1,4 +1,6 @@
-"""Which providers exist and which one is active. Availability is detected at call time, never hard-coded."""
+"""کدام ارائه‌دهندهٔ متن وجود دارد و کدام فعال است؛ در زمانِ فراخوانی تشخیص داده می‌شود نه سخت‌کد. `get_text_provider()` را برای گرفتنِ مدلِ متنِ فعال صدا بزنید. فراخوان: agents/llm.py و core/api.py.
+
+Which providers exist and which one is active. Availability is detected at call time, never hard-coded."""
 from __future__ import annotations
 
 import contextlib
@@ -24,6 +26,7 @@ PROVIDER_INFO = {
 
 
 def build_provider(name: str) -> TextProvider:
+    """ارائه‌دهندهٔ متن را از روی نام و تنظیم‌ها می‌سازد (fake، openai یا پیش‌فرضِ ollama)."""
     if name == "fake":
         return FakeProvider()
     if name == "openai":
@@ -33,6 +36,7 @@ def build_provider(name: str) -> TextProvider:
 
 
 def active_provider_name() -> str:
+    """نامِ ارائه‌دهندهٔ فعال (تنظیمِ `llm_provider`؛ ناشناخته ⇐ ollama)."""
     if _OVERRIDE is not None:
         return _OVERRIDE.name
     name = str(settings_store.effective("llm_provider") or "ollama")
@@ -40,6 +44,7 @@ def active_provider_name() -> str:
 
 
 def get_text_provider(name: str | None = None) -> TextProvider:
+    """ارائه‌دهندهٔ متنِ فعال یا با نامِ داده‌شده؛ در آزمون می‌تواند با `set_provider_for_tests` جایگزین شود."""
     if _OVERRIDE is not None and name is None:
         return _OVERRIDE
     return build_provider(name or active_provider_name())
@@ -57,6 +62,7 @@ def use_provider(provider: TextProvider):
 
 
 def set_provider_for_tests(provider: TextProvider | None) -> None:
+    """یک ارائه‌دهندهٔ ثابت را برای آزمون‌ها جایگزین می‌کند (None = برداشتن)."""
     global _OVERRIDE
     _OVERRIDE = provider
 
@@ -84,5 +90,6 @@ def describe_text_providers() -> list[dict]:
 
 
 def api_key_state() -> dict:
+    """وضعیتِ کلیدِ API را بدونِ نشان‌دادنِ آن می‌گوید: {set, hint = چهار نویسهٔ آخر}."""
     key = os.environ.get("INSTAI_OPENAI_API_KEY", "")
     return {"set": bool(key), "hint": ("…" + key[-4:]) if len(key) >= 8 else ""}

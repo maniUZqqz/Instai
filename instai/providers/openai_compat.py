@@ -1,4 +1,6 @@
-"""OpenAI-compatible chat API (e.g. MetisAI). Base URL, model and mode come from Settings; the key only from .env."""
+"""ارائه‌دهندهٔ متنِ سازگار با OpenAI (مثل MetisAI). آدرس و مدل و حالتِ JSON از تنظیمات می‌آید و کلید فقط از `.env` (`INSTAI_OPENAI_API_KEY`).
+
+OpenAI-compatible chat API (e.g. MetisAI). Base URL, model and mode come from Settings; the key only from .env."""
 from __future__ import annotations
 
 import os
@@ -10,6 +12,7 @@ from .base import LLMResult, ProviderError, TextProvider
 
 
 def normalize_base_url(url: str) -> str:
+    """آدرسِ پایه را تمیز می‌کند (بدونِ `/` آخر و بدونِ `/chat/completions`)."""
     url = (url or "").strip().rstrip("/")
     if url.endswith("/chat/completions"):
         url = url[: -len("/chat/completions")]
@@ -17,10 +20,13 @@ def normalize_base_url(url: str) -> str:
 
 
 class OpenAICompatProvider(TextProvider):
+    """ارائه‌دهندهٔ متنِ سازگار با API ِ OpenAI (مثل MetisAI)؛ resource=net."""
+
     name = "openai"
     resource = "net"
 
     def __init__(self, base_url: str, model: str, json_mode: str = "json_object", api_key: str | None = None):
+        """آدرس، مدل، حالتِ JSON و کلیدِ اختیاری را نگه می‌دارد (حالتِ نامعتبر ⇐ json_object)."""
         self.base_url = normalize_base_url(base_url)
         self._model = model
         self.json_mode = json_mode if json_mode in ("json_schema", "json_object", "none") else "json_object"
@@ -28,19 +34,23 @@ class OpenAICompatProvider(TextProvider):
 
     @property
     def api_key(self) -> str:
+        """کلید: آرگومان یا `INSTAI_OPENAI_API_KEY` از `.env`."""
         return self._api_key if self._api_key is not None else os.environ.get("INSTAI_OPENAI_API_KEY", "")
 
     @property
     def model(self) -> str:
+        """مدلِ انتخاب‌شده."""
         return self._model
 
     def _headers(self) -> dict:
+        """هدرهای درخواست (JSON و Bearer)."""
         h = {"Content-Type": "application/json"}
         if self.api_key:
             h["Authorization"] = f"Bearer {self.api_key}"
         return h
 
     def health(self) -> dict:
+        """وجودِ آدرس و کلید و پاسخ‌گویی را می‌سنجد (رد شدنِ کلید را هم تشخیص می‌دهد)."""
         if not self.base_url:
             return {"ok": False, "detail": "base URL not set", "models": []}
         if not self.api_key:
@@ -58,6 +68,9 @@ class OpenAICompatProvider(TextProvider):
 
     def generate(self, messages, *, schema=None, temperature=0.4, max_tokens=4096, task=None, meta=None,
                  model=None, timeout=600) -> LLMResult:
+        """درخواستِ chat/completions را می‌فرستد (با schema یا json_object)، خطاها را به `ProviderError` تبدیل می‌کند (کلیدِ ردشده ⇐ غیرِ قابلِ تلاش)
+        و `LLMResult` برمی‌گرداند.
+        """
         mdl = model or self._model
         if not self.base_url or not mdl:
             raise ProviderError("OpenAI-compatible provider needs a base URL and a model", retryable=False)
