@@ -11,6 +11,7 @@ from instai.jobs.registry import handler
 
 
 def _preview_resource(payload: dict) -> str:
+    """منبعِ پیش‌شنوشِ صدا از روی موتور: cpu (fake/piper/pocket)، net (edge) یا gpu."""
     eng = str(payload.get("engine") or "auto")
     if eng == "auto":
         eng = str(settings_store.effective("tts_engine") or "auto")
@@ -23,6 +24,7 @@ def _preview_resource(payload: dict) -> str:
 
 @handler("voice.preview", resource=_preview_resource, timeout=900)
 def voice_preview(ctx):
+    """یک جمله با صدای انتخاب‌شده می‌سازد و به‌عنوان دارایی ثبت می‌کند؛ بدونِ رضایتِ ثبت‌شدهٔ صاحبِ صدا ⇐ خطای consent_missing."""
     import tempfile
 
     from instai.assets import storage as asset_storage

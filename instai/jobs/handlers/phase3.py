@@ -11,6 +11,7 @@ from instai.jobs.registry import handler
 
 @handler("compare.run", resource="gpu", timeout=6 * 3600)
 def compare_run(ctx):
+    """مقایسهٔ مدل‌های انیمه (`production/anime.run`) را برای یک `AnimeComparison` اجرا می‌کند (GPU)."""
     from instai.production import anime
     from instai.production.models import AnimeComparison
 
@@ -19,6 +20,7 @@ def compare_run(ctx):
 
 @handler("lora.train", resource="gpu", timeout=6 * 3600)
 def lora_train(ctx):
+    """آموزشِ LoRAِ شخصیت (`production/lora.train`) را برای یک `CharacterLora` اجرا می‌کند (GPU)."""
     from instai.production import lora
     from instai.production.models import CharacterLora
 
@@ -26,11 +28,13 @@ def lora_train(ctx):
 
 
 def _retake_resource(payload: dict) -> str:
+    """منبعِ کارِ بازگرفت: `cpu` اگر فقط صدا بریده می‌شود، وگرنه `gpu`."""
     return "cpu" if payload.get("audio_mode") == "cut" else "gpu"
 
 
 @handler("retake.run", resource=_retake_resource, timeout=4 * 3600)
 def retake_run(ctx):
+    """یک بازگرفتِ (Retake) نما/روایت/کلیپ را اجرا می‌کند (`production/retakes.run`)."""
     from instai.production import retakes
     from instai.production.models import Retake
 
@@ -55,6 +59,7 @@ def audio_generate(ctx):
 
 @handler("rig.from_sheet", resource="gpu", timeout=3 * 3600)
 def rig_from_sheet(ctx):
+    """از برگهٔ تأییدشدهٔ شخصیت یک «ریگ» (عروسکِ دوبعدی) می‌سازد و نسخهٔ تازهٔ آن را ثبت می‌کند؛ بدونِ برگهٔ تأییدشده ⇐ خطای غیرِ قابلِ تلاش."""
     from instai.assets import storage as asset_storage
     from instai.pages.models import Character, CharacterReference
     from instai.production import rigbuild

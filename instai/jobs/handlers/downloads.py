@@ -1,4 +1,6 @@
-"""Downloads: model/tool packs (`downloads.run`, on this PC or on a paired worker PC) and Ollama models (`downloads.ollama`).
+"""کارهای دانلود: بسته‌های مدل/ابزار (`downloads.run` روی همین رایانه یا رایانهٔ دومِ جفت‌شده) و مدل‌های Ollama (`downloads.ollama`). دانلود فقط از مسیرِ `ops/downloads.py` در صف می‌رود. مهلت ۲۴ ساعت و پیشرفتِ درصدی از خروجیِ ابزار.
+
+Downloads: model/tool packs (`downloads.run`, on this PC or on a paired worker PC) and Ollama models (`downloads.ollama`).
 
 Both are ordinary queue jobs, so they can be scheduled (now / at 03:30 / inside the night window), they wait for the computer or for
 Ollama instead of failing, and a window that closes (or Cancel) stops them cleanly: the downloader and Ollama both continue from the
@@ -20,6 +22,9 @@ _MODEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:/-]{0,98}$")
 
 @handler("downloads.run", resource="net", timeout=24 * 3600)
 def run(ctx):
+    """`scripts/download_models.py` را برای فهرستِ بسته‌های payload اجرا می‌کند (یا کار را به رایانهٔ دوم می‌سپارد)، خروجی را خط‌به‌خط در لاگ و درصد
+    می‌گذارد؛ ناقص ماند ⇐ ProviderError با راهنمای فارسی.
+    """
     packages = [p for p in ctx.payload.get("packages", []) if re.fullmatch(r"[\w.:-]+", p)]   # package ids or single item ids
     if not packages:
         return {"installed": []}
@@ -30,6 +35,7 @@ def run(ctx):
     ctx.log("running: download_models --only " + ",".join(packages))
 
     def on_line(line: str) -> None:
+        """هر خطِ خروجیِ دانلود را در لاگ می‌نویسد و اگر درصدی دارد پیشرفتِ کار را به‌روز می‌کند."""
         if line.strip():
             ctx.log(line[:300])
         m = _PCT.search(line)
@@ -76,6 +82,9 @@ def _run_on_worker(ctx, worker_id: int, packages: list[str]) -> dict:
 
 @handler("downloads.ollama", resource="net", timeout=24 * 3600)
 def run_ollama(ctx):
+    """یک مدلِ Ollama را با `OllamaProvider.pull` دانلود می‌کند (پیشرفت در صف، لغو و بسته شدنِ بازهٔ شبانه رعایت می‌شود)؛ نامِ نامعتبر ⇐ خطای
+    اعتبارسنجی.
+    """
     from instai.core import runtime
     from instai.providers.ollama import OllamaProvider
 
@@ -86,6 +95,7 @@ def run_ollama(ctx):
     ctx.live(phase="downloading", model=model, provider="ollama", force=True)
 
     def stop() -> bool:
+        """تابعِ توقفِ حلقهٔ دانلود: `ctx.check()` را صدا می‌زند (لغو، مهلت و بسته شدنِ بازهٔ شبانه را اعمال می‌کند) و False برمی‌گرداند."""
         ctx.check()                      # raises on Cancel, on the job timeout, and when the night window closes
         return False
 

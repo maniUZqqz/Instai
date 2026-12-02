@@ -26,22 +26,28 @@ _FAILURES: dict[str, list[float]] = {}
 
 
 class PairingError(Exception):
+    """خطای جفت‌سازی (کدِ اشتباه، منقضی یا استفاده‌شده) با یک `code`."""
+
     def __init__(self, message: str, code: str = "pairing_failed"):
+        """پیام و کدِ خطا را نگه می‌دارد."""
         super().__init__(message)
         self.code = code
 
 
 def hash_secret(value: str) -> str:
+    """SHA-256 یک رمز/توکن (توکن‌ها هرگز خام ذخیره نمی‌شوند)."""
     return hashlib.sha256(value.encode("utf-8")).hexdigest()
 
 
 def normalise_code(code: str) -> str:
+    """کدِ جفت‌سازی را بزرگ‌حرف و فقط با حرف‌های مجازِ `CODE_ALPHABET` برمی‌گرداند."""
     return "".join(ch for ch in (code or "").upper() if ch in CODE_ALPHABET)
 
 
 # ------------------------------------------------------------------ throttling of failed attempts
 
 def too_many_failures(client: str) -> bool:
+    """True اگر این نشانی در پنجرهٔ اخیر بیش از `MAX_FAILURES` جفت‌سازیِ ناموفق داشته است."""
     now = time.time()
     xs = [t for t in _FAILURES.get(client, []) if now - t < FAILURE_WINDOW]
     _FAILURES[client] = xs
@@ -49,6 +55,7 @@ def too_many_failures(client: str) -> bool:
 
 
 def note_failure(client: str) -> None:
+    """یک تلاشِ ناموفقِ جفت‌سازی را برای نشانی ثبت می‌کند."""
     _FAILURES.setdefault(client, []).append(time.time())
 
 
@@ -63,6 +70,7 @@ def new_pairing_code() -> tuple[str, PairingCode]:
 
 
 def pair(code: str, name: str, info: dict, address: str) -> tuple[WorkerNode, str]:
+    """کدِ جفت‌سازی را اعتبارسنجی و مصرف می‌کند، `WorkerNode` می‌سازد و توکنِ خام را (فقط همین یک بار) برمی‌گرداند."""
     norm = normalise_code(code)
     row = PairingCode.objects.filter(code_hash=hash_secret(norm), used_at__isnull=True, expires_at__gt=timezone.now()).first() if len(norm) == 8 else None
     if row is None:
@@ -80,6 +88,7 @@ def pair(code: str, name: str, info: dict, address: str) -> tuple[WorkerNode, st
 
 
 def authenticate(token: str) -> WorkerNode | None:
+    """توکنِ کارگر را با مقایسهٔ هشِ زمان‌ثابت می‌سنجد؛ کارگرِ فعال یا None."""
     if not token or len(token) < 20:
         return None
     h = hash_secret(token)
@@ -90,6 +99,7 @@ def authenticate(token: str) -> WorkerNode | None:
 
 
 def hello(w: WorkerNode, data: dict, address: str) -> None:
+    """اطلاعاتِ معرفی‌شدهٔ کارگر (GPU، VRAM، توان‌ها، مدل‌ها، آخرین دیدار) را روی ردیفش می‌نویسد."""
     gpu = data.get("gpu") or {}
     WorkerNode.objects.filter(pk=w.pk).update(
         last_seen=timezone.now(), address=address[:80], gpu_name=str(gpu.get("name") or data.get("gpu_name") or "")[:120],
@@ -102,6 +112,7 @@ def hello(w: WorkerNode, data: dict, address: str) -> None:
 # ------------------------------------------------------------------ tasks
 
 def pending_for(w: WorkerNode):
+    """کارهای راه‌دورِ در صف که این کارگر می‌تواند بردارد (بدونِ مقصد یا مقصد = خودش)."""
     return RemoteTask.objects.filter(status=RemoteTask.QUEUED, cancel_requested=False).filter(target_worker__isnull=True) | \
         RemoteTask.objects.filter(status=RemoteTask.QUEUED, cancel_requested=False, target_worker=w)
 
@@ -136,6 +147,7 @@ def progress(t: RemoteTask, w: WorkerNode, fraction: float, text: str) -> bool:
 
 
 def finish(t: RemoteTask, w: WorkerNode, ok: bool, error: str, retryable: bool, result: dict, seconds: float | None) -> bool:
+    """پایانِ یک کارِ راه‌دور را ثبت می‌کند (موفق، لغو یا ناموفق)؛ True اگر ردیف به‌روز شد."""
     now = timezone.now()
     cancelled = RemoteTask.objects.filter(pk=t.pk, cancel_requested=True).exists()
     status = RemoteTask.SUCCEEDED if ok else (RemoteTask.CANCELLED if cancelled else RemoteTask.FAILED)
@@ -176,6 +188,7 @@ def reap_expired() -> int:
 
 
 def task_payload(t: RemoteTask) -> dict:
+    """ورودیِ کار را برای کارگر می‌سازد: نوع، payload، فهرستِ فایل‌های ورودی (نام، اندازه، هش) و مهلت."""
     from instai.gpu.compute import task_dir
 
     d = task_dir(t.pk) / "in"

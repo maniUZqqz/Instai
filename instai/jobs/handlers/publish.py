@@ -1,3 +1,6 @@
+"""کارهای انتشار: `publish.export` (ساختنِ بستهٔ دستیِ هر شبکه) و `publish.send` (فرستادن با آداپتورِ مقصد). انتشارِ خودکار هرگز بی‌اجازه نیست
+(publishing/adapters.can_auto_publish).
+"""
 from __future__ import annotations
 
 from instai.core.fa_digits import fa_digits
@@ -7,6 +10,7 @@ from instai.jobs.registry import handler
 
 @handler("publish.export", resource="cpu", timeout=3 * 3600)      # one file per network the page targets (docs/DELIVERY.md): a long episode on a CPU-only PC takes a while
 def export(ctx):
+    """بستهٔ تحویل/انتشارِ یک `Publication` را می‌سازد (`publishing/services.export_package`)."""
     from instai.publishing import services
 
     return services.export_package(ctx.payload["publication_id"], ctx)

@@ -9,6 +9,9 @@ from instai.jobs.registry import handler
 
 @handler("ideas.generate", resource=lambda payload: llm.resource_for(None, "bank_ideas"), timeout=1800)
 def ideas_generate(ctx):
+    """برای یک دسته (category) ایده‌های تازه می‌نویسد (ایده‌های موردپسندِ مالک را راهنما می‌گیرد) و آن‌ها را به‌عنوان ایده‌های مالک در بانکِ ایده
+    ذخیره می‌کند؛ کلیدهای ساخته‌شده را برمی‌گرداند.
+    """
     p = ctx.payload
     category = p.get("category") if p.get("category") in CATEGORIES else "mystery"
     have = [i for i in bank.all_ideas() if i["category"] == category]

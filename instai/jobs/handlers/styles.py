@@ -19,11 +19,13 @@ _WAIT_CODES = ("worker_offline", "worker_lost", "comfy_down", "gpu_busy", "ollam
 
 
 def _resource(payload: dict) -> str:
+    """منبعِ نمونه‌سازیِ سبک‌ها: `cpu` برای placeholder وگرنه `gpu`."""
     return "cpu" if str(settings_store.effective("image_engine")) == "placeholder" else "gpu"
 
 
 @handler("styles.preview", resource=_resource, timeout=14400)
 def styles_preview(ctx):
+    """برای هر سبکِ داخلی با مدلِ تصویر (ComfyUI) یک نمونه می‌سازد، یکی‌یکی و قابلِ ادامه؛ در حالتِ نمایشی خطای not_ready می‌دهد."""
     from instai.gpu import compute
     from instai.providers.comfy.workflows import get_workflow
 
