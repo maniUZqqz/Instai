@@ -1,4 +1,6 @@
-"""Text clips as an ASS script for ffmpeg's libass: Persian shaping and bidi, wrapping inside the frame, strokes, shadows, a background box, entrance /
+r"""کلیپ‌های متنی به‌صورتِ اسکریپتِ ASS برای libassِ ffmpeg: شکل‌دهی و bidi فارسی، شکستنِ خط داخلِ قاب، لبه و سایه، جعبهٔ پس‌زمینه، انیمیشنِ ورود/خروج و هایلایتِ کارائوکه‌ایِ کلمه‌ای که گفته می‌شود. فراخوان: render/captions.py. برگرفته از NMarketing (`SOURCE`).
+
+Text clips as an ASS script for ffmpeg's libass: Persian shaping and bidi, wrapping inside the frame, strokes, shadows, a background box, entrance /
 exit animations and a karaoke highlight of the word being spoken. Used by the caption presets (`instai/render/captions.py`).
 
 SOURCE: ported from NMarketing:backend/services/editing/titles.py @ v3.02 (c23f861), adapted for InstAI captions: the title templates (lower thirds,
@@ -16,11 +18,11 @@ the same style renders identically at a 360p preview and 1080p. ASS's own `Fonts
 (tests/test_captions_render.py measures it again on the real libass).
 
 **Animation is piecewise-linear.** Every in/out preset is a function `state(t)` (opacity, scale, offset, blur, revealed characters). The clip's time is cut
-at the preset's breakpoints (and at karaoke word boundaries) and each slice becomes one dialogue whose `\\move`/`\\t` interpolates linearly between the
+at the preset's breakpoints (and at karaoke word boundaries) and each slice becomes one dialogue whose `\move`/`\t` interpolates linearly between the
 slice's two states: ease-out slides, an overshooting pop, typewriter reveal and the karaoke highlight with one mechanism and no tag soup that libass
 versions disagree about.
 
-**User text can never inject ASS.** Braces and backslashes are escaped; `\\N`-style sequences cannot be typed in.
+**User text can never inject ASS.** Braces and backslashes are escaped; `\N`-style sequences cannot be typed in.
 """
 from __future__ import annotations
 
@@ -72,6 +74,7 @@ _RTL = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufeff]")
 
 
 def _num(value, lo, hi, default):
+    """عدد را در بازه می‌گیرد (نامعتبر ⇐ پیش‌فرض)."""
     try:
         x = float(value)
     except (TypeError, ValueError):
@@ -104,6 +107,7 @@ def clean(raw: dict, index: int = 0) -> dict:
     d = dict(_BASE)
 
     def pick(key):
+        """یک کلید از ورودیِ خام را برمی‌دارد."""
         value = raw.get(key)
         return d[key] if value is None else value
 
@@ -151,6 +155,7 @@ def clean(raw: dict, index: int = 0) -> dict:
 
 
 def _clean_words(raw, duration: float) -> list[dict]:
+    """فهرستِ کلمه‌ها با زمان را پاک و در بازهٔ مدت می‌گیرد."""
     words = []
     for item in (raw if isinstance(raw, list) else [])[:MAX_WORDS]:
         if not isinstance(item, dict):
@@ -197,6 +202,7 @@ def _esc(text: str) -> str:
 
 
 def _c(color: str) -> str:
+    """رنگِ `#rrggbb` را به رنگِ ASS درمی‌آورد."""
     r, g, b = int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
     return f"&H{b:02X}{g:02X}{r:02X}&"
 
@@ -207,11 +213,13 @@ def _a(opacity: float) -> str:
 
 
 def _ts(seconds: float) -> str:
+    """ثانیه را به زمانِ ASS می‌نویسد."""
     cs = max(0, int(round(seconds * 100)))
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
 
 
 def _f(value: float, digits: int = 2) -> str:
+    """عدد را با اعشارِ کم و بدونِ صفرهای اضافه می‌نویسد."""
     text = f"{value:.{digits}f}".rstrip("0").rstrip(".")
     return text if text not in ("", "-0") else "0"
 
@@ -226,6 +234,7 @@ def ass_filter(filename: str = "sub.ass", fontsdir: str = "fonts") -> str:
 
 @functools.lru_cache(maxsize=64)
 def _pil_font(path: str, size: int, raqm: bool):
+    """فونتِ Pillow برای سنجشِ عرض (کش‌شده)."""
     from PIL import ImageFont
 
     engine = ImageFont.Layout.RAQM if raqm else ImageFont.Layout.BASIC
@@ -233,6 +242,7 @@ def _pil_font(path: str, size: int, raqm: bool):
 
 
 def font_file(key: str, bold: bool = True) -> Path:
+    """مسیرِ فایلِ فونتِ یک کلید (با پیش‌فرضِ vazir)."""
     f = FONTS[key if key in FONTS else "vazir"]
     return FONTS_DIR / (f["bold_file"] if (bold and f["bold"]) else f["file"])
 
@@ -303,14 +313,17 @@ def geometry(it: dict, W: int, H: int) -> dict:
 # ----------------------------------------------------------------- animation
 
 def _ease_out(u: float) -> float:
+    """آسانی خروجی (۱−(۱−u)³)."""
     return 1 - (1 - u) ** 3
 
 
 def _ease_in(u: float) -> float:
+    """آسانی ورودی (u³)."""
     return u ** 3
 
 
 def _back_out(u: float) -> float:
+    """آسانیِ «بک» با جهشِ کوچک."""
     c1 = 1.70158
     c3 = c1 + 1
     return 1 + c3 * (u - 1) ** 3 + c1 * (u - 1) ** 2
@@ -369,6 +382,7 @@ def entrance_seconds(it: dict) -> float:
 
 
 def _state(it: dict, t: float, d_in: float, d_out: float, W: int, H: int) -> dict:
+    """حالتِ لحظهٔ t یک قلم (شفافیت، مقیاس، جابه‌جایی، محو، آشکارشدن) از انیمیشنِ ورود/خروج."""
     st = {"alpha": 1.0, "scale": 1.0, "dx": 0.0, "dy": 0.0, "blur": 0.0, "reveal": 1.0}
     dur = it["duration"]
     parts = []
@@ -477,6 +491,7 @@ _EVENTS = "\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR,
 
 
 def _style(name: str, it: dict, g: dict, *, box_layer: bool) -> str:
+    """خطِ سبکِ ASS برای یک قلم."""
     font = g["font"]
     bold = -1 if (it["bold"] and font["bold"]) else 0
     outline = g["em"] * it["stroke"] / 100.0
@@ -492,6 +507,7 @@ def _style(name: str, it: dict, g: dict, *, box_layer: bool) -> str:
 
 
 def _item_ass(n: int, it: dict, W: int, H: int, offset: float) -> tuple[list[str], list[str]]:
+    """رویدادهای ASS یک قلم را می‌سازد؛ (خط‌ها، مرز)."""
     g = geometry(it, W, H)
     em = g["em"]
     dur = it["duration"]

@@ -1,4 +1,6 @@
-"""Persian (RTL) subtitles as an ASS file burned in by ffmpeg's libass (HarfBuzz shaping + FriBidi ordering).
+"""زیرنویسِ فارسیِ راست‌به‌چپ به‌صورتِ فایلِ ASS که libassِ ffmpeg می‌سوزاند (شکل‌دهیِ HarfBuzz و ترتیبِ FriBidi). فونتِ همراهِ Vazirmatn (SIL OFL، `instai/render/fonts`) نتیجه را روی همهٔ رایانه‌ها یکسان می‌کند. زمانِ نشانه‌ها از مدتِ روایتِ هر نما. نسخهٔ قدیمیِ ساده؛ موتورِ کلمه‌به‌کلمه در `captions.py` است.
+
+Persian (RTL) subtitles as an ASS file burned in by ffmpeg's libass (HarfBuzz shaping + FriBidi ordering).
 
 The bundled Vazirmatn font (SIL OFL, instai/render/fonts) makes the result identical on every PC. Cues are timed from the real
 narration audio of each shot, split into short readable chunks.
@@ -15,6 +17,8 @@ MAX_WORDS, MAX_CHARS = 7, 38
 
 @dataclass
 class Cue:
+    """یک نشانهٔ زیرنویس (شروع، پایان، متن)."""
+
     start: float
     end: float
     text: str
@@ -40,6 +44,7 @@ def split_text(text: str) -> list[str]:
 
 
 def make_cues(text: str, start: float, duration: float) -> list[Cue]:
+    """متنِ یک نما را به جمله‌ها/تکه‌ها بر پایهٔ طول تقسیم و بر مدتِ نما پخش می‌کند."""
     chunks = split_text(text)
     if not chunks or duration <= 0:
         return []
@@ -54,21 +59,25 @@ def make_cues(text: str, start: float, duration: float) -> list[Cue]:
 
 
 def _ts(sec: float) -> str:
+    """ثانیه را به زمانِ ASS (`H:MM:SS.cc`) می‌نویسد."""
     cs = int(round(sec * 100))
     return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
 
 
 def _esc(text: str) -> str:
+    """نویسه‌های خاصِ ASS را از متن برمی‌دارد (تزریقِ دستور ممکن نیست)."""
     return text.replace("\\", "").replace("{", "(").replace("}", ")").replace("\n", " ").strip()
 
 
 def _ass_color(hex_rgb: str) -> str:
+    """رنگِ `#rrggbb` را به قالبِ ASS (`&HBBGGRR&`) درمی‌آورد."""
     h = hex_rgb.lstrip("#")
     h = h if len(h) == 6 else "FFFFFF"
     return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()  # ASS is BGR
 
 
 def build_ass(cues: list[Cue], width: int, height: int, style: dict | None = None) -> str:
+    """متنِ کاملِ فایلِ ASS (سرآیند، سبک، رویدادها) را می‌سازد."""
     style = style or {}
     size = int(style.get("size") or 64) * height / 1920
     font = "Vazirmatn" if style.get("font") in (None, "", "Tahoma", "Vazirmatn") else style["font"]
@@ -87,5 +96,6 @@ def build_ass(cues: list[Cue], width: int, height: int, style: dict | None = Non
 
 
 def write_ass(path: str | Path, cues: list[Cue], width: int, height: int, style: dict | None = None) -> Path:
+    """فایلِ ASS را می‌نویسد."""
     Path(path).write_text(build_ass(cues, width, height, style), encoding="utf-8")
     return Path(path)

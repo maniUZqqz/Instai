@@ -1,4 +1,6 @@
-"""Cut a part out of its background (Pillow only) and, when onnxruntime + the BiRefNet-lite model are installed, with AI.
+"""بریدنِ یک قطعه از پس‌زمینه‌اش (فقط Pillow: پرکردنِ سیل از لبه با تحملِ رنگ) و در صورتِ نصبِ onnxruntime و مدلِ BiRefNet-lite با هوش مصنوعی. فراخوان: production/rigbuild.py.
+
+Cut a part out of its background (Pillow only) and, when onnxruntime + the BiRefNet-lite model are installed, with AI.
 
 * `remove_background`: flood fill from the image border with a colour tolerance (works for parts drawn on a flat white / chroma
   background, which is how the character-sheet parts are generated), edges feathered a little.

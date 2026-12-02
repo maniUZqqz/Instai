@@ -1,4 +1,6 @@
-"""Safe zones: the parts of a frame that the platform's own interface covers (profile name, caption text, like/share buttons, reply bar, the player's
+"""ناحیه‌های امن: بخش‌هایی از قاب که رابطِ خودِ پلتفرم می‌پوشاند (نامِ پروفایل، متنِ کپشن، دکمه‌های لایک/اشتراک، نوارِ پاسخ، نوارِ کنترلِ پخش‌کننده)؛ کپشن و عنوان باید خارج از آن‌ها بمانند. برگرفته از NMarketing. فراخوان: render/captions.py، covers/engine.
+
+Safe zones: the parts of a frame that the platform's own interface covers (profile name, caption text, like/share buttons, reply bar, the player's
 control bar). Captions and titles must stay out of them.
 
 SOURCE: ported from NMarketing:backend/services/editing/safezones.py @ v3.02 (c23f861), adapted for series/episode producers: hint texts in Persian and
@@ -52,6 +54,7 @@ _LANDSCAPE = {"telegram": "telegram", "aparat": "aparat", "youtube": "youtube"}
 
 
 def catalogue() -> list[dict]:
+    """فهرستِ ناحیه‌های امن با نام و راهنما برای رابط."""
     return [{"key": k, "fa": v["fa"], "en": v["en"], "hint_fa": v["hint_fa"], "hint_en": v["hint_en"], "margins": dict(v["margins"])} for k, v in ZONES.items()]
 
 
@@ -69,6 +72,7 @@ def zone_for(width: int, height: int, platform: str = "instagram", choice: str =
 
 
 def margins(key: str) -> dict:
+    """حاشیه‌های امنِ یک ناحیه (بالا/پایین/چپ/راست به نسبتِ قاب)."""
     return dict(ZONES.get(key, ZONES["feed"])["margins"])
 
 

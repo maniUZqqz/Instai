@@ -1,4 +1,6 @@
-"""A procedurally drawn demo character and parallax background (Pillow only).
+"""شخصیتِ نمایشیِ رسم‌شده با کد و پس‌زمینهٔ پارالاکس (فقط Pillow) برای حالتِ نمایشی، آزمون و نقطهٔ شروعِ مرئی: مالک پیش از داشتنِ برگهٔ شخصیت هم می‌تواند یک نمای عروسکی بسازد. جایگزین است، نه هنر.
+
+A procedurally drawn demo character and parallax background (Pillow only).
 
 Used for demo mode, tests and as a visible starting point: the owner can render a puppet shot before any character sheet exists.
 It is a placeholder, never presented as a generated character.

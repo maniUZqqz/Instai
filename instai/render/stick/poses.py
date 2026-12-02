@@ -1,4 +1,6 @@
-"""Poses (still) and extra motions (video) for stick figures, registered into the puppet motion library.
+"""ژست‌ها (تصویرِ ثابت) و حرکت‌های اضافه (ویدئو) برای آدمک‌های چوبی؛ در کتابخانهٔ حرکتِ عروسک ثبت می‌شوند. زاویه‌ها درجه و ساعت‌گردند و برای شخصیتِ رو به راست؛ زاویهٔ منفی برای اندامِ آویزان یعنی جلو.
+
+Poses (still) and extra motions (video) for stick figures, registered into the puppet motion library.
 
 Angles are degrees, clockwise (screen), seen on the right-facing figure: for a hanging limb a NEGATIVE angle swings it forward (to the
 right) and a positive one back. `forearm_*` / `shin_*` are relative to their parent (elbow, knee). dx/dy are design pixels; when the body
@@ -12,6 +14,7 @@ Pose = dict[str, dict[str, float]]
 
 
 def _lower(pose: Pose, dy: float) -> Pose:
+    """ژست را به‌اندازهٔ dy پایین می‌آورد (برای نشستن/خم شدن)."""
     for part in ("body", "leg_l", "leg_r"):
         pose.setdefault(part, {})["dy"] = pose.get(part, {}).get("dy", 0) + dy
     return pose
@@ -68,6 +71,7 @@ SHEET_POSES = ("stand", "walk_a", "run_a", "point_right", "hands_up", "crouch", 
 
 
 def _constant(pose: Pose) -> dict:
+    """ژستِ ثابت را به مسیرِ حرکتِ بی‌تغییر تبدیل می‌کند."""
     tracks: dict[str, dict[str, list]] = {}
     for part, ch in pose.items():
         tracks[part] = {c: [(0.0, float(v)), (1.0, float(v))] for c, v in ch.items()}
@@ -75,11 +79,13 @@ def _constant(pose: Pose) -> dict:
 
 
 def _key(vals: list[float], period: float, ease: str = "inout") -> list:
+    """فهرستِ مقدارها را در یک دوره به کلیدهای متناوب با آسانی تبدیل می‌کند."""
     n = len(vals) - 1
     return [(period * i / n, v, ease) for i, v in enumerate(vals)]
 
 
 def _run_motion() -> dict:
+    """حرکتِ دویدن."""
     p = 0.62
     return {"duration": p, "loop": True, "root_speed": 360.0, "tracks": {
         "body": {"rot": [(0, 14), (p, 14)], "dy": _key([0, -16, 0, -16, 0], p)},
@@ -91,6 +97,7 @@ def _run_motion() -> dict:
 
 
 def _sneak_motion() -> dict:
+    """حرکتِ دزدکی راه رفتن."""
     p = 1.5
     return {"duration": p, "loop": True, "root_speed": 80.0, "tracks": {
         "body": {"rot": [(0, 16), (p, 16)], "dy": [(0, 52), (p, 52)]},
@@ -100,6 +107,7 @@ def _sneak_motion() -> dict:
 
 
 def _panic_motion() -> dict:
+    """حرکتِ وحشت."""
     p = 0.5
     return {"duration": p, "loop": True, "tracks": {
         "body": {"dy": _key([0, -12, 0], p)}, "head": {"rot": _key([-9, 9, -9], p, "linear")},
@@ -109,6 +117,7 @@ def _panic_motion() -> dict:
 
 
 def _shiver_motion() -> dict:
+    """حرکتِ لرزیدن."""
     p = 0.18
     return {"duration": p, "loop": True, "tracks": {
         "body": {"dx": _key([-3, 3, -3], p, "linear")}, "head": {"rot": _key([-2, 2, -2], p, "linear")},
@@ -117,6 +126,7 @@ def _shiver_motion() -> dict:
 
 
 def _fall_motion() -> dict:
+    """حرکتِ افتادن."""
     d = 1.3
     lying = POSES["lying"]
     tr: dict[str, dict[str, list]] = {}
@@ -126,6 +136,7 @@ def _fall_motion() -> dict:
 
 
 def _punch_motion() -> dict:
+    """حرکتِ مشت زدن."""
     d = 0.9
     return {"duration": d, "loop": False, "tracks": {
         "body": {"rot": [(0, 0), (0.2, -6, "out"), (0.38, 14, "in"), (0.6, 12, "inout"), (d, 0, "inout")]},
@@ -135,6 +146,7 @@ def _punch_motion() -> dict:
 
 
 def _cheer_motion() -> dict:
+    """حرکتِ شادی."""
     p = 0.7
     return {"duration": p, "loop": True, "tracks": {
         "body": {"dy": _key([0, -40, 0], p, "inout")}, "leg_l": {"dy": _key([0, -40, 0], p), "rot": _key([6, 22, 6], p)},
@@ -159,4 +171,5 @@ register()
 
 
 def names() -> list[str]:
+    """نامِ همهٔ ژست‌ها."""
     return list(POSES)

@@ -1,4 +1,6 @@
-"""Motion library for the puppet rig: keyframed tracks with easing, additive layers and deterministic blinking.
+"""کتابخانهٔ حرکتِ عروسک: مسیرهای کلیدی با آسانی، لایه‌های افزودنی و پلکِ قطعی. حرکت `{duration, loop, tracks: {قطعه: {کانال: [(t, مقدار[, آسانی])]}}, root_speed}` است. حرکتِ تازه = یک ورودی در `MOTIONS` (و در `stick/poses.py` ثبت می‌شود).
+
+Motion library for the puppet rig: keyframed tracks with easing, additive layers and deterministic blinking.
 
 A motion is {"duration", "loop", "tracks": {part: {channel: [(t, value[, easing])]}}, "root_speed": design px per second}.
 Channels: dx, dy (design px, in the part's parent space), rot (degrees, clockwise), sx, sy (scale). Motions never name a part the
@@ -74,10 +76,12 @@ BASE_MOTIONS = {"idle", "walk", "sit"}
 
 
 def known() -> list[str]:
+    """نامِ همهٔ حرکت‌های شناخته‌شده."""
     return sorted(MOTIONS)
 
 
 def local_time(m: dict, t: float) -> float:
+    """زمانِ محلیِ حرکت (با رعایتِ حلقه)."""
     d = m["duration"]
     return (t % d) if m.get("loop") else max(0.0, min(d, t))
 
@@ -94,6 +98,8 @@ def evaluate(motion: str, t: float, *, speed: float = 1.0) -> dict[str, dict[str
 
 @dataclass
 class Clip:
+    """یک قطعه از خطِ زمانیِ حرکت (حرکت، شروع، پایان، سرعت، محو)."""
+
     motion: str
     start: float
     end: float
@@ -101,6 +107,7 @@ class Clip:
     blend: float = 0.2
 
     def weight(self, t: float) -> float:
+        """وزنِ این قطعه در لحظهٔ t (محو در ورود و خروج)."""
         if t < self.start or t > self.end:
             return 0.0
         w_in = (t - self.start) / self.blend if self.blend > 0 else 1.0
@@ -176,6 +183,7 @@ def blink_times(duration: float, seed: int = 1, every: tuple[float, float] = (2.
 
 
 def is_blinking(times: list[float], t: float, length: float = 0.16) -> bool:
+    """True اگر در لحظهٔ t چشم می‌زند (از فهرستِ زمان‌های پلک)."""
     return any(b <= t < b + length for b in times)
 
 

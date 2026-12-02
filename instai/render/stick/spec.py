@@ -1,4 +1,6 @@
-"""The identity of a stick-figure character, as data.
+"""هویتِ شخصیتِ آدمک چوبی به‌صورتِ داده: پاسخِ قوی به «شخصیت در هر صفحه و تصویر و ویدئو دقیقاً یکی بماند» این است که با کد از روی همین مشخصات (رنگ‌ها، سر، لوازم) کشیده شود تا پیکسل‌به‌پیکسل یکسان باشد. `normalize` مشخصات را امن می‌کند، `spec_hash` هش می‌دهد.
+
+The identity of a stick-figure character, as data.
 
 A stick figure is the strongest answer to "keep the character identical on every page, image and video": it is DRAWN by code from this
 spec (colours, head, accessories), so the same spec gives the same character in every pose, scene, still and video clip - by
@@ -36,6 +38,7 @@ COLOUR_KEYS = ("limb_colour", "head_fill", "outline", "hat_colour", "hair_colour
 
 
 def _hex(v: Any, default: str) -> str:
+    """رنگ را به `#rrggbb` معتبر درمی‌آورد (پیش‌فرض اگر نامعتبر)."""
     s = str(v or "").strip().lower()
     if len(s) == 4 and s[0] == "#":
         s = "#" + "".join(c * 2 for c in s[1:])
@@ -85,6 +88,7 @@ def fa_word(key: str) -> str:
 
 
 def hex_rgba(h: str, a: int = 255) -> tuple[int, int, int, int]:
+    """رنگِ hex را به (r,g,b,a) تبدیل می‌کند."""
     h = h.lstrip("#")
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a
 
@@ -145,5 +149,6 @@ def anchor_text(spec: dict) -> str:
 
 
 def spec_hash(spec: dict) -> str:
+    """هشِ پایدارِ مشخصاتِ نرمال‌شده."""
     s = normalize(spec)
     return hashlib.sha256(repr(sorted(s.items())).encode()).hexdigest()[:12]

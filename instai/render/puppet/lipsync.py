@@ -1,4 +1,6 @@
-"""Mouth shapes (visemes) from narration audio.
+"""شکلِ دهان (viseme) از صدای روایت: با Rhubarb Lip Sync (MIT؛ ۹ شکلِ A تا H و X؛ انگلیسی با PocketSphinx و بقیهٔ زبان‌ها با تشخیصِ آوایی)، وگرنه با دامنهٔ صدا (باز/بسته). پیامدِ بی‌صدایی با ماسک حذف می‌شود. فراخوان: production/puppet.py.
+
+Mouth shapes (visemes) from narration audio.
 
 * Rhubarb Lip Sync (MIT): `rhubarb -f json` gives cues of the 9 standard shapes A-H, X. English uses its PocketSphinx recogniser
   (better with the dialogue text); every other language (Persian) uses the language-independent `phonetic` recogniser.

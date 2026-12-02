@@ -1,4 +1,6 @@
-"""Build a rig spec from separate layer images: a ZIP of PNGs, a PSD (optional `psd-tools`) or already-cut part images.
+"""ساختِ مشخصاتِ ریگ از تصویرهای لایه‌ای جدا: zip از PNGها، PSD (اختیاری با `psd-tools`) یا قطعه‌های بریده‌شده. نامِ لایه نقش را تعیین می‌کند (`body`، `head`، `arm_l`، `arm_r`، `leg_l`، `leg_r`، `eyes_open`، `eyes_closed`، `brow_*`، `mouth_A..H/X` ...). فراخوان: production/api_rigs.py.
+
+Build a rig spec from separate layer images: a ZIP of PNGs, a PSD (optional `psd-tools`) or already-cut part images.
 
 Layer names decide the role (`body`, `head`, `arm_l`, `arm_r`, `leg_l`, `leg_r`, `eyes_open`, `eyes_closed`, `brows_*`, `mouth_A` ... `mouth_X`,
 `prop_*`). If every layer has the same size (a full-canvas export, what PSD/Procreate/Krita "export layers" gives) the position of each

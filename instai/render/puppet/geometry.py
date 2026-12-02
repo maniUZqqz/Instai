@@ -1,4 +1,6 @@
-"""2D affine maths and easing for the puppet renderer. A matrix is (a, b, c, d, e, f) as in SVG: x' = a*x + c*y + e, y' = b*x + d*y + f.
+"""ریاضیِ آفینِ دوبعدی و منحنی‌های آسانی برای رندررِ عروسک. ماتریس `(a, b, c, d, e, f)` مثلِ SVG است؛ چرخشِ مثبت ساعت‌گرد است (محورِ y پایین).
+
+2D affine maths and easing for the puppet renderer. A matrix is (a, b, c, d, e, f) as in SVG: x' = a*x + c*y + e, y' = b*x + d*y + f.
 Positive rotation turns clockwise on screen (the y axis points down)."""
 from __future__ import annotations
 

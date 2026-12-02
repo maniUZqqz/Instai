@@ -1,4 +1,6 @@
-"""Draw the parts of a stick-figure rig (Pillow only) in the format of instai.render.puppet.rig.
+"""کشیدنِ قطعه‌های ریگِ آدمک چوبی (فقط Pillow) به قالبِ `render/puppet/rig`: نام‌ها همان‌هایی‌اند که کتابخانهٔ حرکتِ عروسک می‌شناسد (body، head، arm_l/arm_r، leg_l/leg_r، eyes_*، brows_*، mouth_*) به‌اضافهٔ اجزای تزئینی (مو، کلاه، عینک، ابزار).
+
+Draw the parts of a stick-figure rig (Pillow only) in the format of instai.render.puppet.rig.
 
 Part names are the ones the puppet motion library already drives (body, head, arm_l/arm_r, leg_l/leg_r, eyes_*, brows_*, mouth_*), plus
 forearm_*/shin_* children (elbows and knees) that older motions simply ignore. The figure faces right; the renderer flips it for left.
@@ -29,19 +31,23 @@ _EXPR = {   # expression -> (brows, eyes, mouth X variant, mouth shape for talki
 
 
 def expression_parts(expression: str) -> tuple[str, str, str, str]:
+    """(چشم، ابرو، دهان، ...) هر حالت (neutral، happy، ...)."""
     return _EXPR.get(expression) or _EXPR["neutral"]
 
 
 def _canvas(w: int, h: int):
+    """بومِ شفافِ بیش‌نمونه‌شده."""
     im = Image.new("RGBA", (w * SS, h * SS), (0, 0, 0, 0))
     return im, ImageDraw.Draw(im)
 
 
 def _done(im: Image.Image, w: int, h: int) -> Image.Image:
+    """بوم را کوچک می‌کند (LANCZOS)."""
     return im.resize((w, h), Image.LANCZOS)
 
 
 def _s(pts):
+    """نقطه‌ها را در ضریبِ بیش‌نمونه‌سازی ضرب می‌کند."""
     return [(x * SS, y * SS) for x, y in pts]
 
 
@@ -54,26 +60,31 @@ def _line(d, pts, width, fill):
 
 
 def _ell(d, box, fill=None, outline=None, width=0):
+    """بیضی روی بومِ بیش‌نمونه‌شده."""
     d.ellipse([v * SS for v in box], fill=fill, outline=outline, width=int(width * SS))
 
 
 def _rr(d, box, r, fill=None, outline=None, width=0):
+    """مستطیلِ گردگوشه."""
     d.rounded_rectangle([v * SS for v in box], radius=r * SS, fill=fill, outline=outline, width=int(width * SS))
 
 
 def _poly(d, pts, fill=None, outline=None, width=0):
+    """چندضلعی."""
     d.polygon(_s(pts), fill=fill, outline=outline)
     if outline and width:
         d.line(_s(pts + [pts[0]]), fill=outline, width=int(width * SS), joint="curve")
 
 
 def _head_dims(style: str) -> tuple[float, float]:
+    """ابعادِ سر بر پایهٔ سبک (round، tall، wide)."""
     return {"round": (78, 78), "tall": (68, 90), "wide": (90, 70)}[style]
 
 
 # ------------------------------------------------------------------ limbs and body
 
 def _body(s: dict) -> Image.Image:
+    """تنه را می‌کشد."""
     w, h = 220, 300
     im, d = _canvas(w, h)
     c, W = S.hex_rgba(s["limb_colour"]), s["line_width"]
@@ -100,6 +111,7 @@ def _body(s: dict) -> Image.Image:
 
 
 def _limb(s: dict, length: float, *, hand: bool = False, foot: bool = False, shin_taper: bool = False) -> Image.Image:
+    """دست یا پا را (با کفِ دست/پا یا باریک‌شدن) می‌کشد."""
     w, h = 80, int(length + 36)
     im, d = _canvas(w, h)
     c, W = S.hex_rgba(s["limb_colour"]), s["line_width"]
@@ -114,6 +126,7 @@ def _limb(s: dict, length: float, *, hand: bool = False, foot: bool = False, shi
 
 
 def _prop(s: dict) -> Image.Image | None:
+    """ابزارِ دستِ شخصیت (اگر دارد)."""
     kind = s["prop"]
     if kind == "none":
         return None
@@ -146,6 +159,7 @@ def _prop(s: dict) -> Image.Image | None:
 # ------------------------------------------------------------------ head and face
 
 def _head(s: dict) -> Image.Image:
+    """سر با مو/کلاه/گردن را می‌کشد."""
     w, h = 230, 230
     im, d = _canvas(w, h)
     rx, ry = _head_dims(s["head_style"])
@@ -188,6 +202,7 @@ def _head(s: dict) -> Image.Image:
 
 
 def _eyes(s: dict, kind: str) -> Image.Image:
+    """چشم با حالتِ داده‌شده."""
     w, h = 160, 56
     im, d = _canvas(w, h)
     oc = S.hex_rgba(s["outline"])
@@ -220,6 +235,7 @@ def _eyes(s: dict, kind: str) -> Image.Image:
 
 
 def _brows(s: dict, kind: str) -> Image.Image:
+    """ابروها."""
     w, h = 170, 40
     im, d = _canvas(w, h)
     c = S.hex_rgba(s["outline"])
@@ -235,6 +251,7 @@ def _brows(s: dict, kind: str) -> Image.Image:
 
 
 def _mouth(s: dict, shape: str, variant: str = "flat") -> Image.Image:
+    """دهان با شکل (viseme) و گونهٔ بسته."""
     w, h = 110, 70
     im, d = _canvas(w, h)
     oc, red, white = S.hex_rgba(s["outline"]), S.hex_rgba("#9b2c3a"), S.hex_rgba("#ffffff")
@@ -274,6 +291,7 @@ def _mouth(s: dict, shape: str, variant: str = "flat") -> Image.Image:
 
 
 def _glasses(s: dict) -> Image.Image:
+    """عینک."""
     w, h = 190, 70
     im, d = _canvas(w, h)
     c = S.hex_rgba(s["extra_colour"])
@@ -319,6 +337,7 @@ def make_rig_spec(spec: dict, folder: Path, media_root: Path, expression: str = 
     paths = make_images(s, folder, expression)
 
     def rel(n: str) -> str:
+        """مسیرِ قطعه را نسبت به media می‌دهد."""
         return str(paths[n].relative_to(media_root)).replace("\\", "/")
 
     arm_len, fore_len = UPPER, FORE

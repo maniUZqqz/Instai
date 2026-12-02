@@ -1,4 +1,6 @@
-"""Technical quality checks on a rendered video: duration, resolution, audio, loudness, true peak, black and frozen frames.
+"""بازرسی‌های فنیِ ویدئوی رندرشده: مدت، رزولوشن، صدا، بلندی، true-peak، فریمِ سیاه و ثابت. هر ردیف `{name, level: ok|warn|fail|info, value, message (فارسی), message_en}`؛ پنلِ کیفیت همین‌ها را نشان می‌دهد. فراخوان: production/pipeline.run_qc.
+
+Technical quality checks on a rendered video: duration, resolution, audio, loudness, true peak, black and frozen frames.
 
 Every row is `{name, level: ok|warn|fail|info, value, message (Persian), message_en}` - the quality panel shows the language the owner reads in. The sound checks that
 need the episode's parts (echo, music over the voice, phase) live in `render/audioqc.py` and are appended by `production/pipeline.run_qc`."""
@@ -18,6 +20,7 @@ TRUE_PEAK_CEILING_DB = -1.0
 
 
 def _filter_scan(path: Path, vf: str) -> str:
+    """یک فیلترِ ffmpeg (blackdetect، freezedetect) را روی فایل اجرا و خروجیِ لاگ را برمی‌گرداند."""
     ff, _ = ffmpeg.binaries()
     p = subprocess.run([ff, "-hide_banner", "-nostats", "-i", str(path), "-an", "-vf", vf, "-f", "null", "-"], capture_output=True, text=True,
                        timeout=600, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -32,6 +35,7 @@ def technical(path: Path, *, expected_duration: float = 0, width: int | None = N
     checks: list[dict] = []
 
     def add(name, level, value, msg, msg_en):
+        """یک ردیفِ نتیجه را به فهرستِ بررسی‌ها می‌افزاید."""
         checks.append({"name": name, "level": level, "value": value, "message": msg, "message_en": msg_en})
 
     add("video_stream", "ok" if info["has_video"] and info["vcodec"] == "h264" else "fail", info["vcodec"],
