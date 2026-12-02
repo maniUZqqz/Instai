@@ -1,3 +1,6 @@
+/**
+ * «صحنه»: پس‌زمینهٔ مشترکِ هر ترکیب (دنیای سبک: خانوادهٔ پس‌زمینه + `Look`) و آماده‌سازیِ فونتِ Vazirmatn پیش از رندر (delayRender/continueRender) تا متنِ فارسی در هر رندر یکسان باشد.
+ */
 import React, { useEffect, useState } from 'react'
 import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
 import { motionFor, pose, push, rand } from './motion'

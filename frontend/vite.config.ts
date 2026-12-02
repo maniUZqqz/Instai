@@ -1,3 +1,6 @@
+/**
+ * پیکربندیِ Vite برای رابط: ساخت در `instai/static/app` (در git commit می‌شود) و سرو با Django زیرِ `/static/app/`. در حالتِ توسعه (`npm run dev`) درخواست‌های `/api` و `/media` به سرورِ محلی (۱۲۷٫۰٫۰٫۱:۸۷۹۹) می‌روند. ترکیب‌های Remotion از `../remotion/src` می‌آیند و `react` و `remotion` باید به نسخهٔ همین پروژه حل شوند (`dedupe`). ساخت: `npm run build` یا `python scripts/build_ui.py --force`.
+ */
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
