@@ -1,4 +1,6 @@
-"""Local production-style server (waitress). Started by START.bat:  python -m instai.serve"""
+"""سرورِ محلیِ برنامه (waitress). `START.bat` آن را با `python -m instai.serve` اجرا می‌کند: ابتدا migration می‌زند، بعد روی HOST:PORT (پیش‌فرض 127.0.0.1:8765) گوش می‌دهد.
+
+Local production-style server (waitress). Started by START.bat:  python -m instai.serve"""
 from __future__ import annotations
 
 import os
@@ -7,6 +9,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "instai.settings")
 
 
 def main() -> None:
+    """Django را آماده می‌کند، `migrate` را بی‌صدا اجرا می‌کند، پیام شروع را چاپ می‌کند و سرور waitress را با ۸ رشته بالا می‌آورد (تا Ctrl+C)."""
     import django
     from waitress import serve
 

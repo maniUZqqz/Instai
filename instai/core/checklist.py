@@ -1,4 +1,6 @@
-"""Console checklist printed by START.bat (English / ASCII only):  python -m instai.core.checklist [--bench-needed]"""
+"""فهرستِ وضعیتِ کنسول که START.bat چاپ می‌کند (python، پردازنده، رم، GPU، مدل‌ها...). فقط انگلیسی/ASCII چون کنسول ویندوز فارسی را خراب می‌کند. اجرا: `python -m instai.core.checklist [--bench-needed]`.
+
+Console checklist printed by START.bat (English / ASCII only):  python -m instai.core.checklist [--bench-needed]"""
 from __future__ import annotations
 
 import os
@@ -8,6 +10,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "instai.settings")
 
 
 def _line(item: dict) -> str:
+    """یک مورد کشف‌شده را به یک خطِ کنسول مثل `[OK] Python 3.11` تبدیل می‌کند."""
     d = item["data"]
     i = item["id"]
     st = {"ok": "OK", "warn": "!!", "missing": "--", "error": "!!"}[item["status"]]
@@ -47,6 +50,9 @@ def _line(item: dict) -> str:
 
 
 def main() -> int:
+    """سخت‌افزار و ابزارها را کشف و فهرست را چاپ می‌کند (کدِ خروج ۰). با `--bench-needed` چیزی چاپ نمی‌کند و فقط تصمیم می‌گیرد START.bat بنچمارک را
+    پیشنهاد بدهد: ۰ = بله (GPU و سرویس هست، هنوز بنچمارکی نشده و قبلاً پرسیده نشده؛ یک‌بار «پرسیده شد» ثبت می‌شود)، ۱ = نه.
+    """
     import django
 
     django.setup()

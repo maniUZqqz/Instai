@@ -1,4 +1,6 @@
-"""API routing. Each app contributes its own `api.urlpatterns`; everything lives under /api/."""
+"""فهرستِ همهٔ مسیرهای API زیرِ /api/. هر زیربرنامه فایل `api.py` (یا `urls.py`) خودش را دارد و اینجا فقط include می‌شود؛ برای افزودنِ یک بخشِ تازه یک خط `path("", include("instai.<app>.api"))` بنویسید. فراخوان: `instai/urls.py`.
+
+API routing. Each app contributes its own `api.urlpatterns`; everything lives under /api/."""
 from django.urls import include, path
 
 urlpatterns = [

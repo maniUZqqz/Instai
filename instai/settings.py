@@ -15,6 +15,7 @@ from .version import VERSION  # noqa: E402  (the VERSION file at the project roo
 
 
 def _env_bool(name: str, default: bool = False) -> bool:
+    """متغیرِ محیطی را به True/False تبدیل می‌کند (1، true، yes، on = درست)؛ نبود ⇐ مقدار پیش‌فرض."""
     return os.environ.get(name, "1" if default else "0").strip().lower() in ("1", "true", "yes", "on")
 
 

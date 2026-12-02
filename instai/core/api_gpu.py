@@ -1,4 +1,6 @@
-"""The GPU panel: live numbers and the deep 'why is the graphics card not used' check (core/gpu_diag.py)."""
+"""پنل GPU: عددهای زنده و بررسیِ عمیقِ «چرا کارت گرافیک استفاده نمی‌شود» (core/gpu_diag.py)، همزیستی با NMarketing و تنظیمِ Ollama. فراخوان: `instai/api.py`.
+
+The GPU panel: live numbers and the deep 'why is the graphics card not used' check (core/gpu_diag.py)."""
 from __future__ import annotations
 
 import threading
@@ -17,6 +19,7 @@ CHECK_CACHE_SECONDS = 15
 
 @api_view(["GET"])
 def gpu_live(request):
+    """GET /api/gpu/live ⇐ دما، حافظه و مصرفِ لحظه‌ایِ کارت گرافیک."""
     return Response(gpu_diag.live())
 
 

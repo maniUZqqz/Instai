@@ -1,4 +1,6 @@
-"""Phase 0 benchmark: times, on THIS machine, one image, one Wan 2.2 480p 81-frame shot, one 10-second Persian TTS line and one
+"""بنچمارکِ فاز ۰ روی همین رایانه: زمانِ یک تصویر، یک نماِ Wan، یک جملهٔ فارسیِ TTS و یک پاسخِ LLM را می‌سنجد و در `BenchmarkRun/BenchmarkResult` و پوشهٔ `data/benchmarks` ذخیره می‌کند. فراخوان: `core/api.py` و handlerِ کار `bench.run`.
+
+Phase 0 benchmark: times, on THIS machine, one image, one Wan 2.2 480p 81-frame shot, one 10-second Persian TTS line and one
 LLM script draft with 2-3 candidate models. A runner the owner starts (button in the UI, or START.bat on the first run on a GPU
 machine). Nothing is estimated or faked: a step whose service is missing is recorded as "skipped" with the reason.
 """
@@ -27,6 +29,7 @@ LLM_META = {"format": "anime_whatif", "language": "fa", "series_title": "Benchma
 
 
 def enqueue_run(options: dict | None = None) -> BenchmarkRun:
+    """یک `BenchmarkRun` می‌سازد و کارِ `bench.run` را در صف می‌گذارد؛ خروجی خودِ اجرا."""
     from instai.jobs import queue
 
     run = BenchmarkRun.objects.create(status="queued", options=options or {}, machine=hardware.machine_fingerprint())
@@ -35,11 +38,13 @@ def enqueue_run(options: dict | None = None) -> BenchmarkRun:
 
 
 def _record(run: BenchmarkRun, step: str, candidate: str, status: str, *, seconds=None, vram=None, message="", details=None) -> BenchmarkResult:
+    """یک ردیف نتیجه (مرحله، نامزد، وضعیت، ثانیه، VRAM) برای اجرا ثبت می‌کند."""
     return BenchmarkResult.objects.create(run=run, step=step, candidate=candidate, status=status, seconds=seconds,
                                           vram_peak_mb=vram or None, message=message[:500], details=details or {})
 
 
 def run_benchmark(ctx, run: BenchmarkRun) -> dict:
+    """بدنهٔ کارِ `bench.run`: مرحله‌ها (تصویر، ویدئو، TTS، LLM) را پشتِ هم و زیرِ قفلِ GPU اجرا می‌کند، لغو را می‌پذیرد و گزارش را روی دیسک می‌نویسد."""
     from instai.gpu.arbiter import ARBITER
 
     run.status = "running"
@@ -100,6 +105,7 @@ def _comfy_on_gpu(run, step: str, wid: str) -> bool:
 
 
 def _bench_image(ctx, run, lease) -> Path | None:
+    """زمانِ ساختِ یک تصویر با ComfyUI را می‌سنجد (اگر ComfyUI نبود سعی می‌کند روشنش کند)؛ مسیرِ تصویر یا None."""
     from instai.providers.comfy.client import ComfyClient
     from instai.providers.comfy.workflows import get_workflow, workflow_availability
 
@@ -142,6 +148,7 @@ def _bench_image(ctx, run, lease) -> Path | None:
 
 
 def _bench_video(ctx, run, lease, image_path: Path | None) -> None:
+    """زمانِ ساختِ یک نمای ۴۸۰p با Wan 2.2 را از روی تصویرِ مرحلهٔ قبل می‌سنجد؛ نبودنِ مدل ⇐ «skipped»."""
     from instai.providers.comfy.client import ComfyClient
     from instai.providers.comfy.workflows import get_workflow, workflow_availability
 
@@ -173,6 +180,7 @@ def _bench_video(ctx, run, lease, image_path: Path | None) -> None:
 
 
 def _bench_tts(ctx, run, lease) -> None:
+    """هر موتورِ TTS موجود (Piper، MOSS) را روی یک جملهٔ فارسی می‌سنجد."""
     from instai.providers.tts import MossTTS, PiperTTS
 
     ran = False
@@ -194,6 +202,9 @@ def _bench_tts(ctx, run, lease) -> None:
 
 
 def _bench_llm(ctx, run, lease) -> None:
+    """تا ۳ مدلِ ترجیحیِ Ollama را با نقشِ «فیلم‌نامه‌نویس» امتحان می‌کند و زمان، توکن بر ثانیه و معتبر بودنِ JSON را ثبت می‌کند (Ollama یا مدل نبود ⇐
+    skipped).
+    """
     from instai.agents import roles
     from instai.agents.runner import AgentError
     from instai.providers.ollama import OllamaProvider
@@ -224,6 +235,7 @@ def _bench_llm(ctx, run, lease) -> None:
 
 
 def _cancelled(ctx) -> bool:
+    """True اگر مالک لغوِ کارِ جاری را خواسته باشد."""
     from instai.jobs import queue
 
     return queue.is_cancel_requested(ctx.job.pk)
@@ -232,6 +244,7 @@ def _cancelled(ctx) -> bool:
 # ------------------------------------------------------------------ reports
 
 def report_dict(run: BenchmarkRun) -> dict:
+    """نتیجهٔ یک اجرا را به دیکشنریِ JSON (ماشین، گزینه‌ها، ردیف‌ها) تبدیل می‌کند."""
     return {"id": run.pk, "status": run.status, "created_at": run.created_at.isoformat(), "finished_at": run.finished_at.isoformat() if run.finished_at else None,
             "machine": run.machine, "options": run.options,
             "results": [{"step": r.step, "candidate": r.candidate, "status": r.status, "seconds": r.seconds, "vram_peak_mb": r.vram_peak_mb,
@@ -239,6 +252,7 @@ def report_dict(run: BenchmarkRun) -> dict:
 
 
 def report_markdown(run: BenchmarkRun) -> str:
+    """همان گزارش را به مارک‌داونِ قابلِ چسباندن در `docs/BENCHMARKS.md` تبدیل می‌کند."""
     d = report_dict(run)
     m = d["machine"]
     lines = [f"## Benchmark run #{run.pk} - {d['created_at'][:16].replace('T', ' ')} UTC", "",
@@ -252,6 +266,7 @@ def report_markdown(run: BenchmarkRun) -> str:
 
 
 def _write_report(run: BenchmarkRun) -> None:
+    """گزارش را به‌صورت json و md در `data/benchmarks` می‌نویسد؛ خطای دیسک نادیده گرفته می‌شود."""
     try:
         d = Path(settings.DATA_DIR) / "benchmarks"
         d.mkdir(parents=True, exist_ok=True)

@@ -1,4 +1,6 @@
-"""One error shape for the whole API: {"error": {"code", "message", "details"}} with Persian messages."""
+"""یک شکلِ خطا برای کلِ API: `{"error": {"code", "message", "details"}}` با پیامِ فارسی (و انگلیسی وقتی رابط انگلیسی است). `DomainError` را بالا ببرید تا کدِ HTTP و پیامِ درست برگردد؛ پیام‌های ثابت در `MESSAGES_FA/EN`. فراخوان: تنظیمِ `EXCEPTION_HANDLER` در settings.py.
+
+One error shape for the whole API: {"error": {"code", "message", "details"}} with Persian messages."""
 from __future__ import annotations
 
 from rest_framework import status
@@ -51,6 +53,7 @@ class DomainError(APIException):
     status_code = status.HTTP_409_CONFLICT
 
     def __init__(self, code: str, message: str | None = None, *, http_status: int | None = None, details=None, message_en: str | None = None):
+        """کد (مثل not_found)، پیام (پیش‌فرض از MESSAGES_FA)، کدِ HTTP، جزئیات و پیامِ انگلیسی را نگه می‌دارد."""
         self.code = code
         self.details = details
         self.message_en = message_en
@@ -60,6 +63,7 @@ class DomainError(APIException):
 
 
 def _error(code: str, message: str, http_status: int, details=None) -> Response:
+    """بدنهٔ پاسخِ خطا را با ساختارِ استاندارد می‌سازد."""
     body = {"error": {"code": code, "message": message}}
     if details:
         body["error"]["details"] = details
@@ -67,10 +71,12 @@ def _error(code: str, message: str, http_status: int, details=None) -> Response:
 
 
 def _text(code: str, fa: str, lang: str, en: str | None = None) -> str:
+    """پیامِ مناسبِ زبان را برمی‌گرداند (فارسی، یا انگلیسی در صورت وجود)."""
     return fa if lang != "en" else (en or MESSAGES_EN.get(code) or fa)
 
 
 def api_exception_handler(exc, context):
+    """کنترل‌کنندهٔ مرکزیِ خطای DRF: DomainError، خطای اعتبارسنجی، ۴۰۴ و خطای پیش‌بینی‌نشده (۵۰۰ و ثبت در لاگ) را به همان قالب تبدیل می‌کند."""
     resp = exception_handler(exc, context)
     lang = request_language(context)
     if isinstance(exc, DomainError):

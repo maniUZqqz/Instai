@@ -1,4 +1,6 @@
-"""Tiny .env reader/writer (no python-dotenv). Secrets live only in <project>/.env, which git ignores."""
+"""خواندن و نوشتنِ فایل `.env` (بدون python-dotenv). کلیدهای مخفی فقط اینجا می‌مانند و git آن را نمی‌بیند. فراخوان: settings.py و صفحهٔ تنظیمات.
+
+Tiny .env reader/writer (no python-dotenv). Secrets live only in <project>/.env, which git ignores."""
 from __future__ import annotations
 
 import os
@@ -11,6 +13,7 @@ _LINE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*?)\s*$")
 
 
 def read_env(path: Path = ENV_PATH) -> dict[str, str]:
+    """فایل `.env` را می‌خواند و دیکشنریِ {کلید: مقدار} برمی‌گرداند (خط‌های توضیح و گیومهٔ دور مقدار حذف می‌شود؛ فایل نبود ⇐ دیکشنریِ خالی)."""
     out: dict[str, str] = {}
     try:
         text = path.read_text(encoding="utf-8")

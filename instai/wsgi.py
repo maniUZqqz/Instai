@@ -1,3 +1,4 @@
+"""نقطهٔ ورودِ WSGI: شیء `application` که waitress (instai/serve.py) و دروازهٔ LAN (instai/lan.py) به آن وصل می‌شوند."""
 import os
 
 from django.core.wsgi import get_wsgi_application

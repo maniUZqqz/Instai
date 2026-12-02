@@ -1,4 +1,6 @@
-"""SQLite's "database is locked" is not a real failure: it only means another writer has not finished THIS moment.
+"""تلاشِ دوباره برای «database is locked» در SQLite (فقط یعنی نویسندهٔ دیگری همین لحظه مشغول است). `retry_on_lock` را روی نوشتن‌های کوتاه بگذارید؛ هرگز داخلِ `atomic()` تلاشِ دوباره نکنید.
+
+SQLite's "database is locked" is not a real failure: it only means another writer has not finished THIS moment.
 
 InstAI keeps one SQLite file (WAL) that the server (8 threads), the worker (lanes + heartbeat threads), the model discovery and the
 paired PCs' API calls all write to. Three layers keep a lock from ever failing or half-finishing a job:
@@ -32,6 +34,7 @@ def is_lock_error(exc: BaseException) -> bool:
 
 
 def call_with_retry(fn, *args, _tries: int | None = None, _what: str = "", **kwargs):
+    """تابعِ `fn` را اجرا می‌کند و اگر خطای قفل بود با تأخیرِ فزاینده تا `_tries` بار دوباره امتحان می‌کند؛ خطای دیگر یا پایانِ تلاش ⇐ همان خطا."""
     tries = _tries or TRIES
     delay = BASE_DELAY
     for attempt in range(1, tries + 1):
@@ -53,8 +56,10 @@ def call_with_retry(fn, *args, _tries: int | None = None, _what: str = "", **kwa
 def retry_on_lock(fn=None, *, tries: int | None = None):
     """Decorator for a short, repeatable write (one UPDATE, or a few writes that can safely run twice)."""
     def deco(f):
+        """دکوراتورِ ساخته‌شده؛ تابع را در `call_with_retry` می‌پیچد."""
         @functools.wraps(f)
         def wrapper(*args, **kwargs):
+            """تابعِ پیچیده‌شده: همان تابع را با تلاشِ دوباره روی قفل صدا می‌زند."""
             return call_with_retry(f, *args, _tries=tries, _what=f.__name__, **kwargs)
         return wrapper
     return deco(fn) if fn else deco
