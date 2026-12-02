@@ -1,4 +1,6 @@
-"""One-press tests for every model on the Models page, each with a plain pass / warn / fail and the reason.
+"""آزمونِ یک‌دکمه‌ایِ هر مدل در صفحهٔ «مدل‌ها» با نتیجهٔ ساده (قبول/هشدار/رد) و دلیل: Ollama (سرعت)، ComfyUI (یک تصویر) و موتورهای صدا. نتیجه در کارِ `models.test` می‌ماند و نمونهٔ خروجی (تصویر/صدا) به‌صورت دارایی ثبت می‌شود.
+
+One-press tests for every model on the Models page, each with a plain pass / warn / fail and the reason.
 
   ollama:<model>     a short prompt; time, tokens per second and how much of the model is on the GPU (Ollama /api/ps size_vram vs size)
   comfy:<file>       a tiny generation (256 px, few steps / 5 frames) with the cheapest ready workflow that loads this file
@@ -22,6 +24,7 @@ SLOW_TOKENS_PER_SECOND = 3.0
 
 
 def _fa(n) -> str:
+    """عدد را با ارقامِ فارسی و ممیزِ «٫» برمی‌گرداند."""
     return str(n).translate(str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫"))
 
 
@@ -41,6 +44,7 @@ def parse_id(test_id: str) -> tuple[str, str] | None:
 
 
 def resource_for(payload: dict) -> str:
+    """منبعِ لازم برای آزمون: `cpu` برای Piper، وگرنه `gpu` (تا صفِ GPU رعایت شود)."""
     p = parse_id(payload.get("id", ""))
     if not p or p == ("voice", "piper"):
         return "cpu"
@@ -48,6 +52,7 @@ def resource_for(payload: dict) -> str:
 
 
 def title_for(test_id: str) -> str:
+    """عنوانِ کار به فارسی: «تست مدل: <نام>»."""
     p = parse_id(test_id)
     name = p[1] if p else test_id
     if p and p[0] == "voice":
@@ -60,16 +65,19 @@ def title_for(test_id: str) -> str:
 # ------------------------------------------------------------------ result shape
 
 def _m(key: str, value, unit: str = "") -> dict:
+    """یک معیار `{key, value, unit}` برای نمایشِ نتیجه."""
     return {"key": key, "value": value, "unit": unit}
 
 
 def _result(verdict: str, fa: str, en: str, *, metrics: list[dict] | None = None, sample: str = "", media: dict | None = None,
             device: str = "—", gpu_pct: int | None = None) -> dict:
+    """دیکشنریِ استانداردِ نتیجه: حکم، دلیل به دو زبان، معیارها، نمونه، رسانه و دستگاهِ اجرا."""
     return {"verdict": verdict, "ok": verdict != "fail", "reason_fa": fa, "reason_en": en, "metrics": metrics or [], "sample": sample, "media": media,
             "device": {"label": device, "gpu_pct": gpu_pct}}
 
 
 def _fail(err: Exception | str, **kw) -> dict:
+    """خطا (ProviderError یا هر استثنا) را به نتیجهٔ «رد» با متنِ فارسی تبدیل می‌کند."""
     if isinstance(err, ProviderError):
         return _result("fail", err.fa or str(err), str(err), **kw)
     return _result("fail", f"آزمایش ناموفق بود: {err}", f"The test failed: {err}", **kw)
@@ -78,6 +86,7 @@ def _fail(err: Exception | str, **kw) -> dict:
 # ------------------------------------------------------------------ Ollama
 
 def run_ollama(ctx, model: str) -> dict:
+    """مدلِ Ollama را زیرِ قفلِ GPU با یک پرسشِ فارسی امتحان می‌کند و سرعتِ توکن‌ها و استفادهٔ GPU را می‌سنجد (کندتر از آستانه ⇐ هشدار)."""
     from instai.gpu.arbiter import ARBITER
     from instai.providers.ollama import OllamaProvider
 
@@ -135,6 +144,7 @@ def run_ollama(ctx, model: str) -> dict:
 # ------------------------------------------------------------------ ComfyUI
 
 def _test_png(path: Path, size: int = 256) -> None:
+    """یک تصویرِ گرادیانیِ کوچک برای آزمونِ ComfyUI می‌سازد."""
     from PIL import Image
 
     img = Image.new("RGB", (size, size))
@@ -146,6 +156,7 @@ def _test_png(path: Path, size: int = 256) -> None:
 
 
 def _register_media(ctx, src: Path, kind: str, test_id: str, extra: dict) -> dict:
+    """فایلِ خروجیِ آزمون را به‌عنوان دارایی ثبت می‌کند و `{type, url, name}` برمی‌گرداند."""
     from instai.assets import storage as asset_storage
 
     rel = f"model-tests/job{ctx.job.pk}-{src.name}"
@@ -179,6 +190,7 @@ def pick_workflow(file: str) -> tuple[str | None, str, str]:
 
 
 def run_comfy(ctx, file: str) -> dict:
+    """یک گردش‌کارِ ComfyUI را که فایلِ مدلِ داده‌شده را می‌خواهد اجرا می‌کند و خروجی را ثبت می‌کند."""
     from instai.gpu import compute
     from instai.providers.comfy import launcher
     from instai.providers.comfy.workflows import get_workflow
@@ -248,6 +260,7 @@ def run_comfy(ctx, file: str) -> dict:
 # ------------------------------------------------------------------ voices
 
 def _wav_seconds(p: Path) -> float:
+    """مدتِ یک فایلِ wav به ثانیه (خطا ⇐ ۰)."""
     import wave
 
     try:
@@ -258,6 +271,7 @@ def _wav_seconds(p: Path) -> float:
 
 
 def run_voice(ctx, key: str) -> dict:
+    """یک جملهٔ فارسی را با موتورِ صدا (Piper یا سرویسِ MOSS و مانند آن) می‌سازد، مدت و دستگاه را می‌سنجد و نمونه را ثبت می‌کند."""
     from instai.gpu import compute
     from instai.providers.audio import services
     from instai.providers.tts import PiperTTS

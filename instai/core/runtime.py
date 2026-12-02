@@ -1,4 +1,6 @@
-"""Where things are on this machine: folders, service URLs and external tools (ffmpeg, ...).
+"""«همه‌چیز کجاست»: پوشه‌ها (پروژه، media، models، tools)، آدرس سرویس‌ها (Ollama، ComfyUI، موتورهای صدا) و ابزارهای بیرونی (ffmpeg، piper، ...). آدرس‌ها اول از تنظیماتِ رابط، بعد متغیرِ محیطی، بعد پیش‌فرض می‌آیند. هرجا مسیر یا آدرسی لازم است از اینجا بگیرید، هرگز سخت‌کد نکنید.
+
+Where things are on this machine: folders, service URLs and external tools (ffmpeg, ...).
 
 Settings saved in the UI (AppSetting rows) override environment/.env values; see core.settings_store.
 """
@@ -15,22 +17,27 @@ from django.conf import settings
 
 
 def project_root() -> Path:
+    """پوشهٔ ریشهٔ پروژه."""
     return Path(settings.BASE_DIR) if hasattr(settings, "BASE_DIR") else Path(__file__).resolve().parents[2]
 
 
 def media_root() -> Path:
+    """پوشهٔ فایل‌های ساخته‌شده (`data/media`)."""
     return Path(settings.MEDIA_ROOT)
 
 
 def models_root() -> Path:
+    """پوشهٔ `models` ِ پروژه."""
     return Path(settings.MODELS_DIR)
 
 
 def tools_root() -> Path:
+    """پوشهٔ `tools` ِ پروژه (ابزارهای قابل‌حمل)."""
     return Path(settings.TOOLS_DIR)
 
 
 def _setting(key: str, env: str, default: str = "") -> str:
+    """مقدار را از تنظیماتِ رابط، بعد متغیرِ محیطی و بعد پیش‌فرض می‌خواند."""
     try:
         from .settings_store import get_setting
 
@@ -43,6 +50,7 @@ def _setting(key: str, env: str, default: str = "") -> str:
 
 
 def ollama_url() -> str:
+    """آدرسِ Ollama (پیش‌فرض http://127.0.0.1:11434)."""
     return _setting("ollama_url", "INSTAI_OLLAMA_URL", "http://127.0.0.1:11434")
 
 
@@ -63,18 +71,22 @@ def comfyui_url() -> str:
 
 
 def moss_tts_url() -> str:
+    """آدرسِ سرویسِ MOSS-TTS (پیش‌فرض خالی = نصب نیست)."""
     return _setting("moss_tts_url", "INSTAI_MOSS_TTS_URL", "")
 
 
 def pocket_url() -> str:
+    """آدرسِ سرویسِ Pocket-TTS (پیش‌فرض 127.0.0.1:5620)."""
     return _setting("pocket_url", "INSTAI_POCKET_URL", "http://127.0.0.1:5620")
 
 
 def moss_sfx_url() -> str:
+    """آدرسِ سرویسِ MOSS-SFX (افکت صوتی)."""
     return _setting("moss_sfx_url", "INSTAI_MOSS_SFX_URL", "")
 
 
 def acestep_url() -> str:
+    """آدرسِ سرویسِ ACE-Step (موسیقی)."""
     return _setting("acestep_url", "INSTAI_ACESTEP_URL", "")
 
 
@@ -99,6 +111,7 @@ def comfyui_dir() -> str:
 # ---------------------------------------------------------------- external tools
 
 def find_tool(name: str) -> str | None:
+    """ابزارِ بیرونی را پیدا می‌کند: متغیرِ `INSTAI_<NAME>_EXE`، پوشه‌های `tools/`، بعد PATH؛ نبود ⇐ None."""
     exe = name + (".exe" if os.name == "nt" else "")
     env = os.environ.get(f"INSTAI_{name.upper()}_EXE")
     if env and os.path.isfile(env):
@@ -153,5 +166,6 @@ def ffmpeg_info() -> dict:
 
 @functools.lru_cache(maxsize=1)
 def windows_font_dir() -> str | None:
+    """پوشهٔ فونت‌های ویندوز (فقط ویندوز، کش‌شده) یا None."""
     d = os.path.join(os.environ.get("WINDIR", r"C:\Windows"), "Fonts")
     return d if os.path.isdir(d) else None

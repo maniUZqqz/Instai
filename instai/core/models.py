@@ -1,3 +1,4 @@
+"""مدل‌های دیتابیسِ برنامهٔ core: تنظیمات (`AppSetting`) و بنچمارک (`BenchmarkRun`، `BenchmarkResult`)."""
 from __future__ import annotations
 
 from django.db import models
@@ -23,10 +24,14 @@ class BenchmarkRun(models.Model):
     note = models.TextField(blank=True, default="")
 
     class Meta:
+        """تازه‌ترین اجرا اول."""
+
         ordering = ["-id"]
 
 
 class BenchmarkResult(models.Model):
+    """یک ردیفِ نتیجهٔ بنچمارک (مرحله، نامزد، وضعیت، ثانیه، اوجِ VRAM، پیام و جزئیات) که به یک `BenchmarkRun` وصل است."""
+
     STEPS = [("image", "image"), ("video", "video"), ("tts", "tts"), ("llm", "llm")]
     STATUS = [("ok", "ok"), ("skipped", "skipped"), ("failed", "failed")]
     run = models.ForeignKey(BenchmarkRun, related_name="results", on_delete=models.CASCADE)
@@ -40,4 +45,6 @@ class BenchmarkResult(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ ثبت."""
+
         ordering = ["id"]

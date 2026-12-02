@@ -1,4 +1,6 @@
-"""What InstAI needs vs what this PC already has (the search itself is core/discovery.py).
+"""«چه لازم داریم / این رایانه چه دارد»: کشفِ مدل‌ها (core/discovery.py) را با فهرستِ لازمِ گردش‌کارها و بسته‌های `manifests/*.json` مقایسه می‌کند و بار (payload) صفحهٔ «مدل‌ها» و پیشنهادهای دانلودِ اختیاری را می‌سازد. فراخوان: `core/api_models.py`، `core/hardware.py`، `providers/*`.
+
+What InstAI needs vs what this PC already has (the search itself is core/discovery.py).
 
 * the Models screen: what was found and where, what is missing and which features each missing piece blocks;
 * small lookups for the providers (ComfyUI folder, the voice engines' folders, Piper) - always from the cached scan, never slow;
@@ -26,11 +28,13 @@ LOADER_KIND = {"CheckpointLoaderSimple": "checkpoints", "UNETLoader": "diffusion
 # ------------------------------------------------------------------ the scan with this installation's settings
 
 def manual_paths() -> list[str]:
+    """پوشه‌هایی که مالک دستی در تنظیمات (`model_paths`) داده است."""
     v = settings_store.get_setting("model_paths") or []
     return [str(p).strip() for p in v if str(p).strip()] if isinstance(v, list) else []
 
 
 def wanted_names() -> set[str]:
+    """نامِ همهٔ فایل‌های مدلی که گردش‌کارهای ComfyUI لازم دارند (با نام‌های هم‌ارز)."""
     from instai.providers.comfy.workflows import MODEL_ALIASES, WORKFLOWS
 
     names: set[str] = set()
@@ -42,6 +46,7 @@ def wanted_names() -> set[str]:
 
 
 def scan_kwargs() -> dict:
+    """آرگومان‌های کشف (پوشه‌های دستی، آدرس‌های ComfyUI/Ollama، نام‌های موردنیاز) را از تنظیمات می‌سازد."""
     pref = runtime.explicit_comfyui_dir()
     return {"manual": manual_paths() + ([pref] if pref else []), "comfy_url": runtime.comfyui_url(), "ollama_url": runtime.ollama_url(),
             "preferred_comfy": pref, "wanted": sorted(wanted_names()), "extra": [str(runtime.models_root())]}
@@ -53,16 +58,19 @@ def current(force: bool = False) -> dict:
 
 
 def voice(key: str) -> dict:
+    """وضعیتِ کشف‌شدهٔ یک موتورِ صدا (کلید) یا {}."""
     return (current().get("voice") or {}).get(key) or {}
 
 
 def piper() -> dict:
+    """وضعیتِ کشف‌شدهٔ Piper یا {}."""
     return current().get("piper") or {}
 
 
 # ------------------------------------------------------------------ manifests (the downloader's data) and the registry
 
 def manifests() -> tuple[dict, list]:
+    """همهٔ `manifests/*.json` را می‌خواند؛ (بسته‌ها، موردهای پیشنهادی)."""
     packages: dict[str, dict] = {}
     items: list[dict] = []
     for path in sorted(MANIFESTS.glob("*.json")):
@@ -74,6 +82,7 @@ def manifests() -> tuple[dict, list]:
 
 
 def _dest_name(dest: str) -> str:
+    """نامِ فایلِ آخرِ یک مسیرِ مقصد."""
     return dest.replace("\\", "/").rsplit("/", 1)[-1]
 
 
@@ -99,6 +108,7 @@ def comfy_registry() -> list[dict]:
 
 
 def comfy_rows(d: dict) -> list[dict]:
+    """ردیف‌های جدولِ مدل‌های ComfyUI را می‌سازد (کدام فایل پیدا شد، در کدام نصب، چه چیزی کم است)."""
     visible = discovery.comfy_visible_files(d)
     sel = discovery.selected_comfy(d)
     others: dict[str, dict] = {}
@@ -157,6 +167,7 @@ def workflow_status(d: dict, rows: list[dict] | None = None) -> list[dict]:
 
 
 def comfy_startable(d: dict) -> bool:
+    """True اگر ComfyUIِ انتخاب‌شده فرمانِ راه‌اندازی دارد (InstAI می‌تواند روشنش کند)."""
     from instai.providers.comfy import launcher
 
     sel = discovery.selected_comfy(d)
@@ -223,6 +234,7 @@ def offers(pkg: dict | None = None) -> list[dict]:
 # ------------------------------------------------------------------ the Models screen
 
 def _voice_rows(d: dict) -> list[dict]:
+    """ردیف‌های موتورهای صدا را موازی با پرسیدنِ سلامتشان می‌سازد."""
     from instai.providers.audio import services
 
     keys = list(services.SERVICES)
@@ -241,6 +253,7 @@ def _voice_rows(d: dict) -> list[dict]:
 
 
 def _piper_row(d: dict) -> dict:
+    """ردیفِ Piper (صدای CPU) شامل صداهای موجود."""
     from instai.providers.tts import PiperTTS
 
     p = PiperTTS()
@@ -251,6 +264,7 @@ def _piper_row(d: dict) -> dict:
 
 
 def _ollama_row(d: dict, vram_mb: float | None = None) -> dict:
+    """ردیفِ Ollama: مدل‌های نصب‌شده، روشن بودن و مدلی که در VRAM جا می‌شود."""
     from instai.providers import ollama_fit
     from instai.providers.ollama import OllamaProvider
 
@@ -284,6 +298,7 @@ def _ollama_row(d: dict, vram_mb: float | None = None) -> dict:
 
 
 def payload(force: bool = False) -> dict:
+    """بارِ کاملِ صفحهٔ «مدل‌ها» را می‌سازد (ردیف‌ها، وضعیتِ گردش‌کارها، پیشنهادها، فضای آزاد، ComfyUI، Ollama، صدا)."""
     d = current(force=force)
     rows = comfy_rows(d)
     wf = workflow_status(d, rows)
@@ -345,12 +360,14 @@ def _threaded(fn, *args):
 
 
 def _group(w: dict) -> str:
+    """گروهِ نمایشیِ یک گردش‌کار: anime / video / train / image."""
     if w["id"] in ("anisora_v32_i2v_gguf", "animegen_i2v_gguf", "sdxl_anime_t2i"):
         return "anime"
     return "video" if w["kind"] == "video" else ("train" if w["kind"] == "train" else "image")
 
 
 def discovery_free_gb(sel: dict | None) -> float | None:
+    """فضای آزادِ دیسکِ نصبِ ComfyUI (یا پروژه) به گیگابایت."""
     import shutil
 
     p = (sel or {}).get("root") or str(ROOT)

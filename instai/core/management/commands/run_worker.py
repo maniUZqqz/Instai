@@ -1,3 +1,6 @@
+"""فرمانِ `python manage.py run_worker`: کارگرِ صفِ کارها (یک خطِ GPU و چند خطِ CPU). START.bat آن را اجرا می‌کند؛ با `--once` کارهای آماده را انجام
+می‌دهد و می‌ایستد. پیش از شروع صبر می‌کند تا migrationهای سرور تمام شود.
+"""
 import os
 
 from django.core.management.base import BaseCommand
@@ -26,13 +29,17 @@ def wait_for_database(sleep, tries: int = 90) -> bool:
 
 
 class Command(BaseCommand):
+    """فرمانِ مدیریتیِ اجرای کارگر."""
+
     help = "Run the InstAI job worker (GPU lane + CPU lanes). START.bat runs this."
 
     def add_arguments(self, parser):
+        """گزینه‌های `--once` و `--cpu-lanes` (پیش‌فرض از INSTAI_WORKER_CPU_THREADS یا ۲) را تعریف می‌کند."""
         parser.add_argument("--once", action="store_true", help="run the queued jobs that are ready, then exit")
         parser.add_argument("--cpu-lanes", type=int, default=int(os.environ.get("INSTAI_WORKER_CPU_THREADS", "2")))
 
     def handle(self, *args, **opts):
+        """منتظرِ آماده شدنِ دیتابیس می‌ماند، `WorkerRunner` می‌سازد و یا یک‌بار صف را خالی می‌کند (`--once`) یا برای همیشه حلقهٔ کار را اجرا می‌کند."""
         import time
 
         from instai.jobs.worker import WorkerRunner
