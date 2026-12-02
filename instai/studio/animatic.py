@@ -1,4 +1,6 @@
-"""The animatic: timed stills + scratch narration + burned subtitles, rendered with the existing render path (ffmpeg assembly, preview size).
+"""انیماتیک: تصویرِ نماها با زمان‌بندی + روایتِ آزمایشی + زیرنویسِ سوخته، با مسیرِ مونتاژِ موجود و اندازهٔ پیش‌نمایش. تولید نیست: وضعیتِ قسمت و دارایی‌های نماها را دست نمی‌زند.
+
+The animatic: timed stills + scratch narration + burned subtitles, rendered with the existing render path (ffmpeg assembly, preview size).
 
 Not production: it never touches the episode state, the shots' own assets or the GPU. A shot with an approved keyframe shows that image; any other
 shot shows a labelled placeholder card, so the animatic is available the moment the storyboard exists. Narration is read by the page's TTS engine
@@ -29,6 +31,9 @@ log = logging.getLogger("instai.studio.animatic")
 
 
 def build(ctx, ep: Episode) -> dict:
+    """انیماتیکِ قسمت را می‌سازد: تصویرهای نماها با زمانِ تخمینی + روایتِ آزمایشی + زیرنویسِ سوخته با مسیرِ مونتاژِ موجود (اندازهٔ پیش‌نمایش)؛ وضعیتِ
+    قسمت و دارایی‌های تولید را عوض نمی‌کند. بدونِ استوری‌بورد ⇐ خطای not_ready. نتیجه: شناسهٔ دارایی و مدت.
+    """
     from instai.providers.tts import estimate_seconds, get_tts
 
     shots = story_services.all_shots(ep)

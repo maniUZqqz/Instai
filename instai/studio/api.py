@@ -1,4 +1,6 @@
-"""Studio API: format templates, the development room of a series, and pre-production of an episode."""
+"""API استودیو: قالب‌های محتوا، اتاقِ توسعهٔ سریال (گام‌ها، منبع، پژوهش، ایده‌ها، بایبل) و پیش‌تولیدِ قسمت (انیماتیک، برگه‌های طراحی، انتخابِ صدا، دروازه‌های تأیید، بازگرفت). منطق در `services.py`/`preprod.py`؛ کارهای مدل‌محور در صف. فراخوان: `instai/api.py`.
+
+Studio API: format templates, the development room of a series, and pre-production of an episode."""
 from __future__ import annotations
 
 from instai.core.fa_digits import fa_digits
@@ -27,23 +29,28 @@ LANGS = ("fa", "en")
 
 
 def bad(msg: str, en: str | None = None, **details) -> DomainError:
+    """خطای اعتبارسنجی با پیامِ فارسی/انگلیسی می‌سازد (از `services.bad`)."""
     return services.bad(msg, en, **details)
 
 
 def _series(pk) -> Series:
+    """سریال را با صفحه‌اش می‌گیرد (۴۰۴ اگر نبود)."""
     return get_object_or_404(Series.objects.select_related("page"), pk=pk)
 
 
 def _ep(pk) -> Episode:
+    """قسمت را با سریال و صفحه‌اش می‌گیرد (۴۰۴ اگر نبود)."""
     return get_object_or_404(Episode.objects.select_related("series__page"), pk=pk)
 
 
 def _lang(request) -> str:
+    """زبانِ درخواست (`language` یا هدرِ X-Lang) اگر مجاز است؛ وگرنه رشتهٔ خالی."""
     v = str(request.data.get("language") or request.headers.get("X-Lang") or "")[:2]
     return v if v in LANGS else ""
 
 
 def _unique_template_key(base: str) -> str:
+    """برای یک قالبِ تازه کلیدِ یکتای `tpl_<نام>` می‌سازد."""
     base = templates.slug(base)
     key, n = f"tpl_{base}"[:55], 2
     while key in templates.BUILTIN_TEMPLATES or FormatTemplate.objects.filter(key=key).exists():
@@ -55,6 +62,7 @@ def _unique_template_key(base: str) -> str:
 
 @api_view(["GET", "POST"])
 def templates_view(request):
+    """GET/POST /api/templates ⇐ فهرستِ قالب‌های قالبِ محتوا (داخلی + مالک) یا ساختنِ قالبِ تازه."""
     if request.method == "POST":
         d = request.data if isinstance(request.data, dict) else {}
         name = str(d.get("name_en") or d.get("name_fa") or "").strip()
@@ -69,6 +77,7 @@ def templates_view(request):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def template_detail(request, key):
+    """GET/PATCH/DELETE /api/templates/<key> ⇐ خواندن، ویرایش یا حذفِ قالبِ مالک (قالبِ داخلی را نمی‌شود ویرایش کرد؛ باید کپی کرد)."""
     if request.method == "GET":
         t = templates.get_template(key)
         if t["key"] != key:
@@ -92,6 +101,7 @@ def template_detail(request, key):
 
 @api_view(["POST"])
 def template_duplicate(request, key):
+    """POST /api/templates/<key>/duplicate ⇐ از هر قالب یک کپیِ قابلِ‌ویرایش می‌سازد."""
     src = templates.get_template(key)
     if src["key"] != key:
         raise DomainError("not_found", http_status=404)
@@ -106,6 +116,7 @@ def template_duplicate(request, key):
 # ================================================================== development room
 
 def _look(series: Series) -> dict:
+    """«ظاهر» سریال (سبک، واقع‌گرایی، تم) و اینکه از صفحه ارث رسیده یا نه."""
     lk = library.look_of(series.page, series)
     st = library.get_style(lk["style_key"]) or {}
     look = {"style_key": lk["style_key"], "realism": lk["realism"] or st.get("realism", ""), "theme_key": lk["theme_key"]}
@@ -113,6 +124,7 @@ def _look(series: Series) -> dict:
 
 
 def development_payload(series: Series) -> dict:
+    """بارِ کاملِ «اتاقِ توسعه»: قالب، گام‌ها و وضعیتِ هر گام، ظاهر، منبع (سریالِ واقعی)، بایبل و دروازه‌ها."""
     services.ensure_steps(series)
     page = series.page
     tpl = services.template_of(series)
@@ -141,6 +153,7 @@ def development_payload(series: Series) -> dict:
 
 
 def _start_idea(series: Series) -> dict | None:
+    """ایدهٔ بانکِ ایده که این سریال از آن شروع شده یا None."""
     from instai.ideabank import bank
 
     try:
@@ -151,6 +164,7 @@ def _start_idea(series: Series) -> dict | None:
 
 @api_view(["GET", "PATCH"])
 def development(request, pk):
+    """GET/PATCH /api/series/<pk>/development ⇐ بارِ اتاقِ توسعه؛ PATCH قالب/زبان/ظاهر را عوض می‌کند."""
     s = _series(pk)
     if request.method == "PATCH":
         d = request.data
@@ -172,6 +186,7 @@ def development(request, pk):
 
 @api_view(["POST"])
 def step_status(request, pk, key):
+    """POST /api/series/<pk>/dev/steps/<key>/status ⇐ وضعیتِ یک گام را عوض می‌کند (مثلاً تأیید)."""
     s = _series(pk)
     services.set_step_status(s, key, str(request.data.get("status") or ""))
     return Response(development_payload(s))
@@ -179,6 +194,7 @@ def step_status(request, pk, key):
 
 @api_view(["PUT"])
 def step_data(request, pk, key):
+    """PUT /api/series/<pk>/dev/steps/<key>/data ⇐ دادهٔ یک گام را ذخیره می‌کند."""
     s = _series(pk)
     services.save_step_data(s, key, request.data.get("data") if isinstance(request.data.get("data"), dict) else request.data)
     return Response(development_payload(s))
@@ -189,6 +205,7 @@ GENERATE_JOBS = {"map": ("studio.map", "پیامدهای تغییر"), "timeline
 
 @api_view(["POST"])
 def step_generate(request, pk, key):
+    """POST /api/series/<pk>/dev/steps/<key>/generate ⇐ تولیدِ خودکارِ آن گام را در صف می‌گذارد (اگر گام تولیدِ خودکار ندارد خطا)."""
     s = _series(pk)
     services.ensure_steps(s)
     sdef = services.step_def(s, key)
@@ -203,6 +220,7 @@ def step_generate(request, pk, key):
 
 @api_view(["POST"])
 def source_search(request, pk):
+    """POST /api/series/<pk>/source/search ⇐ نامِ سریالِ واقعی را در فهرست‌های عمومی می‌جوید (کارِ studio.source_search)."""
     s = _series(pk)
     q = str(request.data.get("query") or "").strip()
     if not q:
@@ -215,6 +233,7 @@ def source_search(request, pk):
 
 @api_view(["POST"])
 def source_choose(request, pk):
+    """POST /api/series/<pk>/source ⇐ یکی از نامزدهای یافت‌شده را به‌عنوان منبعِ سریال برمی‌گزیند."""
     s = _series(pk)
     d = request.data
     cand = d.get("candidate") if isinstance(d.get("candidate"), dict) else d
@@ -224,6 +243,7 @@ def source_choose(request, pk):
 
 @api_view(["POST"])
 def source_clear(request, pk):
+    """POST /api/series/<pk>/source/clear ⇐ منبع و فرانچایز را پاک می‌کند."""
     s = _series(pk)
     s.source, s.franchise = {}, ""
     s.save(update_fields=["source", "franchise", "updated_at"])
@@ -232,6 +252,7 @@ def source_clear(request, pk):
 
 @api_view(["POST"])
 def research_run(request, pk):
+    """POST /api/series/<pk>/research ⇐ پژوهش (canon یا topic) را در صف می‌گذارد."""
     s = _series(pk)
     mode = request.data.get("mode") if request.data.get("mode") in ("canon", "topic") else "topic"
     services.ensure_steps(s)
@@ -244,6 +265,7 @@ def research_run(request, pk):
 
 @api_view(["PATCH"])
 def research_doc(request, pk):
+    """PATCH /api/research-docs/<pk> ⇐ سندِ پژوهش را (ویرایشِ دستی، منبع افزودن) به‌روز می‌کند."""
     doc = get_object_or_404(ResearchDoc, pk=pk)
     services.update_research_doc(doc, request.data)
     return Response(services.doc_dict(doc))
@@ -253,6 +275,7 @@ def research_doc(request, pk):
 
 @api_view(["GET", "POST"])
 def series_ideas(request, pk):
+    """GET/POST /api/series/<pk>/ideas ⇐ ایده‌های یک تخته (`board`) را فهرست می‌کند یا ایدهٔ دستی می‌افزاید."""
     s = _series(pk)
     board = str(request.query_params.get("board") or request.data.get("board") or "")
     if request.method == "POST":
@@ -266,6 +289,7 @@ def series_ideas(request, pk):
 
 @api_view(["PATCH", "DELETE"])
 def idea_detail(request, pk):
+    """PATCH/DELETE /api/ideas/<pk> ⇐ ویرایش یا حذفِ یک ایده."""
     i = get_object_or_404(Idea, pk=pk)
     if request.method == "DELETE":
         i.delete()
@@ -275,18 +299,21 @@ def idea_detail(request, pk):
 
 @api_view(["POST"])
 def idea_status(request, pk):
+    """POST /api/ideas/<pk>/status ⇐ وضعیتِ ایده (پیشنهادی، تأییدشده، ردشده ...)."""
     i = get_object_or_404(Idea, pk=pk)
     return Response(services.idea_dict(services.set_idea_status(i, str(request.data.get("status") or ""))))
 
 
 @api_view(["POST"])
 def idea_rate(request, pk):
+    """POST /api/ideas/<pk>/rate ⇐ امتیازِ مالک به ایده."""
     i = get_object_or_404(Idea, pk=pk)
     return Response(services.idea_dict(services.rate_idea(i, int(request.data.get("rating") or 0))))
 
 
 @api_view(["POST"])
 def ideas_generate(request, pk):
+    """POST /api/series/<pk>/ideas/generate ⇐ تولیدِ ایده با مدل را برای یک تخته در صف می‌گذارد."""
     s = _series(pk)
     board = str(request.data.get("board") or "")
     services.ensure_steps(s)
@@ -299,6 +326,7 @@ def ideas_generate(request, pk):
 
 @api_view(["POST"])
 def idea_refine(request, pk):
+    """POST /api/ideas/<pk>/refine ⇐ بازنویسیِ یک ایده بر پایهٔ دستورِ مالک (کار)."""
     i = get_object_or_404(Idea.objects.select_related("series__page"), pk=pk)
     return job_response(queue.enqueue("studio.idea_refine", {"idea_id": i.pk, "series_id": i.series_id, "instruction": str(request.data.get("instruction") or ""),
                                                              "language": _lang(request)}, page=i.series.page_id, title="بازنویسی ایده"))
@@ -306,6 +334,7 @@ def idea_refine(request, pk):
 
 @api_view(["POST"])
 def ideas_merge(request, pk):
+    """POST /api/series/<pk>/ideas/merge ⇐ دو یا چند ایده را با مدل در یکی ادغام می‌کند."""
     s = _series(pk)
     ids = [int(x) for x in (request.data.get("ids") or []) if str(x).isdigit()]
     cards = list(Idea.objects.filter(series=s, pk__in=ids))
@@ -322,6 +351,7 @@ def ideas_merge(request, pk):
 
 @api_view(["GET", "PUT"])
 def bible(request, pk):
+    """GET/PUT /api/series/<pk>/bible ⇐ بایبلِ سریال (جهان، قواعد، شخصیت‌ها) را بخواند یا ذخیره کند."""
     s = _series(pk)
     if request.method == "PUT":
         services.save_bible(s, request.data.get("data") if isinstance(request.data.get("data"), dict) else request.data)
@@ -330,6 +360,7 @@ def bible(request, pk):
 
 @api_view(["POST"])
 def bible_generate(request, pk):
+    """POST /api/series/<pk>/bible/generate ⇐ نوشتنِ بایبل با مدل را در صف می‌گذارد."""
     s = _series(pk)
     return job_response(queue.enqueue("studio.bible", {"series_id": s.pk, "instruction": str(request.data.get("instruction") or ""),
                                                        "keep_existing": bool(request.data.get("keep_existing")), "language": _lang(request)},
@@ -338,22 +369,26 @@ def bible_generate(request, pk):
 
 @api_view(["POST"])
 def bible_approve(request, pk):
+    """POST /api/series/<pk>/bible/approve ⇐ بایبل را تأیید می‌کند."""
     return Response(services.approve_bible(_series(pk)))
 
 
 @api_view(["POST"])
 def bible_revoke(request, pk):
+    """POST /api/series/<pk>/bible/revoke ⇐ تأییدِ بایبل را پس می‌گیرد."""
     return Response(services.revoke_bible(_series(pk)))
 
 
 @api_view(["POST"])
 def profile_sync(request, pk, key):
+    """POST /api/series/<pk>/dev/steps/<key>/sync-characters ⇐ شخصیت‌های گامِ «پروفایل» را به شخصیت‌های صفحه اضافه می‌کند."""
     s = _series(pk)
     return Response({"characters_added": services.sync_profile_characters(s, services.get_step(s, key))})
 
 
 @api_view(["POST"])
 def development_approve(request, pk):
+    """POST /api/series/<pk>/development/approve ⇐ پایانِ اتاقِ توسعه (قسمت‌ها باز می‌شوند)."""
     s = _series(pk)
     services.approve_development(s)
     return Response(development_payload(s))
@@ -361,6 +396,7 @@ def development_approve(request, pk):
 
 @api_view(["POST"])
 def development_reopen(request, pk):
+    """POST /api/series/<pk>/development/reopen ⇐ اتاقِ توسعه را دوباره باز می‌کند."""
     s = _series(pk)
     services.reopen_development(s)
     return Response(development_payload(s))
@@ -370,11 +406,13 @@ def development_reopen(request, pk):
 
 @api_view(["GET"])
 def episode_studio(request, pk):
+    """GET /api/episodes/<pk>/studio ⇐ بارِ پیش‌تولیدِ قسمت (مرحله‌ها، دروازه‌ها، برگه‌ها، صدا)."""
     return Response(preprod.studio_payload(_ep(pk)))
 
 
 @api_view(["POST"])
 def animatic_build(request, pk):
+    """POST /api/episodes/<pk>/studio/animatic ⇐ ساختِ انیماتیک را در صف می‌گذارد."""
     e = _ep(pk)
     if not story_services.all_shots(e):
         raise DomainError("not_ready", "ابتدا استوری‌بورد را بسازید.", message_en="Build the storyboard first.")
@@ -383,6 +421,7 @@ def animatic_build(request, pk):
 
 @api_view(["POST"])
 def design_generate(request, pk):
+    """POST /api/episodes/<pk>/studio/design/generate ⇐ فهرستِ برگه‌های طراحی را با مدل می‌سازد."""
     e = _ep(pk)
     return job_response(queue.enqueue("studio.design", {"episode_id": e.pk, "language": _lang(request)}, episode=e, page=e.series.page_id,
                                       title=f"برگه‌های طراحی قسمت {fa_digits(e.number)}"))
@@ -390,6 +429,7 @@ def design_generate(request, pk):
 
 @api_view(["GET", "POST"])
 def design_sheets(request, pk):
+    """GET/POST /api/episodes/<pk>/studio/design-sheets ⇐ برگه‌های طراحیِ قسمت را فهرست یا برگهٔ دستی اضافه می‌کند."""
     e = _ep(pk)
     if request.method == "POST":
         return Response(preprod.sheet_dict(preprod.add_sheet(e, request.data)), status=201)
@@ -398,6 +438,7 @@ def design_sheets(request, pk):
 
 @api_view(["PATCH", "DELETE"])
 def design_sheet(request, pk):
+    """PATCH/DELETE /api/design-sheets/<pk> ⇐ ویرایش یا حذفِ یک برگهٔ طراحی."""
     s = get_object_or_404(DesignSheet.objects.select_related("episode__series__page"), pk=pk)
     if request.method == "DELETE":
         ep = s.episode
@@ -410,6 +451,7 @@ def design_sheet(request, pk):
 
 @api_view(["POST"])
 def design_image(request, pk):
+    """POST /api/design-sheets/<pk>/image ⇐ ساختِ تصویرِ یک برگه را با مدلِ تصویر در صف می‌گذارد."""
     s = get_object_or_404(DesignSheet.objects.select_related("episode__series__page"), pk=pk)
     return job_response(queue.enqueue("studio.design_image", {"sheet_id": s.pk, "seed": request.data.get("seed")}, episode=s.episode_id, page=s.page_id,
                                       title=f"تصویر برگهٔ طراحی: {s.subject}"[:120]))
@@ -417,6 +459,7 @@ def design_image(request, pk):
 
 @api_view(["POST"])
 def casting_suggest(request, pk):
+    """POST /api/episodes/<pk>/studio/casting/suggest ⇐ پیشنهادِ صدا برای هر شخصیت را با مدل می‌سازد."""
     e = _ep(pk)
     return job_response(queue.enqueue("studio.casting", {"episode_id": e.pk, "language": _lang(request)}, episode=e, page=e.series.page_id,
                                       title="پیشنهاد انتخاب صدا"))
@@ -424,6 +467,7 @@ def casting_suggest(request, pk):
 
 @api_view(["PUT"])
 def casting_set(request, pk):
+    """PUT /api/episodes/<pk>/studio/casting ⇐ انتخابِ صدای هر شخصیت را ذخیره می‌کند."""
     e = _ep(pk)
     rows = request.data.get("casting") if isinstance(request.data.get("casting"), list) else []
     chars = {c.pk: c for c in e.series.page.characters.all()}
@@ -437,6 +481,7 @@ def casting_set(request, pk):
 
 @api_view(["POST"])
 def stage_approve(request, pk, key):
+    """POST /api/episodes/<pk>/studio/stages/<key>/approve ⇐ یک مرحلهٔ پیش‌تولید را تأیید می‌کند."""
     e = _ep(pk)
     preprod.approve_stage(e, key)
     return Response(preprod.studio_payload(e))
@@ -444,6 +489,7 @@ def stage_approve(request, pk, key):
 
 @api_view(["POST"])
 def stage_revoke(request, pk, key):
+    """POST /api/episodes/<pk>/studio/stages/<key>/revoke ⇐ تأییدِ یک مرحله را پس می‌گیرد."""
     e = _ep(pk)
     preprod.revoke_stage(e, key)
     return Response(preprod.studio_payload(e))
@@ -451,6 +497,7 @@ def stage_revoke(request, pk, key):
 
 @api_view(["POST"])
 def episode_translate(request, pk):
+    """POST /api/episodes/<pk>/translate ⇐ ترجمهٔ قسمت به زبانِ دیگر را در صف می‌گذارد (زبانِ نامعتبر ⇐ خطا)."""
     e = _ep(pk)
     lang = str(request.data.get("language") or "")[:2]
     if lang not in LANGS:
@@ -460,6 +507,7 @@ def episode_translate(request, pk):
 
 @api_view(["POST"])
 def shot_retake(request, pk):
+    """POST /api/shots/<pk>/retake ⇐ درخواستِ بازسازیِ یک نما با دلیل را ثبت می‌کند (دلیل لازم است)."""
     s = get_object_or_404(Shot.objects.select_related("scene__episode__series__page"), pk=pk)
     reason = str(request.data.get("reason") or "").strip()
     if not reason:
@@ -470,12 +518,14 @@ def shot_retake(request, pk):
 
 @api_view(["GET"])
 def episode_retakes(request, pk):
+    """GET /api/episodes/<pk>/retakes ⇐ درخواست‌های بازسازیِ قسمت."""
     e = _ep(pk)
     return Response([preprod.retake_dict(r) for r in e.retake_requests.select_related("shot__scene")])
 
 
 @api_view(["POST"])
 def retake_cancel(request, pk):
+    """POST /api/retakes/<pk>/cancel ⇐ درخواستِ بازسازی را لغو می‌کند."""
     r = get_object_or_404(RetakeRequest, pk=pk)
     r.status = "cancelled"
     r.save(update_fields=["status"])
@@ -484,11 +534,13 @@ def retake_cancel(request, pk):
 
 @api_view(["GET"])
 def voice_options(request):
+    """GET /api/voice-options?language= ⇐ صداهای قابلِ انتخاب برای یک زبان."""
     return Response(preprod.voice_options(str(request.query_params.get("language") or "")))
 
 
 @api_view(["GET"])
 def llm_groups(request):
+    """GET /api/llm/groups?page= ⇐ گروه‌های وظیفهٔ LLM و مدلِ تعیین‌شدهٔ هر کدام برای صفحه."""
     page = ContentPage.objects.filter(pk=request.query_params.get("page")).first() if request.query_params.get("page") else None
     return Response({"groups": llm.GROUPS, "resolved": llm.describe(page) if page else None})
 
