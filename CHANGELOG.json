@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.24.0",
+    "date": "2026-12-02",
+    "title": {
+      "fa": "مستندات فارسی برای توسعه‌دهنده: معماری، فهرست همهٔ فایل‌ها و توضیحِ هر فایل و تابع",
+      "en": "Persian developer documentation: the architecture, a list of every file, and a comment on every file and function"
+    },
+    "items": [
+      {
+        "fa": "دو سند در پوشهٔ docs ساخته شد: ARCHITECTURE-fa.md (معماری با نمودار متنی، مسیر درخواست و داده، صف کار و رایانهٔ GPU، تنظیمات، راه‌اندازی و جدولِ «اگر X را عوض کنید ⇐ این فایل‌ها») و FILES-fa.md (فهرستِ همهٔ فایل‌ها با توضیحِ فارسیِ یک یا دو خطی). در هر پوشهٔ مهم (هر برنامهٔ instai، frontend، remotion، scripts، tests و ...) هم یک README-fa.md کوتاه هست.",
+        "en": "Two documents were added in docs: ARCHITECTURE-fa.md (the architecture with a text diagram, the request and data flow, the job queue and the GPU computer, settings, start-up, and an «if you want to change X, these are the files» table) and FILES-fa.md (every file with a one or two line Persian description). Every major folder (each instai app, frontend, remotion, scripts, tests and so on) also has a short README-fa.md."
+      },
+      {
+        "fa": "سرِ هر فایل برنامه یک توضیحِ فارسی (این فایل چه می‌کند و چه کسی صدایش می‌زند) و برای هر کلاس و تابع یک docstring یا کامنتِ فارسی (ورودی، خروجی، اثرِ جانبی) نوشته شد، تا بدون Claude Code هم بشود کد را فهمید و عوض کرد.",
+        "en": "Every source file now starts with a Persian comment (what it does and who calls it), and every class and function has a Persian docstring or comment (inputs, outputs, side effects), so the code can be understood and changed without Claude Code."
+      },
+      {
+        "fa": "هیچ رفتاری عوض نشد و ثابت شده است: scripts/check_comments_only.py برای هر فایلِ تغییرکرده ثابت می‌کند که فقط کامنت و docstring اضافه شده (پایتون با ast.dump بدون docstring، TypeScript با خروجیِ esbuild، فایل‌های bat با خط‌های REM). هر تغییری در آینده هم با همین دستور سنجیده می‌شود. FILES-fa.md را با «python scripts/gen_files_doc.py» تازه کنید («--check» می‌گوید کهنه شده یا نه).",
+        "en": "No behaviour changed, and it is proven: scripts/check_comments_only.py shows for every changed file that only comments and docstrings were added (Python by ast.dump without docstrings, TypeScript by the esbuild output, bat files by their REM lines). Any later change can be measured with the same command. Refresh FILES-fa.md with «python scripts/gen_files_doc.py» («--check» tells whether it is stale)."
+      }
+    ]
+  },
+  {
     "version": "0.23.0",
     "date": "2026-11-15",
     "title": {
