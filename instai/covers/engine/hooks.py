@@ -1,4 +1,6 @@
-"""Ready-made "hook" formulas for covers (the cover title of an episode or a series) and the visual concept - the part of ideation that needs no AI.
+"""فرمول‌های آمادهٔ «قلاب» برای کاور (عنوانِ کاورِ قسمت/سریال) و مفهومِ بصری: بخشی از ایده‌پردازی که مدل نمی‌خواهد. وقتی مدل نیست (خاموش، اعتبار تمام، «فقط محلی») این فرمول‌ها (قسمت‌کارت، کلیف‌هنگر، پرسش، چه می‌شد اگر، عدد، رودررو، انتخاب، پوستر، نقل‌قول، خبر، مجله، شخصیت، ساده، رترو) عنوان و چیدمانِ پیشنهادی می‌دهند. `rule_ideas` رتبه‌بندی می‌کند.
+
+Ready-made "hook" formulas for covers (the cover title of an episode or a series) and the visual concept - the part of ideation that needs no AI.
 
 When the AI is not available (the text model is off, no credit, "local only" ...) the ideas come from here: tested Persian and English formulas for a short, clickable
 title built from the REAL facts of the episode (its title, number, hook line, cliffhanger, characters, dialogue, choices), one visual concept per layout and a
@@ -100,14 +102,17 @@ BG_SUFFIX = ", no text, no letters, no logos, no watermark, no people, high qual
 
 
 def fa_digits(value) -> str:
+    """ارقام را فارسی می‌کند."""
     return str(value).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
 
 
 def digits(value, lang: str) -> str:
+    """عدد را بر پایهٔ زبان فارسی یا لاتین می‌نویسد."""
     return fa_digits(value) if lang == "fa" else str(value)
 
 
 def preferred_styles(fmt: str) -> tuple[str, ...]:
+    """چیدمان‌های ترجیحیِ یک قالب/پلتفرم."""
     return PLATFORM_STYLES.get(fmt) or PLATFORM_STYLES["youtube"]
 
 
@@ -119,6 +124,7 @@ def bg_prompt(style: str, look: str = "", scene: str = "") -> str:
 
 
 def _rot(seed: str, n: int) -> int:
+    """انتخابِ قطعیِ یک شاخص از هشِ seed."""
     return int(hashlib.sha256(seed.encode("utf-8")).hexdigest(), 16) % max(1, n)
 
 
@@ -150,10 +156,12 @@ def en_mark(phrase: str) -> str:
 
 
 def clip(text: str, words: int, lang: str, chars: int = 0) -> tuple[str, str]:
+    """عنوان را به چند کلمه کوتاه می‌کند (فارسی با `phrases`، انگلیسی با `en_clip`)."""
     return phrases.clip(text, words, chars) if lang == "fa" else en_clip(text, words, chars)
 
 
 def mark(text: str, lang: str) -> str:
+    """کلیدواژهٔ عنوان را برای هایلایت علامت می‌زند."""
     return phrases.mark_key(text) if lang == "fa" else en_mark(text)
 
 
@@ -203,6 +211,8 @@ def fit_text(raw: str, limit: int) -> str:
 
 @dataclass
 class Ctx:
+    """زمینهٔ ایده‌پردازی (زبان، نوع، نام سریال، شمارهٔ قسمت، عنوان، لاگ‌لاین، قلاب ...)."""
+
     lang: str = "fa"
     kind: str = "episode"
     series: str = ""
@@ -220,25 +230,31 @@ class Ctx:
 
     @property
     def fa(self) -> bool:
+        """True اگر زبان فارسی است."""
         return self.lang == "fa"
 
     @property
     def topic(self) -> str:
+        """موضوعِ اصلی (عنوانِ قسمت، سریال، قلاب یا لاگ‌لاین)."""
         return self.episode_title or self.series or self.hook or self.logline
 
     def ep_word(self) -> str:
+        """واژهٔ «قسمت» یا «EP»."""
         return "قسمت" if self.fa else "EP"
 
     def ep_badge(self) -> str:
+        """برچسبِ کوتاهِ شمارهٔ قسمت."""
         return f"{self.ep_word()} {digits(self.episode_number, self.lang)}" if self.episode_number else ""
 
     def ep_long(self) -> str:
+        """برچسبِ بلندِ شمارهٔ قسمت."""
         return (f"قسمت {fa_digits(self.episode_number)}" if self.fa else f"Episode {self.episode_number}") if self.episode_number else ""
 
 
 def make_ctx(d: dict) -> Ctx:
     """A dict -> a clean Ctx (missing keys are empty; text is trimmed; at most 6 characters / 4 dialogue lines)."""
     def s(v, n=300):
+        """رشته را فشرده و کوتاه می‌کند."""
         return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
 
     try:
@@ -258,6 +274,8 @@ def make_ctx(d: dict) -> Ctx:
 
 @dataclass(frozen=True)
 class Formula:
+    """یک فرمولِ قلاب (کلید، برچسب‌ها، چیدمانِ پیشنهادی، نوع‌های مجاز)."""
+
     key: str
     label_fa: str
     label_en: str
@@ -267,6 +285,7 @@ class Formula:
 
 
 def _base(c: Ctx) -> dict:
+    """دیکشنریِ پایهٔ خالی برای متنِ کاور."""
     return {"title": "", "subtitle": "", "kicker": "", "number": "", "badge": "", "tagline": "", "credits": "", "channel": c.channel, "label_a": "", "label_b": ""}
 
 
@@ -282,6 +301,7 @@ def _hook_line(c: Ctx) -> str:
 
 
 def _f_episode_card(c: Ctx) -> dict:
+    """فرمولِ «کارتِ قسمت»."""
     d = _base(c)
     title = c.episode_title or c.hook or c.series
     d.update(title=mark(_head(c, title, 7), c.lang), subtitle=_hook_line(c) if c.episode_title else "", kicker=c.series, number=digits(c.episode_number, c.lang) if c.episode_number else "")
@@ -289,6 +309,7 @@ def _f_episode_card(c: Ctx) -> dict:
 
 
 def _f_cliffhanger(c: Ctx) -> dict:
+    """فرمولِ «کلیف‌هنگر»."""
     d = _base(c)
     line = c.cliffhanger or c.hook or c.episode_title
     head = _head(c, line, 9)
@@ -297,6 +318,7 @@ def _f_cliffhanger(c: Ctx) -> dict:
 
 
 def _f_question(c: Ctx) -> dict:
+    """فرمولِ «پرسش»."""
     d = _base(c)
     t = c.hook or c.episode_title or c.series
     if re.search(r"[؟?]\s*$", t) or (c.fa and phrases.kind_of(t)[1]):
@@ -310,6 +332,7 @@ def _f_question(c: Ctx) -> dict:
 
 
 def _f_what_if(c: Ctx) -> dict:
+    """فرمولِ «چه می‌شد اگر»."""
     d = _base(c)
     d.update(title=mark(_head(c, c.episode_title or c.series, 6), c.lang), subtitle=_head(c, c.branch_point, 8), kicker=c.series,
              label_a="دنیای تازه" if c.fa else "THE NEW WORLD", label_b="دنیای اصلی" if c.fa else "THE ORIGINAL")
@@ -317,12 +340,14 @@ def _f_what_if(c: Ctx) -> dict:
 
 
 def _f_number(c: Ctx) -> dict:
+    """فرمولِ «عدد»."""
     d = _base(c)
     d.update(title=_head(c, c.episode_title or c.hook or c.series, 6), subtitle=c.series, number=digits(c.episode_number, c.lang))
     return d
 
 
 def _f_versus(c: Ctx) -> dict:
+    """فرمولِ «رودررو»."""
     d = _base(c)
     a, b = c.characters[0], c.characters[1]
     d.update(title=(f"{a} یا {b}؟" if c.fa else f"{a} or {b}?"), subtitle=_head(c, c.episode_title, 6), label_a=short_topic(a, 3, c.lang), label_b=short_topic(b, 3, c.lang))
@@ -330,6 +355,7 @@ def _f_versus(c: Ctx) -> dict:
 
 
 def _f_choice(c: Ctx) -> dict:
+    """فرمولِ «انتخاب»."""
     d = _base(c)
     q = c.hook or c.cliffhanger or c.episode_title
     head = _head(c, q, 9).rstrip("؟?")
@@ -338,6 +364,7 @@ def _f_choice(c: Ctx) -> dict:
 
 
 def _f_poster(c: Ctx) -> dict:
+    """فرمولِ «پوستر»."""
     d = _base(c)
     cast = " | ".join(c.characters[:4])
     credits = " | ".join(x for x in ((("شخصیت‌ها: " if c.fa else "Characters: ") + cast) if cast else "", (("کانال: " if c.fa else "Channel: ") + c.channel) if c.channel else "") if x)
@@ -349,6 +376,7 @@ def _f_poster(c: Ctx) -> dict:
 
 
 def _f_quote(c: Ctx) -> dict:
+    """فرمولِ «نقل‌قول»."""
     d = _base(c)
     who, line = c.dialogue[0]
     d.update(title=mark(_head(c, line, 14), c.lang), subtitle=who, kicker=c.series)
@@ -356,12 +384,14 @@ def _f_quote(c: Ctx) -> dict:
 
 
 def _f_news(c: Ctx) -> dict:
+    """فرمولِ «خبر»."""
     d = _base(c)
     d.update(title=mark(_head(c, c.episode_title or c.series, 7), c.lang), subtitle=_hook_line(c))
     return d
 
 
 def _f_magazine(c: Ctx) -> dict:
+    """فرمولِ «مجله»."""
     d = _base(c)
     d.update(title=_head(c, c.series or c.episode_title, 3), subtitle=mark(_head(c, c.episode_title or c.hook, 7), c.lang) if c.series else "", tagline=_hook_line(c),
              kicker=c.ep_long(), badge=c.ep_badge())
@@ -369,18 +399,21 @@ def _f_magazine(c: Ctx) -> dict:
 
 
 def _f_character(c: Ctx) -> dict:
+    """فرمولِ «شخصیت»."""
     d = _base(c)
     d.update(title=mark(_head(c, c.episode_title or c.hook or c.series, 5), c.lang), subtitle=_hook_line(c), kicker=c.series, badge=c.ep_badge() or ("جدید" if c.fa else "NEW"))
     return d
 
 
 def _f_plain(c: Ctx) -> dict:
+    """فرمولِ «ساده»."""
     d = _base(c)
     d.update(title=mark(_head(c, c.episode_title or c.series or c.hook, 5), c.lang), subtitle=_hook_line(c), kicker=c.series)
     return d
 
 
 def _f_retro(c: Ctx) -> dict:
+    """فرمولِ «رترو»."""
     d = _f_plain(c)
     d.update(tagline=first_clause(c.premise or c.logline, c.lang, 6, 40), badge=c.ep_badge())
     return d
@@ -407,6 +440,7 @@ FORMULAS: tuple[tuple[Formula, object], ...] = (
 
 
 def _available(f: Formula, c: Ctx) -> bool:
+    """True اگر فرمول برای نوعِ کاور و دادهٔ موجود مناسب است."""
     if c.kind not in f.kinds:
         return False
     for need in f.needs:
@@ -437,6 +471,7 @@ def rule_ideas(ctx: dict | Ctx, *, fmt: str = "youtube", count: int = 6, variati
     pref = list(preferred_styles(fmt))
 
     def rank(item):
+        """کلیدِ رتبه‌بندیِ ایده‌ها (ترجیحِ پلتفرم و تنوع)."""
         f = item[0]
         return (pref.index(f.style) if f.style in pref else 90, _rot(f"{c.topic}|{f.key}|{variation}", 1000))
 

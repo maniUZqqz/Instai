@@ -1,4 +1,6 @@
-"""The cover maker's API (everything under /api/covers). The engine is pure; the writes are jobs (``covers.make``) so a long render or a waiting AI background never blocks the page."""
+"""API سازندهٔ کاور (همه‌چیز زیرِ /api/covers). موتور خالص است و نوشتن‌ها کار (`covers.make`) هستند تا رندرِ طولانی یا پس‌زمینهٔ هوشمندِ منتظر صفحه را قفل نکند. فراخوان: `instai/api.py`.
+
+The cover maker's API (everything under /api/covers). The engine is pure; the writes are jobs (``covers.make``) so a long render or a waiting AI background never blocks the page."""
 from __future__ import annotations
 
 import logging
@@ -33,6 +35,7 @@ MAX_UPLOAD = 12 * 1024 * 1024
 
 
 def _clean(spec) -> dict:
+    """مشخصاتِ کاور را وارسی و پاک می‌کند (خطا ⇐ DomainError)."""
     try:
         return R.clean_spec(spec if isinstance(spec, dict) else {}, STYLES)
     except R.SpecError as exc:
@@ -40,6 +43,7 @@ def _clean(spec) -> dict:
 
 
 def _int(v, default: int, lo: int, hi: int) -> int:
+    """عدد صحیح را در بازه می‌گیرد (نامعتبر ⇐ پیش‌فرض)."""
     try:
         return max(lo, min(hi, int(v)))
     except (TypeError, ValueError):
@@ -47,6 +51,7 @@ def _int(v, default: int, lo: int, hi: int) -> int:
 
 
 def _job(job) -> dict:
+    """کار را برای پاسخ به JSON تبدیل می‌کند."""
     return JobSerializer(job).data
 
 
@@ -79,6 +84,7 @@ def context(request):
 
 @api_view(["POST"])
 def ideas(request):
+    """POST /api/covers/ideas ⇐ ایده‌های عنوان و چیدمان برای یک قسمت/سریال (با مدل، وگرنه قطعی)."""
     d = request.data
     page, series, episode, kind = service.resolve_target(d)
     lang = d.get("lang") if d.get("lang") in ("fa", "en") else None
@@ -94,12 +100,14 @@ def ideas(request):
 
 @api_view(["POST"])
 def preview(request):
+    """POST /api/covers/preview ⇐ پیش‌نمایشِ سریعِ یک طرح بدونِ ذخیره."""
     d = request.data
     page, series, episode, _ = service.resolve_target(d)
     return Response(service.preview(_clean(d.get("spec")), page, series, episode, side=_int(d.get("side"), service.PREVIEW_SIDE, 240, 1200)))
 
 
 def _history(page, series, episode) -> list[Cover]:
+    """کاورهای ساخته‌شدهٔ یک صفحه/سریال/قسمت (تازه‌ترین اول)."""
     qs = Cover.objects.filter(page=page).select_related("episode", "series", "asset", "bg_asset")
     if episode is not None:
         qs = qs.filter(episode=episode)
@@ -112,6 +120,7 @@ def _history(page, series, episode) -> list[Cover]:
 
 @api_view(["GET", "POST"])
 def covers(request):
+    """GET/POST /api/covers ⇐ فهرستِ تاریخچه یا ساختِ کاورِ تازه (کارِ covers.make)."""
     if request.method == "GET":
         q = request.query_params
         page, series, episode, _ = service.resolve_target({"episode": q.get("episode"), "series": q.get("series"), "page": q.get("page")})
@@ -131,6 +140,7 @@ def covers(request):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def cover_detail(request, pk):
+    """GET/PATCH/DELETE /api/covers/<pk> ⇐ جزئیات، ویرایش (نسخهٔ A/B، مشخصات) یا حذف."""
     c = get_object_or_404(Cover.objects.select_related("episode", "series", "asset", "bg_asset", "page"), pk=pk)
     if request.method == "DELETE":
         c.delete()
@@ -165,6 +175,7 @@ def cover_more(request, pk):
 
 @api_view(["GET"])
 def cover_download(request, pk):
+    """GET /api/covers/<pk>/download ⇐ تصویرِ نهایی را برای دانلود می‌دهد."""
     c = get_object_or_404(Cover, pk=pk)
     letter = str(request.query_params.get("variant") or "").upper()
     idx = c.chosen if not letter else (service.LETTERS.index(letter) if letter in service.LETTERS else -1)
@@ -187,6 +198,7 @@ def cover_download(request, pk):
 
 @api_view(["GET"])
 def cover_zip(request, pk):
+    """GET /api/covers/<pk>/zip ⇐ همهٔ نسخه‌ها (A/B و لایه‌ها) را در یک zip می‌دهد."""
     c = get_object_or_404(Cover, pk=pk)
     if not c.variants:
         raise service.err("not_ready", "این کاور هنوز نسخه‌ای ندارد.", "This cover has no versions yet.", 409)

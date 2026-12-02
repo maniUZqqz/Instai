@@ -1,4 +1,6 @@
-"""The cover engine: a spec -> the final layered picture, drawn with Pillow (no browser, no Django).
+"""موتورِ کاور: «مشخصات ⇐ تصویرِ لایه‌ایِ نهایی» با Pillow (بدونِ مرورگر و Django). جریان: `clean_spec` ورودیِ کاربر را وارسی می‌کند ⇐ `render(spec, inputs)` یک `Ctx` (اندازه، ناحیهٔ امن، پالت، متن‌ها) می‌سازد و چیدمانِ انتخاب‌شده را فرا می‌خواند ⇐ `RenderResult` (تصویر، لایه‌ها، هشدارها). فراخوان: covers/service.py، covers/jobs.py.
+
+The cover engine: a spec -> the final layered picture, drawn with Pillow (no browser, no Django).
 
 Flow: ``clean_spec`` checks the user's input -> ``render(spec, inputs)`` builds a ``Ctx`` (size, safe area, palette, texts) and the layout function
 (``styles.STYLES[key].fn``) places the layers in order: background -> cut-out subject -> title -> decoration -> logo -> grain / vignette.
@@ -49,12 +51,15 @@ class SpecError(ValueError):
     """An invalid input. ``fa`` / ``en`` carry the user-facing text; ``str()`` is the English one."""
 
     def __init__(self, fa: str, en: str):
+        """پیامِ فارسی و انگلیسیِ خطای مشخصات را نگه می‌دارد."""
         super().__init__(en)
         self.fa, self.en = fa, en
 
 
 @dataclass
 class Inputs:
+    """ورودی‌های تصویریِ رندر (شخصیت، شخصیتِ دوم، پس‌زمینه، لوگو ...) با پرچمِ «بریده بودن»."""
+
     subject: Image.Image | None = None
     subject_is_cutout: bool = False
     subject2: Image.Image | None = None
@@ -70,6 +75,8 @@ class Inputs:
 
 @dataclass
 class RenderResult:
+    """نتیجهٔ رندر: تصویرِ نهایی، لایه‌ها، هشدارها و اندازه."""
+
     image: Image.Image
     layers: list[dict]
     warnings: list[str]
@@ -82,6 +89,7 @@ class RenderResult:
 # ───────────────────────────── the spec
 
 def default_spec() -> dict:
+    """مشخصاتِ پیش‌فرضِ یک کاور."""
     return {
         "format": F.DEFAULT_FORMAT, "style": "character_face", "lang": "fa",
         "content": {k: "" for k in CONTENT_LIMITS},
@@ -99,6 +107,7 @@ def default_spec() -> dict:
 
 
 def _int_or_none(v):
+    """عددِ صحیح یا None."""
     try:
         return int(v) if v not in (None, "", False) else None
     except (TypeError, ValueError):
@@ -112,6 +121,7 @@ def _expr(v) -> str:
 
 
 def _num(v, lo, hi, default):
+    """عدد را در بازه می‌گیرد (نامعتبر ⇐ پیش‌فرض)."""
     try:
         x = float(v)
     except (TypeError, ValueError):
@@ -186,15 +196,20 @@ class Placed:
     """Where a text / shape sat: the ink box and the nominal box."""
 
     def __init__(self, ink, nominal, block=None):
+        """جعبهٔ جوهر، جعبهٔ اسمی و بلوکِ متن را نگه می‌دارد."""
         self.ink, self.nominal, self.block = ink, nominal, block
 
     @property
     def bottom(self) -> float:
+        """لبهٔ پایینیِ جعبهٔ اسمی (برای چیدنِ عنصر بعدی)."""
         return self.nominal[3]
 
 
 class Ctx:
+    """زمینهٔ رندر که به هر چیدمان داده می‌شود."""
+
     def __init__(self, fmt: Format, spec: dict, inp: Inputs, size: tuple[int, int], keep: bool = False):
+        """قالب، مشخصات، ورودی‌ها و اندازه را نگه می‌دارد و پالت و ناحیهٔ امن را می‌سازد."""
         self.fmt, self.spec, self.inp = fmt, spec, inp
         self.W, self.H = size
         self.k = self.W / 1080.0                       # scale factor relative to a width of 1080

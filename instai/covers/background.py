@@ -1,4 +1,6 @@
-"""The AI background of a cover: the image model (ComfyUI, FLUX by default) draws the SCENE behind the layout; Pillow draws every letter on top.
+"""پس‌زمینهٔ هوشمندِ کاور: مدلِ تصویر (ComfyUI، پیش‌فرض FLUX) «صحنه»ی پشتِ چیدمان را می‌کشد و Pillow هر حرف را روی آن می‌کشد. مثلِ هر کارِ GPU از `gpu.compute.run_task` می‌گذرد (رایانهٔ دوم هم می‌تواند). فراخوان: covers/jobs.py.
+
+The AI background of a cover: the image model (ComfyUI, FLUX by default) draws the SCENE behind the layout; Pillow draws every letter on top.
 
 * It goes through ``instai.gpu.compute.run_task`` like every other GPU task, so a paired worker PC can take it and the GPU arbiter keeps one heavy task per card.
 * A missing ComfyUI or model is a WAIT, never a failure: ``compute.require_workflow`` raises ``ProviderError(wait="comfy_down")`` and the job goes back to the queue with a Persian reason. The
@@ -53,20 +55,24 @@ def size_for(width: int, height: int, megapixels: float = 1.0) -> tuple[int, int
 
 
 def prompts(style: str, look: dict, scene: str = "") -> tuple[str, str]:
+    """پرامپتِ مثبت و منفیِ پس‌زمینه را از سبک و ظاهرِ سریال می‌سازد."""
     positive = hooks.bg_prompt(style, (look or {}).get("positive", ""), scene)
     negative = ", ".join(x for x in ((look or {}).get("negative", ""), NEGATIVE_TAIL) if x)
     return positive, negative
 
 
 def seed_for(cover_pk: int, positive: str) -> int:
+    """seedِ پایدار از شناسهٔ کاور و پرامپت."""
     return int(hashlib.sha256(f"{cover_pk}|{positive}".encode()).hexdigest()[:8], 16) % (2 ** 31)
 
 
 def prompt_hash(positive: str, negative: str, size: tuple[int, int], wid: str) -> str:
+    """هشِ ورودی‌های ساختِ پس‌زمینه (پرامپت‌ها، اندازه، گردش‌کار) برای کش."""
     return hashlib.sha256(f"{positive}|{negative}|{size}|{wid}".encode()).hexdigest()[:16]
 
 
 def _run(ctx, wid: str, inputs: dict, work: Path) -> tuple[Path, dict]:
+    """گردش‌کارِ تصویر را با مسیریابیِ GPU اجرا می‌کند؛ (مسیرِ تصویر، نتیجه)."""
     from instai.gpu import compute
     from instai.production import hero
     from instai.providers.comfy.workflows import get_workflow
