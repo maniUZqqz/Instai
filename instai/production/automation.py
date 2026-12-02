@@ -1,4 +1,6 @@
-"""Automation levels that really drive the pipeline, the weekly budgets, the render windows and the publication schedule.
+"""سطح‌های خودکارسازی که خطِ تولید را واقعاً می‌رانند، بودجه‌های هفتگی، پنجره‌های رندر و زمان‌بندیِ انتشار. `tick()` حدود هر ۳۰ ثانیه در کارگر اجرا می‌شود: برای هر صفحهٔ فعال قسمت‌ها را می‌بیند و بر پایهٔ سطح، بودجه، پنجرهٔ رندر و دروازه‌ها تصمیم می‌گیرد گامِ بعدی در صف برود، اعلان بدهد یا منتظر بماند. هرگز بی‌اجازه منتشر نمی‌کند.
+
+Automation levels that really drive the pipeline, the weekly budgets, the render windows and the publication schedule.
 
 `tick()` runs every ~30 s inside the worker. For every active page it looks at its episodes and decides, by the page's automation level:
 
@@ -41,6 +43,7 @@ PROD_KINDS = ("prod.keyframes", "prod.tts", "prod.clips", "prod.assemble")
 
 
 def config(page) -> PageProductionConfig:
+    """تنظیمِ تولیدِ صفحه (`PageProductionConfig`) را می‌دهد (در صورتِ نبود می‌سازد)."""
     cfg, _ = PageProductionConfig.objects.get_or_create(page=page)
     return cfg
 
@@ -63,11 +66,13 @@ def usage(page, now: datetime | None = None) -> dict:
 
 
 def final_estimate_minutes(ep: Episode) -> float:
+    """دقیقه‌های GPUِ تخمینیِ ساختِ نهاییِ قسمت."""
     est = costs.episode_estimate(services.all_shots(ep), ("final",))
     return est["modes"]["final"]["gpu_minutes"]
 
 
 def gpu_budget_allows(page, ep: Episode, now) -> tuple[bool, str]:
+    """آیا بودجهٔ هفتگیِ GPU اجازهٔ ساختِ این قسمت را می‌دهد؟ (مجاز؟، دلیل)."""
     u = usage(page, now)
     need = final_estimate_minutes(ep)
     if u["gpu_budget"] and u["gpu_minutes"] + need > u["gpu_budget"]:
@@ -76,6 +81,7 @@ def gpu_budget_allows(page, ep: Episode, now) -> tuple[bool, str]:
 
 
 def api_budget_allows(page, now) -> tuple[bool, str]:
+    """آیا بودجهٔ هفتگیِ API (دلار) هنوز باقی است؟ (مجاز؟، دلیل)."""
     u = usage(page, now)
     if u["api_budget"] and u["api_usd"] >= u["api_budget"]:
         return False, f"${u['api_usd']:.2f} of the weekly ${u['api_budget']:.2f} API budget is used"
@@ -85,16 +91,19 @@ def api_budget_allows(page, now) -> tuple[bool, str]:
 # ------------------------------------------------------------------ helpers
 
 def _busy(ep: Episode) -> bool:
+    """True اگر برای این قسمت کاری در صف یا در حال اجراست."""
     return Job.objects.filter(episode=ep, status__in=(Job.QUEUED, Job.RUNNING)).exists()
 
 
 def _has_video(ep: Episode, role: str) -> bool:
+    """True اگر قسمت یک دارایی ویدئوییِ جاری با این نقش دارد."""
     from instai.assets.models import Asset
 
     return Asset.objects.filter(episode=ep, role=role, is_current=True, kind="video").exists()
 
 
 def _gate_ok(ep: Episode) -> bool:
+    """True اگر دروازهٔ پیش‌تولیدِ استودیو تأیید شده (یا صفحه حالتِ استودیو ندارد)."""
     try:
         from instai.studio import preprod
 
@@ -105,10 +114,12 @@ def _gate_ok(ep: Episode) -> bool:
 
 
 def _link(ep: Episode) -> str:
+    """آدرسِ صفحهٔ قسمت در رابط برای اعلان."""
     return f"/episodes/{ep.pk}"
 
 
 def _label(ep: Episode) -> str:
+    """عنوانِ کوتاهِ «صفحه - قسمت N» برای اعلان."""
     return f"{ep.series.page.name} - قسمت {fa_digits(ep.number)}"
 
 
@@ -241,6 +252,7 @@ def process_due_publications(now: datetime) -> list[dict]:
 # ------------------------------------------------------------------ the tick
 
 def tick(now: datetime | None = None) -> list[dict]:
+    """یک دورِ خودکارسازی: همهٔ صفحه‌های خودکار را می‌گردد، `step_episode` را صدا می‌زند و کارهای انجام‌شده را برمی‌گرداند."""
     now = now or datetime.now(timezone.utc)
     done: list[dict] = []
     for page in ContentPage.objects.filter(status="active"):

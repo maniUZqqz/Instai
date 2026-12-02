@@ -1,4 +1,6 @@
-"""Post-production API: time-range video retakes (with audio replace / mute / cut and revert) and the episode's music / ambience / SFX mix."""
+"""API پس‌تولید: بازگرفتِ بازهٔ زمانیِ ویدئو (با جایگزینی/بی‌صدا/بریدنِ صدا و بازگردانی) و میکسِ موسیقی/فضا/افکتِ قسمت.
+
+Post-production API: time-range video retakes (with audio replace / mute / cut and revert) and the episode's music / ambience / SFX mix."""
 from __future__ import annotations
 
 from django.shortcuts import get_object_or_404
@@ -17,6 +19,7 @@ from .models import MixTrack, Retake
 
 
 def retake_dict(r: Retake) -> dict:
+    """یک بازگرفتِ ویدئو را برای API می‌سازد."""
     return {"id": r.pk, "episode": r.episode_id, "source_asset": r.source_asset_id, "start_sec": r.start_sec, "end_sec": r.end_sec, "prompt": r.prompt,
             "audio_mode": r.audio_mode, "status": r.status, "result": asset_dict(r.result_asset) if r.result_asset_id else None, "seam": r.seam, "error": r.error,
             "created_at": r.created_at}
@@ -24,6 +27,7 @@ def retake_dict(r: Retake) -> dict:
 
 @api_view(["GET", "POST"])
 def episode_video_retakes(request, pk):
+    """GET/POST /api/episodes/<pk>/video-retakes ⇐ فهرست یا درخواستِ بازگرفتِ یک بازه (ثانیهٔ شروع و پایان لازم است)."""
     ep = get_object_or_404(Episode, pk=pk)
     if request.method == "POST":
         d = request.data
@@ -42,17 +46,20 @@ def episode_video_retakes(request, pk):
 
 @api_view(["GET"])
 def video_retake_detail(request, pk):
+    """GET /api/video-retakes/<pk> ⇐ جزئیات."""
     return Response(retake_dict(get_object_or_404(Retake, pk=pk)))
 
 
 @api_view(["POST"])
 def video_retake_revert(request, pk):
+    """POST /api/video-retakes/<pk>/revert ⇐ نتیجه را به ویدئوی اصلی برمی‌گرداند."""
     r = get_object_or_404(Retake, pk=pk)
     retakes.revert(r)
     return Response(retake_dict(r))
 
 
 def track_dict(t: MixTrack) -> dict:
+    """یک ترکِ میکس (نوع، برچسب، بلندی، duck، محو) را برای API می‌سازد."""
     return {"id": t.pk, "episode": t.episode_id, "shot": t.shot_id, "kind": t.kind, "label": t.label, "prompt": t.prompt, "start_sec": t.start_sec, "end_sec": t.end_sec,
             "gain_db": t.gain_db, "duck": t.duck, "fade_in": t.fade_in, "fade_out": t.fade_out, "status": t.status, "error": t.error,
             "asset": asset_dict(t.asset) if t.asset_id else None}
@@ -60,6 +67,7 @@ def track_dict(t: MixTrack) -> dict:
 
 @api_view(["GET", "POST"])
 def episode_mix(request, pk):
+    """GET/POST /api/episodes/<pk>/mix ⇐ ترک‌های میکس یا افزودنِ ترک (نوع music، sfx یا ambience)."""
     ep = get_object_or_404(Episode, pk=pk)
     if request.method == "POST":
         d = request.data
@@ -75,6 +83,7 @@ def episode_mix(request, pk):
 
 @api_view(["POST"])
 def episode_mix_plan(request, pk):
+    """POST /api/episodes/<pk>/mix/plan ⇐ ترک‌ها را از روی تنظیمِ صدای صفحه و صحنه‌ها طرح می‌کند."""
     ep = get_object_or_404(Episode, pk=pk)
     mixing.plan(ep)
     return Response({"tracks": [track_dict(t) for t in ep.mix_tracks.select_related("asset")]})
@@ -82,6 +91,7 @@ def episode_mix_plan(request, pk):
 
 @api_view(["POST"])
 def episode_mix_generate(request, pk):
+    """POST /api/episodes/<pk>/mix/generate ⇐ ساختِ ترک‌های «طرح‌شده/ناموفق» را در صف می‌گذارد."""
     ep = get_object_or_404(Episode, pk=pk)
     ids = [t.pk for t in ep.mix_tracks.filter(status__in=("planned", "failed"))]
     if request.data.get("track_ids"):
@@ -93,6 +103,7 @@ def episode_mix_generate(request, pk):
 
 @api_view(["PATCH", "DELETE"])
 def mix_track_detail(request, pk):
+    """PATCH/DELETE /api/mix-tracks/<pk> ⇐ ویرایش یا حذفِ ترک."""
     t = get_object_or_404(MixTrack, pk=pk)
     if request.method == "DELETE":
         t.delete()

@@ -1,4 +1,6 @@
-"""Phase 4 API: automation level + budgets + render windows, the publication schedule, notifications, publishing targets/adapters and the explicit publish action."""
+"""API فاز ۴: سطحِ خودکارسازی، بودجه‌ها و پنجرهٔ رندر، زمان‌بندیِ انتشار، اعلان‌ها، مقصدهای انتشار/آداپتورها و عملِ صریحِ «منتشر کن». انتشارِ خودکار فقط با فعال‌سازیِ صفحه + پرچمِ آداپتور + تأییدِ مالک.
+
+Phase 4 API: automation level + budgets + render windows, the publication schedule, notifications, publishing targets/adapters and the explicit publish action."""
 from __future__ import annotations
 
 from instai.core.fa_digits import fa_digits
@@ -26,6 +28,7 @@ CONFIRM_TEXT = "I understand InstAI may post to my account"
 
 
 def automation_dict(page: ContentPage) -> dict:
+    """وضعیتِ خودکارسازیِ صفحه: سطح، پیکربندی (بودجه‌ها، پنجره)، مصرفِ این هفته و زمانِ فعلی."""
     cfg = automation.config(page)
     now = dj_tz.now()
     prof = page.profile("publishing")
@@ -44,6 +47,7 @@ def automation_dict(page: ContentPage) -> dict:
 
 @api_view(["GET", "PUT"])
 def page_automation(request, pk):
+    """GET/PUT /api/pages/<pk>/automation ⇐ خواندن و تغییرِ سطح (manual/assisted/...) و بودجه‌ها و پنجره‌ها."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "PUT":
         d = request.data
@@ -88,6 +92,7 @@ def automation_tick(request):
 
 @api_view(["GET"])
 def page_schedule(request, pk):
+    """GET /api/pages/<pk>/schedule ⇐ جایگاه‌های پیشنهادیِ انتشار بر پایهٔ تعدادِ در هفته و روزها."""
     page = get_object_or_404(ContentPage, pk=pk)
     cfg = automation.config(page)
     prof = page.profile("publishing")
@@ -101,6 +106,7 @@ def page_schedule(request, pk):
 
 @api_view(["GET"])
 def notifications_list(request):
+    """GET /api/notifications ⇐ اعلان‌ها (با `?unread=1` فقط خوانده‌نشده) و شمارِ خوانده‌نشده."""
     qs = Notification.objects.all()
     if request.query_params.get("unread") == "1":
         qs = qs.filter(read=False)
@@ -109,6 +115,7 @@ def notifications_list(request):
 
 @api_view(["POST"])
 def notifications_read(request):
+    """POST /api/notifications/read ⇐ اعلان‌ها (یا همه) را خوانده‌شده می‌کند."""
     qs = Notification.objects.filter(read=False)
     if not request.data.get("all"):
         qs = qs.filter(pk__in=request.data.get("ids") or [])
@@ -119,6 +126,7 @@ def notifications_read(request):
 # ------------------------------------------------------------------ publishing targets / adapters / explicit publish
 
 def target_dict(t: PublishTarget) -> dict:
+    """یک مقصدِ انتشار را (پلتفرم، شبکه، حالت، آداپتور و نیازها) برای API می‌سازد."""
     ad = adapters.adapter_for(t)
     from instai.render import delivery
 
@@ -131,6 +139,7 @@ def target_dict(t: PublishTarget) -> dict:
 
 @api_view(["GET", "PATCH"])
 def target_detail(request, pk):
+    """GET/PATCH /api/targets/<pk> ⇐ خواندن و تغییرِ حالتِ مقصد (manual یا api)."""
     t = get_object_or_404(PublishTarget, pk=pk)
     if request.method == "PATCH":
         d = request.data
@@ -152,6 +161,7 @@ def target_detail(request, pk):
 
 @api_view(["GET"])
 def adapters_list(request):
+    """GET /api/publishing/adapters ⇐ آداپتورهای انتشار با برچسب و نیازهایشان."""
     return Response([{"name": n, "label": c().label, "requirements": c().requirements(None)} for n, c in adapters.ADAPTERS.items()])
 
 

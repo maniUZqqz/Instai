@@ -1,4 +1,6 @@
-"""Anime video model comparison: the same stills and the same seeds through Wan 2.2 and the optional anime fine-tunes (Index-AniSora V3.2,
+"""مقایسهٔ مدل‌های ویدئوی انیمه: همان تصویرها و همان seedها از Wan 2.2 و مدل‌های اختیاریِ انیمه (Index-AniSora V3.2، AnimeGen I2V) رد می‌شوند و کنار هم بازبینی می‌شوند؛ رأیِ مالک مدلِ پیش‌فرضِ صفحه را تعیین می‌کند. فراخوان: `production/api_hero.py`، کارِ `compare.run`.
+
+Anime video model comparison: the same stills and the same seeds through Wan 2.2 and the optional anime fine-tunes (Index-AniSora V3.2,
 AnimeGen I2V), reviewed side by side; the owner's vote sets the page's default model (used by the hero-shot step)."""
 from __future__ import annotations
 
@@ -32,6 +34,7 @@ LENGTH_FRAMES = 49          # 3 s: enough to judge style and motion, a third of 
 
 
 def describe() -> list[dict]:
+    """نامزدها (CANDIDATES) را با اینکه روی این رایانه/رایانهٔ دوم آماده‌اند یا نه برمی‌گرداند."""
     caps = compute.local_caps()
     wf = (caps.get("models") or {}).get("workflows") or {}
     out = []
@@ -43,6 +46,7 @@ def describe() -> list[dict]:
 
 
 def create(page, *, name: str, prompt: str, seeds: list[int], still_assets: list[int], candidates: list[str]) -> AnimeComparison:
+    """یک `AnimeComparison` با تصویرهای ثابت، seedها و نامزدهای انتخابی (پیش‌فرض wan22) می‌سازد."""
     ids = [c["id"] for c in CANDIDATES]
     cands = [c for c in candidates if c in ids] or ["wan22"]
     seeds = [int(s) for s in seeds][:4] or [11]
@@ -66,6 +70,7 @@ def run(ctx, cmp: AnimeComparison) -> dict:
     done = {"n": 0}
 
     def one(row: ComparisonClip) -> int:
+        """یک کلیپِ مقایسه را اجرا می‌کند و تعدادِ موفق (۰ یا ۱) را برمی‌گرداند؛ نامزدِ ناآماده «skipped» می‌شود."""
         c = work[row.candidate]
         if not avail.get(row.candidate):
             ComparisonClip.objects.filter(pk=row.pk).update(status="skipped", error=f"{c['workflow']} is not available on any PC (install the pack, then run again)")
@@ -104,6 +109,7 @@ def run(ctx, cmp: AnimeComparison) -> dict:
 
 
 def tally(cmp: AnimeComparison) -> dict[str, int]:
+    """شمارِ رأی‌های هر نامزد."""
     out = {c: 0 for c in cmp.candidates}
     for v in cmp.votes.all():
         out[v.candidate] = out.get(v.candidate, 0) + 1
