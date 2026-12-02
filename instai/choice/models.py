@@ -1,3 +1,4 @@
+"""مدل‌های داستانِ انتخابی: `ChoiceStory` (گرافِ شماره‌دارِ پست‌ها، ژانر، نسبت، رندرر، وضعیت) و `ChoiceVersion` (نسخه‌های گراف)."""
 from __future__ import annotations
 
 from django.db import models
@@ -25,6 +26,8 @@ class ChoiceStory(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
         verbose_name_plural = "choice stories"
 
@@ -40,5 +43,7 @@ class ChoiceVersion(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ شمارهٔ نسخه (نزولی)؛ هر شماره در هر داستان یکتاست."""
+
         ordering = ["-number"]
         unique_together = [("story", "number")]

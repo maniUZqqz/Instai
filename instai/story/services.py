@@ -1,4 +1,6 @@
-"""Application services: the ONLY place where agent output is written to the database.
+"""سرویس‌های برنامه: تنها جایی که خروجیِ عامل‌ها در دیتابیس نوشته می‌شود. عامل‌ها دیکشنریِ اعتبارسنجی‌شده برمی‌گردانند و هرگز ردیف نمی‌نویسند یا فرمان اجرا نمی‌کنند. همه‌چیز اینجا کوچک، تراکنشی و آزمون‌پذیر است.
+
+Application services: the ONLY place where agent output is written to the database.
 
 Agents return validated dicts; they never write rows or run commands. Everything here is small, transactional and testable.
 """
@@ -24,6 +26,7 @@ from .models import (Episode, EpisodeEvent, EpisodeVersion, Scene, Series, Shot,
 
 @transaction.atomic
 def create_page(data: dict) -> ContentPage:
+    """یک `ContentPage` با پروفایل‌های پیش‌فرضِ قالب می‌سازد (اتمیک)."""
     fmt = data.get("format") or formats.ANIME
     fdef = formats.get_format(fmt)
     page = ContentPage.objects.create(
@@ -60,6 +63,7 @@ def create_page(data: dict) -> ContentPage:
 
 
 def add_character(page: ContentPage, data: dict) -> Character:
+    """یک شخصیت به صفحه می‌افزاید."""
     return Character.objects.create(
         page=page, name=str(data.get("name", "")).strip()[:120] or "?", role=data.get("role", ""), profile=data.get("profile", ""),
         personality=data.get("personality", ""), appearance=data.get("appearance", ""), abilities=data.get("abilities", ""),
@@ -68,6 +72,7 @@ def add_character(page: ContentPage, data: dict) -> Character:
 
 
 def apply_strategy(page: ContentPage, strategy: dict, *, add_characters: bool = True, set_length: bool = True) -> None:
+    """خروجیِ نقشِ استراتژیست را در پروفایلِ strategyِ صفحه می‌نویسد (با گزینهٔ افزودنِ شخصیت‌ها)."""
     page.set_profile("strategy", {
         "positioning": strategy.get("positioning", ""), "audience_insight": strategy.get("audience_insight", ""),
         "tone_guidelines": strategy.get("tone_guidelines", ""),
@@ -88,6 +93,7 @@ def apply_strategy(page: ContentPage, strategy: dict, *, add_characters: bool = 
 # ------------------------------------------------------------------ series and plan
 
 def create_series(page: ContentPage, data: dict) -> Series:
+    """سریالِ تازه برای صفحه می‌سازد (و گام‌های اتاقِ توسعه را آماده می‌کند)."""
     from instai.studio import services as studio
 
     series = Series.objects.create(
@@ -103,6 +109,7 @@ def create_series(page: ContentPage, data: dict) -> Series:
 
 
 def ensure_memory(series: Series) -> StoryMemory:
+    """حافظهٔ داستانِ سریال را در صورتِ نبود می‌سازد."""
     mem, _ = StoryMemory.objects.get_or_create(series=series)
     return mem
 
@@ -156,6 +163,7 @@ def apply_plan(series: Series, plan: dict, *, overwrite_header: bool = True) -> 
 # ------------------------------------------------------------------ state machine
 
 def _guard(ep: Episode, to: str) -> None:
+    """شرط‌های انتقالِ قسمت (مثلاً برای نوشتنِ فیلم‌نامه عنوان لازم است)."""
     if to == states.SCRIPTING and not ep.title.strip():
         raise DomainError("not_ready", "قسمت عنوان ندارد.")
     if (to == states.SCRIPT_REVIEW and ep.state == states.SCRIPTING) or (to == states.STORYBOARDING and ep.state == states.SCRIPT_REVIEW):
@@ -231,6 +239,7 @@ def heal_stuck_scripting(ep: Episode | None = None) -> int:
 
 
 def fail_episode(ep: Episode, message: str) -> None:
+    """قسمت را «ناموفق» با پیام علامت می‌زند."""
     ep.refresh_from_db(fields=["state"])
     if ep.state not in (states.FAILED, states.CANCELLED, states.PUBLISHED):
         transition(ep, states.FAILED, reason=message[:300], actor="system", error=message[:2000])
@@ -239,12 +248,14 @@ def fail_episode(ep: Episode, message: str) -> None:
 # ------------------------------------------------------------------ script
 
 def snapshot(ep: Episode, kind: str, note: str = "") -> None:
+    """از فیلم‌نامه یا استوری‌بوردِ قسمت یک نسخه می‌گیرد."""
     data = ep.script if kind == "script" else storyboard_dict(ep)
     if data:
         EpisodeVersion.objects.create(episode=ep, kind=kind, data=data, note=note[:300])
 
 
 def save_script(ep: Episode, script: dict, *, note: str = "", checks: dict | None = None) -> Episode:
+    """فیلم‌نامه را (با بازرسی‌ها) ذخیره و نسخه می‌گیرد."""
     from instai.agents.roles import reading_stats
 
     if ep.script:
@@ -265,6 +276,7 @@ def save_script(ep: Episode, script: dict, *, note: str = "", checks: dict | Non
 # ------------------------------------------------------------------ storyboard
 
 def storyboard_dict(ep: Episode) -> dict:
+    """استوری‌بوردِ قسمت را از صحنه‌ها و نماها به دیکشنری درمی‌آورد."""
     scenes = []
     for sc in ep.scenes.prefetch_related("shots", "characters"):
         scenes.append({"index": sc.index, "title": sc.title, "summary": sc.summary, "location": sc.location,
@@ -298,10 +310,12 @@ def save_storyboard(ep: Episode, sb: dict, *, note: str = "") -> Episode:
 
 
 def all_shots(ep: Episode) -> list[Shot]:
+    """همهٔ نماهای قسمت به ترتیبِ صحنه و شماره."""
     return list(Shot.objects.filter(scene__episode=ep).select_related("scene").order_by("scene__index", "index"))
 
 
 def refresh_estimate(ep: Episode) -> dict:
+    """برآوردِ زمانِ قسمت را دوباره حساب و ذخیره می‌کند."""
     ep.estimate = costs.episode_estimate(all_shots(ep))
     ep.save(update_fields=["estimate", "updated_at"])
     return ep.estimate
@@ -360,10 +374,12 @@ def regenerate_shot(shot: Shot, what: str = "keyframe", mode: str = "preview") -
 # ------------------------------------------------------------------ story memory
 
 def _norm(text: str) -> str:
+    """متن را برای مقایسه ساده می‌کند (حروف کوچک، بدونِ نشانه)."""
     return re.sub(r"\s+", " ", re.sub(r"[^\w\s]", "", (text or "").lower())).strip()
 
 
 def _key(kind: str, subject: str, text: str) -> str:
+    """کلیدِ یکتای (نوع، موضوع، متن) برای جلوگیری از ورودیِ تکراریِ حافظه."""
     return hashlib.sha1(f"{kind}|{_norm(subject)}|{_norm(text)}".encode()).hexdigest()[:40]
 
 
@@ -375,6 +391,7 @@ def apply_continuity(ep: Episode, data: dict) -> int:
     rows: list[StoryMemoryEntry] = []
 
     def add(kind: str, text: str, subject: str = "", status: str = "active", key: str | None = None):
+        """یک ورودیِ حافظه را (اگر تکراری نیست) می‌افزاید."""
         if text and text.strip():
             rows.append(StoryMemoryEntry(memory=mem, kind=kind, subject=subject[:200], text=text.strip(), status=status, episode=ep,
                                          key=key or _key(kind, subject, text)))
@@ -428,6 +445,7 @@ def memory_digest(series: Series, *, before_episode: int | None = None) -> dict:
 
 
 def models_q_before(n: int):
+    """شرطِ پرس‌وجو برای ورودی‌های پیش از قسمتِ n."""
     from django.db.models import Q
 
     return Q(episode__isnull=True) | Q(episode__number__lt=n)

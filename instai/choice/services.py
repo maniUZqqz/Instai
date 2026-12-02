@@ -1,4 +1,6 @@
-"""Choice stories: create, plan (model or skeleton), edit the graph with versions, approve, schedule. The ONLY place where a graph is written to the database."""
+"""داستانِ انتخابی: ساخت، برنامه‌ریزی (مدل یا اسکلت)، ویرایشِ گراف با نسخه، تأیید و زمان‌بندی. تنها جایی که گراف در دیتابیس نوشته می‌شود. فراخوان: choice/api.py، choice/jobs.py.
+
+Choice stories: create, plan (model or skeleton), edit the graph with versions, approve, schedule. The ONLY place where a graph is written to the database."""
 from __future__ import annotations
 
 import copy
@@ -18,10 +20,12 @@ GENRES = ["prison_escape", "zombie_survival", "haunted_house", "detective", "spa
 
 
 def _bad(code: str, fa: str, en: str, status: int = 409, **details) -> DomainError:
+    """DomainError با کد، متنِ فارسی/انگلیسی، کدِ HTTP (پیش‌فرض ۴۰۹) و جزئیات."""
     return DomainError(code, fa, http_status=status, message_en=en, details=details or None)
 
 
 def create_story(page: ContentPage, data: dict) -> ChoiceStory:
+    """داستانِ انتخابیِ تازه می‌سازد (عنوان لازم است)."""
     title = str(data.get("title") or "").strip()
     if not title:
         raise _bad("validation_error", "عنوان داستان لازم است.", "The story needs a title.", 400, title=["required"])
@@ -67,6 +71,7 @@ def load_template(story: ChoiceStory, key: str) -> ChoiceStory:
 
 
 def _snapshot(story: ChoiceStory, author: str, note: str) -> None:
+    """از گرافِ جاری یک نسخه می‌گیرد (اگر گره‌ای دارد)."""
     if G.nodes_of(story.graph):
         ChoiceVersion.objects.create(story=story, number=story.version, graph=copy.deepcopy(story.graph), author=author, note=note[:300])
         story.version += 1
@@ -110,6 +115,7 @@ def apply_plan(story: ChoiceStory, plan: dict, *, author: str = "ai") -> ChoiceS
 
 
 def apply_captions(story: ChoiceStory, captions: dict) -> ChoiceStory:
+    """کپشن‌های ساخته‌شدهٔ مدل را در گره‌ها می‌نویسد."""
     rows = {str(c["id"]): c for c in captions.get("posts") or []}
     g = copy.deepcopy(story.graph)
     for n in g["nodes"]:
@@ -122,6 +128,7 @@ def apply_captions(story: ChoiceStory, captions: dict) -> ChoiceStory:
 
 
 def reset_captions(story: ChoiceStory) -> ChoiceStory:
+    """کپشنِ همهٔ گره‌ها را پاک می‌کند."""
     g = copy.deepcopy(story.graph)
     for n in g["nodes"]:
         n["caption"] = G.default_caption(n, g, fa=story.language == "fa")
@@ -139,6 +146,7 @@ def report(story: ChoiceStory) -> dict:
 
 
 def approve(story: ChoiceStory) -> ChoiceStory:
+    """داستان را تأیید می‌کند (گزارش باید بدونِ خطا باشد)."""
     rep = report(story)
     if not rep["validation"]["ok"]:
         raise _bad("not_ready", "نمودار هنوز اشکال دارد؛ اول خطاها را رفع کنید.", "The graph still has errors; fix them first.", errors=[e["code"] for e in rep["validation"]["errors"]][:20])
@@ -148,12 +156,14 @@ def approve(story: ChoiceStory) -> ChoiceStory:
 
 
 def revoke(story: ChoiceStory) -> ChoiceStory:
+    """تأیید را پس می‌گیرد (برمی‌گردد به planned یا draft)."""
     story.status, story.approved_at = "planned" if G.nodes_of(story.graph) else "draft", None
     story.save(update_fields=["status", "approved_at", "updated_at"])
     return story
 
 
 def restore(story: ChoiceStory, number: int) -> ChoiceStory:
+    """گرافِ یک نسخهٔ قدیمی را به‌صورتِ وضعیتِ جاری برمی‌گرداند."""
     v = story.versions.filter(number=number).first()
     if not v:
         raise DomainError("not_found", http_status=404)
@@ -179,6 +189,7 @@ def schedule(story: ChoiceStory, *, start: str | None = None, utc_offset_minutes
 
 
 def story_dict(s: ChoiceStory, *, full: bool = True) -> dict:
+    """داستان را برای API می‌سازد (با `full` گراف و گزارش)."""
     out = {"id": s.pk, "page": s.page_id, "series": s.series_id, "title": s.title, "premise": s.premise, "genre": s.genre, "language": s.language, "aspect": s.aspect,
            "renderer": s.renderer, "status": s.status, "settings": s.settings, "version": s.version, "approved_at": s.approved_at, "created_at": s.created_at,
            "updated_at": s.updated_at, "posts": len(G.nodes_of(s.graph))}

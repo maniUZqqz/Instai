@@ -1,4 +1,6 @@
-"""The branching graph of an interactive choice story (pure Python, no database): validate, number in posting order, plan a skeleton, walk paths.
+"""گرافِ شاخه‌ایِ داستانِ انتخابی (پایتونِ خالص، بدونِ دیتابیس): اعتبارسنجی، شماره‌گذاری به ترتیبِ ارسال، برنامهٔ اسکلت، پیمایشِ مسیرها. داستانِ انتخابی به‌صورتِ دنباله‌ای از پست‌های شماره‌دار منتشر می‌شود و هر پست با گزینه‌هایی («برو به پست N») تمام می‌شود. فراخوان: choice/services.py، choice/render.py.
+
+The branching graph of an interactive choice story (pure Python, no database): validate, number in posting order, plan a skeleton, walk paths.
 
 A choice story is posted as a numbered series of posts. Each post ends with choices ("if you choose A go to post N+2, if B see post M"), so the numbers
 are part of the story: every number written in a caption must be the post's real position in the posting order. The rules this module enforces:
@@ -31,14 +33,17 @@ MAX_TEXT = 220
 # ------------------------------------------------------------------ small helpers
 
 def nodes_of(graph: dict) -> list[dict]:
+    """فهرستِ گره‌ها (پست‌ها) را از گراف می‌دهد."""
     return list((graph or {}).get("nodes") or [])
 
 
 def by_id(graph: dict) -> dict[str, dict]:
+    """گره‌ها را بر پایهٔ شناسه نگاشت می‌کند."""
     return {n["id"]: n for n in nodes_of(graph) if isinstance(n, dict) and n.get("id")}
 
 
 def edges(graph: dict, *, include_loops: bool = True) -> list[tuple[str, str, dict]]:
+    """همهٔ یال‌ها (از، به، گزینه) را می‌دهد؛ با گزینهٔ حذفِ حلقه‌ها."""
     out = []
     for n in nodes_of(graph):
         for c in n.get("choices") or []:
@@ -48,11 +53,13 @@ def edges(graph: dict, *, include_loops: bool = True) -> list[tuple[str, str, di
 
 
 def start_id(graph: dict) -> str:
+    """شناسهٔ گرهٔ شروع."""
     starts = [n["id"] for n in nodes_of(graph) if n.get("kind") == "start"]
     return starts[0] if starts else (nodes_of(graph)[0]["id"] if nodes_of(graph) else "")
 
 
 def new_node(nid: str, **kw) -> dict:
+    """گرهٔ تازه با فیلدهای پیش‌فرض می‌سازد."""
     base = {"id": nid, "number": 0, "title": "", "text": "", "kind": "story", "ending": "", "choices": [], "scene": {}, "caption": "", "hashtags": [], "alt": "",
             "intended_dead_end": False, "asset_id": None, "image_hash": ""}
     base.update(kw)
@@ -137,6 +144,7 @@ def levels(graph: dict) -> dict[str, int]:
 
 
 def reachable(graph: dict) -> set[str]:
+    """مجموعهٔ گره‌های قابلِ رسیدن از شروع."""
     nodes = by_id(graph)
     s = start_id(graph)
     seen: set[str] = set()
@@ -163,6 +171,7 @@ def find_cycles(graph: dict) -> list[list[str]]:
     stack: list[str] = []
 
     def dfs(u: str) -> None:
+        """جست‌وجوی عمقِ‌اول برای یافتنِ دور."""
         state[u] = 1
         stack.append(u)
         for v in adj[u]:
@@ -196,12 +205,14 @@ def renumber(graph: dict) -> tuple[dict, dict[str, int]]:
 
 
 def numbers(graph: dict) -> dict[str, int]:
+    """نگاشتِ شناسهٔ گره ⇐ شمارهٔ پست."""
     return {n["id"]: int(n.get("number") or 0) for n in nodes_of(graph)}
 
 
 # ------------------------------------------------------------------ validation
 
 def issue(code: str, node: str = "", **detail) -> dict:
+    """یک مشکلِ اعتبارسنجی `{code, node, ...}` می‌سازد."""
     return {"code": code, "node": node, **detail}
 
 
@@ -285,6 +296,7 @@ def validate(graph: dict, *, allow_back_edges: bool = False, require_good_ending
 
 
 def _can_reach_ending(graph: dict) -> set[str]:
+    """گره‌هایی که می‌توانند به یک پایان برسند."""
     nodes = by_id(graph)
     rev: dict[str, list[str]] = {i: [] for i in nodes}
     for a, b, _c in edges(graph):
@@ -302,6 +314,7 @@ def _can_reach_ending(graph: dict) -> set[str]:
 
 
 def stats(graph: dict, path_cap: int = 5000) -> dict:
+    """آمارِ گراف (تعدادِ پست‌ها، پایان‌ها، مسیرها، عمق) با سقفِ شمارشِ مسیر."""
     nodes = by_id(graph)
     kinds: dict[str, int] = {}
     for n in nodes.values():
@@ -329,6 +342,7 @@ def count_paths(graph: dict, cap: int = 5000) -> dict:
     memo: dict[str, tuple[int, int, int]] = {}
 
     def go(u: str, depth: int) -> tuple[int, int, int]:
+        """شمارشِ مسیرها با حافظه (تعداد، کوتاه‌ترین، بلندترین)."""
         if u in memo:
             return memo[u]
         n = nodes[u]
@@ -357,6 +371,7 @@ def enumerate_paths(graph: dict, limit: int = 60) -> list[list[str]]:
     out: list[list[str]] = []
 
     def go(u: str, trail: list[str]) -> None:
+        """مسیرها را تا سقفِ `limit` فهرست می‌کند."""
         if len(out) >= limit:
             return
         trail = trail + [u]
@@ -389,6 +404,7 @@ def resolve(text: str, graph: dict, *, fa: bool = True) -> str:
     num = numbers(graph)
 
     def sub(m: re.Match) -> str:
+        """ارجاع‌های «پست N» در متن را به شمارهٔ واقعی تبدیل می‌کند."""
         n = num.get(m.group(1))
         if not n:
             return "{?" + m.group(1) + "}"
@@ -439,6 +455,7 @@ def default_caption(node: dict, graph: dict, *, fa: bool = True) -> str:
 # ------------------------------------------------------------------ operations used by the editor
 
 def add_node(graph: dict, node: dict | None = None, *, after: str = "") -> tuple[dict, str]:
+    """یک گره (پس از گرهٔ مشخص) به یک رونوشتِ گراف می‌افزاید؛ (گراف تازه، گره)."""
     g = copy.deepcopy(graph)
     ids = set(by_id(g))
     k = len(ids) + 1
@@ -451,6 +468,7 @@ def add_node(graph: dict, node: dict | None = None, *, after: str = "") -> tuple
 
 
 def remove_node(graph: dict, nid: str) -> dict:
+    """یک گره و پیوندهای آن را از رونوشتِ گراف برمی‌دارد."""
     g = copy.deepcopy(graph)
     g["nodes"] = [n for n in nodes_of(g) if n["id"] != nid]
     for n in g["nodes"]:
@@ -459,6 +477,7 @@ def remove_node(graph: dict, nid: str) -> dict:
 
 
 def set_choice(graph: dict, nid: str, index: int, label: str, to: str, *, loop: bool = False) -> dict:
+    """یک گزینه (برچسب، مقصد، حلقه؟) را روی گره می‌گذارد."""
     g = copy.deepcopy(graph)
     n = by_id(g)[nid]
     ch = n.setdefault("choices", [])
@@ -471,6 +490,7 @@ def set_choice(graph: dict, nid: str, index: int, label: str, to: str, *, loop: 
 
 
 def remove_choice(graph: dict, nid: str, index: int) -> dict:
+    """یک گزینه را برمی‌دارد."""
     g = copy.deepcopy(graph)
     n = by_id(g)[nid]
     if 0 <= index < len(n.get("choices") or []):
@@ -490,6 +510,7 @@ BAD_EN = ["Caught. Game over.", "The guard saw you.", "A dead end, and then morn
 
 
 def _pid(k: int) -> str:
+    """شناسهٔ پست `p<k>`."""
     return f"p{k}"
 
 
@@ -507,6 +528,7 @@ def skeleton_plan(n: int, *, fa: bool = True, title: str = "", tag: str = "") ->
     counter = {"n": spine_len}
 
     def new_id() -> str:
+        """شناسهٔ یکتای تازه برای گرهٔ اسکلت."""
         counter["n"] += 1
         return _pid(counter["n"])
 

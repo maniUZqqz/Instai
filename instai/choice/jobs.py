@@ -1,4 +1,6 @@
-"""Choice-story jobs: plan the graph (model, with the skeleton as the fallback), write the captions, render the post pictures, build the package."""
+"""کارهای داستانِ انتخابی: برنامه‌ریزیِ گراف (مدل، با اسکلت به‌عنوان جایگزین)، نوشتنِ کپشن‌ها، رندرِ تصویرِ پست‌ها و ساختِ بستهٔ انتشار.
+
+Choice-story jobs: plan the graph (model, with the skeleton as the fallback), write the captions, render the post pictures, build the package."""
 from __future__ import annotations
 
 import shutil
@@ -27,19 +29,23 @@ describe.KIND_TEXT.update({
 
 
 def _story(ctx) -> ChoiceStory:
+    """داستانِ کار را از payload می‌گیرد."""
     return ChoiceStory.objects.select_related("page", "series").get(pk=ctx.payload["story_id"])
 
 
 def _page(payload: dict):
+    """صفحهٔ داستانِ کار یا None."""
     s = ChoiceStory.objects.filter(pk=payload.get("story_id")).select_related("page").first()
     return s.page if s else None
 
 
 def _resource(task: str):
+    """منبعِ کار را از روی مدلِ متنِ صفحه برای این وظیفه می‌سازد."""
     return lambda payload: llm.resource_for(_page(payload), task)
 
 
 def _render_resource(payload: dict) -> str:
+    """منبعِ رندر: cpu برای آدمک چوبی، gpu برای تصویرِ هوش مصنوعی."""
     s = ChoiceStory.objects.filter(pk=payload.get("story_id")).first()
     if s is None or s.renderer == "stick":
         return "cpu"
@@ -49,6 +55,7 @@ def _render_resource(payload: dict) -> str:
 
 
 def _meta(story: ChoiceStory, **extra) -> dict:
+    """ورودیِ مدل (زبان، قالب، عنوان، فرض، ژانر، ...)."""
     return {"language": story.language, "format": story.page.format, "title": story.title, "premise": story.premise, "genre": story.genre,
             "post_count": (story.settings or {}).get("post_count", 14),
             "characters": [{"name": c.name, "role": c.role, "appearance": c.appearance} for c in story.page.characters.all()][:6],
@@ -56,6 +63,7 @@ def _meta(story: ChoiceStory, **extra) -> dict:
 
 
 def _graph_from(posts: list[dict]) -> dict:
+    """گرافِ داستان را از فهرستِ پست‌های خروجیِ مدل می‌سازد."""
     nodes = [G.new_node(str(p["id"]), choices=p.get("choices") or [], kind=p.get("kind") or "story", ending=p.get("ending") or "") for p in posts]
     return G.renumber(G.normalize({"nodes": nodes}))[0]
 
@@ -73,6 +81,7 @@ def _fallback(story: ChoiceStory, meta: dict, why: dict) -> tuple[dict, dict, bo
 
 @handler("choice.plan", resource=_resource("choice_plan"), timeout=1800)
 def plan(ctx):
+    """کارِ `choice.plan`: گراف را با مدل می‌نویسد؛ نشد ⇐ اسکلتِ قطعی و قالبِ آماده."""
     story = _story(ctx)
     ctx.progress(0.2, "planning")
     meta = _meta(story, instruction=ctx.payload.get("instruction", ""))
@@ -91,6 +100,7 @@ def plan(ctx):
 
 @handler("choice.captions", resource=_resource("choice_posts"), timeout=1800)
 def captions(ctx):
+    """کارِ `choice.captions`: کپشنِ هر پست را با مدل می‌نویسد."""
     story = _story(ctx)
     posts = [{"id": n["id"], "title": n["title"], "text": n["text"], "kind": n["kind"], "ending": n["ending"], "choices": n["choices"]} for n in G.nodes_of(story.graph)]
     ctx.progress(0.2, "captions")
@@ -105,6 +115,7 @@ def captions(ctx):
 
 @handler("choice.render", resource=_render_resource, timeout=6 * 3600)
 def render_posts(ctx):
+    """کارِ `choice.render`: تصویرِ پست‌های کهنه را می‌کشد و ثبت می‌کند."""
     story = _story(ctx)
     only = set(ctx.payload.get("nodes") or [])
     stale = set(render.stale_nodes(story))
@@ -123,6 +134,7 @@ def render_posts(ctx):
 
 @handler("choice.package", resource="cpu", timeout=3600)
 def package(ctx):
+    """کارِ `choice.package`: بستهٔ انتشار (تصویرها، کپشن‌ها، نقشه) را می‌سازد."""
     from instai.assets.models import Asset
     from instai.providers.base import ProviderError
 

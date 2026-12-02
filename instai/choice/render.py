@@ -1,4 +1,6 @@
-"""Pictures of a choice story: the base scene (a stick-figure scene drawn by code, or an AI picture made with the locked identities), then the overlay that
+"""تصویرِ داستانِ انتخابی: صحنهٔ پایه (آدمک چوبیِ کشیده با کد، یا تصویرِ هوش مصنوعی با هویت‌های قفل‌شده) سپس رویه‌ای که چیزِ خوانا در هر زبان را می‌کشد: شمارهٔ پست، عنوان، دکمه‌های گزینه و برچسبِ پایان.
+
+Pictures of a choice story: the base scene (a stick-figure scene drawn by code, or an AI picture made with the locked identities), then the overlay that
 carries what must be readable in any language - the post number, the story text, the choices and the number each choice points to."""
 from __future__ import annotations
 
@@ -24,10 +26,12 @@ INK = (20, 24, 34)
 
 
 def story_size(story) -> tuple[int, int]:
+    """اندازهٔ تصویرِ پست‌ها از نسبتِ داستان."""
     return compose.size_for(story.aspect)
 
 
 def _fa(story) -> bool:
+    """True اگر زبانِ داستان فارسی است."""
     return story.language == "fa"
 
 
@@ -42,6 +46,7 @@ def spec_for(story, name: str) -> dict:
 
 
 def node_hash(story, node: dict, graph: dict) -> str:
+    """هشِ ورودی‌های تصویرِ یک پست (متن، صحنه، شخصیت‌ها، قفلِ هویت) برای شناختنِ کهنه شدن."""
     from instai.identity.models import CharacterLock
 
     names = node.get("scene", {}).get("characters") or []
@@ -53,12 +58,14 @@ def node_hash(story, node: dict, graph: dict) -> str:
 
 
 def stale_nodes(story) -> list[str]:
+    """پست‌هایی که تصویرشان کهنه یا ناموجود است."""
     return [n["id"] for n in G.nodes_of(story.graph) if n.get("image_hash") != node_hash(story, n, story.graph) or not n.get("asset_id")]
 
 
 # ------------------------------------------------------------------ base scene
 
 def base_scene(story, node: dict, size: tuple[int, int]) -> dict:
+    """صحنهٔ پایهٔ پست را می‌سازد (آدمک چوبی با کد، یا درخواست برای تصویرِ هوش مصنوعی)."""
     from instai.identity import stickshots
 
     sc = node.get("scene") or {}
@@ -123,6 +130,7 @@ def ai_base(ctx, story, node: dict, size: tuple[int, int], out: Path) -> dict:
 # ------------------------------------------------------------------ overlay
 
 def overlay(img: Image.Image, story, node: dict, graph: dict) -> Image.Image:
+    """چیزی را که باید در هر زبان خوانا باشد (شمارهٔ پست، عنوان، دکمه‌های گزینه، برچسبِ پایان) روی تصویر می‌کشد."""
     fa = _fa(story)
     canvas = img.convert("RGBA")
     w, h = canvas.size

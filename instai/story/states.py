@@ -1,4 +1,6 @@
-"""Episode state machine with explicit transitions (brief section 5):
+"""ماشینِ وضعیتِ قسمت با انتقال‌های صریح: draft ⇐ planned ⇐ scripting ⇐ script_review ⇐ storyboarding ⇐ asset_generation ⇐ animation ⇐ assembly ⇐ quality_review ⇐ ready_for_approval ⇐ approved ⇐ scheduled ⇐ published (+ failed/cancelled). فراخوان: story/services.transition، studio/ladder_bridge.py.
+
+Episode state machine with explicit transitions (brief section 5):
 
 draft -> planned -> scripting -> script_review -> storyboarding -> asset_generation -> animation -> assembly ->
 quality_review -> ready_for_approval -> approved -> scheduled -> published   (+ failed / cancelled)
@@ -30,10 +32,12 @@ LABELS_FA = {
 
 
 def idx(state: str) -> int:
+    """جایگاهِ یک وضعیت در `ORDER`."""
     return ORDER.index(state)
 
 
 def allowed_next(state: str, failed_state: str = "") -> list[str]:
+    """وضعیت‌های مجاز بعدی از یک وضعیت (یک گام جلو، بازگشت به ویرایش، failed/cancelled، ادامه از failed)."""
     out: list[str] = []
     if state == FAILED:
         return [failed_state] if failed_state else [DRAFT]
@@ -59,4 +63,5 @@ def allowed_next(state: str, failed_state: str = "") -> list[str]:
 
 
 def can_transition(frm: str, to: str, failed_state: str = "") -> bool:
+    """True اگر انتقالِ `frm` ⇐ `to` مجاز است."""
     return to in allowed_next(frm, failed_state)

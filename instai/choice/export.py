@@ -1,4 +1,6 @@
-"""The posting package of a choice story: every picture in posting order, the captions with the real numbers filled in, the graph map, the schedule.
+"""بستهٔ انتشارِ داستانِ انتخابی: همهٔ تصویرها به ترتیبِ ارسال، کپشن‌ها با شمارهٔ واقعیِ پست‌ها، نقشهٔ گراف و جدولِ زمان‌بندی. چیزی منتشر نمی‌شود: مالک دستی بارگذاری می‌کند.
+
+The posting package of a choice story: every picture in posting order, the captions with the real numbers filled in, the graph map, the schedule.
 Nothing is posted: the owner uploads it by hand (the app never publishes by itself)."""
 from __future__ import annotations
 
@@ -53,6 +55,7 @@ def map_image(story, out: Path) -> Path:
 
 
 def captions_text(story) -> str:
+    """متنِ همهٔ کپشن‌ها به ترتیبِ ارسال را (با شمارهٔ پست‌ها و گزینه‌ها) برای کپی می‌سازد."""
     fa = story.language == "fa"
     g = story.graph
     parts = []

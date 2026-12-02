@@ -1,4 +1,6 @@
-"""Estimated GPU/CPU time per shot and episode, shown BEFORE anything runs.
+"""برآوردِ زمانِ GPU/CPU برای هر نما و قسمت، پیش از اجرای هر کار. تا وقتی بنچمارکِ فاز ۰ روی رایانهٔ واقعی اجرا نشده عددها «برآوردِ برنامه‌ریزی» از brief هستند (Wan 2.2 480p نمای ۵ ثانیه‌ای ≈ ۸ تا ۱۰ دقیقه GPU روی RTX 3060)؛ بعد از آن از نتایجِ سنجیده‌شده می‌آیند. فراخوان: story/services.refresh_estimate، رابط.
+
+Estimated GPU/CPU time per shot and episode, shown BEFORE anything runs.
 
 Numbers are planning estimates taken from the brief (Wan 2.2 480p 5 s shot ~ 8-10 GPU min on an RTX 3060) until the Phase 0
 benchmark has been run on the real machine; then the latest measured values replace them (source: "measured").
@@ -34,6 +36,7 @@ def measured() -> dict[str, float]:
 
 
 def table() -> tuple[dict[str, float], str]:
+    """جدولِ زمان‌های مرجع (ثانیه برای هر فن) و منبعِ آن (measured یا defaults)."""
     m = measured()
     return {**DEFAULTS, **m}, ("measured" if m else "planning_estimate")
 
