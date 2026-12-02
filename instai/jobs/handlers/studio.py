@@ -1,4 +1,6 @@
-"""Phase 3/4 jobs that are not an episode pipeline step: voice previews, audio (music / SFX) generation, rig building, comparisons,
+"""کارهای فاز ۳/۴ که گامِ خطِ تولید نیستند: پیش‌شنوشِ صدا (`voice.preview`) و پیش‌نمایشِ ریگ.
+
+Phase 3/4 jobs that are not an episode pipeline step: voice previews, audio (music / SFX) generation, rig building, comparisons,
 LoRA training, retakes, benchmarks of a worker. Handlers are thin: the work lives in instai.production / instai.render."""
 from __future__ import annotations
 

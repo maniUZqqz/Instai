@@ -1,4 +1,6 @@
-"""styles.preview: make real sample images of the built-in styles with the image model (ComfyUI), one by one, resumable."""
+"""handlerِ `styles.preview`: ساختِ نمونه‌تصویرِ واقعی برای سبک‌های داخلی با مدلِ تصویر (ComfyUI)، یکی‌یکی و قابلِ ادامه.
+
+styles.preview: make real sample images of the built-in styles with the image model (ComfyUI), one by one, resumable."""
 from __future__ import annotations
 
 import shutil

@@ -1,4 +1,6 @@
-"""The HTTP API a worker PC (PC B) uses: /api/worker/*  - the ONLY part of InstAI reachable from the LAN (see instai/lan.py).
+"""API رایانهٔ دوم (PC B) زیرِ /api/worker/*: تنها بخشی از InstAI که از شبکهٔ محلی در دسترس است (دروازه: instai/lan.py). جفت‌سازی، معرفی (hello)، برداشتنِ کار (claim)، فایلِ ورودی/خروجی، پیشرفت و پایانِ کار. احراز هویت با توکنِ جفت‌سازی؛ منطقِ اصلی در `jobs/workers.py`.
+
+The HTTP API a worker PC (PC B) uses: /api/worker/*  - the ONLY part of InstAI reachable from the LAN (see instai/lan.py).
 
 Auth: `Authorization: Worker <token>` (token from pairing). Pairing itself is authenticated by the one-time code. Plain Django views
 (not DRF) so uploads and downloads of large files stream instead of being loaded into memory.

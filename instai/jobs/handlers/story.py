@@ -1,4 +1,6 @@
-"""Story jobs: LLM-driven generation. Each handler builds a context from the DB, calls an agent role (validated JSON) with the page's own text-model
+"""کارهای داستانی با LLM: strategy، plan، script، storyboard، continuity، research و ... هر handler از دیتابیس زمینه می‌سازد، یک نقشِ عامل (خروجیِ JSON اعتبارسنجی‌شده) را با مدلِ متنِ همان صفحه صدا می‌زند و نتیجه را ذخیره می‌کند.
+
+Story jobs: LLM-driven generation. Each handler builds a context from the DB, calls an agent role (validated JSON) with the page's own text-model
 choice (instai.agents.llm: per page and per task group, with fallback), and persists through application services.
 (The development-room and pre-production jobs live in instai/studio/jobs.py.)"""
 from __future__ import annotations

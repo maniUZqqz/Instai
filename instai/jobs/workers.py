@@ -1,4 +1,6 @@
-"""Worker PCs (PC B): pairing, token authentication, atomic task claim with a lease, progress, finish and lease reaping.
+"""منطقِ رایانه‌های کارگر (PC B): جفت‌سازی با کد، احرازِ توکن (هش)، برداشتنِ اتمیکِ کار با اجاره، پیشرفت، پایان و برگرداندنِ کارهای با اجارهٔ گذشته. فراخوان: `worker_api.py` و `api_workers.py`.
+
+Worker PCs (PC B): pairing, token authentication, atomic task claim with a lease, progress, finish and lease reaping.
 
 Pull model, like NMarketing's node agent (Qasem processing-server/agent.py): the worker asks A for work over HTTP; A never connects to
 the worker. Tokens are random 32-byte values shown to the worker ONCE; only their SHA-256 is stored.

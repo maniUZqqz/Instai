@@ -1,4 +1,6 @@
-"""models.test: the one-press test of a model on the Models page (instai/core/model_tests.py)."""
+"""handlerِ `models.test`: آزمونِ یک‌دکمه‌ایِ مدل‌ها در صفحهٔ «مدل‌ها».
+
+models.test: the one-press test of a model on the Models page (instai/core/model_tests.py)."""
 from __future__ import annotations
 
 from instai.core import model_tests

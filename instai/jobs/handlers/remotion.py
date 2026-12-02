@@ -1,4 +1,6 @@
-"""Remotion jobs: `remotion.setup` (Node.js, npm packages, a browser: scripts/setup_remotion.py) and `remotion.render` (one composition -> an mp4 / png).
+"""کارهای Remotion (ویدئو با کد): `remotion.setup` (نصبِ خودکارِ Node، npm و مرورگر) و `remotion.render` (ساختِ یک ترکیب به mp4/png یا نمای موشن‌گرافیکِ یک قسمت).
+
+Remotion jobs: `remotion.setup` (Node.js, npm packages, a browser: scripts/setup_remotion.py) and `remotion.render` (one composition -> an mp4 / png).
 
 A render that is asked for before the toolchain is ready WAITS (wait code `remotion_setup`, nothing fails) and starts the setup in the background;
 it runs by itself when the setup has finished. The rendered file is registered as an Asset (Library) and linked in the job's result."""

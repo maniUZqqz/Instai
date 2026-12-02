@@ -1,4 +1,6 @@
-"""The worker: claims jobs from the DB queue and runs their handlers.
+"""کارگرِ صف: کارها را از صفِ دیتابیس برمی‌دارد و handlerشان را اجرا می‌کند. `execute` یک کار را با اجاره (lease)، ضربان، مهلت، لغو، تلاشِ دوباره و «انتظارِ بی‌هزینه» اجرا می‌کند؛ `WorkerRunner` چند خطِ cpu/net/gpu و «تیک»های نگهداریِ پس‌زمینه (گزارش، آزاد کردنِ VRAM، نمونه‌تصویر سبک‌ها، بررسیِ نسخه) را می‌گرداند. فراخوان: `manage.py run_worker` (START.bat).
+
+The worker: claims jobs from the DB queue and runs their handlers.
 
 Lanes: one GPU lane (GPU jobs are serialised; the arbiter does the unload/load switching) and N CPU/network lanes that run
 ffmpeg, Piper, file work and API calls in parallel. Started by START.bat as `manage.py run_worker`.

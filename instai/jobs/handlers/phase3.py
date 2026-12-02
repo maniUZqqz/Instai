@@ -1,4 +1,6 @@
-"""Phase 3 jobs: anime model comparison, character LoRA training, video retakes, audio (music / SFX) generation, rig from a character sheet.
+"""کارهای فاز ۳: مقایسهٔ مدل‌های انیمه، آموزشِ LoRAِ شخصیت، بازگرفتِ ویدئو، ساختِ صدا (موسیقی/افکت) و ساختِ ریگ از برگهٔ شخصیت.
+
+Phase 3 jobs: anime model comparison, character LoRA training, video retakes, audio (music / SFX) generation, rig from a character sheet.
 Handlers are thin; the work lives in instai.production / instai.render."""
 from __future__ import annotations
 

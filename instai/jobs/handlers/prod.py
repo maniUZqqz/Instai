@@ -1,4 +1,6 @@
-"""Production jobs: keyframes, narration, video clips, assembly. Each finishes by calling pipeline.advance(), which enqueues
+"""کارهای تولیدِ قسمت: کیفریم‌ها، گفتار، کلیپ‌ها و مونتاژ. هر کار بعد از موفقیت توسطِ کارگر `pipeline.advance()` را می‌زند تا گامِ بعد در صف برود.
+
+Production jobs: keyframes, narration, video clips, assembly. Each finishes by calling pipeline.advance(), which enqueues
 the next missing step or moves the episode forward - so the chain is resumable and re-runnable at any point."""
 from __future__ import annotations
 

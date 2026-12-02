@@ -1,4 +1,6 @@
-"""ideas.generate: the model writes new idea-bank ideas for a category (the owner's liked ideas steer it); they are saved as the owner's ideas."""
+"""handlerِ `ideas.generate`: ایده‌های تازهٔ بانکِ ایده را برای یک دسته می‌نویسد.
+
+ideas.generate: the model writes new idea-bank ideas for a category (the owner's liked ideas steer it); they are saved as the owner's ideas."""
 from __future__ import annotations
 
 from instai.agents import llm
