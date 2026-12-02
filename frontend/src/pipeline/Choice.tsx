@@ -59,6 +59,7 @@ export function ChoiceListTab() {
   const q = useQuery<Story[]>(`/pages/${page.id}/choice-stories`)
   const act = useAction()
   const [f, setF] = useState({ title: '', premise: '', post_count: 14, renderer: 'stick', aspect: '4:5', genre: 'prison_escape' })
+  /** یک مورد تازه می‌سازد. */
   const create = async () => {
     const s = await act.run(() => api.post<Story>(`/pages/${page.id}/choice-stories`, { ...f, language: page.languages[0] ?? 'fa' }))
     if (s) nav(`/choice/${s.id}`)
@@ -133,11 +134,14 @@ export default function ChoiceEditor() {
   if (q.error && !story) return <ErrorState error={q.error} onRetry={q.reload} />
   if (!story) return <Loading />
   const v = rep.data?.validation
+  /** مشکل‌های مربوط به یک مورد را برمی‌گرداند. */
   const issuesOf = (nid: string) => (v ? [...v.errors, ...v.warnings].filter((i) => i.node === nid) : [])
   const errNodes = new Set((v?.errors ?? []).map((i) => i.node))
+  /** یک درخواستِ POST می‌فرستد. */
   const post = async (path: string, body: unknown = {}) => { const s = await act.run(() => api.post<Story>(`/choice-stories/${story.id}${path}`, body)); if (s) { q.setData(s); rep.reload() } return s }
   const op = (body: Record<string, unknown>) => post('/ops', body)
   const cur = byId[sel]
+  /** مقدارِ عددی را می‌خواند. */
   const num = (nid: string) => byId[nid]?.number ?? 0
   return (
     <div className="stack">
@@ -256,6 +260,7 @@ function PostEditor({ story, node, nodes, opts, issues, op, busy, img, setImg, c
   const [imgBusy, setImgBusy] = useState(false)
   const [imgErr, setImgErr] = useState('')
   const targets = nodes.filter((x) => x.id !== node.id).map((x) => ({ value: x.id, label: `${n(x.number)} · ${x.title || x.id}` }))
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => op({ op: 'update_node', id: node.id, fields: { title: d.title, text: d.text, ending: d.ending, kind: d.kind === 'ending' || d.ending ? 'ending' : d.kind === 'start' ? 'start' : 'story', caption: d.caption, scene: d.scene, hashtags: d.hashtags.split(/\s+/).filter(Boolean) } })
   const preview = async () => {
     setImgBusy(true); setImgErr('')

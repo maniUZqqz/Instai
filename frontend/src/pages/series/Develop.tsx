@@ -33,6 +33,7 @@ const PANELS: Record<string, (p: StepProps) => JSX.Element> = {
 /** The development room of a series: the template's steps (source, research, brainstorm, map, bible, composition ...) and the approval gate. */
 export default function Develop({ seriesId }: { seriesId: number }) {
   const { t, lang } = useI18n()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<Development>(`/series/${seriesId}/development`, { interval: (d) => (d && d.running_jobs.length ? 3000 : false) })
   const tpl = useTemplates()
   const [picked, setPicked] = useStored<string>('devstep.' + seriesId, '')
@@ -97,6 +98,7 @@ function LookCard({ dev, setDev, onClose }: { dev: Development; setDev: (d: Deve
   const act = useAction()
   const [look, setLookState] = useState<Look>({ style_key: dev.look.style_key, realism: dev.look.realism, theme_key: dev.look.theme_key })
   const [langs, setLangs] = useState<string[]>(dev.languages)
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const d = await act.run(() => api.patch<Development>(`/series/${dev.series.id}/development`, { look, languages: langs }), { success: t('common.saved') })
     if (d) setDev(d)

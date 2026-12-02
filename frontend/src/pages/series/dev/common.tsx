@@ -43,6 +43,7 @@ export function LocalJob({ job, offline, onCancel }: { job: Job; offline?: boole
 export function StepFrame({ dev, step, setDev, children }: StepProps & { children: ReactNode }) {
   const { t, lang } = useI18n()
   const act = useAction()
+  /** وضعیتِ یک مورد را در سرور عوض می‌کند. */
   const setStatus = async (status: StepStatus) => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/dev/steps/${step.key}/status`, { status }), { success: status === 'done' ? t('dev.step_done_msg') : undefined })
     if (d) setDev(d)

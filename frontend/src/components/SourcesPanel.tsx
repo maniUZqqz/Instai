@@ -27,6 +27,7 @@ export function SourcesPanel({ pageId, seriesId, episodeId, onChanged, version }
     q.reload()
     onChanged?.()
   }
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const r = await act.run(async () => {
       await api.post(`/pages/${pageId}/sources`, { ...draft, title: draft.title.trim(), series: seriesId ?? null, episode: episodeId ?? null })
@@ -48,6 +49,7 @@ export function SourcesPanel({ pageId, seriesId, episodeId, onChanged, version }
       changed()
     }
   }
+  /** یک مورد را حذف می‌کند. */
   const remove = async (s: Source) => {
     if (!(await confirm({ message: t('src.delete_confirm', { title: s.title }), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => {

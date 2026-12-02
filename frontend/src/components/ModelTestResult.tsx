@@ -21,6 +21,7 @@ const GateCtx = createContext<Gate>({ busyId: null, setBusyId: () => undefined }
 /** Wrap the page: a running test blocks the test buttons of every other row. */
 export function ModelTestGate({ children }: { children: ReactNode }) {
   const [busyId, setBusyId] = useState<string | null>(null)
+  /** مقدارِ فعلی را برمی‌گرداند. */
   const value = useMemo(() => ({ busyId, setBusyId }), [busyId])
   return <GateCtx.Provider value={value}>{children}</GateCtx.Provider>
 }
@@ -39,6 +40,7 @@ export function useModelTest(id: string, llm = false) {
     setBusyId((cur) => (busy ? id : cur === id ? null : cur))
   }, [busy, id, setBusyId])
   useEffect(() => () => setBusyId((cur) => (cur === id ? null : cur)), [id, setBusyId])
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = useCallback(() => {
     void startJob(() => api.post<{ job: Job }>('/models/test', { id }))
   }, [startJob, id])

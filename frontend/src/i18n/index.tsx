@@ -78,6 +78,7 @@ export function makeFormatters(lang: Lang) {
     return s
   }
   return {
+    /** مقدارِ عددی را می‌خواند. */
     num: (n: number | null | undefined, digits = 0): string => {
       if (n === null || n === undefined || Number.isNaN(n)) return '—'
       return digits === 0 ? nf.format(n) : digits === 1 ? nf1.format(n) : new Intl.NumberFormat(loc, { maximumFractionDigits: digits }).format(n)
@@ -180,6 +181,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'
   }, [lang])
+  /** مقدارِ فعلی را برمی‌گرداند. */
   const value = useMemo<I18n>(
     () => ({
       lang,

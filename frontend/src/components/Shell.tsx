@@ -42,6 +42,7 @@ function useTheme() {
     return a === 'light' || a === 'dark' ? a : null
   })
   const effective = explicit ?? (systemDark() ? 'dark' : 'light')
+  /** حالتِ روشن/خاموش را برعکس می‌کند. */
   const toggle = () => {
     const next = effective === 'dark' ? 'light' : 'dark'
     document.documentElement.setAttribute('data-theme', next)
@@ -66,9 +67,11 @@ function JobIndicator() {
   useEffect(() => setOpen(false), [loc.pathname])
   useEffect(() => {
     if (!open) return
+    /** رویدادِ سندِ مرورگر را پردازش می‌کند. */
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    /** کلیدِ فشرده‌شده را پردازش می‌کند. */
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)
@@ -156,6 +159,7 @@ export function Shell() {
   }, [loc.pathname])
   useEffect(() => {
     if (!open) return
+    /** کلیدِ فشرده‌شده را پردازش می‌کند. */
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)

@@ -25,9 +25,11 @@ export function NotificationBell() {
   useEffect(() => setOpen(false), [loc.pathname])
   useEffect(() => {
     if (!open) return
+    /** رویدادِ سندِ مرورگر را پردازش می‌کند. */
     const onDoc = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    /** کلیدِ فشرده‌شده را پردازش می‌کند. */
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false)
     document.addEventListener('mousedown', onDoc)
     document.addEventListener('keydown', onKey)

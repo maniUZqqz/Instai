@@ -49,10 +49,12 @@ export function GateStep(p: StepProps) {
   const bibleOk = dev.bible.status === 'approved'
   const planOk = dev.has_plan
   const approved = dev.dev_status === 'approved'
+  /** مورد را تأیید می‌کند. */
   const approve = async () => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/development/approve`, {}), { success: t('gate.approved_msg') })
     if (d) setDev(d)
   }
+  /** مورد را دوباره باز می‌کند. */
   const reopen = async () => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/development/reopen`, {}))
     if (d) setDev(d)

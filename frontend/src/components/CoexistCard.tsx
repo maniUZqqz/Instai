@@ -27,6 +27,7 @@ export function CoexistCard() {
   const q = useQuery<Coexist>('/gpu/coexist', { interval: 10000 })
   const act = useAction()
   const d = q.data
+  /** تغییر را اعمال می‌کند. */
   const apply = (restart: boolean) =>
     void act.run(async () => {
       const r = await api.post<Applied>('/gpu/ollama-settings', { restart })

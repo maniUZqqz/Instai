@@ -22,9 +22,11 @@ export function SourceStep(p: StepProps) {
   const [showManual, setShowManual] = useState(false)
   const act = useAction()
   const { demo } = useApp()
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner<SourceSearchResult>({ onSucceeded: (j) => setResult(j.result as SourceSearchResult) })
   const search = () =>
     runner.start(() => api.post(`/series/${dev.series.id}/source/search`, { query: query.trim(), providers: demo ? [] : prov, fandom_wiki: fandom.trim(), language: 'en' }))
+  /** یکی از گزینه‌ها را برمی‌گزیند. */
   const choose = async (c: SourceCandidate) => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/source`, { candidate: { ...c, fandom_wiki: fandom.trim() } }))
     if (d) {

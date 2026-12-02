@@ -6,6 +6,7 @@ import { AreaField, Button, Card, NumberField, StringListField, TagsField, TextF
 /** Editable view of a strategy proposal. Nothing here is saved by itself; the caller decides what to apply. */
 export function StrategyEditor({ value, onChange }: { value: Strategy; onChange: (s: Strategy) => void }) {
   const { t } = useI18n()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<Strategy>) => onChange({ ...value, ...patch })
   return (
     <div className="stack">

@@ -386,6 +386,7 @@ export function TagsField({ label, hint, value, onChange, placeholder, ltr }: { 
   const { t } = useI18n()
   const id = useId()
   const [draft, setDraft] = useState('')
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = () => {
     const parts = draft.split(/[,،\n]/).map((s) => s.trim()).filter(Boolean)
     if (parts.length) onChange([...value, ...parts.filter((p) => !value.includes(p))])

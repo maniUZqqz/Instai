@@ -68,6 +68,7 @@ export function UpdateBadge() {
   }, [restarting])
 
   if (!st || !st.available || st.disabled) return null
+  /** به مرحله یا مسیرِ بعدی می‌رود. */
   const go = async () => {
     const jobs = st.running_jobs
     const c = await choose({

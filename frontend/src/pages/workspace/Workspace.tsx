@@ -110,6 +110,7 @@ export function Overview() {
       },
       { success: t('common.saved') },
     )
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ message: t('ov.delete_confirm', { name: page.name }), danger: true, confirmLabel: t('common.delete') }))) return
     const ok = await act.run(async () => {
@@ -227,6 +228,7 @@ export function SeriesTab() {
   const pageTpl = page.template_key || page.format
   const [tplKey, setTplKey] = useState(pageTpl)
   const act = useAction()
+  /** یک مورد تازه می‌سازد. */
   const create = async () => {
     const s = await act.run(() => api.post<{ id: number }>(`/pages/${page.id}/series`, { title: title.trim(), premise, branch_point: branch, target_episodes: n ?? 5, template_key: tplKey === pageTpl ? '' : tplKey }), { success: t('series.created') })
     if (s) {

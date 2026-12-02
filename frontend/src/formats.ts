@@ -27,6 +27,7 @@ export function useFormats() {
       alive = false
     }
   }, [])
+  /** مورد را با کلید برمی‌گرداند. */
   const byKey = (key: string): FormatDef | undefined => data?.formats.find((f) => f.key === key)
   return {
     data,

@@ -31,6 +31,7 @@ export function EstimateCard({ ep, page, fold, open }: { ep: Episode; page: Page
   const done = ep.jobs.filter((j) => j.kind.startsWith('prod.') && j.status === 'succeeded')
   const doneSec = done.reduce((n, j) => n + (j.duration_sec ?? 0), 0)
   const doneGpu = done.reduce((n, j) => n + (j.gpu_seconds ?? 0), 0)
+  /** یک ردیف را می‌سازد/نشان می‌دهد. */
   const row = (k: 'preview' | 'final') => {
     const m = est.modes[k]
     return m ? (
@@ -99,6 +100,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
   const est = ep.estimate as EpisodeEstimate | undefined
   const stale = ep.stale ?? {}
 
+  /** تولید را شروع می‌کند. */
   const produce = async (mode: 'preview' | 'final') => {
     if (mode === 'final' && est?.modes?.final) {
       const ok = await confirm({ message: t('prod.final_confirm', { g: f.duration(est.modes.final.gpu_seconds) }), confirmLabel: t('prod.make_final') })
@@ -112,6 +114,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
       onProduced()
     }
   }
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = (j: Job) => act.run(async () => { await api.post(`/jobs/${j.id}/cancel`, {}); onChanged() })
   const m = (k: 'keyframes_preview' | 'keyframes_final' | 'narration') => stale[k] ?? 0
   const total = stale.shots ?? shots.length

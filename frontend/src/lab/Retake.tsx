@@ -81,6 +81,7 @@ function Result({ retake, onChanged }: { retake: VideoRetake; onChanged: () => v
 export function RetakePanel({ episodeId }: { episodeId: number }) {
   const { s, f } = useL()
   const ep = useQuery<EpisodeLite>(`/episodes/${episodeId}`)
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const retakes = useQuery<VideoRetake[]>(`/episodes/${episodeId}/video-retakes`, { interval: (d) => (d && d.some((r) => r.status === 'queued' || r.status === 'running') ? 3000 : false) })
   const audios = useQuery<AssetLite[]>(`/assets?episode=${episodeId}&kind=audio&current=1`)
   const videoRef = useRef<HTMLVideoElement>(null)
@@ -90,6 +91,7 @@ export function RetakePanel({ episodeId }: { episodeId: number }) {
   const [prompt, setPrompt] = useState('')
   const [audioAsset, setAudioAsset] = useState('')
   const [shown, setShown] = useState<number | null>(null)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => { retakes.reload(); ep.reload() } })
   const video = ep.data?.videos.find((x) => x.role === 'final') ?? ep.data?.videos[0]
   const dur = video?.duration_sec ?? 0
@@ -107,6 +109,7 @@ export function RetakePanel({ episodeId }: { episodeId: number }) {
     if (which === 'start') setStart(t)
     else setEnd(t)
   }
+  /** فرم را ارسال می‌کند. */
   const submit = () =>
     runner.start(async () => {
       const r = await api.post<{ job: Job; retake: VideoRetake }>(`/episodes/${episodeId}/video-retakes`, {

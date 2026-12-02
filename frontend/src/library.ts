@@ -43,6 +43,7 @@ function useCached<T>(get: () => Promise<T>, reset: () => void) {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tick])
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = useCallback(() => invalidateLibrary(), [])
   return { data, error, reload }
 }
@@ -66,6 +67,7 @@ export function useTemplates() {
     () => (tplCache ??= api.get<TemplatesPayload>('/templates')),
     () => (tplCache = null),
   )
+  /** مورد را با کلید برمی‌گرداند. */
   return { ...r, byKey: (key: string) => r.data?.templates.find((t) => t.key === key) }
 }
 

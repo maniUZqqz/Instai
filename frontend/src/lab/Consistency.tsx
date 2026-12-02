@@ -21,6 +21,7 @@ function LoraCard({ lora, onChanged }: { lora: LoraRow; onChanged: () => void })
   const b = lora.before.similarity
   const a = lora.after.similarity
   const delta = lora.after.delta
+  /** مورد را تأیید می‌کند. */
   const approve = (approved: boolean) => act.run(async () => { await api.patch(`/loras/${lora.id}`, { approved }); onChanged() })
   return (
     <li className="card flat stack-sm" data-testid={`lora-${lora.id}`}>
@@ -55,10 +56,13 @@ function LoraCard({ lora, onChanged }: { lora: LoraRow; onChanged: () => void })
 function LoraPanel({ characterId }: { characterId: number }) {
   const { s } = useL()
   const confirm = useConfirm()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const list = useQuery<LoraRow[]>(`/characters/${characterId}/loras`, { interval: (d) => (d && d.some((l) => l.status === 'queued' || l.status === 'training') ? 4000 : false) })
   const [steps, setSteps] = useState<number | null>(300)
   const [rank, setRank] = useState<number | null>(16)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => list.reload() })
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = async () => {
     if (!(await confirm({ title: s('cs.train'), message: s('cs.train_confirm'), confirmLabel: s('cs.train') }))) return
     await runner.start(async () => api.post<{ job: Job }>(`/characters/${characterId}/loras`, { steps: steps ?? 300, rank: rank ?? 16 }))

@@ -38,6 +38,7 @@ function Meter({ label, used, budget, unit, testid }: { label: string; used: num
 function Levels({ info, onChanged }: { info: AutomationInfo; onChanged: () => void }) {
   const { s } = useL()
   const act = useAction()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (level: Level) => act.run(async () => { await api.put(`/pages/${info.page}/automation`, { level }); onChanged() }, { success: s('au.level_saved') })
   return (
     <Card title={s('au.level_title')}>
@@ -65,6 +66,7 @@ function Budgets({ info, onChanged }: { info: AutomationInfo; onChanged: () => v
   const act = useAction()
   const [gpu, setGpu] = useState<number | null>(info.gpu_minutes_per_week)
   const [api$, setApi] = useState<number | null>(info.api_usd_per_week)
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { await api.put(`/pages/${info.page}/automation`, { gpu_minutes_per_week: gpu ?? 0, api_usd_per_week: api$ ?? 0 }); onChanged() }, { success: s('au.budget_saved') })
   return (
     <Card title={s('au.budget_title')}>
@@ -88,8 +90,11 @@ function Windows({ info, onChanged }: { info: AutomationInfo; onChanged: () => v
   const act = useAction()
   const [rows, setRows] = useState<RenderWindow[]>(info.render_windows)
   const [offset, setOffset] = useState<number | null>(info.utc_offset_minutes)
+  /** ویرایشِ جزئی را به API می‌فرستد. */
   const patch = (i: number, p: Partial<RenderWindow>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)))
+  /** حالتِ روشن/خاموش را برعکس می‌کند. */
   const toggle = (i: number, d: string) => patch(i, { days: rows[i].days.includes(d) ? rows[i].days.filter((x) => x !== d) : [...rows[i].days, d] })
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { await api.put(`/pages/${info.page}/automation`, { render_windows: rows, utc_offset_minutes: offset ?? 0 }); onChanged() }, { success: s('au.windows_saved') })
   return (
     <Card title={s('au.windows_title')}>
@@ -204,6 +209,7 @@ function TargetCard({ id, onChanged }: { id: number; onChanged: () => void }) {
   const cfg = { ...t.config, ...(draft.config ?? {}) }
   const mode = draft.mode ?? t.mode
   const enabled = draft.enabled ?? t.enabled
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { await api.patch(`/targets/${id}`, draft); setDraft({}); q.reload(); onChanged() }, { success: s('au.target_saved') })
   const setCfg = (k: string, v: unknown) => setDraft({ ...draft, config: { ...(draft.config ?? {}), [k]: v } })
   return (
@@ -245,6 +251,7 @@ function Targets({ page }: { page: PageLite }) {
   const { s } = useL()
   const act = useAction()
   const list = useQuery<{ id: number }[]>(`/pages/${page.id}/targets`)
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = () => act.run(async () => { await api.post(`/pages/${page.id}/targets`, { platform: 'instagram', handle: '' }); list.reload() }, { success: s('au.target_added') })
   return (
     <Card title={s('au.targets_title')} actions={<Button size="sm" icon="plus" busy={act.busy} onClick={add} data-testid="target-add">{s('au.target_add')}</Button>}>
@@ -268,6 +275,7 @@ function Publications({ page }: { page: PageLite }) {
   const { s, f } = useL()
   const confirm = useConfirm()
   const list = useQuery<PublicationRow[]>(`/pages/${page.id}/publications`)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner<Record<string, any>>({ onFinished: () => list.reload() })
   const act = useAction()
   const exportPkg = (p: PublicationRow) => runner.start(async () => api.post<{ job: Job }>(`/publications/${p.id}/export`, {}))
@@ -315,7 +323,9 @@ function PageAutomation({ page }: { page: PageLite }) {
   const sched = useQuery<ScheduleInfo>(`/pages/${page.id}/schedule`)
   const act = useAction()
   const [last, setLast] = useState<number | null>(null)
+  /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
   const tick = () => act.run(async () => { const r = await api.post<{ actions: unknown[] }>('/automation/tick', {}); setLast(r.actions.length); q.reload(); sched.reload() })
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = () => { q.reload(); sched.reload() }
   return (
     <Async q={q} skeleton={<CardSkeletons n={3} />}>

@@ -80,6 +80,7 @@ function Grid({ cmp, candidates, onVoted }: { cmp: Comparison; candidates: Anime
   const clips = cmp.clips ?? []
   const labels = Object.fromEntries(candidates.map((c) => [c.id, c.label]))
   const keys = Array.from(new Set(clips.map((c) => `${c.still_index}:${c.seed}`)))
+  /** رأیِ مالک را ثبت می‌کند. */
   const vote = (candidate: string) =>
     act.run(
       async () => {
@@ -151,6 +152,7 @@ function CreateForm({ page, candidates, onCreated }: { page: PageLite; candidate
   const stills = useQuery<{ id: number }[]>(epId ? `/assets?episode=${epId}&role=keyframe&kind=image&current=1` : null)
   const noStills = !!stills.data && stills.data.length === 0
   const parsed = seeds.split(/[\s,،]+/).map((x) => Number(x)).filter((n) => Number.isInteger(n) && n >= 0).slice(0, 4)
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = () =>
     runner.start(async () => {
       const r = await api.post<{ job: Job; comparison: Comparison }>('/comparisons', { episode: epId, page: page.id, seeds: parsed, candidates: picked, prompt })
@@ -203,13 +205,16 @@ function PageCompare({ page, candidates }: { page: PageLite; candidates: AnimeCa
   const list = useQuery<Comparison[]>(`/comparisons?page=${page.id}`)
   const want = Number(params.get('comparison')) || null
   const current = list.data?.find((c) => c.id === want) ?? list.data?.[0] ?? null
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const detail = useQuery<Comparison>(current ? `/comparisons/${current.id}` : null, { interval: (d) => (d && d.status !== 'done' ? 2500 : false) })
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const rerun = useJobRunner({ onFinished: () => { detail.reload(); list.reload() } })
   const setDefault = (model: string) =>
     act.run(async () => {
       await api.put(`/pages/${page.id}/production-config`, { anime_model: model })
       cfg.reload()
     }, { success: s('cp.default_saved') })
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = () => { detail.reload(); list.reload(); cfg.reload() }
   const labels = Object.fromEntries(candidates.map((c) => [c.id, c.label]))
   return (

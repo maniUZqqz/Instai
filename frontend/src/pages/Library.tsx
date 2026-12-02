@@ -42,6 +42,7 @@ function Toolbar({ kind, onNew, extraExport }: { kind: 'style' | 'theme'; onNew:
   const toast = useToast()
   const act = useAction()
   const file = useRef<HTMLInputElement>(null)
+  /** فایلِ انتخاب‌شده را می‌خواند و آماده می‌کند. */
   const onFile = async (f: File | undefined) => {
     if (!f) return
     let bundle: unknown
@@ -98,6 +99,7 @@ function StylesTab() {
   if (lib.error) return <ErrorState error={lib.error} onRetry={lib.reload} />
   if (!lib.data) return <Loading />
   const cur = lib.data.styles.find((s) => s.key === sel)
+  /** از مورد یک کپی می‌سازد. */
   const duplicate = async (s: StylePreset) => {
     const r = await act.run(() => api.post<StylePreset>(`/library/style/${s.key}/duplicate`, {}), { success: t('lib.duplicated') })
     if (r) {
@@ -105,6 +107,7 @@ function StylesTab() {
       setSel(r.key)
     }
   }
+  /** یک مورد را حذف می‌کند. */
   const remove = async (s: StylePreset) => {
     if (!(await confirm({ message: t('lib.delete_confirm', { name: nm(s, lang) }), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/library/style/${s.key}`); setSel(''); invalidateLibrary() }, { success: t('common.deleted') })
@@ -161,8 +164,10 @@ function StylesTab() {
 function SamplesBar() {
   const { t, lang } = useI18n()
   const toast = useToast()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const st = useQuery<PreviewStatus>('/library/previews', { interval: (d) => (d && d.pending > 0 ? 8000 : false) })
   const run = useJobRunner({
+    /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
     onFinished: () => {
       st.reload()
       invalidateLibrary()
@@ -171,6 +176,7 @@ function SamplesBar() {
   const d = st.data
   if (!d) return null
   const mins = Math.max(1, Math.round(d.expected_seconds / 60))
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = async () => {
     let queued = true
     await run.start(async () => {
@@ -204,6 +210,7 @@ function ThumbnailUpload({ style }: { style: StylePreset }) {
   const { t } = useI18n()
   const act = useAction()
   const file = useRef<HTMLInputElement>(null)
+  /** فایلِ انتخاب‌شده را می‌خواند و آماده می‌کند. */
   const onFile = async (f: File | undefined) => {
     if (!f) return
     const data = await new Promise<string>((res, rej) => {
@@ -230,10 +237,12 @@ function StyleEditor({ draft, onClose, onSaved }: { draft: StyleDraft; onClose: 
   const lib = useLibrary()
   const act = useAction()
   const [d, setD] = useState<StyleDraft>(draft)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<StyleDraft>) => setD((x) => ({ ...x, ...p }))
   const setGen = (p: Partial<StyleDraft['gen']>) => setD((x) => ({ ...x, gen: { ...x.gen, ...p } }))
   const isNew = !draft.key
   const valid = (d.name_fa.trim() || d.name_en.trim()) && d.image_positive.trim()
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const body = { ...d, tags: d.tags }
     const r = await act.run(() => (isNew ? api.post<StylePreset>('/library/style', body) : api.patch<StylePreset>(`/library/style/${draft.key}`, body)), { success: t('common.saved') })
@@ -372,11 +381,13 @@ function ThemeEditor({ draft, onClose, onSaved }: { draft: ThemeDraft; onClose: 
   const lib = useLibrary()
   const act = useAction()
   const [d, setD] = useState<ThemeDraft>(draft)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<ThemeDraft>) => setD((x) => ({ ...x, ...p }))
   const ty = d.typography
   const setTy = (p: Partial<typeof ty>) => setD((x) => ({ ...x, typography: { ...x.typography, ...p } }))
   const isNew = !draft.key
   const V = lib.data?.typography
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(() => (isNew ? api.post<ThemePreset>('/library/theme', d) : api.patch<ThemePreset>(`/library/theme/${draft.key}`, d)), { success: t('common.saved') })
     if (r) onSaved(r.key)
@@ -468,8 +479,10 @@ function TemplateEditor({ draft, onClose, onSaved }: { draft: DevTemplate; onClo
   const tpl = useTemplates()
   const act = useAction()
   const [d, setD] = useState<DevTemplate>({ ...draft, steps: draft.steps.filter((s) => !FIXED_KINDS.includes(s.kind)) })
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<DevTemplate>) => setD((x) => ({ ...x, ...p }))
   const setStep = (i: number, p: Partial<TemplateStep>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...p, params: { ...s.params, ...(p.params ?? {}) } } : s)) })
+  /** ترتیبِ مورد را جابه‌جا می‌کند. */
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir
     if (j < 0 || j >= d.steps.length) return
@@ -480,6 +493,7 @@ function TemplateEditor({ draft, onClose, onSaved }: { draft: DevTemplate; onClo
   const [kind, setKind] = useState<StepKind>('brainstorm')
   const addStep = () => set({ steps: [...d.steps, { key: '', kind, title_fa: '', title_en: '', help_fa: '', help_en: '', params: kind === 'brainstorm' ? { lens: 'series_concept', count: 6 } : kind === 'research' ? { mode: 'topic' } : {} }] })
   const isNew = !draft.key
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(() => (isNew ? api.post<DevTemplate>('/templates', d) : api.patch<DevTemplate>(`/templates/${draft.key}`, d)), { success: t('common.saved') })
     if (r) onSaved()

@@ -39,6 +39,7 @@ function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover
   const [netTick, setNetTick] = useState(0)
   const act = useAction()
   const eligible = (eps.data ?? []).filter((e) => ELIGIBLE.includes(e.state))
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const ep = eligible.find((e) => String(e.id) === episode)
     if (!ep) return
@@ -101,6 +102,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
   const [when, setWhen] = useState(toLocalInput(p.scheduled_at))
   const [ext, setExt] = useState(p.external_url)
   const act = useAction()
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const exporter = useJobRunner({ onFinished: () => onChanged() })
   useEffect(() => {
     setCaption(p.caption)
@@ -111,6 +113,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
   }, [p.id, p.caption, p.hashtags, p.ai_label, p.scheduled_at, p.external_url])
   const dirty = caption !== p.caption || JSON.stringify(tags) !== JSON.stringify(p.hashtags) || ai !== p.ai_label || when !== toLocalInput(p.scheduled_at)
   const eligible = ELIGIBLE.includes(p.episode_state)
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () =>
     act.run(
       async () => {
@@ -119,6 +122,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
       },
       { success: t('common.saved') },
     )
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ message: t('pub.delete_confirm'), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/publications/${p.id}`); onChanged() }, { success: t('pub.deleted') })

@@ -32,6 +32,7 @@ function HardwareSection() {
   const [forced, setForced] = useState(false)
   const q = useQuery<Hardware>(forced ? '/system/hardware?refresh=1' : '/system/hardware')
   const [spinning, setSpinning] = useState(false)
+  /** نمایش را دوباره می‌خواند. */
   const refresh = () => {
     setSpinning(true)
     if (forced) q.reload()
@@ -141,6 +142,7 @@ function BenchmarkSection() {
   const { t, f, tr } = useI18n()
   const q = useQuery<BenchPayload>('/system/benchmark')
   const [skipVideo, setSkipVideo] = useState(false)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => q.reload() })
   const act = useAction()
   const running = useQuery<Job[]>('/jobs?kind=bench&status=queued,running&limit=1')
@@ -149,7 +151,9 @@ function BenchmarkSection() {
     if (j && runner.jobId === null) runner.adopt(j.id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [running.data])
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = () => runner.start(() => api.post('/system/benchmark', { skip_video: skipVideo }))
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = () => runner.job && act.run(async () => { await api.post(`/jobs/${runner.job!.id}/cancel`, {}) })
   const latest = q.data?.latest ?? null
   return (

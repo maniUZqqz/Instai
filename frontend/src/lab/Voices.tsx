@@ -131,11 +131,13 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
   const myRefs = refs.filter((r) => r.language === lang)
   const voiceOptions = info?.voices ?? []
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () =>
     act.run(async () => {
       await api.put(`/characters/${characterId}/voices/${lang}`, { engine: effective, voice_id: refId ? '' : voiceId, reference: refId ? Number(refId) : null, speed: speed ?? 1 })
       onChanged()
     }, { success: s('vc.saved') })
+  /** یک مورد را حذف می‌کند. */
   const remove = () =>
     act.run(async () => {
       await api.del(`/characters/${characterId}/voices/${lang}`)
@@ -268,6 +270,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
   if (fileError) reasons.push(fileError)
   const blocked = reasons.length > 0
 
+  /** فرم را ارسال می‌کند. */
   const submit = () =>
     act.run(async () => {
       if (!file) return
@@ -285,6 +288,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
       setSeconds(null)
       onChanged()
     }, { success: s('vc.ref_created') })
+  /** یک مورد را حذف می‌کند (درخواست DELETE). */
   const del = async (r: VoiceRef) => {
     if (!(await confirm({ title: s('vc.ref_delete'), message: s('vc.ref_delete_confirm', { name: r.label || r.person_name || `#${r.id}` }), confirmLabel: s('vc.ref_delete'), danger: true }))) return
     await act.run(async () => {
@@ -358,6 +362,7 @@ function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: nu
     <Async q={q} skeleton={<CardSkeletons n={2} />}>
       {(d) => {
         const castOf = (l: Lang) => d.casts.find((c) => c.language === l)
+        /** کلیدِ مورد را می‌سازد. */
         const key = (l: Lang) => {
           const c = castOf(l)
           return `${characterId}-${l}-${c?.id ?? 0}-${c?.engine}-${c?.voice_id}-${c?.reference}-${c?.speed}`

@@ -18,13 +18,16 @@ const isActive = (s: string) => s === 'queued' || s === 'running'
 export function Studio({ ep, page, onChanged }: { ep: Episode; page: PageDetail | undefined; onChanged: () => void }) {
   const { t } = useI18n()
   const jobsKey = ep.jobs.filter((j) => j.kind.startsWith('studio.')).map((j) => j.id + j.status).join(',')
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<StudioPayload>(`/episodes/${ep.id}/studio`, { interval: (d) => (d && ep.jobs.some((j) => isActive(j.status) && j.kind.startsWith('studio.')) ? 3000 : false) })
   useEffect(() => { q.reload() }, [jobsKey, ep.state, ep.updated_at]) // eslint-disable-line react-hooks/exhaustive-deps
   if (q.error && !q.data) return <ErrorState error={q.error} onRetry={q.reload} />
   if (!q.data) return <Loading />
   const st = q.data
+  /** داده را دوباره از سرور می‌خواند. */
   const reload = () => { q.reload(); onChanged() }
   const hasBoard = ep.scenes.length > 0
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (d: StudioPayload) => q.setData(d)
   return (
     <div className="stack">
@@ -51,6 +54,7 @@ function StageBoard({ ep, st, set }: { ep: Episode; st: StudioPayload; set: (d: 
   const { t } = useI18n()
   const act = useAction()
   const gate = st.report.stages.find((s) => s.key === 'gate')!
+  /** یک درخواستِ API را می‌فرستد و نتیجه را برمی‌گرداند. */
   const call = async (key: string, what: 'approve' | 'revoke') => {
     const d = await act.run(() => api.post<StudioPayload>(`/episodes/${ep.id}/studio/stages/${key}/${what}`, {}))
     if (d) set(d)
@@ -184,6 +188,7 @@ function SheetCard({ sheet, reload }: { sheet: DesignSheet; reload: () => void }
   const runner = useJobRunner({ onSucceeded: reload })
   const [d, setD] = useState({ subject: sheet.subject, prompt: sheet.prompt, notes: sheet.notes })
   const dirty = d.subject !== sheet.subject || d.prompt !== sheet.prompt || d.notes !== sheet.notes
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { await api.patch(`/design-sheets/${sheet.id}`, d); reload() }, { success: t('common.saved') })
   return (
     <article className="card stack-sm sheet" aria-label={sheet.subject}>
@@ -220,6 +225,7 @@ function CastingCard({ ep, st, set, reload }: { ep: Episode; st: StudioPayload; 
   useEffect(() => setPick({}), [JSON.stringify(st.casting)])
   const rows = st.casting
   const dirty = rows.some((r) => pick[r.character] !== undefined && pick[r.character] !== current(r))
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const casting = rows.filter((r) => pick[r.character] !== undefined).map((r) => ({ character: r.character, voice_id: pick[r.character] }))
     const d = await act.run(() => api.put<StudioPayload>(`/episodes/${ep.id}/studio/casting`, { casting }), { success: t('common.saved') })
@@ -261,10 +267,12 @@ function RetakeCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload
   const [shot, setShot] = useState(String(shots[0]?.id ?? ''))
   const [scope, setScope] = useState('keyframe')
   const [reason, setReason] = useState('')
+  /** به مرحله یا مسیرِ بعدی می‌رود. */
   const go = async () => {
     const r = await act.run(() => api.post(`/shots/${shot}/retake`, { scope, reason }), { success: t('retake.sent') })
     if (r) { setReason(''); reload() }
   }
+  /** رنگِ نشان را برمی‌گرداند. */
   const tone = (r: Retake): Tone => (r.status === 'done' ? 'ok' : r.status === 'cancelled' ? 'neutral' : 'warn')
   return (
     <Card title={t('retake.title')}>

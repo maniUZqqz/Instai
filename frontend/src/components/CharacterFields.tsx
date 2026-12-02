@@ -23,6 +23,7 @@ export const emptyChar = (): CharDraft => ({ name: '', role: '', personality: ''
 /** The fields of one character. `extended` adds abilities, motivations, background and voice settings (page workspace). */
 export function CharacterFields({ value, onChange, extended, children }: { value: CharDraft; onChange: (c: CharDraft) => void; extended?: boolean; children?: ReactNode }) {
   const { t } = useI18n()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<CharDraft>) => onChange({ ...value, ...patch })
   const voice = value.voice ?? {}
   const setVoice = (patch: Partial<CharacterVoice>) => set({ voice: { ...voice, ...patch } })

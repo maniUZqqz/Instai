@@ -145,6 +145,7 @@ const blueprint: Maker = (c) => {
   const ink = mix(c.p.background, c.p.highlight, 0.55)
   const minor = px(c, 0.025)
   const ticks = Array.from({ length: 11 }, (_, i) => <div key={i} style={{ position: 'absolute', left: c.w * (0.06 + i * 0.088), top: px(c, 0.04), width: 1, height: i % 5 === 0 ? px(c, 0.026) : px(c, 0.014), background: ink, opacity: 0.7 }} />)
+  /** مورد را علامت می‌زند (مثلاً مورد علاقه یا خوانده). */
   const mark = (k: string, st: React.CSSProperties) => <div key={k} style={{ position: 'absolute', width: px(c, 0.05), height: px(c, 0.05), borderColor: ink, borderStyle: 'solid', borderWidth: 0, ...st }} />
   return {
     layers: [

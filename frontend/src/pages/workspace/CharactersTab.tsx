@@ -20,6 +20,7 @@ export function CharactersTab() {
   const [adding, setAdding] = useState(false)
   const [draft, setDraft] = useState<CharDraft>(emptyChar())
   const act = useAction()
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const c = await act.run(() => api.post<Character>(`/pages/${page.id}/characters`, { ...draft, name: draft.name.trim() }), { success: t('chars.added') })
     if (c) {
@@ -73,7 +74,9 @@ function CharacterCard({ c, onChanged }: { c: Character; onChanged: () => void }
   const [open, setOpen] = useState(false)
   const [draft, setDraft] = useState<CharDraft>(() => toDraft(c))
   const act = useAction()
+  /** ویرایشِ جزئی را به API می‌فرستد. */
   const patch = (body: Record<string, unknown>, success?: string) => act.run(async () => { await api.patch(`/characters/${c.id}`, body); onChanged() }, { success })
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ message: t('chars.delete_confirm', { name: c.name }), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/characters/${c.id}`); onChanged() }, { success: t('chars.deleted') })
@@ -143,6 +146,7 @@ function References({ c, onChanged }: { c: Character; onChanged: () => void }) {
   const [label, setLabel] = useState('')
   const [notes, setNotes] = useState('')
   const act = useAction()
+  /** یک مورد تازه به فهرست می‌افزاید. */
   const add = async () => {
     const r = await act.run(async () => { await api.post(`/characters/${c.id}/references`, { kind, label: label.trim(), notes }); onChanged(); return true }, { success: t('chars.ref_added') })
     if (r) { setLabel(''); setNotes('') }

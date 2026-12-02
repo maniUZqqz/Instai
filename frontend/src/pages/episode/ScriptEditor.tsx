@@ -78,6 +78,7 @@ export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onU
   const names = Array.from(new Set([t('script.narrator'), ...characters.map((c) => c.name)]))
 
   const setBlock = (i: number, patch: Partial<ScriptBlock>) => setD({ ...d, blocks: d.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) })
+  /** ترتیبِ مورد را جابه‌جا می‌کند. */
   const move = (i: number, dir: -1 | 1) => {
     const j = i + dir
     if (j < 0 || j >= d.blocks.length) return
@@ -97,11 +98,13 @@ export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onU
     )
   }
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const blocks = d.blocks.filter((b) => b.text.trim()).map((b) => ({ speaker: b.speaker.trim() || t('script.narrator'), text: b.text.trim(), emotion: b.emotion.trim() }))
     if (blocks.length === 0) return undefined
     return act.run(() => api.put<Episode>(`/episodes/${ep.id}/script`, { title: d.title.trim() || ep.title, hook: d.hook.trim() || blocks[0].text, cta: d.cta.trim(), blocks }), { success: t('common.saved') })
   }
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد. */
   const doSave = async () => {
     const e = await save()
     if (e) onSaved(e)

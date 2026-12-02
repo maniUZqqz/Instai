@@ -65,6 +65,7 @@ export function JobLogsModal({ job, onClose }: { job: { id: number; title: strin
   useEffect(() => {
     let alive = true
     let timer: number | undefined
+    /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
     const tick = async () => {
       try {
         const more = await api.get<JobLogLine[]>(`/jobs/${job.id}/logs?after=${last.current}`)
@@ -105,11 +106,13 @@ function Row({ r, onChanged, onLogs, finished }: { r: QueueRow; onChanged: () =>
   const forText = lang === 'en' ? r.for_en : r.for_fa
   const stateText = lang === 'en' ? r.state_en : r.state_fa
   const ex = r.explain
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = async () => {
     if (!(await confirm({ message: t('ops.q.cancel_ask', { title }), confirmLabel: t('ops.q.cancel'), danger: true }))) return
     await act.run(() => api.post(`/jobs/${r.id}/cancel`, {}), { success: t('mon.cancel_sent') })
     onChanged()
   }
+  /** عمل را دوباره امتحان می‌کند. */
   const retry = async () => {
     await act.run(() => api.post(`/jobs/${r.id}/retry`, {}), { success: t('mon.retried') })
     onChanged()

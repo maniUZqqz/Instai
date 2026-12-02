@@ -74,10 +74,12 @@ function ProfileEditor({ kind, page, setPage, formats, draft, setDraft, dirty, r
   const { t } = useI18n()
   const save = useAction()
   const [pageName, setPageName] = useState(page.name)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Draft) => setDraft({ ...draft, ...patch })
   const nameDirty = kind === 'identity' && pageName.trim() !== page.name
   const identityInvalid = kind === 'identity' && (!Array.isArray(draft.languages) || draft.languages.length === 0 || !pageName.trim())
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد. */
   const doSave = async () => {
     await save.run(
       async () => {
@@ -364,6 +366,7 @@ function StrategyProposal({ page, setPage }: { page: PageDetail; setPage: (p: Pa
   const [strategy, setStrategy] = useState<Strategy | null>(null)
   const [chars, setChars] = useState<string[]>([])
   const runner = useJobRunner<{ strategy: Strategy }>({
+    /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
     onSucceeded: (j) => {
       const st = j.result.strategy as Strategy | undefined
       if (st) {
@@ -374,6 +377,7 @@ function StrategyProposal({ page, setPage }: { page: PageDetail; setPage: (p: Pa
     },
   })
   const apply = useAction()
+  /** تغییر را اعمال می‌کند. */
   const doApply = async () => {
     if (!strategy) return
     const keep = (strategy.characters ?? []).filter((c) => chars.includes(c.name))
@@ -427,6 +431,7 @@ function TemplatesCard({ kind, draft, page, setPage }: { kind: ProfileKind; draf
       q.reload()
     }
   }
+  /** تغییر را اعمال می‌کند. */
   const apply = async () => {
     if (!pick) return
     if (!(await confirm({ message: t('tpl.apply_confirm'), confirmLabel: t('tpl.apply') }))) return

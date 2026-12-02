@@ -14,6 +14,7 @@ export function Modal({ title, onClose, children, actions, wide }: { title: stri
     ;(first ?? ref.current)?.focus()
     return () => prev?.focus?.()
   }, [])
+  /** کلیدِ فشرده‌شده را پردازش می‌کند. */
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === 'Escape') {
       e.stopPropagation()
@@ -77,8 +78,10 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
     setToasts((l) => [...l.slice(-3), { id, kind, text }])
     window.setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), kind === 'err' ? 9000 : 4000)
   }, [])
+  /** یکی از گزینه‌ها را برمی‌گزیند. */
   const choose = useCallback((o: ConfirmOpts) => new Promise<Choice>((resolve) => setDlg({ ...o, resolve })), [])
   const confirm = useCallback((o: ConfirmOpts) => choose(o).then((v) => v === 'yes'), [choose])
+  /** مقدارِ فعلی را برمی‌گرداند. */
   const value = useMemo(() => ({ push, confirm, choose }), [push, confirm, choose])
   const close = (v: Choice) => {
     dlg?.resolve(v)
@@ -132,6 +135,7 @@ function useFeedback(): Ctx {
 /** هوکِ نمایشِ توست (`ok`، `err`، `info`). */
 export function useToast() {
   const { push } = useFeedback()
+  /** توضیحِ مورد را برمی‌گرداند. */
   return useMemo(() => ({ info: (s: string) => push('info', s), ok: (s: string) => push('ok', s), err: (s: string) => push('err', s) }), [push])
 }
 

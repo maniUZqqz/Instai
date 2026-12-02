@@ -29,15 +29,18 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
   const [ask, setAsk] = useState<CuratedPackage[] | null>(null)
   const when = useRef<When>({ mode: 'now' })
   const list = cat.curated ?? []
+  /** فهرستِ موردهای قابلِ نمایش را می‌دهد. */
   const shown = useMemo(() => list.filter((p) => group === 'all' || p.group === group), [list, group])
   const chosen = list.filter((p) => picked.includes(p.id))
   const total = chosen.reduce((n, p) => n + p.missing_size, 0)
   const targets = cat.targets.map((x) => ({ value: x.id, label: (lang === 'en' ? x.name_en : x.name) + (x.online ? '' : ' — ' + t('ops.node.offline')) }))
+  /** حالتِ روشن/خاموش را برعکس می‌کند. */
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
   const commercialLabel = (c: CuratedPackage['commercial']) => t(('cur.comm.' + c) as 'cur.comm.yes')
 
   const local = target === 'local'
   const askBig = useBigDownloadConfirm(cat)
+  /** فرم را ارسال می‌کند. */
   const submit = async (confirmLicence: boolean) => {
     const ids = chosen.filter((p) => !p.complete).map((p) => p.id)
     if (!ids.length) return
@@ -48,6 +51,7 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
       onAdded()
     }
   }
+  /** به مرحله یا مسیرِ بعدی می‌رود. */
   const go = async () => {
     if (!(await askBig(total, local))) return          // a big download: the size and the free space are shown first
     const risky = chosen.filter((p) => p.needs_confirm && !p.complete)

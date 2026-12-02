@@ -39,6 +39,7 @@ export default function EpisodeEditor() {
   const { t, f } = useI18n()
   const { id } = useParams()
   const toast = useToast()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<Episode>(`/episodes/${id}`, { interval: (e) => (e && (BUSY_STATES.includes(e.state) || e.jobs.some(isActive)) ? 2000 : false) })
   const page = useQuery<PageDetail>(q.data ? `/pages/${q.data.page}` : null)
   const [hashTab, setTab] = useHashTabOpt(TABS)
@@ -101,6 +102,7 @@ export default function EpisodeEditor() {
     { label: ep.series_title, to: `/series/${ep.series}` },
     { label: t('episode.number', { n: ep.number }) },
   ]
+  /** نمایش را دوباره می‌خواند. */
   const refresh = () => q.reload()
   const rebuild = () => {
     setRev((r) => r + 1)
@@ -275,6 +277,7 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
   const confirm = useConfirm()
   const choose = useChoose()
   const act = useAction()
+  /** یک درخواستِ POST می‌فرستد. */
   const post = <T,>(path: string, body: unknown = {}, success?: string) => act.run(() => api.post<T>(`/episodes/${ep.id}/${path}`, body), { success })
   const active = ep.jobs.filter(isActive)
   const s = ep.state
@@ -291,22 +294,27 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
     const r = await post<Episode>('approve-storyboard', {}, t('next.board_approved'))
     if (r) { onEpisode(r); setTab('production') }
   }
+  /** تولید را شروع می‌کند. */
   const produce = async (mode: 'preview' | 'final') => {
     const pf = await askAboutPuppets(ep.id, choose, t)             // a character without a puppet: one click instead of a silent still
     if (!pf.go) return
     if (await post('produce', { mode, auto_rig: pf.auto_rig }, t('prod.started'))) { onChanged(); setTab('production') }
   }
+  /** مورد را تأیید می‌کند. */
   const approve = async () => {
     if (!(await confirm({ message: t('next.approve_confirm'), confirmLabel: t('next.approve') }))) return
     const r = await post<Episode>('approve', {}, t('next.approved'))
     if (r) onEpisode(r)
   }
+  /** تأییدِ مورد را پس می‌گیرد. */
   const revoke = async () => {
     if (!(await confirm({ message: t('next.revoke_confirm'), confirmLabel: t('next.revoke') }))) return
     const r = await post<Episode>('revoke', {}, t('next.revoked'))
     if (r) onEpisode(r)
   }
+  /** عمل را دوباره امتحان می‌کند. */
   const retry = async (mode: 'preview' | 'final') => { const r = await post<{ episode: Episode }>('retry', { mode }, t('next.retrying')); if (r) { onEpisode(r.episode) } }
+  /** مورد را دوباره باز می‌کند. */
   const reopen = async () => { const r = await act.run(async () => { await api.post(`/episodes/${ep.id}/transition`, { to: 'draft', reason: 'reopened' }); return true }); if (r) onRebuild() }
   const cancelEp = async () => {
     if (!(await confirm({ message: t('next.cancel_confirm'), danger: true, confirmLabel: t('next.cancel') }))) return

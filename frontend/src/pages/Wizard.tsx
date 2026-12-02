@@ -104,6 +104,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
     isFan: false,
     franchise: '',
   })
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<WState>) => setS((p) => ({ ...p, ...patch }))
   const fmt: FormatDef = formats.formats.find((f) => f.key === s.format) ?? first
   const headRef = useRef<HTMLHeadingElement>(null)
@@ -127,6 +128,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
   }
 
   const runner = useJobRunner<{ strategy: Strategy }>({
+    /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
     onSucceeded: (j) => {
       const st = j.result.strategy as Strategy | undefined
       if (!st) return
@@ -148,6 +150,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
 
   const create = useAction()
   const valid = [s.name.trim().length > 0 && !!s.format, s.languages.length > 0, true, true, s.episodes >= 1 && s.episodeLength >= 10, true]
+  /** به مرحله یا مسیرِ بعدی می‌رود. */
   const go = (n: number) => {
     setStep(n)
     setMaxStep((m) => Math.max(m, n))
@@ -174,6 +177,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
       }),
     )
 
+  /** فرم را ارسال می‌کند. */
   const submit = async () => {
     const chars = s.characters.filter((c) => c.name.trim()).map((c) => ({ ...c, name: c.name.trim() }))
     const body: Record<string, unknown> = {
@@ -446,6 +450,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
 /** گامِ شخصیت‌ها. */
 function CharactersStep({ s, set, required }: { s: WState; set: (p: Partial<WState>) => void; required: boolean }) {
   const { t } = useI18n()
+  /** یک مورد از فهرستِ محلی را به‌روز می‌کند. */
   const upd = (i: number, c: CharDraft) => set({ characters: s.characters.map((x, j) => (j === i ? c : x)) })
   return (
     <div className="stack">

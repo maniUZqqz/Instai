@@ -127,6 +127,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
     return c
   }
 
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     if (structural) {
       if (hasMedia && !(await confirm({ message: t('sbd.structure_confirm'), confirmLabel: t('common.save'), danger: true }))) return
@@ -284,6 +285,7 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
       onRegenerate()
     }
   }
+  /** مورد را تأیید می‌کند. */
   const approve = () => server && act.run(async () => { await api.post(`/shots/${server.id}/approve`, { approved: !server.approved }); onChanged() })
   return (
     <div className={'shot-card' + (server?.approved ? ' approved' : '')}>

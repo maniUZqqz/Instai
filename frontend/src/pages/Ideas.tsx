@@ -67,6 +67,7 @@ export default function IdeasPage() {
     return new Map((d?.ideas ?? []).map((i) => [i.key, ideaHaystack(i, d!)]))
   }, [q.data])
   const collectionTags = q.data?.collections?.find((c) => c.key === collection)?.tags
+  /** فهرستِ مورد نیاز را می‌سازد. */
   const list = useMemo(
     () =>
       (q.data?.ideas ?? []).filter(
@@ -92,6 +93,7 @@ export default function IdeasPage() {
     setOpen(i.key)
     window.setTimeout(() => document.getElementById('idea-' + i.key)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50)
   }
+  /** مورد را علامت می‌زند (مثلاً مورد علاقه یا خوانده). */
   const mark = async (i: BankIdea, p: { favorite?: boolean; hidden?: boolean }) => {
     const r = await act.run(() => api.post<BankIdea>(`/ideas/${i.key}/mark`, p))
     if (r) q.reload()
@@ -224,10 +226,12 @@ function IdeaCard({ idea: i, cats, open, onToggle, onFav, onHide, onStart, onEdi
   const act = useAction()
   const cat = cats.find((c) => c.key === i.category)
   const premise = ideaText(i, 'premise', lang)
+  /** از مورد یک کپی می‌سازد. */
   const duplicate = async () => {
     const r = await act.run(() => api.post<BankIdea>(`/ideas/${i.key}/duplicate`, {}), { success: t('lib.duplicated') })
     if (r) onChanged()
   }
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ message: t('lib.delete_confirm', { name: ideaText(i, 'title', lang) }), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/ideas/${i.key}`); onChanged() }, { success: t('common.deleted') })
@@ -281,6 +285,7 @@ function StartPanel({ idea, onClose, onStarted }: { idea: BankIdea; onClose: () 
   const list = (pages.data ?? []).filter((p) => p.status === 'active')
   const useLook = mode === 'new' || ownLook
   const ready = (mode === 'new' ? pageName.trim() : pageId) && (!useLook || look.style_key)
+  /** به مرحله یا مسیرِ بعدی می‌رود. */
   const go = async () => {
     const body: Record<string, unknown> = { language, episodes: episodes ?? idea.episodes }
     if (mode === 'new') body.page_name = pageName.trim()
@@ -345,6 +350,7 @@ function GenerateBar({ categories, category, onDone }: { categories: IdeasPayloa
   const [count, setCount] = useState<number | null>(5)
   const [instruction, setInstruction] = useState('')
   const run = useJobRunner({
+    /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
     onSucceeded: (j) => {
       toast.ok(t('ideas.gen_done', { n: (j.result?.created as string[] | undefined)?.length ?? 0 }))
       onDone()
@@ -378,9 +384,11 @@ function IdeaEditor({ draft, categories, formats, onClose, onSaved }: { draft: P
   const lib = useLibrary()
   const act = useAction()
   const [d, setD] = useState<Partial<BankIdea>>(draft)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<BankIdea>) => setD((x) => ({ ...x, ...p }))
   const isNew = !draft.key
   const valid = (d.title_fa?.trim() || d.title_en?.trim()) && (d.logline_fa?.trim() || d.logline_en?.trim())
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const body = { ...d, tags: d.tags ?? [] }
     const r = await act.run(() => (isNew ? api.post<BankIdea>('/ideas', body) : api.patch<BankIdea>(`/ideas/${draft.key}`, body)), { success: t('common.saved') })

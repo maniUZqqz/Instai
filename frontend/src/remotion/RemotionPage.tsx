@@ -101,6 +101,7 @@ function SetupCard({ st, reload }: { st: RmStatus; reload: () => void }) {
   const { t, lang } = useI18n()
   const act = useAction()
   const runner = useJobRunner({ onFinished: reload })
+  /** یک ردیف را می‌سازد/نشان می‌دهد. */
   const row = (ok: boolean, label: string, detail: string) => (
     <div className="row" style={{ gap: '0.5rem' }}>
       <Badge tone={ok ? 'ok' : st.state === 'running' ? 'info' : 'warn'}>{ok ? t('rm.setup.ok') : st.state === 'running' ? t('rm.setup.running') : t('rm.setup.missing')}</Badge>
@@ -108,6 +109,7 @@ function SetupCard({ st, reload }: { st: RmStatus; reload: () => void }) {
       <span className="small muted ltr" dir="ltr">{detail}</span>
     </div>
   )
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = () => void act.run(() => runner.start(() => api.post('/remotion/setup', {})), { success: t('rm.setup.started') })
   return (
     <Card title={t('rm.setup.title')} actions={<Badge tone={st.ready ? 'ok' : st.state === 'error' ? 'err' : st.state === 'running' ? 'info' : 'warn'}>{st.ready ? t('rm.setup.ready') : st.state === 'error' ? t('rm.setup.failed') : st.state === 'running' ? t('rm.setup.running') : t('rm.setup.not_ready')}</Badge>}>
@@ -162,7 +164,9 @@ function useSeen<T extends Element>(): [RefObject<T>, boolean] {
 const KitChip = memo(function KitChip({ k, active, onPick, lang, def, sample }: { k: RmKit; active: boolean; onPick: () => void; lang: 'fa' | 'en'; def: CompositionDef; sample: Values }) {
   const p = k.palette
   const [ref, seen] = useSeen<HTMLButtonElement>()
+  /** فراداده‌ی مورد را برمی‌گرداند. */
   const meta = useMemo(() => metaFor(def.id, { ...sample, size: 'landscape' }), [def.id, sample])
+  /** ورودی‌های ترکیب را می‌سازد. */
   const inputProps = useMemo(() => ({ ...sample, kit: k as unknown as StyleKit, size: 'landscape' as const, fontBase: 'page' }), [sample, k])
   return (
     <button ref={ref} type="button" className={'cur-pkg rm-kit' + (active ? ' picked' : '')} aria-pressed={active} onClick={onPick} data-testid={'rm-style-' + k.key} style={{ textAlign: 'start', cursor: 'pointer', padding: '0.4rem 0.5rem' }}>
@@ -192,6 +196,7 @@ function CodeView({ def, code }: { def: CompositionDef; code: RmCode | undefined
   const shared = code?.shared ?? []
   const shown = file ? shared.find((s) => s.file === file) : comp
   const text = (shown && 'code' in shown ? shown.code : '') || ''
+  /** متن را در حافظهٔ موقتِ سیستم کپی می‌کند. */
   const copy = () => {
     try {
       void navigator.clipboard?.writeText(text)
@@ -275,6 +280,7 @@ function PlanFromText({ lang, style, size, onPlan }: { lang: 'fa' | 'en'; style:
   const act = useAction()
   const [text, setText] = useState('')
   const [secs, setSecs] = useState<number | null>(10)
+  /** مقدارِ مورد نیاز را می‌سازد. */
   const make = () =>
     void act.run(async () => {
       const r = await api.post<MotionNarrationPlan>('/motion/plan/fallback', { narration: text, seconds: secs ?? 10, style, size, lang })
@@ -296,6 +302,7 @@ export default function RemotionPage() {
   const { t, lang } = useI18n()
   useTitle(t('rm.title'))
   const act = useAction()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const status = useQuery<RmStatus>('/remotion/status', { interval: (d) => (d && d.ready ? 20000 : 2500) })
   const kits = useQuery<{ kits: RmKit[]; default: string; groups?: { key: string; fa: string; en: string }[] }>('/remotion/kits')
   const [tab, setTab] = useStored<TabKey>('rm.tab', 'preview')
@@ -327,6 +334,7 @@ export default function RemotionPage() {
   const draft = drafts[def.id] ?? initialDraft(def, lang)
   const setDraft = (d: Draft) => setDrafts((all) => ({ ...all, [def.id]: d }))
   const playerRef = useRef<PlayerRef>(null)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => renders.reload() })
   const lastPlan = useRef<Values | undefined>(undefined)
 
@@ -335,12 +343,15 @@ export default function RemotionPage() {
   const [styleGroup, setStyleGroup] = useState('all')
   const list = styleGroup === 'all' ? all : all.filter((k) => k.group === styleGroup)
   const kit: RmKit | undefined = all.find((k) => k.key === styleKey) ?? all.find((k) => k.key === kits.data?.default) ?? all[0]
+  /** ورودی‌های لازم را می‌سازد. */
   const props = useMemo(() => propsOf(def, draft, lastPlan.current), [def, draft])
   if (def.id === 'ScenePlan' && props.spec) lastPlan.current = props.spec
   const planError = def.id === 'ScenePlan' ? parsePlan(draft.texts.spec ?? '').error : undefined
   // every style card shows the composition with its OWN sample texts (not the ones being typed): the cards do not redraw at every keystroke
   const sample = useMemo(() => propsOf(def, initialDraft(def, lang)), [def, lang])
+  /** فراداده‌ی مورد را برمی‌گرداند. */
   const meta = useMemo(() => metaFor(def.id, { ...props, size }), [def, props, size])
+  /** ورودی‌های ترکیب را می‌سازد. */
   const inputProps = useMemo(() => ({ ...props, kit: (kit ?? undefined) as StyleKit | undefined, size, fontBase: 'page' }), [props, kit, size])
 
   // a language switch re-seeds the sample texts of compositions the owner has not edited
@@ -348,6 +359,7 @@ export default function RemotionPage() {
     setDrafts({})
   }, [lang])
 
+  /** رندر را در صف می‌گذارد. */
   const render = (still?: number) => {
     if (!kit) return
     void act.run(() => runner.start(() => api.post('/remotion/render', { composition: def.id, props, style: kit.key, size, ...(still !== undefined ? { still } : {}) })), {

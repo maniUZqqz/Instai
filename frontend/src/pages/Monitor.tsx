@@ -17,7 +17,9 @@ export default function Monitor() {
   const [logJob, setLogJob] = useState<Job | null>(null)
   const [filter, setFilter] = useState<'all' | 'failed'>('all')
   const act = useAction()
+  /** عملِ جاری را لغو می‌کند. */
   const cancel = (j: Job) => act.run(async () => { await api.post(`/jobs/${j.id}/cancel`, {}); q.reload() }, { success: t('mon.cancel_sent') })
+  /** عمل را دوباره امتحان می‌کند. */
   const retry = (j: Job) => act.run(async () => { await api.post(`/jobs/${j.id}/retry`, {}); q.reload() }, { success: t('mon.retried') })
   return (
     <div className="stack-lg">
@@ -177,6 +179,7 @@ function LogViewer({ job, onClose }: { job: Job; onClose: () => void }) {
     stick.current = true
     let alive = true
     let timer: number | undefined
+    /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
     const tick = async () => {
       try {
         const more = await api.get<JobLogLine[]>(`/jobs/${job.id}/logs?after=${last.current}`)

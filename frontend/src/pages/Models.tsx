@@ -274,6 +274,7 @@ function ComfyCard({ m }: { m: ModelsFound }) {
   const { t, f } = useI18n()
   const act = useAction()
   const toast = useToast()
+  /** کارِ مربوطه را شروع می‌کند. */
   const start = async () => {
     const r = await act.run(() => api.post<{ started: boolean; already_running: boolean }>('/models/comfyui/start', {}))
     if (r) toast.ok(r.already_running ? t('mdl.comfy_already') : t('mdl.comfy_starting'))
@@ -539,6 +540,7 @@ function PathsCard({ m, onSaved }: { m: ModelsFound; onSaved: (p: ModelsFound) =
   const act = useAction()
   useEffect(() => setText(m.manual.join('\n')), [m.manual])
   useEffect(() => setComfyDir(m.comfyui_dir), [m.comfyui_dir])
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const paths = text.split('\n').map((s) => s.trim()).filter(Boolean)
     const p = await act.run(() => api.put<ModelsFound>('/models/paths', { paths, comfyui_dir: comfyDir.trim() }), { success: t('common.saved') })

@@ -23,6 +23,7 @@ export function ScheduleField({ onChange, initial }: { onChange: (w: When) => vo
     onChange(mode === 'at' ? { mode: 'at', time } : mode === 'window' ? { mode: 'window' } : { mode: 'now' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, time])
+  /** یک مورد را برمی‌گزیند. */
   const pick = (m: 'now' | 'at' | 'window') => { setSeeded(true); setMode(m) }          // a choice the person made is never overwritten by the saved default arriving late
   const win = cfg.data?.download_window ?? '02:00-07:00'
   const opt = (m: 'now' | 'at' | 'window', label: string, extra?: React.ReactNode) => (

@@ -82,6 +82,7 @@ export const QaProbe: React.FC = () => {
     if (!ctx.fonts || done.current) return;
     done.current = true;
     let n = 0;
+    /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
     const tick = () => {
       if (++n < 4) {
         requestAnimationFrame(tick);

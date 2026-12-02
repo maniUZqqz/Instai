@@ -10,6 +10,7 @@ import { useL } from './useL'
 /** هوکِ تنظیمِ یک پارامترِ query آدرس. */
 function useParamSetter() {
   const [params, setParams] = useSearchParams()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = useCallback(
     (next: Record<string, number | null>) => {
       const p = new URLSearchParams(params)

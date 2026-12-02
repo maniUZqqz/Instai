@@ -111,11 +111,13 @@ function DeviceCard({ d, w, tasks, onChanged }: { d: Device; w?: WorkerRow; task
   const bench = w ? tasks.find((t) => t.kind === 'bench.node' && t.worker === d.name && (t.status === 'queued' || t.status === 'running')) : undefined
   const gpuName = d.local ? d.gpu_name : w?.gpu_name
 
+  /** ویرایشِ جزئی را به API می‌فرستد. */
   const patch = (body: Record<string, unknown>, success?: string) =>
     act.run(async () => {
       await api.patch(`/workers/${d.id}`, body)
       onChanged()
     }, { success })
+  /** یک مورد را حذف می‌کند. */
   const remove = async () => {
     if (!(await confirm({ title: s('wk.remove'), message: s('wk.remove_confirm', { name: d.name }), confirmLabel: s('wk.remove'), danger: true }))) return
     await act.run(async () => {
@@ -251,6 +253,7 @@ function PairingPanel({ pairing, lan, onClose }: { pairing: PairingInfo; lan: La
 function TasksTable({ tasks }: { tasks: RemoteTaskRow[] }) {
   const { s, f } = useL()
   if (tasks.length === 0) return <Empty icon="list" title={s('wk.tasks_empty')} text={s('wk.tasks_empty_text')} />
+  /** رنگِ نشان را برمی‌گرداند. */
   const tone = (st: string) => (st === 'succeeded' ? 'ok' : st === 'failed' ? 'err' : st === 'running' ? 'info' : 'neutral')
   return (
     <div className="table-wrap">

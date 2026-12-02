@@ -28,6 +28,7 @@ export function MapStep(p: StepProps) {
   useEffect(() => setNodes(stored), [JSON.stringify(stored)]) // eslint-disable-line react-hooks/exhaustive-deps
   const [instruction, setInstruction] = useState('')
   const act = useAction()
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onSucceeded: () => api.get<Development>(`/series/${dev.series.id}/development`).then(setDev) })
   const dirty = JSON.stringify(nodes) !== JSON.stringify(stored)
   const approved = (dev.ideas[Object.keys(dev.ideas)[0]] ?? []).some((i) => i.status === 'approved') || Object.values(dev.ideas).some((l) => l.some((i) => i.status === 'approved'))
@@ -36,10 +37,14 @@ export function MapStep(p: StepProps) {
     nodes.forEach((n) => m.set(n.parent, [...(m.get(n.parent) ?? []), n]))
     return m
   }, [nodes])
+  /** یک مورد از فهرستِ محلی را به‌روز می‌کند. */
   const upd = (id: string, patch: Partial<MapNode>) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, ...patch } : n)))
   const addChild = (parent: string) => setNodes((ns) => [...ns, { id: `n${Date.now().toString(36)}`, title: '', description: '', parent, kind: parent ? 'ripple' : 'divergence', episode_hint: 0 }])
+  /** یک مورد را حذف می‌کند. */
   const remove = (id: string) => setNodes((ns) => { const me = ns.find((n) => n.id === id); return ns.filter((n) => n.id !== id).map((n) => (n.parent === id ? { ...n, parent: me?.parent ?? '' } : n)) })
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { setDev(await api.put<Development>(`/series/${dev.series.id}/dev/steps/${step.key}/data`, { data: { nodes } })) }, { success: t('common.saved') })
+  /** رندر را در صف می‌گذارد. */
   const render = (parent: string, depth: number): React.ReactNode =>
     (kids.get(parent) ?? []).map((n) => (
       <li key={n.id} style={{ listStyle: 'none' }}>
@@ -103,9 +108,12 @@ export function TimelineStep(p: StepProps) {
   useEffect(() => setRows(stored), [JSON.stringify(stored)]) // eslint-disable-line react-hooks/exhaustive-deps
   const [instruction, setInstruction] = useState('')
   const act = useAction()
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onSucceeded: () => api.get<Development>(`/series/${dev.series.id}/development`).then(setDev) })
   const dirty = JSON.stringify(rows) !== JSON.stringify(stored)
+  /** یک مورد از فهرستِ محلی را به‌روز می‌کند. */
   const upd = (i: number, patch: Partial<Row>) => setRows((rs) => rs.map((r, j) => (j === i ? { ...r, ...patch } : r)))
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { setDev(await api.put<Development>(`/series/${dev.series.id}/dev/steps/${step.key}/data`, { data: { rows, summary: step.data?.summary ?? '' } })) }, { success: t('common.saved') })
   return (
     <StepFrame {...p}>
@@ -172,9 +180,12 @@ export function ProfileStep(p: StepProps) {
   const [chars, setChars] = useState<Ch[]>(stored)
   useEffect(() => setChars(stored), [JSON.stringify(stored)]) // eslint-disable-line react-hooks/exhaustive-deps
   const act = useAction()
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onSucceeded: () => api.get<Development>(`/series/${dev.series.id}/development`).then(setDev) })
   const dirty = JSON.stringify(chars) !== JSON.stringify(stored)
+  /** یک مورد از فهرستِ محلی را به‌روز می‌کند. */
   const upd = (i: number, patch: Partial<Ch>) => setChars((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)))
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { setDev(await api.put<Development>(`/series/${dev.series.id}/dev/steps/${step.key}/data`, { data: { brief, characters: chars } })) }, { success: t('common.saved') })
   const sync = async () => {
     if (dirty) await save()
@@ -243,7 +254,9 @@ export function FactcheckStep(p: StepProps) {
   useEffect(() => setClaims(stored), [JSON.stringify(stored)]) // eslint-disable-line react-hooks/exhaustive-deps
   const act = useAction()
   const dirty = JSON.stringify(claims) !== JSON.stringify(stored)
+  /** یک مورد از فهرستِ محلی را به‌روز می‌کند. */
   const upd = (i: number, patch: Partial<Claim>) => setClaims((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)))
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { await api.patch(`/research-docs/${doc!.id}`, { content: { ...doc!.content, claims } }); reload() }, { success: t('common.saved') })
   const weak = claims.filter((c) => c.stance === 'established' && (c.source_ids?.length ?? 0) === 0).length
   return (

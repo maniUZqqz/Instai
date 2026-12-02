@@ -86,9 +86,12 @@ const VERDICT_TONE: Record<string, 'neutral' | 'ok' | 'warn' | 'err' | 'info'> =
 /** The automatic self-test of the studio pipeline: what was checked by itself, what passed, what was skipped and why (models not installed yet, GPU PC off). */
 function SelfTestCard() {
   const { L, lang, n } = usePL()
+  /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<STPayload>('/studio/selftest', { interval: (d) => (d?.running ? 4000 : false) })
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => q.reload() })
   const text: Record<string, string> = { ok: L('درست', 'Passed'), warn: L('هشدار', 'Warning'), fail: L('خطا', 'Failed'), skip: L('رد شد', 'Skipped'), pending: L('منتظر', 'Waiting') }
+  /** عمل را اجرا می‌کند. */
   const run = (gpu: boolean) => runner.start(() => api.post<{ job: any }>('/studio/selftest', { gpu }))
   const rep = q.data?.report
   const waiting = rep ? rep.checks.filter((c) => c.verdict === 'pending').length : 0           // checks that wait for the GPU PC: "all sound" would be a claim about what has not run
@@ -136,15 +139,19 @@ function StageCard({ s, base, id, scope, stages, onChanged, setPayload }: { s: S
   const [note, setNote] = useState('')
   const [instruction, setInstruction] = useState('')
   const [showVersions, setShowVersions] = useState(false)
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => onChanged() })
   useEffect(() => { if (!editing) setDraft(s.data ?? {}) }, [s.data, editing])
   const names = s.blocked_by.map((k) => { const b = stages.find((x) => x.key === k); return b ? L(b.fa, b.en) : k })
+  /** یک درخواستِ API را می‌فرستد و نتیجه را برمی‌گرداند. */
   const call = async (path: string, body: unknown = {}, method: 'post' | 'put' = 'post') => {
     const d = await act.run(() => (method === 'post' ? api.post<Payload>(`${base}/${s.key}${path}`, body) : api.put<Payload>(`${base}/${s.key}${path}`, body)))
     if (d) setPayload(d)
     return d
   }
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => { if (await call('', { data: draft, note: note || L('ویرایش دستی', 'Edited by hand') }, 'put')) { setEditing(false); setNote('') } }
+  /** تولید با مدل را در صف می‌گذارد. */
   const generate = () => runner.start(() => api.post<{ job: any }>(`${base}/${s.key}/generate`, { instruction, language: lang }))
   const statusText = { empty: L('خالی', 'Empty'), draft: L('پیش‌نویس', 'Draft'), approved: L('تأییدشده', 'Approved'), stale: L('کهنه', 'Stale') }[s.status]
   const where = WHERE[s.key]?.(id, scope)
@@ -292,6 +299,7 @@ function StageView({ s }: { s: Stage }) {
 /** فیلدهای قابلِ ویرایشِ مرحله از طرحِ سرور. */
 function StageFields({ s, data, onChange }: { s: Stage; data: Data; onChange: (d: Data) => void }) {
   const { L, pick } = usePL()
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (k: string, v: unknown) => onChange({ ...data, [k]: v })
   return (
     <div className="stack-sm">

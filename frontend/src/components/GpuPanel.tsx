@@ -189,6 +189,7 @@ function DeepCheck() {
   const { t } = useI18n()
   const act = useAction()
   const [result, setResult] = useState<GpuCheck | null>(null)
+  /** عمل را اجرا می‌کند. */
   const run = async () => {
     const r = await act.run(() => api.post<GpuCheck>('/gpu/check', {}))
     if (r) setResult(r)
@@ -208,6 +209,7 @@ function DeepCheck() {
 /** Result of the deep check: the verdict (big, coloured), then one row per finding with its fix. */
 export function GpuCheckView({ check }: { check: GpuCheck }) {
   const { t, tr, f, lang } = useI18n()
+  /** یک مورد را برمی‌گزیند. */
   const pick = (fa: string, en: string) => (lang === 'en' ? en : fa) || ''
   return (
     <div className="stack-sm">

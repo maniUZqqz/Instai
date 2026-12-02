@@ -22,16 +22,21 @@ export function BibleStep(p: StepProps) {
   const [instruction, setInstruction] = useState('')
   const [keep, setKeep] = useState(false)
   const act = useAction()
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onSucceeded: () => api.get<Development>(`/series/${dev.series.id}/development`).then(setDev) })
   const dirty = JSON.stringify(d) !== JSON.stringify(bible.data)
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<BibleData>) => setD((x) => ({ ...x, ...patch }))
   const updChar = (i: number, patch: Partial<BibleCharacter>) => set({ characters: d.characters.map((c, j) => (j === i ? { ...c, ...patch } : c)) })
   const updArc = (i: number, patch: Partial<BibleData['arcs'][number]>) => set({ arcs: d.arcs.map((a, j) => (j === i ? { ...a, ...patch } : a)) })
+  /** نمایش را دوباره می‌خواند. */
   const refresh = async () => setDev(await api.get<Development>(`/series/${dev.series.id}/development`))
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(() => api.put<Bible>(`/series/${dev.series.id}/bible`, { data: d }), { success: t('common.saved') })
     if (r) await refresh()
   }
+  /** مورد را تأیید می‌کند. */
   const approve = async () => {
     if (dirty) await api.put(`/series/${dev.series.id}/bible`, { data: d }).catch(() => undefined)
     const r = await act.run(() => api.post<{ bible: Bible; synced: { characters_added: number } }>(`/series/${dev.series.id}/bible/approve`, {}))
@@ -40,6 +45,7 @@ export function BibleStep(p: StepProps) {
       await refresh()
     }
   }
+  /** تأییدِ مورد را پس می‌گیرد. */
   const revoke = async () => {
     if (await act.run(() => api.post(`/series/${dev.series.id}/bible/revoke`, {}))) await refresh()
   }

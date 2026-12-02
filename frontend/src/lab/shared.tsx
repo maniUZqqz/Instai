@@ -36,6 +36,7 @@ export function CopyButton({ text, label }: { text: string; label?: string }) {
   const { s } = useL()
   const toast = useToast()
   const [done, setDone] = useState(false)
+  /** متن را در حافظهٔ موقتِ سیستم کپی می‌کند. */
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
@@ -90,6 +91,7 @@ export function PageCharacterPicker({ children }: { children: (p: Picked & { rel
   const act = useAction()
   const [newName, setNewName] = useState('')
 
+  /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = useCallback(
     (next: { page?: number | null; character?: number | null }) => {
       const p = new URLSearchParams(params)

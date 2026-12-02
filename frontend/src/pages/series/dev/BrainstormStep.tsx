@@ -25,10 +25,13 @@ export function BrainstormStep(p: StepProps) {
   const [count, setCount] = useState<number | null>(step.params.count ?? 6)
   const [instruction, setInstruction] = useState('')
   const [adding, setAdding] = useState(false)
+  /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onSucceeded: () => reload() })
   const busy = runner.starting || runner.busy
+  /** فهرستِ موردهای قابلِ نمایش را می‌دهد. */
   const shown = useMemo(() => ideas.filter((i) => (filter === 'all' ? true : filter === 'active' ? i.status !== 'rejected' : i.status === filter)), [ideas, filter])
   const counts = { active: ideas.filter((i) => i.status !== 'rejected').length, approved: ideas.filter((i) => i.status === 'approved').length, rejected: ideas.filter((i) => i.status === 'rejected').length, all: ideas.length }
+  /** تولید با مدل را در صف می‌گذارد. */
   const generate = (moreLike: number[] = []) => runner.start(() => api.post(`/series/${dev.series.id}/ideas/generate`, { board, count: count ?? 6, instruction, more_like: moreLike, language: lang }))
   const merge = async (ai: boolean) => {
     if (ai) {
@@ -92,6 +95,7 @@ function AddIdea({ dev, board, lens, onDone }: StepProps & { board: string; lens
   const { t, tr, lang } = useI18n()
   const act = useAction()
   const [d, setD] = useState({ title: '', logline: '', why: '', details: {} as Record<string, string> })
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(() => api.post(`/series/${dev.series.id}/ideas`, { board, ...d, language: lang }), { success: t('idea.added') })
     if (r) onDone()
@@ -150,8 +154,10 @@ function IdeaCard({ idea, lens, selected, onSelect, reload, busy, onMore, onRefi
   const [ins, setIns] = useState('')
   const [d, setD] = useState({ title: idea.title, logline: idea.logline, why: idea.why, details: idea.details })
   useEffect(() => setD({ title: idea.title, logline: idea.logline, why: idea.why, details: idea.details }), [idea.title, idea.logline, idea.why, idea.details])
+  /** وضعیتِ یک مورد را در سرور عوض می‌کند. */
   const setStatus = (status: string) => act.run(async () => { await api.post(`/ideas/${idea.id}/status`, { status }); reload() })
   const rate = (rating: number) => act.run(async () => { await api.post(`/ideas/${idea.id}/rate`, { rating }); reload() })
+  /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
     const r = await act.run(async () => { await api.patch(`/ideas/${idea.id}`, d); return true }, { success: t('common.saved') })
     if (r) { setEdit(false); reload() }

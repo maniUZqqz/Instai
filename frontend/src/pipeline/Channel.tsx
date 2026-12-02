@@ -53,6 +53,7 @@ export function ChannelTab({ seriesId, page }: { seriesId: number; page: PageDet
   const castOptions = chars.data ?? page?.characters ?? []
   const act = useAction()
   const confirm = useConfirm()
+  /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const planJob = useJobRunner({ onFinished: () => q.reload() })
   const [instruction, setInstruction] = useState('')
   const [slate, setSlate] = useState<Row[] | null>(null)
@@ -63,11 +64,13 @@ export function ChannelTab({ seriesId, page }: { seriesId: number; page: PageDet
   const p = q.data
   const ch = p.channel
   const put = async (body: Record<string, unknown>) => { const d = await act.run(() => api.put<Payload>(`/series/${seriesId}/channel`, body)); if (d) q.setData(d); return d }
+  /** یک درخواستِ POST می‌فرستد. */
   const post = async (path: string, body: unknown = {}) => { const d = await act.run(() => api.post<Payload>(`/series/${seriesId}/channel/${path}`, body)); if (d) { q.setData(d); if (path === 'template') chars.reload() } }
   const dirty = JSON.stringify(slate) !== JSON.stringify(ch.slate)
   const setRow = (i: number, k: keyof Row, v: unknown) => setSlate(slate.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
   const split = (s: string) => s.split(/[،,\n]/).map((x) => x.trim()).filter(Boolean)
   const row = slate[sel - 1]
+  /** مشکل‌های مربوط به یک مورد را برمی‌گرداند. */
   const issuesOf = (nr: number) => [...p.validation.errors.map((i): Issue & { err: boolean } => ({ ...i, err: true })), ...p.validation.warnings.map((i): Issue & { err: boolean } => ({ ...i, err: false }))].filter((i) => i.episode === nr)
   const globalIssues = [...p.validation.errors.map((i): Issue & { err: boolean } => ({ ...i, err: true })), ...p.validation.warnings.map((i): Issue & { err: boolean } => ({ ...i, err: false }))].filter((i) => !i.episode)
   const total = p.beats.length ? p.beats[p.beats.length - 1].end_sec : 1

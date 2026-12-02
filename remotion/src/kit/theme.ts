@@ -70,6 +70,7 @@ export function normalizeKit(raw?: Partial<StyleKit> | null): StyleKit {
   const p = (r.palette ?? {}) as Partial<Palette>
   const t = (r.typography ?? {}) as Partial<Typography>
   const d = DEFAULT_KIT
+  /** یک مورد را برمی‌گزیند. */
   const pick = <T extends string>(v: unknown, allowed: readonly T[], fb: T): T => (allowed.includes(v as T) ? (v as T) : fb)
   return {
     key: String(r.key || d.key),
