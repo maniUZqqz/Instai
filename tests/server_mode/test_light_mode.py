@@ -83,3 +83,24 @@ def test_the_page_carries_the_banner_script(web):
     assert js.status_code == 200
     body = b"".join(js.streaming_content) if getattr(js, "streaming", False) else js.content
     assert b"gpu_pc_only" in body and "کامپیوترِ گرافیکی".encode() in body
+
+
+def test_the_worker_sentence_marker_still_matches_the_ui_text():
+    """نوار، جملهٔ «کارگر اجرا نیست؛ START.bat را اجرا کنید» را با نشانهٔ `START.bat` پیدا و عوض می‌کند. اگر کسی متنِ رابط (`dash.worker_down`) را بی‌این نشانه
+    عوض کند، این آزمون می‌شکند تا نوار از کار نیفتد؛ و متنِ جایگزین از `/api/system/mode` می‌آید."""
+    import re
+    from pathlib import Path
+
+    from django.conf import settings
+
+    base = Path(settings.BASE_DIR)
+    fa = (base / "frontend" / "src" / "i18n" / "fa.ts").read_text(encoding="utf-8")
+    for key in ("dash.worker_down", "mon.worker_down"):
+        line = re.search(r"'" + re.escape(key) + r"':\s*'([^']*)'", fa)
+        assert line and "START.bat" in line.group(1), key
+    js = (base / "instai" / "static" / "light" / "banner.js").read_text(encoding="utf-8")
+    assert "var WORKER_MARK = 'START.bat'" in js
+    from instai.core import lightmode
+
+    p = lightmode.mode_payload()
+    assert "START.bat" not in p["worker_fa"] and PHRASE in p["worker_fa"] and "graphics computer" in p["worker_en"]

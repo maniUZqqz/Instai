@@ -4,7 +4,7 @@
 «بسازد» (هر `queue.enqueue`، هر `get_text_provider`) با خطای ۵۰۳ و کدِ `gpu_pc_only` و جملهٔ «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود» رد می‌شود. دیدن و ویرایشِ داده‌ها
 (صفحه‌ها، سریال‌ها، ایده‌ها، سبک‌ها) آزاد است. مالک روی رایانهٔ GPUدارش (`START.bat`) همچنان همه‌چیز را دارد: آنجا `INSTAI_LIGHT_MODE` تعریف نشده است.
 
-اجزا: `is_light()` (آیا حالتِ سبک روشن است)، `gpu_pc_error()` (خطای استاندارد)، `refuse()` (بالا بردنِ آن)، `mode_payload()` (پاسخِ `/api/system/mode` که نوارِ بالای رابط می‌خواند).
+اجزا: `is_light()` (آیا حالتِ سبک روشن است)، `gpu_pc_error()` (خطای استاندارد)، `refuse()` (بالا بردنِ آن)، `mode_payload()` (پاسخِ `/api/system/mode` که نوارِ پایینِ رابط می‌خواند).
 فراخوان: `jobs/queue.enqueue`، `providers/registry.get_text_provider`، `core/views.mode_view`، `core/insight.inject_scripts`.
 
 Light ("server") mode: the web app only. Anything that would generate something is refused with the Persian sentence the owner asked for."""
@@ -20,6 +20,9 @@ BANNER_FA = ("حالتِ سبک روی سرور: اینجا می‌توانید 
              "روی کامپیوترِ گرافیکی اجرا می‌شود.")
 BANNER_EN = ("Light server mode: you can view and edit data here; generating text, pictures, audio and video "
              "runs on the graphics computer.")
+# replaces the sentence the dashboard shows when no worker runs («کارگر اجرا نیست؛ START.bat را اجرا کنید»), which is right on the owner's PC and wrong here
+WORKER_FA = "حالتِ سبکِ سرور: اینجا کارگر اجرا نمی‌شود؛ این بخش روی کامپیوترِ گرافیکی اجرا می‌شود."
+WORKER_EN = "Light server mode: no worker runs here; this part runs on the graphics computer."
 
 
 def is_light() -> bool:
@@ -45,4 +48,5 @@ def mode_payload() -> dict:
         "insight": bool(getattr(settings, "INSIGHT_ENABLED", False)),
         "message_fa": MESSAGE_FA, "message_en": MESSAGE_EN,
         "banner_fa": BANNER_FA, "banner_en": BANNER_EN,
+        "worker_fa": WORKER_FA, "worker_en": WORKER_EN,
     }
