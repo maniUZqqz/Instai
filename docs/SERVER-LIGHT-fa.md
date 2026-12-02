@@ -30,7 +30,7 @@ InstAI اصلاً برای رایانهٔ GPUدارِ مالک ساخته شده
 همه‌چیز را یک اسکریپت انجام می‌دهد: `deploy/server/instai-server.sh` (جزئیات: [`deploy/server/README-fa.md`](../deploy/server/README-fa.md)).
 
 ```bash
-INSTAI_SRC=/root/instai-work  INSTAI_PUBLIC_HOST=87.107.160.17  bash deploy/server/instai-server.sh install   # بار اول
+INSTAI_SRC=/root/instai-work  INSTAI_PUBLIC_HOST=<آدرسِ-سرور>  bash deploy/server/instai-server.sh install   # بار اول
 INSTAI_SRC=/root/instai-work  bash deploy/server/instai-server.sh update                                      # هر بار که کدِ تازه‌ای در git آمد
 bash deploy/server/instai-server.sh stop      # خاموش کردنِ کامل (داده می‌ماند)
 bash deploy/server/instai-server.sh start
@@ -48,7 +48,7 @@ bash deploy/server/instai-server.sh status
 | تنظیمات (env) | `/etc/instai/instai.env` (فقط root و `instai`) |
 | گواهیِ https و فایلِ رمزِ nginx | `/etc/instai-web/` (پوشه‌ای که کاربرِ nginx می‌خواند) |
 | سرویسِ وب | `instai-web.service` (`127.0.0.1:8771`) |
-| سه تایمرِ nm_insight | `instai-insight-minutely` (هشدار/یادآوری، هر ۲ دقیقه)، `instai-insight-nightly` (تحلیلِ رفتار و پاک‌سازی، ۰۳:۲۰)، `instai-insight-geoip` (ماهی یک بار) |
+| سه تایمرِ nm_insight | `instai-insight-minutely` (هشدار/یادآوری، هر ۵ دقیقه)، `instai-insight-nightly` (تحلیلِ رفتار و پاک‌سازی، ۰۳:۲۰)، `instai-insight-geoip` (ماهی یک بار) |
 | vhostِ nginx (فقط یک فایلِ تازه) | `/www/server/panel/vhost/nginx/zz-instai.conf` ⇐ **https روی پورتِ ۸۷۷۰** |
 | قاعدهٔ فایروال (فقط یک پورتِ تازه) | `ufw allow 8770/tcp` |
 | رمزها (فقط root می‌خواند) | `/root/instai-credentials.txt` |
@@ -85,7 +85,13 @@ InstAI خودش ورود ندارد؛ پس جلوی کلِ سایت یک **رم�
 - `instai-web.service`: حافظه حداکثر ۴۰۰ مگابایت (از ۳۳۰ مگابایت به بعد کند می‌شود)، پردازنده ۵۰٪ یک هسته، `Nice=10`، `OOMScoreAdjust=500` (اگر حافظهٔ سرور تمام شود هسته **اول InstAI را می‌کشد**)، ۴ رشته، نوشتن فقط در `/var/lib/instai`.
 - تایمرها هم سقفِ حافظه و پردازنده و `Nice=15` دارند.
 - اسکریپتِ نصب با کمتر از ۱٫۵ گیگابایت جای خالی روی `/opt` کار نمی‌کند و pip را با قفلِ مشترکِ سرور (`/root/nm-heavy.lock`) اجرا می‌کند.
-- {{MEASURE}}
+- **اندازه‌گیریِ واقعی** (۱۴۰۵/۰۹/۱۱ = ۲۰۲۶-۱۲-۰۲؛ ۳۰ دقیقه، ۶۰ نمونه، هم‌زمان با گشت‌وگارِ یک مرورگرِ واقعی در سایت و ادمین): حافظهٔ `instai-web` میانگین ۷۶ و بیشینه ۸۲ مگابایت (سقف ۴۰۰)، پردازنده میانگین ۰٫۲٪ و بیشینه ۱۲٪ (سقف ۵۰٪)، کمترین حافظهٔ در دسترسِ کلِ سرور ۱۵۹۵ مگابایت، بیشینهٔ بارِ یک‌دقیقه‌ای ۱٫۲۴، هیچ OOM و ری‌استارتِ ناخواسته؛ NM (پورت ۸۰۴۰) و چغر (chagher.ir) در هر ۶۰ نمونه ۲۰۰ ماندند (بیشینهٔ زمانِ پاسخ ۳۱ و ۷۱ میلی‌ثانیه).
+- **ردپا روی دیسک:** محیط مجازی ۱۶۶ مگابایت، کد ۱۴ مگابایت، داده ۲۴ مگابایت، پایگاهِ GeoIP ۱۲۵ مگابایت؛ جمعاً حدود ۳۳۰ مگابایت.
+- **نگهبان:** در آن ۳۰ دقیقه یک اسکریپتِ نگهبان هر ۳۰ ثانیه می‌سنجید و اگر حافظهٔ آزادِ سرور سه نمونهٔ پشتِ هم زیرِ ۲۵۰ مگابایت می‌رفت یا NM/چغر جواب نمی‌دادند، InstAI را خودش خاموش می‌کرد (لازم نشد).
+
+## ۷ـب. آنچه روی سرورِ واقعی با مرورگرِ واقعی آزموده شد
+
+صفحهٔ اولِ InstAI با نوارِ حالتِ سبک (بالای نوارِ رضایت، نه روی آن)؛ جملهٔ «کارگر اجرا نیست؛ START.bat را اجرا کنید» به توضیحِ حالتِ سبک عوض شد؛ ساختِ صفحه ۲۰۱ و کارِ سازنده ۵۰۳ با پیامِ گذرا؛ ورودِ مدیر؛ ۳۹ صفحهٔ گزارشِ ادمین همه ۲۰۰؛ رویدادِ `page_created`؛ نوعِ دستگاه/مرورگر/سیستم‌عامل (رایانه، Chrome، Windows)؛ شهر و کشور از GeoIP (همدان، ایران)؛ لینکِ کمپین با `?via=qr` و ثبتِ کمپین و منبع (`qr / camp-a`) و PNGِ QR؛ ضبطِ نشست و پخشِ آن در ادمین؛ خروجیِ Excel (`.xlsx`) و CSV. همهٔ دادهٔ این آزمون‌ها پس از آزمون پاک شد و ضبطِ نشست دوباره خاموش است.
 
 ## ۸. حریم خصوصی
 
@@ -115,3 +121,4 @@ InstAI خودش ورود ندارد؛ پس جلوی کلِ سایت یک **رم�
 | شهر/کشور خالی است | `sudo -u instai ... manage.py nm_insight_geoip_update` یا تایمرِ ماهانه؛ پایگاه ≈ ۱۲۰ مگابایت جا می‌خواهد. |
 | سرویس بالا نمی‌آید | `systemctl status instai-web` و `journalctl -u instai-web -n 50`؛ اگر «OOM» دیدید سقفِ حافظه را بررسی کنید. |
 | می‌خواهم موقتاً خاموشش کنم | `bash deploy/server/instai-server.sh stop` |
+| ضبطِ نشست کار نمی‌کند | ابتدا در ادمین ← «تنظیمات» روشنش کنید (پیش‌فرض خاموش) و در نوارِ رضایت تیکِ «اجازهٔ ضبط نشست» را بزنید. بستهٔ nm_insight نسخهٔ ۱٫۰٫۲ بخش‌های بزرگ‌تر از ۶۴ کیلوبایت را با `keepalive` می‌فرستد که مرورگر رد می‌کند؛ `static/insight/keepalive-fix.js` این را دور می‌زند (وقتی بسته درست شد برش دارید). |

@@ -14,9 +14,10 @@ Wiring of InstAI to nm_insight: flow-event middleware, Persian admin, tracker in
 from __future__ import annotations
 
 import re
+import zoneinfo
 
 from django.conf import settings
-from django.utils import translation
+from django.utils import timezone, translation
 
 from . import lightmode
 
@@ -37,6 +38,14 @@ FLOW_RULES: list[tuple[str, str, str, str]] = [
     ("POST", r"^/api/covers$", "custom", "cover_made"),
 ]
 _COMPILED = [(method, re.compile(pattern), etype, name) for method, pattern, etype, name in FLOW_RULES]
+
+
+def _tehran():
+    """منطقهٔ زمانیِ تهران برای صفحه‌های `/admin/`؛ فقط وقتی لازم است ساخته می‌شود (روی ویندوزِ بدونِ `tzdata` نبودنش نباید رابطِ مالک را بشکند) و اگر ساخته نشد None."""
+    try:
+        return zoneinfo.ZoneInfo("Asia/Tehran")
+    except Exception:  # noqa: BLE001
+        return None
 
 
 def enabled() -> bool:
@@ -91,7 +100,8 @@ class FlowEventsMiddleware:
 
 
 class AdminLanguageMiddleware:
-    """زبانِ هر درخواست: زیرِ `/admin/` فارسی (و راست‌به‌چپ)، هر جای دیگر «بدونِ ترجمه» (مثلِ وقتی `USE_I18N` خاموش بود) تا پیام‌های API عوض نشوند."""
+    """زبان و ساعتِ هر درخواست: زیرِ `/admin/` فارسی (و راست‌به‌چپ) با ساعتِ تهران، هر جای دیگر «بدونِ ترجمه» (مثلِ وقتی `USE_I18N` خاموش بود) و با ساعتِ پیش‌فرضِ تنظیمات
+    تا پیام‌های API و زمان‌بندیِ برنامه عوض نشوند."""
 
     def __init__(self, get_response):
         """زنجیرهٔ middlewareِ Django را نگه می‌دارد."""
@@ -101,8 +111,12 @@ class AdminLanguageMiddleware:
         """زبانِ رشتهٔ فعلی را برای همین درخواست تعیین می‌کند و درخواست را ادامه می‌دهد."""
         if request.path.startswith("/admin/"):
             translation.activate("fa")
+            tz = _tehran()
+            if tz is not None:
+                timezone.activate(tz)
         else:
             translation.deactivate_all()
+            timezone.deactivate()
         return self.get_response(request)
 
 

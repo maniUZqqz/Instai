@@ -111,10 +111,19 @@ def test_api_answers_stay_untranslated(web):
             """مسیر را نگه می‌دارد."""
             self.path = path
 
+    from django.utils import timezone
+
+    def get_response(request):
+        """زبان و ساعتِ فعالِ لحظهٔ اجرا را یادداشت می‌کند."""
+        seen["lang"] = translation.get_language()
+        seen["tz"] = timezone.get_current_timezone_name()
+        return None
+
+    mw = AdminLanguageMiddleware(get_response)
     mw(R("/admin/"))
-    assert seen["lang"] == "fa"
+    assert seen["lang"] == "fa" and seen["tz"] == "Asia/Tehran"
     mw(R("/api/pages"))
-    assert seen["lang"] is None
+    assert seen["lang"] is None and seen["tz"] == timezone.get_default_timezone_name()
     mw(R("/"))
     assert seen["lang"] is None
 

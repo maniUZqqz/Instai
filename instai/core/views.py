@@ -1,4 +1,4 @@
-"""نمایش‌های پایه: سلامت، سخت‌افزار، پخشِ فایل‌های ساخته‌شده (با Range برای پرشِ ویدئو) و پوستهٔ صفحهٔ React. فراخوان: `instai/urls.py` و `core/urls.py`.
+"""نمایش‌های پایه: سلامت، سخت‌افزار، پخشِ فایل‌های ساخته‌شده (با Range برای پرشِ ویدئو) و پوستهٔ صفحهٔ React. فراخوان: `instai/urls.py` و `core/urls.py`. `mode_view` حالتِ سبکِ سرور را می‌گوید و `spa` در حالتِ سرور نوارِ سبک و ردیابِ بازدید را به صفحه می‌چسباند (`core/insight.py`).
 
 Core views: health, hardware detection, media serving (with Range for video seeking) and the SPA shell."""
 from __future__ import annotations

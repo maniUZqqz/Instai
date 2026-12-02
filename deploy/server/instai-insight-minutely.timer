@@ -1,10 +1,10 @@
-# Every 2 minutes (the package suggests every minute; InstAI is a one-owner tool and the server is shared).
+# Every 5 minutes (the package suggests every minute; InstAI is a one-owner tool, the server is shared, and each run costs about 2.5 s of CPU).
 [Unit]
-Description=InstAI nm_insight alerts and reminders (every 2 minutes)
+Description=InstAI nm_insight alerts and reminders (every 5 minutes)
 
 [Timer]
 OnBootSec=3min
-OnUnitActiveSec=2min
+OnUnitActiveSec=5min
 AccuracySec=15s
 Unit=instai-insight-minutely.service
 

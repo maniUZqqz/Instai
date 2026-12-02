@@ -105,7 +105,7 @@ EXTRA: dict[str, str] = {
     "deploy/server/instai-server.sh": "نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).",
     "deploy/server/instai-web.service": "واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.",
     "deploy/server/instai-insight-minutely.service": "کارِ systemd: هشدارها و یادآوری‌های nm_insight (هر دو تا مالک روشن نکند خاموش‌اند).",
-    "deploy/server/instai-insight-minutely.timer": "تایمرِ systemd: اجرای کارِ هشدار/یادآوری هر ۲ دقیقه.",
+    "deploy/server/instai-insight-minutely.timer": "تایمرِ systemd: اجرای کارِ هشدار/یادآوری هر ۵ دقیقه.",
     "deploy/server/instai-insight-nightly.service": "کارِ systemd: تحلیلِ رفتارِ شبانه و پاک‌سازیِ دادهٔ قدیمیِ nm_insight.",
     "deploy/server/instai-insight-nightly.timer": "تایمرِ systemd: هر شب ساعت ۰۳:۲۰.",
     "deploy/server/instai-insight-geoip.service": "کارِ systemd: به‌روزرسانیِ پایگاهِ شهر/کشورِ آی‌پی (DB-IP، حدود ۱۲۰ مگابایت).",

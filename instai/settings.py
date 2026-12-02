@@ -1,4 +1,4 @@
-"""تنظیماتِ Django برای InstAI (برنامهٔ محلی و تک‌کاربره): خواندنِ `.env`، کلیدِ ثابتِ هر نصب، HOST/PORT (پیش‌فرض 127.0.0.1:8765)، پوشه‌های data/media/models/tools، پایگاهِ SQLite در حالتِ WAL، DRF با خطای یکسان، لاگِ JSON بی‌راز و برنامه‌های نصب‌شده (`INSTALLED_APPS`). در آزمون (`INSTAI_TESTING` یا pytest) دادهٔ موقت استفاده می‌شود.
+"""تنظیماتِ Django برای InstAI (برنامهٔ محلی و تک‌کاربره): خواندنِ `.env`، کلیدِ ثابتِ هر نصب، HOST/PORT (پیش‌فرض 127.0.0.1:8765)، پوشه‌های data/media/models/tools، پایگاهِ SQLite در حالتِ WAL، DRF با خطای یکسان، لاگِ JSON بی‌راز و برنامه‌های نصب‌شده (`INSTALLED_APPS`). در آزمون (`INSTAI_TESTING` یا pytest) دادهٔ موقت استفاده می‌شود. با دو کلیدِ `INSTAI_LIGHT_MODE` و `INSTAI_INSIGHT` (پیش‌فرض خاموش؛ فقط روی سرور) «حالتِ سبکِ سرور» و بخشِ «کنترل بازدید و بازخورد مارکتینگ» (مدیریتِ Django + nm_insight) هم اضافه می‌شود: `docs/SERVER-LIGHT-fa.md`.
 
 Django settings for InstAI - a local, single-user application."""
 from __future__ import annotations
@@ -182,7 +182,11 @@ USE_I18N = False
 USE_TZ = True
 if INSIGHT_ENABLED:
     USE_I18N = True            # the admin shell is translated; AdminLanguageMiddleware keeps every other URL untranslated
-    TIME_ZONE = "Asia/Tehran"  # what the admin shows; the database keeps UTC (USE_TZ)
+if LIGHT_MODE:
+    # The server clock for reports and day buckets. Only in light mode: the download scheduler of a GPU PC reads "local time" from this
+    # setting (the full suite with INSTAI_INSIGHT=1 caught it), so a PC that only turns the insight section on keeps UTC and the admin shows
+    # Tehran time through AdminLanguageMiddleware instead. The database keeps UTC either way (USE_TZ).
+    TIME_ZONE = "Asia/Tehran"
 
 STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "instai" / "static"]  # the built UI lives in instai/static/app
