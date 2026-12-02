@@ -105,3 +105,21 @@ def test_the_middleware_does_nothing_when_insight_is_off(web, drain, settings):
     settings.INSIGHT_ENABLED = False
     web.post("/api/pages", data=json.dumps(PAGE), content_type="application/json")
     assert [x for x in drain() if x.get("n") == "page_created"] == []
+
+
+def test_the_middleware_starts_the_flusher_thread_once_per_process(monkeypatch):
+    """nm_insight راه‌اندازیِ رشتهٔ فلاشر را فقط بدونِ ردیس خودکار می‌کند؛ روی سرور ردیس هست و بدونِ این، رویدادها هرگز به SQLite نمی‌رسیدند
+    (در اجرای واقعیِ سرور دیده شد). پس ساختنِ middleware آن را صدا می‌زند، و اگر خاموش باشد صدا نمی‌زند."""
+    calls = []
+    monkeypatch.setattr("nm_insight.flusher.maybe_start_thread", lambda: calls.append(1) or True)
+    assert insight.ensure_flusher_thread() is True and calls == [1]
+    insight.FlowEventsMiddleware(lambda request: None)
+    assert calls == [1, 1]
+
+
+def test_the_flusher_thread_is_not_started_when_insight_is_off(monkeypatch, settings):
+    """با `INSIGHT_ENABLED=False` هیچ رشته‌ای راه نمی‌افتد."""
+    calls = []
+    monkeypatch.setattr("nm_insight.flusher.maybe_start_thread", lambda: calls.append(1) or True)
+    settings.INSIGHT_ENABLED = False
+    assert insight.ensure_flusher_thread() is False and calls == []

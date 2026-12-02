@@ -1,6 +1,7 @@
 """اتصالِ InstAI به بستهٔ «کنترل بازدید و بازخورد مارکتینگ» (`nm_insight`)؛ فقط وقتی کار می‌کند که `INSTAI_INSIGHT=1` باشد (روی سرور پیش‌فرض روشن است، روی رایانهٔ مالک خاموش).
 
 این فایل سه چیزِ کوچک می‌دهد:
+- `ensure_flusher_thread()`: رشتهٔ فلاشرِ nm_insight را در همین فرایند راه می‌اندازد (با ردیس هم؛ بسته خودش فقط بدونِ ردیس این کار را می‌کند).
 - `FlowEventsMiddleware`: بعد از هر درخواستِ موفقِ API، اگر آدرسش یکی از «کارهای اصلیِ InstAI» بود (ساختِ صفحه، سریال، قسمت، شروعِ تولید، تحویلِ بسته ...)
   یک رویداد به nm_insight می‌فرستد (`FLOW_RULES`: یک ردیف = یک رویداد). فقط صفِ ردیس/حافظه را پر می‌کند و هرگز خطا نمی‌دهد.
 - `AdminLanguageMiddleware`: مدیریتِ Django را فارسی و راست‌به‌چپ می‌کند و بقیهٔ آدرس‌ها (API) را دقیقاً مثلِ قبل (بدونِ ترجمه) نگه می‌دارد.
@@ -51,13 +52,28 @@ def flow_event_for(method: str, path: str) -> tuple[str, str] | None:
     return None
 
 
+def ensure_flusher_thread() -> bool:
+    """رشتهٔ پس‌زمینهٔ nm_insight را (که صفِ ردیس/حافظه را هر ۲۰ ثانیه در SQLite می‌نویسد) در همین فرایند راه می‌اندازد. بستهٔ nm_insight آن را فقط وقتی
+    خودش راه می‌اندازد که ردیس نباشد؛ روی سرور ردیس هست ولی فرایندِ وب یکی است، پس همین‌جا صدایش می‌زنیم (تایمرِ جدا هر ۳۰ ثانیه گران‌تر است).
+    برمی‌گرداند آیا رشته در حال کار است؛ هرگز خطا نمی‌دهد."""
+    try:
+        if not enabled():
+            return False
+        from nm_insight import flusher
+
+        return bool(flusher.maybe_start_thread())
+    except Exception:  # noqa: BLE001 - analytics must never stop the server from starting
+        return False
+
+
 class FlowEventsMiddleware:
     """بعد از پاسخ، اگر درخواست یکی از `FLOW_RULES` بود و موفق شد (کدِ HTTP کمتر از ۴۰۰)، رویدادش را با `nm_insight.tracking.track` می‌فرستد.
     در حالتِ سبک، کارِ ساختن ۵۰۳ می‌گیرد و پس رویدادی ثبت نمی‌شود (قیف همان‌جا «ریزش» را نشان می‌دهد)."""
 
     def __init__(self, get_response):
-        """زنجیرهٔ middlewareِ Django را نگه می‌دارد."""
+        """زنجیرهٔ middlewareِ Django را نگه می‌دارد و (یک بار برای هر فرایند) رشتهٔ فلاشرِ nm_insight را راه می‌اندازد."""
         self.get_response = get_response
+        ensure_flusher_thread()
 
     def __call__(self, request):
         """درخواست را اجرا می‌کند، سپس (بدونِ اینکه جوابِ کاربر را خراب کند) رویدادِ کار را ثبت می‌کند."""
