@@ -26,49 +26,67 @@ API_VERSION = "v21.0"
 
 
 class PublishAdapter(abc.ABC):
+    """پایهٔ انتزاعیِ آداپتورِ انتشار (name، label، requirements، publish)."""
+
     name = "base"
     label = ""
 
     @abc.abstractmethod
-    def requirements(self, target) -> list[dict]: ...
+    def requirements(self, target) -> list[dict]:
+        """فهرستِ پیش‌نیازها `{key, ok, text}` برای این مقصد."""
+        ...
 
     @abc.abstractmethod
-    def publish(self, publication: Publication) -> dict: ...
+    def publish(self, publication: Publication) -> dict:
+        """انتشارِ یک `Publication` را انجام می‌دهد؛ نتیجه."""
+        ...
 
     def ready(self, target) -> bool:
+        """True اگر همهٔ پیش‌نیازها برقرارند."""
         return all(r["ok"] for r in self.requirements(target))
 
 
 class ManualExport(PublishAdapter):
+    """آداپتورِ پیش‌فرض: بستهٔ ZIP (ویدئو، کاور، کپشن، هشتگ) برای بارگذاریِ دستی؛ حساب یا کلید لازم نیست."""
+
     name, label = "manual", "Manual export package (default)"
 
     def requirements(self, target) -> list[dict]:
+        """همیشه برقرار."""
         return [{"key": "none", "ok": True, "text": "No account or key needed: a ZIP with video, cover, caption, hashtags and a reminder to upload by hand."}]
 
     def publish(self, publication: Publication) -> dict:
+        """بستهٔ تحویل را می‌سازد (`export_package`)."""
         from .services import export_package
 
         return export_package(publication.pk)
 
 
 def feature_enabled() -> bool:
+    """True اگر پرچمِ ویژگیِ آداپتورِ اینستاگرام روشن است."""
     return os.environ.get(FLAG, "").strip().lower() in ("1", "true", "yes", "on")
 
 
 class InstagramGraph(PublishAdapter):
+    """اسکلتِ آداپتورِ رسمیِ Instagram Graph API پشتِ پرچمِ ویژگی (ساختِ کانتینرِ ریلز از یک آدرسِ ویدئوی عمومی، انتشار و پرسیدنِ وضعیت)."""
+
     name, label = "instagram_graph", "Instagram Graph API (official; feature flag, skeleton)"
 
     def __init__(self, session: requests.Session | None = None):
+        """نشستِ HTTP (قابلِ تزریق برای آزمون)."""
         self.http = session or requests.Session()
 
     @staticmethod
     def cfg(target) -> dict:
+        """تنظیماتِ مقصد (دیکشنری)."""
         return (target.config if target is not None else None) or {}
 
     def token(self, target) -> str:
+        """توکنِ دسترسی از متغیرِ محیطی (نامِ آن در تنظیمِ مقصد یا INSTAI_IG_TOKEN)."""
         return os.environ.get(self.cfg(target).get("token_env") or "INSTAI_IG_TOKEN", "").strip()
 
     def requirements(self, target) -> list[dict]:
+        """پیش‌نیازها: پرچم، توکن، شناسهٔ حساب، آدرسِ عمومیِ ویدئو."""
         c = self.cfg(target)
         base = str(c.get("public_base_url") or "").rstrip("/")
         public = base.startswith("https://") and not any(h in base for h in ("localhost", "127.", "192.168.", "10.", "172.16.", "0.0.0.0"))
@@ -82,6 +100,7 @@ class InstagramGraph(PublishAdapter):
         ]
 
     def _call(self, method: str, path: str, target, **params):
+        """یک فراخوانیِ Graph API می‌زند و خطاها را به متنِ قابلِ فهم تبدیل می‌کند."""
         base = str(self.cfg(target).get("graph_base") or GRAPH_BASE).rstrip("/")
         ver = self.cfg(target).get("api_version") or API_VERSION
         try:
@@ -98,6 +117,7 @@ class InstagramGraph(PublishAdapter):
         return r.json()
 
     def publish(self, publication: Publication) -> dict:
+        """سه فراخوانیِ رسمی را انجام می‌دهد (ساختِ کانتینر، انتظار، انتشار)."""
         target = publication.target
         missing = [r["text"] for r in self.requirements(target) if not r["ok"]]
         if missing:
@@ -133,6 +153,7 @@ ADAPTERS = {"manual": ManualExport, "instagram_graph": InstagramGraph}
 
 
 def adapter_for(target) -> PublishAdapter:
+    """آداپتورِ یک مقصد: اینستاگرام Graph اگر حالت api و پرچم روشن؛ وگرنه دستی."""
     if target is not None and target.mode == "api" and target.platform in ("instagram", "ig_reel"):    # the API posts a Reel: the old name and the delivery key mean the same
         return InstagramGraph()
     return ManualExport()
@@ -167,4 +188,5 @@ def why_not_fa(text: str) -> str:
 
 
 def settings_hint() -> dict:
+    """برآوردِ هزینهٔ API (قیمتِ هر هزار توکنِ ورودی/خروجی) از تنظیمات."""
     return {"price_in": settings_store.get_setting("openai_price_in_per_1k"), "price_out": settings_store.get_setting("openai_price_out_per_1k")}

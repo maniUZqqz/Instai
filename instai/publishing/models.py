@@ -1,3 +1,6 @@
+"""مدل‌های انتشار: `PublishTarget` (کجا منتشر می‌شود: پلتفرم، حساب، حالت manual/api، تنظیم)، `Publication` (یک انتشارِ قسمت: کپشن، هشتگ، کاور، زمان،
+وضعیت draft/exported/scheduled/published/failed) و `Notification` (اعلانِ رابط).
+"""
 from __future__ import annotations
 
 from django.db import models
@@ -15,10 +18,14 @@ class PublishTarget(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """به ترتیبِ شناسه."""
+
         ordering = ["id"]
 
 
 class Publication(models.Model):
+    """یک انتشارِ قسمت روی یک مقصد."""
+
     STATUS = [(s, s) for s in ("draft", "exported", "scheduled", "published", "failed")]
     episode = models.ForeignKey("story.Episode", related_name="publications", on_delete=models.CASCADE)
     target = models.ForeignKey(PublishTarget, null=True, blank=True, on_delete=models.SET_NULL, related_name="publications")
@@ -34,6 +41,8 @@ class Publication(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]
 
 
@@ -54,4 +63,6 @@ class Notification(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
+        """تازه‌ترین اول."""
+
         ordering = ["-id"]

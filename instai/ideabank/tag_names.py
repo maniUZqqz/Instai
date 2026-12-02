@@ -1,4 +1,6 @@
-"""Persian names of the idea bank's tags, for the SEARCH of the bank (the same words the idea page shows: frontend/src/ideaTags.ts; a test keeps the two in step).
+"""نام‌های فارسیِ برچسب‌های بانکِ ایده برای «جست‌وجو» (همان واژه‌هایی که صفحهٔ ایده نشان می‌دهد: `frontend/src/ideaTags.ts`؛ آزمون این دو را هم‌گام نگه می‌دارد): کسی که «روان‌شناسی» یا «ورزش» بنویسد ایده‌های مرتبط را پیدا کند. `TAG_FA`.
+
+Persian names of the idea bank's tags, for the SEARCH of the bank (the same words the idea page shows: frontend/src/ideaTags.ts; a test keeps the two in step).
 A person who types «روان‌شناسی» or «ورزش» finds the ideas tagged `psychology` / `sports` even though the stored tag is an English word."""
 from __future__ import annotations
 

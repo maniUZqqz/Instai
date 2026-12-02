@@ -1,4 +1,6 @@
-"""Settings profiles: six reusable kinds. Data is normalised against these defaults (unknown keys dropped, types coerced),
+"""پروفایل‌های تنظیمات: شش نوعِ قابلِ استفادهٔ مجدد (هویت، بصری، صدا، تولید، انتشار، استراتژی). داده در برابرِ پیش‌فرض‌ها نرمال می‌شود (کلید ناشناخته می‌افتد، نوع‌ها درست می‌شوند) تا پروفایل همیشه کامل و امن باشد و بشود به صفحهٔ دیگر کپی کرد. `normalize(kind, data)` و `DEFAULTS`.
+
+Settings profiles: six reusable kinds. Data is normalised against these defaults (unknown keys dropped, types coerced),
 so a profile is always complete and safe to copy to another page."""
 from __future__ import annotations
 
@@ -53,10 +55,12 @@ INT_RANGES = {
 
 
 def default_data(kind: str) -> dict:
+    """رونوشتِ پیش‌فرضِ یک نوعِ پروفایل."""
     return copy.deepcopy(DEFAULTS[kind])
 
 
 def _coerce(value: Any, default: Any) -> Any:
+    """مقدار را به نوعِ پیش‌فرض (bool، int، float، str، list، dict) تبدیل می‌کند."""
     if isinstance(default, bool):
         return bool(value) if not isinstance(value, str) else value.strip().lower() in ("1", "true", "yes")
     if isinstance(default, int) and not isinstance(default, bool):
@@ -78,6 +82,7 @@ def _coerce(value: Any, default: Any) -> Any:
 def normalize_llm(v: Any) -> dict:
     """Keep only known providers and task groups; models are free text (names of installed Ollama models / API models)."""
     def spec(x: Any) -> dict:
+        """مشخصاتِ ارائه‌دهنده/مدلِ یک گروهِ وظیفه را نرمال می‌کند."""
         x = x if isinstance(x, dict) else {}
         prov = str(x.get("provider") or "").strip()
         return {"provider": prov if prov in LLM_PROVIDERS else "", "model": str(x.get("model") or "").strip()[:120]}
@@ -114,6 +119,7 @@ def normalize(kind: str, data: dict | None) -> dict:
 
 
 def validate_techniques(data: dict) -> list[str]:
+    """فن‌های داده‌شده را با `TECHNIQUES` می‌سنجد؛ فهرستِ نامعتبرها."""
     from instai.agents.schemas import TECHNIQUES
 
     return [t for t in data.get("allowed_techniques", []) if t not in TECHNIQUES]

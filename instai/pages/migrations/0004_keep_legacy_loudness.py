@@ -7,6 +7,7 @@ LEGACY_LUFS = -16
 
 
 def pin_legacy(apps, schema_editor):
+    """صفحه‌های ساخته‌شده پیش از 0.16 را روی بلندیِ قدیمی (LUFS ِ پیشین) نگه می‌دارد تا صدای قسمت‌هایشان یک‌دفعه عوض نشود."""
     Profile = apps.get_model("pages", "SettingsProfile")
     Page = apps.get_model("pages", "ContentPage")
     for page in Page.objects.filter(audio_profile__isnull=True):          # a page without an audio profile row reads the default: give it one at -16

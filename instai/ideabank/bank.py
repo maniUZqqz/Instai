@@ -1,4 +1,6 @@
-"""The idea bank: built-in ideas (code) + the owner's ideas (database), search and filters, favourites, and "start a project from this idea".
+"""بانکِ ایده: ایده‌های داخلی (کد) + ایده‌های مالک (دیتابیس)، جست‌وجو و فیلتر، مورد علاقه و «از این ایده پروژه شروع کن» (`start_project` صفحه/سریال می‌سازد و `seed_development` اتاقِ توسعه را پر می‌کند). ایده بذرِ یک سریال است: عنوان، لاگ‌لاین (یک جمله) و قلاب.
+
+The idea bank: built-in ideas (code) + the owner's ideas (database), search and filters, favourites, and "start a project from this idea".
 
 An idea is a seed for a series: a title, a logline (what it is, one sentence) and a hook (the line that opens the video), in Persian and English,
 with a category, tags, the best-fitting format and a few styles that suit it. Starting a project creates a series (and, if asked, a page) with the
@@ -30,6 +32,7 @@ _KEY = re.compile(r"[^a-z0-9_]+")
 
 
 def _s(v: Any, limit: int = 2000) -> str:
+    """رشته را پاک و کوتاه می‌کند."""
     return "" if v is None else str(v).strip()[:limit]
 
 
@@ -63,6 +66,7 @@ def normalize(data: dict | None) -> dict:
 
 
 def _validate(data: dict) -> dict:
+    """دادهٔ ایده را نرمال و وارسی می‌کند (عنوان لازم است)."""
     n = normalize(data)
     if not (n["title_fa"] or n["title_en"]):
         raise DomainError("validation_error", "عنوان ایده لازم است.", http_status=400, details={"title_fa": ["required"]}, message_en="The idea needs a title.")
@@ -75,6 +79,7 @@ def _validate(data: dict) -> dict:
 # ------------------------------------------------------------------ rows
 
 def _user_rows() -> dict[str, UserIdea]:
+    """ایده‌های مالک از دیتابیس (کلید ⇐ ردیف)؛ خطا ⇐ خالی."""
     try:
         return {r.key: r for r in UserIdea.objects.all()}
     except DatabaseError:
@@ -82,6 +87,7 @@ def _user_rows() -> dict[str, UserIdea]:
 
 
 def _marks() -> dict[str, IdeaMark]:
+    """نشانه‌های مالک (مورد علاقه/پنهان) از دیتابیس."""
     try:
         return {m.key: m for m in IdeaMark.objects.all()}
     except DatabaseError:
@@ -89,6 +95,7 @@ def _marks() -> dict[str, IdeaMark]:
 
 
 def _uses() -> dict[str, int]:
+    """شمارِ استفادهٔ هر ایده در پروژه‌ها."""
     from django.db.models import Count
 
     try:
@@ -98,6 +105,7 @@ def _uses() -> dict[str, int]:
 
 
 def _entry(key: str, data: dict, *, builtin: bool, origin: str, based_on: str, marks: dict, uses: dict) -> dict:
+    """یک ردیفِ فهرست (ایده + داخلی؟ + منشأ + نشانه‌ها + استفاده) می‌سازد."""
     m = marks.get(key)
     return {"key": key, "builtin": builtin, "origin": origin, "based_on": based_on, **data, "favorite": bool(m and m.favorite), "hidden": bool(m and m.hidden),
             "uses": uses.get(key, 0)}
@@ -105,10 +113,12 @@ def _entry(key: str, data: dict, *, builtin: bool, origin: str, based_on: str, m
 
 @functools.lru_cache(maxsize=1)
 def _builtin_normalized() -> dict[str, dict]:
+    """ایده‌های داخلیِ نرمال‌شده (کش‌شده)."""
     return {k: normalize(v) for k, v in BUILTIN_IDEAS.items()}
 
 
 def all_ideas() -> list[dict]:
+    """همهٔ ایده‌ها: داخلی + مالک، با نشانه‌ها و شمارِ استفاده."""
     marks, uses = _marks(), _uses()
     out = [_entry(k, dict(v), builtin=True, origin="builtin", based_on="", marks=marks, uses=uses) for k, v in _builtin_normalized().items()]
     out += [_entry(k, normalize(r.data), builtin=False, origin=r.origin, based_on=r.based_on, marks=marks, uses=uses) for k, r in _user_rows().items()]
@@ -116,6 +126,7 @@ def all_ideas() -> list[dict]:
 
 
 def get_idea(key: str) -> dict | None:
+    """یک ایده را با کلید می‌دهد (یا None)."""
     return next((i for i in all_ideas() if i["key"] == key), None)
 
 
@@ -129,6 +140,7 @@ COLLECTIONS = {
 
 
 def in_collection(idea: dict, key: str) -> bool:
+    """True اگر ایده در مجموعهٔ نام‌دار (مثلاً «برای شروع») است."""
     c = COLLECTIONS.get(key)
     return bool(c) and any(t in c["tags"] for t in idea["tags"])
 
@@ -144,6 +156,7 @@ def search_text(idea: dict) -> str:
 
 
 def matches(idea: dict, q: str) -> bool:
+    """True اگر ایده با عبارتِ جست‌وجو می‌خواند (با نام‌های فارسیِ برچسب‌ها)."""
     words = styles.query_words(q)
     if not words:
         return True
@@ -152,6 +165,7 @@ def matches(idea: dict, q: str) -> bool:
 
 def list_ideas(*, q: str = "", category: str = "", tag: str = "", fmt: str = "", favorite: bool = False, source: str = "", include_hidden: bool = False,
                collection: str = "") -> list[dict]:
+    """ایده‌ها را با جست‌وجو، دسته، برچسب، فرمت، مورد علاقه و پنهان فیلتر می‌کند."""
     out = []
     for i in all_ideas():
         if i["hidden"] and not include_hidden:
@@ -194,6 +208,7 @@ def facets(rows: list[dict] | None = None) -> dict:
 
 
 def random_idea(category: str = "") -> dict | None:
+    """یک ایدهٔ تصادفی (در صورتِ دسته، از همان)."""
     rows = list_ideas(category=category)
     return random.choice(rows) if rows else None
 
@@ -201,6 +216,7 @@ def random_idea(category: str = "") -> dict | None:
 # ------------------------------------------------------------------ write
 
 def _unique_key(wanted: str) -> str:
+    """کلیدِ یکتا (در برابرِ داخلی‌ها و مالک) برای ایدهٔ تازه."""
     taken = set(BUILTIN_IDEAS) | set(_user_rows())
     base = _KEY.sub("_", (wanted or "idea").lower()).strip("_")[:40] or "idea"
     key, n = f"u_{base}", 2
@@ -211,6 +227,7 @@ def _unique_key(wanted: str) -> str:
 
 
 def create_idea(data: dict, *, origin: str = "user", based_on: str = "") -> dict:
+    """ایدهٔ مالکِ تازه می‌سازد."""
     norm = _validate(data)
     key = _unique_key(norm["title_en"] or norm["logline_en"] or "idea")
     UserIdea.objects.create(key=key, data=norm, origin=origin, based_on=based_on)
@@ -218,6 +235,7 @@ def create_idea(data: dict, *, origin: str = "user", based_on: str = "") -> dict
 
 
 def update_idea(key: str, data: dict) -> dict:
+    """ایدهٔ مالک را ویرایش می‌کند (داخلی را نمی‌شود)."""
     if key in BUILTIN_IDEAS:
         raise DomainError("conflict", "ایده‌های آماده فقط‌خواندنی‌اند؛ از آن کپی بگیرید.", message_en="Built-in ideas are read-only; make a copy first.")
     row = UserIdea.objects.filter(key=key).first()
@@ -230,6 +248,7 @@ def update_idea(key: str, data: dict) -> dict:
 
 
 def delete_idea(key: str) -> None:
+    """ایدهٔ مالک را حذف می‌کند (داخلی را نمی‌شود)."""
     if key in BUILTIN_IDEAS:
         raise DomainError("conflict", "ایده‌های آماده حذف نمی‌شوند؛ می‌توانید پنهانشان کنید.", message_en="Built-in ideas cannot be deleted; hide them instead.")
     n, _ = UserIdea.objects.filter(key=key).delete()
@@ -239,6 +258,7 @@ def delete_idea(key: str) -> None:
 
 
 def duplicate_idea(key: str, overrides: dict | None = None) -> dict:
+    """ایده را کپی می‌کند (با تغییرهای اختیاری)."""
     src = get_idea(key)
     if not src:
         raise DomainError("not_found", http_status=404)
@@ -252,6 +272,7 @@ def duplicate_idea(key: str, overrides: dict | None = None) -> dict:
 
 
 def set_mark(key: str, *, favorite: bool | None = None, hidden: bool | None = None) -> dict:
+    """مورد علاقه یا پنهان بودنِ یک ایده را ثبت می‌کند."""
     if not get_idea(key):
         raise DomainError("not_found", http_status=404)
     m, _ = IdeaMark.objects.get_or_create(key=key)
@@ -279,6 +300,7 @@ def add_generated(items: list[dict], category: str) -> list[dict]:
 
 
 def _format_of(kind: str | None, category: str) -> str:
+    """فرمتِ محتوا برای نوعِ ایده و دسته."""
     if kind in ("story", "mystery"):
         return formats.CUSTOM
     if kind == "character":
@@ -303,6 +325,7 @@ def start_project(key: str, data: dict) -> dict:
     lang = data.get("language") if data.get("language") in ("fa", "en") else "fa"
 
     def pick(base: str) -> str:
+        """متنِ ایده را به زبانِ پروژه (فارسی یا انگلیسی) برمی‌دارد."""
         a, b = idea[f"{base}_fa"], idea[f"{base}_en"]
         return (a or b) if lang == "fa" else (b or a)
 
@@ -353,6 +376,7 @@ def seed_development(series, idea: dict, lang: str) -> None:
     from instai.studio import services as studio
 
     def pick(base: str) -> str:
+        """همان برای ورودیِ اتاقِ توسعه."""
         a, b = idea[f"{base}_fa"], idea[f"{base}_en"]
         return (a or b) if lang == "fa" else (b or a)
 
@@ -380,6 +404,7 @@ def start_idea_of(series) -> dict | None:
 
 
 def _aspect_of(style_key: str) -> str:
+    """نسبتِ تصویرِ پیش‌فرضِ یک سبک."""
     st = styles.get_style(style_key) or {}
     a = (st.get("gen") or {}).get("aspect") or "9:16"
     return a if a in ("9:16", "1:1", "16:9", "4:5") else "9:16"

@@ -1,4 +1,6 @@
-"""Built-in ideas: psychology and personal development (explainers about well-known, documented ideas; no invented figures)."""
+"""ایده‌های داخلی: روان‌شناسی و رشدِ فردی (توضیحِ ایده‌های شناخته‌شده و مستند؛ بدونِ عددِ ساختگی).
+
+Built-in ideas: psychology and personal development (explainers about well-known, documented ideas; no invented figures)."""
 from __future__ import annotations
 
 from .seed_base import bundle, idea

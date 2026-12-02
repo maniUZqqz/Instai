@@ -1,4 +1,6 @@
-"""Built-in ideas: economy, success and business (concepts and made-up stories; no real people, no invented statistics)."""
+"""ایده‌های داخلی: اقتصاد، موفقیت و کسب‌وکار (مفهوم‌ها و داستان‌های ساختگی؛ بدونِ آدمِ واقعی و آمارِ ساختگی).
+
+Built-in ideas: economy, success and business (concepts and made-up stories; no real people, no invented statistics)."""
 from __future__ import annotations
 
 from .seed_base import bundle, idea

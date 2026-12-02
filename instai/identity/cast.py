@@ -1,4 +1,6 @@
-"""A ready-made cast: create the characters of a story / season template on a page and draw + lock their stick identity (no GPU, no model).
+"""بازیگرانِ آماده: شخصیت‌های یک قالبِ داستان/فصل را روی یک صفحه می‌سازد و هویتِ چوبیِ آن‌ها را می‌کشد و قفل می‌کند (بدونِ GPU و مدل). قالب‌های داستانِ انتخابی و مینی‌سریال از آن استفاده می‌کنند تا «از یک داستانِ آماده شروع کن» بلافاصله بازیگرِ قفل‌شده بدهد.
+
+A ready-made cast: create the characters of a story / season template on a page and draw + lock their stick identity (no GPU, no model).
 
 Used by the choice-story and mini-series templates, so "start from a ready story" gives the owner characters that already look the same in every picture. A character that
 already exists on the page (same name) is kept as it is: a locked identity is never touched, a draft one is drawn again from the template's look only when it has none.

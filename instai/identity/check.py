@@ -1,4 +1,6 @@
-"""The consistency check: is the character in this picture still the locked character?
+"""بررسیِ ثبات: آیا شخصیتِ این تصویر هنوز همان شخصیتِ قفل‌شده است؟ سه لایه، ارزان‌ترین اول (همه جز اولی اختیاری): (۱) کلیدِ رنگ: هر رنگِ امضای پالتِ قفل‌شده (مو، لباس، تأکید) به‌اندازهٔ کافی در تصویر باشد، (۲) شباهتِ امضای تصویر با مرجع، (۳) مدلِ بینایی (Ollama) برگه و تصویر را مقایسه کند. فراخوان: identity/api.py.
+
+The consistency check: is the character in this picture still the locked character?
 
 Three layers, cheapest first, all optional except the first:
   1. colour key - every signature colour of the locked palette (hair, outfit, accent...) must be visible in the picture. Exact for flat 2D,
@@ -32,6 +34,7 @@ VISION_OK = 7.0
 
 
 def _rgb(hx: str) -> tuple[int, int, int]:
+    """رنگِ hex را به سه‌تایی."""
     h = hx.lstrip("#")
     return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
 
@@ -98,6 +101,7 @@ def check_image(image_path: Path, lock: CharacterLock, sheet_path: Path | None =
 # ------------------------------------------------------------------ vision (optional)
 
 def _b64_png(path: Path, size: int = 768) -> str:
+    """تصویر را به base64 PNG (با کوچک‌کردن) برای مدلِ بینایی درمی‌آورد."""
     with Image.open(path) as im:
         im = im.convert("RGB")
         im.thumbnail((size, size))
@@ -107,6 +111,7 @@ def _b64_png(path: Path, size: int = 768) -> str:
 
 
 def _vision_model(url: str) -> str:
+    """نامِ مدلِ بینایی نصب‌شده در Ollama یا رشتهٔ خالی."""
     from instai.providers.ollama import OllamaProvider
 
     try:
@@ -139,6 +144,7 @@ def vision_call(sheet: Path, image: Path, name: str, url: str, model: str) -> di
 
 
 def vision_check(sheet: Path, image: Path, name: str) -> dict | None:
+    """برگهٔ مرجع و تصویر را با مدلِ بینایی مقایسه می‌کند؛ نتیجه یا None اگر مدل نیست."""
     from instai.core import settings_store
 
     url = str(settings_store.effective("ollama_url"))
@@ -154,6 +160,7 @@ def vision_check(sheet: Path, image: Path, name: str) -> dict | None:
 # ------------------------------------------------------------------ shots and episodes
 
 def current_keyframe(shot) -> Asset | None:
+    """کیفریمِ جاریِ یک نما یا None."""
     return Asset.objects.filter(shot=shot, role="keyframe", is_current=True).order_by("-version").first()
 
 
@@ -188,6 +195,7 @@ def check_shot(shot, ep, *, deep: bool = False) -> list[ConsistencyCheck]:
 
 
 def check_dict(c: ConsistencyCheck) -> dict:
+    """یک `ConsistencyCheck` را برای API می‌سازد."""
     return {"id": c.pk, "character": c.character_id, "character_name": c.character.name, "shot": c.shot_id, "asset": c.asset_id, "lock_version": c.lock_version,
             "palette_score": c.palette_score, "structure_score": c.structure_score, "vision_score": c.vision_score, "method": c.method, "ok": c.ok, "notes": c.notes,
             "created_at": c.created_at}
@@ -218,6 +226,7 @@ def episode_report(ep) -> dict:
 
 
 def run_episode(ep, *, deep: bool = False) -> dict:
+    """بررسیِ ثباتِ همهٔ نماهای قسمت را اجرا و ذخیره می‌کند (`deep` ⇐ با بینایی)."""
     from instai.story import services as story_services
 
     n = 0

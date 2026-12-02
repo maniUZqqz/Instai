@@ -1,4 +1,6 @@
-"""The consistency strategies, in order of strength, and which of them can run on this machine right now.
+"""استراتژی‌های ثبات به ترتیبِ قدرت و اینکه کدام‌شان همین الان روی این رایانه قابلِ اجراست. استراتژی یعنی «تصویرِ یک شخصیتِ قفل‌شده چطور ساخته شود تا همان بماند». ترتیبِ `auto`: شخصیتِ چوبی (کد) ⇐ ویرایشِ چندمرجعی ⇐ LoRAِ تأییدشده ⇐ لنگر + seed.
+
+The consistency strategies, in order of strength, and which of them can run on this machine right now.
 
 A strategy is HOW a picture of a locked character is made so the character stays identical. The order of `auto` is: the character is drawn by
 code (perfect by construction), then reference-conditioned editing with the approved sheets (the Apache-licensed counterpart of IP-Adapter /
@@ -55,6 +57,7 @@ NOT_USED = [
 
 
 def _workflow_ok(ids: list[str]) -> bool:
+    """True اگر همهٔ گردش‌کارهای لازم روی یکی از رایانه‌ها آماده‌اند."""
     try:
         return any(compute.workflow_available(w) for w in ids)
     except Exception:  # noqa: BLE001 - detection must never break a screen

@@ -1,4 +1,6 @@
-"""Character identity API: the lock of a character (identity words, colour key, seed, references, strategy), stick-figure characters, model-sheet jobs and the
+"""API هویتِ شخصیت: قفلِ هویت (واژه‌های هویت، کلیدِ رنگ، seed، مرجع‌ها، استراتژی)، شخصیت‌های چوبی، کارهای برگهٔ مدل و گزارشِ ثباتِ قسمت. فراخوان: `instai/api.py`.
+
+Character identity API: the lock of a character (identity words, colour key, seed, references, strategy), stick-figure characters, model-sheet jobs and the
 consistency report of an episode."""
 from __future__ import annotations
 
@@ -24,15 +26,18 @@ from .models import CharacterLock
 
 
 def _char(pk) -> Character:
+    """شخصیت را با صفحه می‌گیرد (۴۰۴ اگر نبود)."""
     return get_object_or_404(Character.objects.select_related("page"), pk=pk)
 
 
 def lock_dict(l: CharacterLock) -> dict:
+    """قفلِ هویت را برای API می‌سازد."""
     return {"id": l.pk, "character": l.character_id, "status": l.status, "version": l.version, "strategy": l.strategy, "anchor": l.anchor, "avoid": l.avoid, "seed": l.seed, "palette": l.palette,
             "style_key": l.style_key, "refs": l.refs, "stick": l.stick, "has_signature": bool(l.signature), "source": l.source, "notes": l.notes, "locked_at": l.locked_at, "updated_at": l.updated_at}
 
 
 def identity_payload(c: Character) -> dict:
+    """بارِ کاملِ هویتِ یک شخصیت: قفل، مرجع‌ها، پالت، ریگ‌ها و استراتژی‌های قابلِ اجرا."""
     from instai.production.models import CharacterRig
 
     lock = service.get_lock(c)
@@ -50,6 +55,7 @@ def identity_payload(c: Character) -> dict:
 
 @api_view(["GET", "PATCH"])
 def character_identity(request, pk):
+    """GET/PATCH /api/characters/<pk>/identity ⇐ خواندن یا ویرایشِ هویت."""
     c = _char(pk)
     if request.method == "PATCH":
         service.edit_lock(c, request.data if isinstance(request.data, dict) else {})
@@ -58,6 +64,7 @@ def character_identity(request, pk):
 
 @api_view(["POST"])
 def identity_lock(request, pk):
+    """POST /api/characters/<pk>/identity/lock ⇐ هویت را قفل می‌کند (مرجع‌های تأییدشده لازم است)."""
     c = _char(pk)
     service.lock_identity(c)
     return Response(identity_payload(c))
@@ -65,6 +72,7 @@ def identity_lock(request, pk):
 
 @api_view(["POST"])
 def identity_unlock(request, pk):
+    """POST /api/characters/<pk>/identity/unlock ⇐ قفل را برمی‌دارد (نسخه بالا می‌رود)."""
     c = _char(pk)
     service.unlock_identity(c)
     return Response(identity_payload(c))
@@ -72,6 +80,7 @@ def identity_unlock(request, pk):
 
 @api_view(["POST"])
 def identity_stick(request, pk):
+    """POST /api/characters/<pk>/identity/stick ⇐ شخصیتِ چوبی از مشخصات می‌سازد و قفل می‌کند."""
     c = _char(pk)
     service.build_stick(c, request.data.get("spec") if isinstance(request.data, dict) else None)
     return Response(identity_payload(c))
@@ -114,12 +123,14 @@ def identity_palette(request, pk):
 
 @api_view(["POST"])
 def identity_anchor_job(request, pk):
+    """POST /api/characters/<pk>/identity/anchor ⇐ نوشتنِ «لنگرِ هویت» با مدل را در صف می‌گذارد."""
     c = _char(pk)
     return job_response(queue.enqueue("identity.anchor", {"character_id": c.pk, "language": str(request.data.get("language") or "")[:2], "series_id": request.data.get("series")}, page=c.page_id, title=f"هویت «{c.name}»"))
 
 
 @api_view(["POST"])
 def identity_sheets_job(request, pk):
+    """POST /api/characters/<pk>/identity/sheets ⇐ ساختِ برگه‌های مدل (چرخش و حالت‌ها) را در صف می‌گذارد."""
     c = _char(pk)
     lock = service.ensure_lock(c)
     if not lock.anchor.strip():
@@ -129,6 +140,7 @@ def identity_sheets_job(request, pk):
 
 @api_view(["GET"])
 def identity_options(request):
+    """GET /api/identity/options ⇐ گزینه‌های ساختِ شخصیتِ چوبی (سر، رنگ‌ها، لوازم) و استراتژی‌ها."""
     return Response({"stick": {"choices": {k: list(v) for k, v in stick_spec.CHOICES.items()}, "limb_colours": stick_spec.LIMB_COLOURS, "defaults": stick_spec.DEFAULTS,
                                "expressions": list(stick_spec.EXPRESSIONS), "poses": [{"key": k, "fa": v[0], "en": v[1]} for k, v in poses.POSE_LABELS.items()],
                                "backgrounds": [{"key": k, "fa": v["fa"], "en": v["en"]} for k, v in scenes.BACKGROUNDS.items()]},
@@ -153,21 +165,25 @@ def stick_preview(request):
 
 
 def _ep(pk) -> Episode:
+    """قسمت را با سریال و صفحه می‌گیرد."""
     return get_object_or_404(Episode.objects.select_related("series__page"), pk=pk)
 
 
 @api_view(["GET"])
 def episode_consistency(request, pk):
+    """GET /api/episodes/<pk>/consistency ⇐ گزارشِ ثباتِ شخصیت‌ها در نماهای قسمت."""
     return Response(check.episode_report(_ep(pk)))
 
 
 @api_view(["POST"])
 def episode_consistency_run(request, pk):
+    """POST /api/episodes/<pk>/consistency/run ⇐ بررسی را اجرا می‌کند (`deep` برای بینایی)."""
     return Response(check.run_episode(_ep(pk), deep=bool(request.data.get("deep"))))
 
 
 @api_view(["POST"])
 def episode_consistency_retakes(request, pk):
+    """POST /api/episodes/<pk>/consistency/retakes ⇐ برای نماهای مردود درخواستِ بازگرفت می‌سازد."""
     e = _ep(pk)
     made = check.open_retakes(e, [int(x) for x in (request.data.get("shots") or [])] or None)
     return Response({"opened": len(made), "report": check.episode_report(e)})
