@@ -15,6 +15,7 @@ export type KineticTextProps = {
 
 type Word = { text: string; emphasis: boolean }
 
+/** یک خط را به کلمه‌ها و کلمه‌های تأکیدی (بین ستاره) تجزیه می‌کند. */
 export function parseLine(line: string): Word[] {
   const out: Word[] = []
   let emphasis = false
@@ -55,11 +56,13 @@ export function kineticTimeline(lines: string[], m: Motion): { starts: number[];
   return { starts, lengths, total: at + 10 }
 }
 
+/** مدتِ کلِ متنِ متحرک (فریم). */
 export const kineticDuration = (p: KineticTextProps, fps = 30): number => {
   const kit = normalizeKit(p.kit)
   return kineticTimeline(p.lines?.length ? p.lines : [''], motionFor(kit.animation, kit.fps_feel, fps)).total
 }
 
+/** ترکیبِ «متنِ متحرک». */
 export const KineticText: React.FC<KineticTextProps> = (props) => {
   useVazirmatn(props.fontBase)
   const kit = normalizeKit(props.kit)

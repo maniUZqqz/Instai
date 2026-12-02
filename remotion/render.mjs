@@ -13,8 +13,10 @@ import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
+/** یک رویدادِ پیشرفت را به‌صورتِ خطِ `INSTAI_REMOTION <json>` چاپ می‌کند. */
 const emit = (o) => process.stdout.write('INSTAI_REMOTION ' + JSON.stringify(o) + '\n')
 
+/** پوشه را بازگشتی می‌پیماید و فایل‌های منبع را برمی‌گرداند. */
 function walk(dir, out = []) {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name)
@@ -34,6 +36,7 @@ function sourceHash() {
   return h.digest('hex').slice(0, 16)
 }
 
+/** مرورگر و Node را با یک رندرِ کوچک می‌آزماید. */
 async function probe() {
   const out = { node: process.version, platform: process.platform }
   try {
@@ -103,6 +106,7 @@ async function runQa(job, serveUrl) {
   fs.writeFileSync(path.join(q.out_dir, 'results.json'), JSON.stringify(results))
 }
 
+/** خواندنِ `job.json`، ساختِ بسته، رندرِ ویدئو/تصویر (یا QA) و گزارشِ رویدادها. */
 async function main() {
   if (process.argv[2] === '--probe') return probe()
   const job = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'))

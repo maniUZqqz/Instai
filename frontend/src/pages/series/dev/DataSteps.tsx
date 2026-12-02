@@ -159,6 +159,7 @@ interface Ch {
   voice_notes: string
   is_original: boolean
 }
+/** پیش‌نویسِ خالیِ شخصیت در گامِ پروفایل. */
 const blankCh = (): Ch => ({ name: '', role: '', appearance: '', personality: '', motivations: '', abilities: '', catchphrases: [], visual_hooks: [], voice_notes: '', is_original: true })
 
 /** گامِ «پروفایلِ شخصیت‌ها» و همگام‌سازی با شخصیت‌های صفحه. */

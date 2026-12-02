@@ -287,6 +287,7 @@ function TasksTable({ tasks }: { tasks: RemoteTaskRow[] }) {
   )
 }
 
+/** صفحهٔ اصلیِ «رایانه‌ها». */
 export default function Workers() {
   const { s } = useL()
   useTitle(s('wk.title'))

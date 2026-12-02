@@ -350,6 +350,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
   )
 }
 
+/** بخشِ صداهای یک شخصیت (انتخاب برای هر زبان و مرجع‌ها). */
 function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: number; name: string; fa: EnginesPayload; en: EnginesPayload }) {
   const { s } = useL()
   const q = useQuery<CharacterVoices>(`/characters/${characterId}/voices`)
@@ -377,6 +378,7 @@ function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: nu
   )
 }
 
+/** صفحهٔ اصلیِ «صداها». */
 export default function Voices() {
   const { s } = useL()
   useTitle(s('vc.title'))

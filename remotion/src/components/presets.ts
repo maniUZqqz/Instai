@@ -5,6 +5,7 @@ import { Easing } from "remotion";
 
 export type EaseFn = (t: number) => number;
 
+/** منحنیِ بزیهٔ یک پریستِ آسانی. */
 const bz = (a: number, b: number, c: number, d: number): EaseFn => Easing.bezier(a, b, c, d);
 
 /** easing curves: t in 0..1 -> 0..1 (back / elastic may overshoot) */
@@ -35,7 +36,9 @@ export const SPRINGS: { [name: string]: [number, number, number] } = {
   "slow-reveal": [40, 50, 1.4],
 };
 
+/** تابعِ آسانیِ یک پریست با نام. */
 export const easeOf = (name?: string | null): EaseFn => (name && EASES[name]) || EASES["out-expo"];
+/** تنظیمِ فنرِ یک پریست با نام. */
 export const springOf = (name?: string | null): [number, number, number] | null => (name && SPRINGS[name]) || null;
 
 /** virtual camera moves of a scene (applied to the parent layer; "parallax" moves the layers at different speeds) */

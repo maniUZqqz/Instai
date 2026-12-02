@@ -197,6 +197,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>
 }
 
+/** هوکِ ترجمه: `t(key, params)`، زبانِ جاری، تغییرِ زبان و قالب‌بندهای تاریخ/عدد/اندازه. */
 export function useI18n(): I18n {
   const v = useContext(Ctx)
   if (!v) throw new Error('I18nProvider missing')

@@ -269,6 +269,7 @@ function Summary({ m }: { m: ModelsFound }) {
   )
 }
 
+/** کارتِ ComfyUI (نصب‌ها، روشن کردن). */
 function ComfyCard({ m }: { m: ModelsFound }) {
   const { t, f } = useI18n()
   const act = useAction()
@@ -327,6 +328,7 @@ function ComfyCard({ m }: { m: ModelsFound }) {
   )
 }
 
+/** کارتِ قابلیت‌ها (کدام گردش‌کار آماده است). */
 function FeaturesCard({ m }: { m: ModelsFound }) {
   const { t, tr } = useI18n()
   return (
@@ -403,6 +405,7 @@ function ItemRow({ i }: { i: FoundItem }) {
   )
 }
 
+/** کارتِ فایل‌های مدلِ پیدا‌شده و کم‌شده. */
 function ItemsCard({ m }: { m: ModelsFound }) {
   const { t } = useI18n()
   const [onlyMissing, setOnlyMissing] = useState(false)
@@ -432,6 +435,7 @@ function ItemsCard({ m }: { m: ModelsFound }) {
   )
 }
 
+/** کارتِ پیشنهادهای دانلودِ اختیاری. */
 function OffersCard({ m, onFinished }: { m: ModelsFound; onFinished: () => void }) {
   const { t, f, lang } = useI18n()
   const confirm = useConfirm()
@@ -527,6 +531,7 @@ function OffersCard({ m, onFinished }: { m: ModelsFound; onFinished: () => void 
   )
 }
 
+/** کارتِ پوشه‌های دستی برای جست‌وجوی مدل‌ها. */
 function PathsCard({ m, onSaved }: { m: ModelsFound; onSaved: (p: ModelsFound) => void }) {
   const { t } = useI18n()
   const [text, setText] = useState(m.manual.join('\n'))

@@ -27,6 +27,7 @@ const CODE: Record<string, [string, string]> = {
   vision_not_run: ['بررسی عمیق اجرا نشد (مدل بینایی نصب نیست)', 'Deep check not run (no vision model installed)'],
 }
 
+/** متنِ دو زبانهٔ هویتِ شخصیت از روی کلید. */
 const tx = (m: Record<string, [string, string]>, k: string): [string, string] => m[k] ?? [k, k]
 
 /** The identity of one character: stick-figure editor, identity words, colour key, model sheets, strategy and the lock. */

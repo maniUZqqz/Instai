@@ -18,6 +18,7 @@ export function invalidateLibrary() {
   listeners.forEach((f) => f())
 }
 
+/** هوکِ خواندنِ یک آدرس با کشِ ماژول. */
 function useCached<T>(get: () => Promise<T>, reset: () => void) {
   const [data, setData] = useState<T | undefined>()
   const [error, setError] = useState<unknown>(null)
@@ -73,10 +74,12 @@ export function nm(x: { name_fa: string; name_en: string } | undefined, lang: La
   if (!x) return ''
   return (lang === 'fa' ? x.name_fa || x.name_en : x.name_en || x.name_fa) || ''
 }
+/** توضیحِ یک پیش‌تنظیم به زبانِ رابط. */
 export function desc(x: { description_fa: string; description_en: string } | undefined, lang: Lang): string {
   if (!x) return ''
   return (lang === 'fa' ? x.description_fa || x.description_en : x.description_en || x.description_fa) || ''
 }
+/** برچسبِ یک واژهٔ ثابتِ سبک‌ها (واقع‌گرایی، گروه ...) به زبانِ رابط. */
 export function vocab(list: { key: string; fa: string; en: string }[] | undefined, key: string, lang: Lang): string {
   const v = list?.find((x) => x.key === key)
   return v ? (lang === 'fa' ? v.fa : v.en) : key
@@ -92,6 +95,7 @@ export function styleImage(s: Pick<StylePreset, 'thumbnail_url' | 'preview_url'>
 export const FILLER = new Set(['style', 'styles', 'look', 'looks', 'like', 'سبک', 'استایل'])
 // Brackets, quotes and commas around a pasted name ("Chrome 22K (chrome metallic type)", «Pixel Art») are no part of any word; the same set as `_PUNCTUATION` in instai/styles/library.py.
 const PUNCTUATION = /[()[\]{}<>«»"“”‘’,;:!?،؛؟/\\|]/g
+/** متن را برای جست‌وجو ساده می‌کند (نیم‌فاصله، ارقام و حروفِ مشابه؛ باید با سرور یکی باشد). */
 export function fold(text: string): string {
   return (text || '')
     .replace(PUNCTUATION, ' ')
@@ -130,6 +134,7 @@ export function paletteGradient(p: string[] | undefined): string {
   return `linear-gradient(135deg, ${c.map((x, i) => `${x} ${Math.round((i / (c.length - 1)) * 100)}%`).join(', ')})`
 }
 
+/** زبانِ جاریِ رابط برای کتابخانه. */
 export function useLang() {
   return useI18n().lang
 }

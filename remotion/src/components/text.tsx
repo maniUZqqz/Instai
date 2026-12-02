@@ -16,12 +16,14 @@ export function readableOn(c: string, bg: string, ink: string): string {
 /** text colour a card puts on its children (contrast with its fill) */
 export const TONE = createContext<string | null>(null);
 
+/** رنگِ مناسبِ متن بر پایهٔ زمینه. */
 export function useTone(): string | null {
   return useContext(TONE);
 }
 
 type FxOpts = { size: number; u: number; color: string; pal: Pal; qf: number; fps: number; text: any; fa: boolean; wi: number; role: string };
 
+/** سایهٔ بلندِ CSS. */
 const longShadow = (c: string, n: number, dx: number, dy: number): string =>
   Array.from({ length: n }).map((_, i) => `${(i + 1) * dx}px ${(i + 1) * dy}px 0 ${mix(c, "#000000", (i / n) * 0.35)}`).join(", ");
 
@@ -155,6 +157,7 @@ export function fxCss(fx: string, o: FxOpts): CSSProperties {
   }
 }
 
+/** ارقام را بر پایهٔ زبان فارسی/لاتین می‌کند. */
 const fixDigits = (s: string, fa: boolean, en: boolean): string => (fa ? toFaDigits(s) : en ? toEnDigits(s) : s);
 
 export type TProps = {
@@ -176,6 +179,7 @@ export type TProps = {
   fixed?: boolean;        // do not apply the scene's font-scale token (badges, icons)
 };
 
+/** مؤلفهٔ متنِ پایه (برازش، افکت). */
 export const T: React.FC<TProps> = (p) => {
   const ctx = useCtx();
   const qf = useQF();
@@ -278,6 +282,7 @@ export type CardProps = {
   enter?: string;
 };
 
+/** کارتِ پس‌زمینهٔ متن. */
 export const Card: React.FC<CardProps> = (p) => {
   const ctx = useCtx();
   const qf = useQF();

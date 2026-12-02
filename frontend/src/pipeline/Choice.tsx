@@ -46,6 +46,7 @@ const ISSUE: Record<string, [string, string]> = {
   empty_text: ['متن پست خالی است.', 'The post text is empty.'],
   ending_type_missing: ['نوع پایان مشخص نیست.', 'The ending type is not set.'],
 }
+/** متنِ دو زبانهٔ تبِ داستانِ انتخابی از روی کلید. */
 const tx = (k: string): [string, string] => ISSUE[k] ?? [k, k]
 const KIND_COLOUR: Record<string, string> = { start: '#e8a22b', story: '#78829a', choice: '#2f7fd1', ending: '#2e9e5b' }
 const END_COLOUR: Record<string, string> = { good: '#2e9e5b', bad: '#d94a3d', secret: '#8a4fd1', neutral: '#6b7280' }

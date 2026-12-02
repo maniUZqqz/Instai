@@ -9,6 +9,7 @@ import type { TProps } from "./text";
 import { hasArabic, toEnDigits, toFaDigits } from "./util";
 
 let _cx: CanvasRenderingContext2D | null = null;
+/** بومِ اندازه‌گیریِ متن (کش‌شده). */
 function cx(): CanvasRenderingContext2D | null {
   if (_cx) return _cx;
   try {
@@ -21,6 +22,7 @@ function cx(): CanvasRenderingContext2D | null {
 
 const cache = new Map<string, number>();
 
+/** عرضِ واقعیِ متن با فونتِ داده‌شده. */
 export function textWidth(text: string, font: string, rtl: boolean): number {
   const key = `${(globalThis as any).__INSTAI_FONTS_READY ? 1 : 0}|${font}|${rtl ? 1 : 0}|${text}`;     // a width measured with a fallback font must not survive the real font
   const hit = cache.get(key);
@@ -53,6 +55,7 @@ export type FitOpts = {
 };
 export type FitResult = { size: number; lines: string[]; width: number; height: number; fits: boolean };
 
+/** کلمه‌ها را در عرضِ مجاز به خط‌ها می‌شکند. */
 export function wrapWords(text: string, font: string, maxW: number, rtl: boolean, wordPadPx = 0): { lines: string[]; width: number } {
   const lines: string[] = [];
   let widest = 0;
@@ -98,6 +101,7 @@ export function fitText(o: FitOpts): FitResult {
   return last as FitResult;
 }
 
+/** متن را برای برازش آماده می‌کند (ارقام، فاصله‌ها). */
 export const prepText = (ctx: Ctx, s: string): string => {
   const raw = String(s ?? "");
   return ctx.faDigits ? toFaDigits(raw) : ctx.spec.digits === "en" ? toEnDigits(raw) : raw;
@@ -105,6 +109,7 @@ export const prepText = (ctx: Ctx, s: string): string => {
 
 const WORD_BOX_FX = new Set(["cutout", "brick", "glass", "stamp", "sticker", "marker"]);
 
+/** هوکِ برازش: اندازهٔ فونت و خط‌ها را می‌دهد. */
 export function useFit(text: string, o: { role?: "display" | "body" | "label"; box: [number, number]; max: number; min?: number; weight?: number; lh?: number; maxLines?: number; upper?: boolean; fx?: string }) {
   const ctx = useCtx();
   const { style, u } = ctx;

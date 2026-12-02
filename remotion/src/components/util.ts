@@ -8,6 +8,7 @@ export function col(pal: Pal, name: string | undefined, fallback = "#000"): stri
   return (pal as any)[name] ?? name;
 }
 
+/** رنگِ hex را به سه‌تایی. */
 export function hex2rgb(h: string): [number, number, number] {
   let s = (h || "").trim();
   if (s.startsWith("rgb")) {
@@ -20,21 +21,25 @@ export function hex2rgb(h: string): [number, number, number] {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 
+/** رنگ را با شفافیت به `rgba()` تبدیل می‌کند. */
 export function rgba(h: string, a: number): string {
   const [r, g, b] = hex2rgb(h);
   return `rgba(${r},${g},${b},${a})`;
 }
 
+/** سه‌تایی را به hex. */
 export function toHex(r: number, g: number, b: number): string {
   const c = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
   return `#${c(r)}${c(g)}${c(b)}`;
 }
 
+/** دو رنگ را می‌آمیزد. */
 export function mix(a: string, b: string, t: number): string {
   const x = hex2rgb(a), y = hex2rgb(b);
   return toHex(x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t);
 }
 
+/** روشناییِ نسبیِ رنگ. */
 export function lum(h: string): number {
   const [r, g, b] = hex2rgb(h).map((v) => {
     const s = v / 255;
@@ -43,6 +48,7 @@ export function lum(h: string): number {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
+/** نسبتِ کنتراستِ دو رنگ. */
 export function contrast(a: string, b: string): number {
   const la = lum(a), lb = lum(b);
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
@@ -53,30 +59,38 @@ export function onColor(bg: string, light = "#ffffff", dark = "#111111"): string
   return lum(bg) > 0.42 ? dark : light;
 }
 
+/** رنگ را تیره/روشن می‌کند. */
 export function shade(h: string, t: number): string {
   return t >= 0 ? mix(h, "#ffffff", t) : mix(h, "#000000", -t);
 }
 
+/** عددِ تصادفیِ قطعی (seed). */
 export const R = (seed: string | number): number => random(String(seed));
 
+/** یک عنصر را قطعی از فهرست برمی‌دارد. */
 export function pick<T>(arr: T[], seed: string | number): T {
   return arr[Math.floor(R(seed) * arr.length) % arr.length];
 }
 
+/** عدد را در بازه نگه می‌دارد. */
 export function clamp(v: number, a = 0, b = 1): number {
   return Math.max(a, Math.min(b, v));
 }
 
+/** True اگر متن حرفِ فارسی/عربی دارد. */
 export const hasArabic = (s: string): boolean => /[؀-ۿݐ-ݿ]/.test(s || "");
 
 const FA_DIGITS = "۰۱۲۳۴۵۶۷۸۹";
+/** ارقام را فارسی می‌کند. */
 export function toFaDigits(s: string): string {
   return String(s).replace(/[0-9]/g, (d) => FA_DIGITS[Number(d)]);
 }
+/** ارقام را لاتین می‌کند. */
 export function toEnDigits(s: string): string {
   return String(s).replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d))).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
 }
 
+/** عدد را با جداکننده و زبان قالب می‌کند. */
 export function fmtNumber(n: number, fa: boolean, decimals = 0): string {
   const fixed = n.toFixed(decimals);
   const [ip, dp] = fixed.split(".");
@@ -92,6 +106,7 @@ export function fitSize(text: string, base: number, ok: number, min = 0.55): num
   return base * Math.max(min, Math.sqrt(ok / len));
 }
 
+/** درون‌یابیِ خطی. */
 export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }

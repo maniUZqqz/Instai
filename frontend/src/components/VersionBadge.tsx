@@ -14,6 +14,7 @@ const TTL = 10 * 60 * 1000
 let memory: VersionInfo | null = null
 let inflight: Promise<VersionInfo | null> | null = null
 
+/** نسخهٔ دیده‌شدهٔ قبلی را از مرورگر می‌خواند (برای نشانِ «تازه».) */
 function stored(): VersionInfo | null {
   try {
     const raw = sessionStorage.getItem(KEY)

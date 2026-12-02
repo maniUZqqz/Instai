@@ -305,12 +305,14 @@ function StyleEditor({ draft, onClose, onSaved }: { draft: StyleDraft; onClose: 
 
 // ---------------------------------------------------------------- themes
 type ThemeDraft = Omit<ThemePreset, 'key' | 'kind' | 'builtin' | 'based_on' | 'origin'> & { key?: string }
+/** پیش‌نویسِ خالیِ تم. */
 const blankTheme = (): ThemeDraft => ({
   name_fa: '', name_en: '', description_fa: '', description_en: '', palette: ['#FFF7FB', '#F7A8C4', '#A8E6CF', '#C3B1E1', '#8C7AA9', '#FFFFFF'], lighting: '', mood: '', prompt_fragment: '',
   negative_fragment: '', tags: [], notes: '',
   typography: { title_weight: 'bold', title_case: 'normal', title_animation: 'fade', subtitle_color: '#FFFFFF', subtitle_outline: '#000000', subtitle_position: 'bottom', subtitle_box_opacity: 0, subtitle_size: 64 },
 })
 
+/** زبانهٔ تم‌ها. */
 function ThemesTab() {
   const { t, lang } = useI18n()
   const lib = useLibrary()
@@ -364,6 +366,7 @@ function ThemesTab() {
   )
 }
 
+/** ویرایشگرِ تم. */
 function ThemeEditor({ draft, onClose, onSaved }: { draft: ThemeDraft; onClose: () => void; onSaved: (key: string) => void }) {
   const { t } = useI18n()
   const lib = useLibrary()
@@ -420,6 +423,7 @@ function ThemeEditor({ draft, onClose, onSaved }: { draft: ThemeDraft; onClose: 
 // ---------------------------------------------------------------- development templates
 const FIXED_KINDS: StepKind[] = ['bible', 'composition', 'gate']
 
+/** زبانهٔ قالب‌های توسعه. */
 function TemplatesTab() {
   const { t, lang } = useI18n()
   const tpl = useTemplates()
@@ -458,6 +462,7 @@ function TemplatesTab() {
   )
 }
 
+/** ویرایشگرِ قالب. */
 function TemplateEditor({ draft, onClose, onSaved }: { draft: DevTemplate; onClose: () => void; onSaved: () => void }) {
   const { t, lang } = useI18n()
   const tpl = useTemplates()

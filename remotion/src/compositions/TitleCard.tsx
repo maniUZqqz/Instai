@@ -16,8 +16,10 @@ export type TitleCardProps = {
   fontBase?: string
 }
 
+/** مدتِ تیتر (فریم). */
 export const titleCardDuration = (_p: TitleCardProps, fps = 30): number => Math.round(fps * 5)
 
+/** ترکیبِ «تیتر». */
 export const TitleCard: React.FC<TitleCardProps> = (props) => {
   useVazirmatn(props.fontBase)
   const kit = normalizeKit(props.kit)

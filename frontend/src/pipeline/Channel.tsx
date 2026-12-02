@@ -41,6 +41,7 @@ const ISSUE: Record<string, [string, string]> = {
   too_many_open_threads: ['هم‌زمان رشتهٔ باز زیاد است.', 'Too many threads open at once.'],
   cast_never_appears: ['یکی از شخصیت‌های گروه هیچ‌جا نمی‌آید.', 'A cast member never appears.'],
 }
+/** متنِ دو زبانهٔ تبِ کانال از روی کلید. */
 const tx = (k: string): [string, string] => ISSUE[k] ?? [k, k]
 
 /** Mini-series channel mode of one series: genre format, recurring cast, posting schedule, the season slate with hooks and cliffhangers. */

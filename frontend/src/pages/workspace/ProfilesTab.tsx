@@ -248,6 +248,7 @@ function loudnessProfile(lufs: unknown): keyof typeof LOUDNESS_PROFILES | 'custo
   return (Object.keys(LOUDNESS_PROFILES) as (keyof typeof LOUDNESS_PROFILES)[]).find((k) => Math.abs(LOUDNESS_PROFILES[k] - n) < 0.05) ?? 'custom'
 }
 
+/** فرمِ پروفایلِ صدا (موسیقی، بلندی، صدای روایت). */
 function AudioForm({ draft, set }: FormProps) {
   const { t } = useI18n()
   return (
@@ -293,6 +294,7 @@ function AudioForm({ draft, set }: FormProps) {
   )
 }
 
+/** فرمِ پروفایلِ تولید (طولِ قسمت، فن‌ها، مدلِ متن). */
 function ProductionForm({ draft, set, formats }: FormProps & { formats: Formats }) {
   const { t, tr, lang } = useI18n()
   const allowed: string[] = draft.allowed_techniques ?? []
@@ -329,6 +331,7 @@ function ProductionForm({ draft, set, formats }: FormProps & { formats: Formats 
   )
 }
 
+/** فرمِ پروفایلِ انتشار (پلتفرم، هشتگ، ریتم). */
 function PublishingForm({ draft, set }: FormProps) {
   const { t, tr } = useI18n()
   const days: string[] = draft.days ?? []

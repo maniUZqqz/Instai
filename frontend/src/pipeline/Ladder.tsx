@@ -25,14 +25,23 @@ type Data = Record<string, any>
 
 /** Where a bridged stage is made (a link target relative to the episode / series). */
 const WHERE: Record<string, (id: number, scope: string) => { to: string; fa: string; en: string } | null> = {
+  /** ویرایشگرِ مرحلهٔ «بایبل». */
   bible: (id) => ({ to: `/series/${id}#develop`, fa: 'اتاق توسعه', en: 'Development room' }),
+  /** ویرایشگرِ مرحلهٔ «مدلِ شخصیت‌ها». */
   character_models: () => null,
+  /** ویرایشگرِ مرحلهٔ «فیلم‌نامه». */
   script: (id) => ({ to: `/episodes/${id}#script`, fa: 'فیلم‌نامه', en: 'Script tab' }),
+  /** ویرایشگرِ مرحلهٔ «استوری‌بورد». */
   storyboard: (id) => ({ to: `/episodes/${id}#storyboard`, fa: 'استوری‌بورد', en: 'Storyboard tab' }),
+  /** ویرایشگرِ مرحلهٔ «انیماتیک». */
   animatic: (id) => ({ to: `/episodes/${id}#studio`, fa: 'پیش‌تولید', en: 'Pre-production tab' }),
+  /** ویرایشگرِ مرحلهٔ «طراحی». */
   design: (id) => ({ to: `/episodes/${id}#studio`, fa: 'پیش‌تولید', en: 'Pre-production tab' }),
+  /** ویرایشگرِ مرحلهٔ «تصویرِ اصلی». */
   key_art: (id) => ({ to: `/episodes/${id}#production`, fa: 'تولید', en: 'Production tab' }),
+  /** ویرایشگرِ مرحلهٔ «انیمیشن». */
   animation: (id) => ({ to: `/episodes/${id}#production`, fa: 'تولید', en: 'Production tab' }),
+  /** ویرایشگرِ مرحلهٔ «ترکیب». */
   compositing: (id) => ({ to: `/episodes/${id}#production`, fa: 'تولید', en: 'Production tab' }),
 }
 
@@ -116,6 +125,7 @@ function SelfTestCard() {
   )
 }
 
+/** کارتِ یک مرحلهٔ نردبان (وضعیت، نسخه، دکمه‌ها). */
 function StageCard({ s, base, id, scope, stages, onChanged, setPayload }: { s: Stage; base: string; id: number; scope: string; stages: Stage[]; onChanged: () => void; setPayload: (d: Payload) => void }) {
   const { L, lang, n } = usePL()
   const act = useAction()
@@ -183,6 +193,7 @@ function StageCard({ s, base, id, scope, stages, onChanged, setPayload }: { s: S
   )
 }
 
+/** بخشِ مدلِ شخصیت‌ها در نردبان. */
 function CharacterModels({ s }: { s: Stage }) {
   const { L, lang } = usePL()
   const rows = (s.data?.characters ?? []) as { id: number; name: string; status: string; version: number; source: string; anchor: string; palette: { hex: string; role: string }[] }[]
@@ -201,6 +212,7 @@ function CharacterModels({ s }: { s: Stage }) {
   )
 }
 
+/** فهرستِ نسخه‌های یک مرحله (دیدن، مقایسه، بازگردانی). */
 function Versions({ s, base, setPayload }: { s: Stage; base: string; setPayload: (d: Payload) => void }) {
   const { L } = usePL()
   const act = useAction()
@@ -244,6 +256,7 @@ function StyleLine({ data }: { data: Data }) {
   return key ? <div data-testid="ladder-style-line"><b className="small">{L('سبک هنری', 'Art style')}</b><div>{parts.join(' · ')}</div></div> : null
 }
 
+/** نمای کاملِ یک مرحله. */
 function StageView({ s }: { s: Stage }) {
   const { L, pick, lang } = usePL()
   const data = s.data
@@ -276,6 +289,7 @@ function StageView({ s }: { s: Stage }) {
   )
 }
 
+/** فیلدهای قابلِ ویرایشِ مرحله از طرحِ سرور. */
 function StageFields({ s, data, onChange }: { s: Stage; data: Data; onChange: (d: Data) => void }) {
   const { L, pick } = usePL()
   const set = (k: string, v: unknown) => onChange({ ...data, [k]: v })
@@ -294,6 +308,7 @@ function StageFields({ s, data, onChange }: { s: Stage; data: Data; onChange: (d
   )
 }
 
+/** ویرایشگرِ جدولی (ردیف‌ها) برای مرحله‌های فهرست‌مانند. */
 function RowsEditor({ label, cols, rows, onChange }: { label: string; cols: Col[]; rows: Data[]; onChange: (r: Data[]) => void }) {
   const { L, pick, lang } = usePL()
   const setCell = (i: number, k: string, v: unknown) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))

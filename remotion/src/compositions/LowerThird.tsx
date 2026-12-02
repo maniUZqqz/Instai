@@ -14,8 +14,10 @@ export type LowerThirdProps = {
   fontBase?: string
 }
 
+/** مدتِ نوارِ معرفی (فریم). */
 export const lowerThirdDuration = (_p: LowerThirdProps, fps = 30): number => Math.round(fps * 5)
 
+/** ترکیبِ «نوارِ معرفی». */
 export const LowerThird: React.FC<LowerThirdProps> = (props) => {
   useVazirmatn(props.fontBase)
   const kit = normalizeKit(props.kit)

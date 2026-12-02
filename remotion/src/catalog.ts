@@ -146,6 +146,7 @@ function oneSpec(def: ComponentDef, p: SceneProps): Record<string, any> {
   return { version: 1, size: size ?? 'landscape', lang: lang ?? langOf(values), fps: FPS, series: series ?? {}, scenes: [sceneOf(def, values)] }
 }
 
+/** ترکیبِ مربوط به یک صحنهٔ برنامه را از شناسهٔ مؤلفه می‌سازد. */
 function sceneComposition(def: ComponentDef): CompositionDef {
   const component: React.FC<any> = (p: SceneProps) => React.createElement(ScenePlan, { kit: normalizeKit(p.kit), size: p.size, fontBase: p.fontBase, spec: oneSpec(def, p) as any })
   component.displayName = def.id
@@ -189,6 +190,7 @@ export const COMPOSITIONS: CompositionDef[] = [...BASE_COMPOSITIONS, PLAN_COMPOS
 
 export const COMPOSITION_IDS = COMPOSITIONS.map((c) => c.id)
 
+/** ترکیب را با شناسه برمی‌گرداند. */
 export function byId(id: string): CompositionDef | undefined {
   return COMPOSITIONS.find((c) => c.id === id)
 }

@@ -82,6 +82,7 @@ function initialDraft(def: CompositionDef, lang: 'fa' | 'en'): Draft {
   return { values, texts }
 }
 
+/** ورودیِ ترکیب را از پیش‌نویسِ فرم می‌سازد. */
 function propsOf(def: CompositionDef, draft: Draft, lastPlan?: Values): Values {
   const p: Values = { ...draft.values }
   for (const f of def.fields) {
@@ -181,6 +182,7 @@ const KitChip = memo(function KitChip({ k, active, onPick, lang, def, sample }: 
   )
 })
 
+/** تبِ «کد»: کدِ ترکیب‌ها و بخش‌های مشترک برای دیدن و کپی. */
 function CodeView({ def, code }: { def: CompositionDef; code: RmCode | undefined }) {
   const { t } = useI18n()
   const [file, setFile] = useState<string>('')
@@ -213,6 +215,7 @@ function CodeView({ def, code }: { def: CompositionDef; code: RmCode | undefined
   )
 }
 
+/** فهرستِ ویدئوهای ساخته‌شده. */
 function Renders({ data }: { data: RmRenders | undefined }) {
   const { t, f, lang } = useI18n()
   const rows = data?.renders ?? []
@@ -288,6 +291,7 @@ function PlanFromText({ lang, style, size, onPlan }: { lang: 'fa' | 'en'; style:
   )
 }
 
+/** صفحهٔ اصلی. */
 export default function RemotionPage() {
   const { t, lang } = useI18n()
   useTitle(t('rm.title'))

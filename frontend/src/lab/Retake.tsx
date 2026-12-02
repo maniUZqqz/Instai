@@ -23,6 +23,7 @@ interface EpisodeLite {
   videos: EpisodeVideo[]
 }
 
+/** نتیجهٔ یک بازگرفتِ ویدئو (وضعیت، تصویرِ مقایسه، بازگردانی). */
 function Result({ retake, onChanged }: { retake: VideoRetake; onChanged: () => void }) {
   const { s, f } = useL()
   const act = useAction()

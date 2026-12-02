@@ -46,10 +46,15 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
 }
 
 export const api = {
+  /** درخواستِ GET (با `AbortSignal` اختیاری) و برگرداندنِ JSON. */
   get: <T,>(path: string, signal?: AbortSignal) => request<T>('GET', path, undefined, signal),
+  /** درخواستِ POST با بدنهٔ JSON. */
   post: <T,>(path: string, body: unknown = {}) => request<T>('POST', path, body),
+  /** درخواستِ PUT با بدنهٔ JSON. */
   put: <T,>(path: string, body: unknown = {}) => request<T>('PUT', path, body),
+  /** درخواستِ PATCH با بدنهٔ JSON. */
   patch: <T,>(path: string, body: unknown = {}) => request<T>('PATCH', path, body),
+  /** درخواستِ DELETE. */
   del: <T = void,>(path: string) => request<T>('DELETE', path),
 }
 

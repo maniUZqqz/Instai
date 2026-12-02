@@ -128,6 +128,7 @@ function CanonView({ dev, doc, reload }: StepProps & { doc: ResearchDocT }) {
   )
 }
 
+/** گروهِ ادعاها/نکته‌ها در نمایشِ پژوهش. */
 function Group({ title, n, children }: { title: string; n?: number; children: React.ReactNode }) {
   return (
     <div className="stack-sm">

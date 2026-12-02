@@ -167,6 +167,7 @@ export function Async<T>({ q, skeleton, children }: { q: Query<T>; skeleton?: Re
   return <>{skeleton ?? <CardSkeletons />}</>
 }
 
+/** نوارِ پیشرفتِ ساده (۰ تا ۱). */
 export function Progress({ value, tone, indeterminate, label }: { value?: number; tone?: 'ok' | 'warn' | 'err'; indeterminate?: boolean; label?: string }) {
   const pct = Math.max(0, Math.min(1, value ?? 0)) * 100
   return (
@@ -183,6 +184,7 @@ export function Progress({ value, tone, indeterminate, label }: { value?: number
   )
 }
 
+/** سربرگِ صفحه (عنوان، توضیح، دکمه‌های کنارِ عنوان). */
 export function PageHead({ title, children, crumbs }: { title: ReactNode; children?: ReactNode; crumbs?: { label: string; to?: string }[] }) {
   return (
     <>
@@ -195,6 +197,7 @@ export function PageHead({ title, children, crumbs }: { title: ReactNode; childr
   )
 }
 
+/** مسیرِ ناوبری (نان‌ریزه‌ها). */
 export function Breadcrumbs({ items }: { items: { label: string; to?: string }[] }) {
   const { t } = useI18n()
   return (
@@ -209,6 +212,7 @@ export function Breadcrumbs({ items }: { items: { label: string; to?: string }[]
   )
 }
 
+/** کارتِ استاندارد با عنوان و محتوا. */
 export function Card({ title, actions, children, className, soft }: { title?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; soft?: boolean }) {
   return (
     <section className={'card' + (soft ? ' soft' : '') + (className ? ' ' + className : '')}>
@@ -232,6 +236,7 @@ interface FieldBase {
   className?: string
 }
 
+/** پوستهٔ مشترکِ فیلدهای فرم (برچسب، راهنما، خطا). */
 function FieldShell({ label, hint, error, required, className, children, id }: FieldBase & { children: ReactNode; id: string }) {
   return (
     <div className={'field' + (className ? ' ' + className : '')}>
@@ -246,11 +251,13 @@ function FieldShell({ label, hint, error, required, className, children, id }: F
   )
 }
 
+/** ویژگی‌های دسترس‌پذیریِ یک فیلد را از شناسه می‌سازد. */
 const aria = (id: string, hint: unknown, error: unknown) => ({
   'aria-describedby': [hint ? id + '-h' : '', error ? id + '-e' : ''].filter(Boolean).join(' ') || undefined,
   'aria-invalid': error ? true : undefined,
 })
 
+/** فیلدِ متنِ یک‌خطی. */
 export function TextField({
   label, hint, error, required, className, value, onChange, ltr, ...rest
 }: FieldBase & { value: string; onChange: (v: string) => void; ltr?: boolean } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'>) {
@@ -262,6 +269,7 @@ export function TextField({
   )
 }
 
+/** فیلدِ عدد (با حداقل و حداکثر). */
 export function NumberField({
   label, hint, error, required, className, value, onChange, min, max, step, ...rest
 }: FieldBase & { value: number | null | undefined; onChange: (v: number | null) => void; min?: number; max?: number; step?: number } & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'min' | 'max' | 'step'>) {
@@ -285,6 +293,7 @@ export function NumberField({
   )
 }
 
+/** فیلدِ متنِ چندخطی. */
 export function AreaField({
   label, hint, error, required, className, value, onChange, compact, ...rest
 }: FieldBase & { value: string; onChange: (v: string) => void; compact?: boolean } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'onChange'>) {
@@ -301,6 +310,7 @@ export interface Option {
   label: string
   disabled?: boolean
 }
+/** فهرستِ کشویی. */
 export function SelectField({
   label, hint, error, required, className, value, onChange, options, ...rest
 }: FieldBase & { value: string; onChange: (v: string) => void; options: Option[] } & Omit<React.SelectHTMLAttributes<HTMLSelectElement>, 'value' | 'onChange'>) {
@@ -318,6 +328,7 @@ export function SelectField({
   )
 }
 
+/** چک‌باکس با برچسب. */
 export function CheckField({ label, hint, checked, onChange, disabled }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <label className="check">
@@ -330,6 +341,7 @@ export function CheckField({ label, hint, checked, onChange, disabled }: { label
   )
 }
 
+/** کلیدِ روشن/خاموش. */
 export function SwitchField({ label, hint, checked, onChange, disabled }: { label: ReactNode; hint?: ReactNode; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
     <label className="switch">
@@ -451,6 +463,7 @@ export function StringListField({ label, hint, value, onChange, addLabel, rows =
   )
 }
 
+/** زبانه‌ها (با پیوند یا حالت). */
 export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { key: T; label: ReactNode; badge?: ReactNode }[]; value: T; onChange: (k: T) => void; label: string }) {
   return (
     <div className="tabs" role="tablist" aria-label={label}>
@@ -464,6 +477,7 @@ export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs:
   )
 }
 
+/** انتخابِ بخش‌بخش (چند دکمهٔ هم‌گروه). */
 export function Segmented<T extends string>({ options, value, onChange, label }: { options: { key: T; label: ReactNode }[]; value: T; onChange: (k: T) => void; label: string }) {
   return (
     <div className="seg" role="group" aria-label={label}>

@@ -28,6 +28,7 @@ export type Look = {
 type Maker = (c: LookCtx) => Look
 
 const F = AbsoluteFill
+/** اندازهٔ نسبی را به پیکسلِ قاب درمی‌آورد (واحدِ `u` ی ظاهر). */
 const px = (c: LookCtx, v: number): number => c.u * v
 
 /** `n` deterministic points in the frame: {x, y, r, k} with x, y in pixels, r and k in [0,1). */
@@ -41,12 +42,14 @@ function scatter(c: LookCtx, n: number, seed: number, clear = false): { x: numbe
   })
 }
 
+/** عددِ نمکِ پایدار از نامِ سبک تا هر سبک الگوی تصادفیِ قطعیِ خودش را داشته باشد. */
 function styleSalt(key: string): number {
   let h = 0
   for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) % 997
   return h % 53
 }
 
+/** رسمِ ظاهرِ «wood» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const wood = (p: Palette) => mix('#6b4423', p.accent, 0.18)
 
 // ----------------------------------------------------------------------------------------------------------------- the looks
@@ -90,6 +93,7 @@ const pixel: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «chalk» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const chalk: Maker = (c) => {
   const board = mix(c.p.background, c.p.primary, 0.12)
   const smudges = scatter(c, 9, 41).map((s, i) => (
@@ -117,6 +121,7 @@ const chalk: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «whiteboard» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const whiteboard: Maker = (c) => {
   const lines = Array.from({ length: 5 }, (_, i) => (
     <div key={i} style={{ position: 'absolute', left: c.w * (0.06 + rand(i, 2) * 0.1), top: c.h * (0.12 + i * 0.19), width: c.w * (0.18 + rand(i, 4) * 0.22), height: px(c, 0.006), background: [c.p.accent, c.p.secondary, c.p.primary][i % 3], opacity: 0.22, borderRadius: px(c, 0.006), transform: `rotate(${(rand(i, 6) - 0.5) * 2}deg)` }} />
@@ -135,6 +140,7 @@ const whiteboard: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «blueprint» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const blueprint: Maker = (c) => {
   const ink = mix(c.p.background, c.p.highlight, 0.55)
   const minor = px(c, 0.025)
@@ -155,6 +161,7 @@ const blueprint: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «stained» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const stained: Maker = (c) => {
   const cell = px(c, 0.17)
   const cols = Math.ceil(c.w / cell) + 1
@@ -180,6 +187,7 @@ const stained: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «mosaic» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const mosaic: Maker = (c) => {
   const cell = px(c, 0.06)
   const tiles: React.ReactNode[] = []
@@ -195,6 +203,7 @@ const mosaic: Maker = (c) => {
   return { layers: [<F key="grout" style={{ background: mix(c.p.shadow, c.p.background, 0.45) }} />, ...tiles, <F key="vig" style={{ background: `radial-gradient(ellipse at 50% 50%, transparent 40%, ${c.p.shadow}99 100%)` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «glass» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const glass: Maker = (c) => {
   const orbs = [
     { x: 0.22, y: 0.3, r: 0.46, tone: c.p.primary },
@@ -207,6 +216,7 @@ const glass: Maker = (c) => {
   return { layers: [...orbs, card], replace: true }
 }
 
+/** رسمِ ظاهرِ «brutal» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const brutal: Maker = (c) => {
   const b = px(c, 0.006)
   const blocks = [
@@ -218,6 +228,7 @@ const brutal: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: mix(c.p.background, c.p.highlight, 0.12) }} />, ...blocks, <div key="frame" style={{ position: 'absolute', inset: px(c, 0.02), border: `${b}px solid #000000` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «shapes» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const shapes: Maker = (c) => {
   // memphis / bauhaus / geometric / constructivist: scattered flat shapes in the palette
   const tones = [c.p.primary, c.p.secondary, c.p.accent, c.p.highlight]
@@ -235,6 +246,7 @@ const shapes: Maker = (c) => {
 
 const SLITS = 'linear-gradient(to bottom, #000 0%, #000 50%, transparent 50% 54%, #000 54% 61%, transparent 61% 66%, #000 66% 74%, transparent 74% 80%, #000 80% 88%, transparent 88% 100%)'
 
+/** رسمِ ظاهرِ «vapor» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const vapor: Maker = (c) => {
   const wide = c.w > c.h
   const sun = px(c, wide ? 0.46 : 0.42)
@@ -253,6 +265,7 @@ const vapor: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «glitch» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const glitch: Maker = (c) => {
   const slices = Array.from({ length: 9 }, (_, i) => {
     const on = Math.floor(c.f / 3 + i * 5) % 7 < 2
@@ -271,6 +284,7 @@ const glitch: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «vhs» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const vhs: Maker = (c) => {
   const bar = ((c.f * 4) % (c.h + 200)) - 100
   return {
@@ -284,6 +298,7 @@ const vhs: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «noir» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const noir: Maker = (c) => {
   const blindsTone = `${c.p.shadow}`
   return {
@@ -296,6 +311,7 @@ const noir: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «halftone» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const halftone: Maker = (c) => {
   const cell = px(c, 0.028)
   return {
@@ -308,6 +324,7 @@ const halftone: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «riso» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const riso: Maker = (c) => {
   const grain = px(c, 0.006)
   return {
@@ -319,6 +336,7 @@ const riso: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «paper» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const paper: Maker = (c) => {
   const tones = [c.p.primary, c.p.secondary, c.p.accent, mix(c.p.primary, c.p.highlight, 0.3)]
   const strips = scatter(c, 7, 71).map((s, i) => (
@@ -328,6 +346,7 @@ const paper: Maker = (c) => {
   return { layers: [<F key="sheet" style={{ background: `linear-gradient(160deg, ${mix(c.p.background, c.p.highlight, 0.08)}, ${c.p.background})` }} />, ...strips, ...tape], replace: true }
 }
 
+/** رسمِ ظاهرِ «origami» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const origami: Maker = (c) => {
   const tones = [c.p.primary, c.p.secondary, c.p.accent, mix(c.p.primary, c.p.highlight, 0.4)]
   const t = px(c, 0.3)
@@ -345,6 +364,7 @@ const origami: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: c.p.background }} />, ...tris, <F key="light" style={{ background: `linear-gradient(135deg, ${c.p.highlight}2e, transparent 50%, ${c.p.shadow}55)` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «lowpoly» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const lowpoly: Maker = (c) => {
   const t = px(c, 0.22)
   const out: React.ReactNode[] = []
@@ -364,6 +384,7 @@ const lowpoly: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: c.p.background }} />, ...out, <F key="vig" style={{ background: `radial-gradient(ellipse at 50% 50%, transparent 45%, ${c.p.shadow}99 100%)` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «voxel» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const voxel: Maker = (c) => {
   const s = px(c, 0.09)
   const cubes: React.ReactNode[] = []
@@ -388,6 +409,7 @@ const voxel: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: `linear-gradient(${c.p.background}, ${mix(c.p.background, c.p.primary, 0.3)})` }} />, ...cubes, <F key="vig" style={{ background: `radial-gradient(ellipse at 50% 50%, transparent 40%, ${c.p.shadow}99 100%)` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «bricks» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const bricks: Maker = (c) => {
   const s = px(c, 0.07)
   const out: React.ReactNode[] = []
@@ -407,6 +429,7 @@ const bricks: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: c.p.background }} />, ...out, <F key="vig" style={{ background: `radial-gradient(ellipse at 50% 50%, transparent 40%, ${c.p.shadow}88 100%)` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «watercolor» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const watercolor: Maker = (c) => {
   const tones = [c.p.primary, c.p.secondary, c.p.accent]
   const blots = scatter(c, 7, 91).map((s, i) => (
@@ -416,6 +439,7 @@ const watercolor: Maker = (c) => {
   return { layers: [<F key="paper" style={{ background: mix(c.p.background, c.p.highlight, 0.1) }} />, ...blots, ...fibres, <F key="edge" style={{ boxShadow: `inset 0 0 ${px(c, 0.07)}px ${c.p.shadow}55` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «stitch» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const stitch: Maker = (c) => {
   const weave = px(c, 0.012)
   const thread = c.p.accent
@@ -430,6 +454,7 @@ const stitch: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «sketch» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const sketch: Maker = (c) => {
   // hand-drawn scribbles: wobbly lines that are re-drawn "on twos"
   const n = 9
@@ -443,6 +468,7 @@ const sketch: Maker = (c) => {
   return { layers: [<F key="paper" style={{ background: mix(c.p.background, c.p.highlight, 0.1) }} />, <svg key="svg" width={c.w} height={c.h} style={{ position: 'absolute', inset: 0 }}>{lines}{loops}</svg>], replace: true }
 }
 
+/** رسمِ ظاهرِ «terminal» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const terminal: Maker = (c) => {
   const on = Math.floor(c.frame / 15) % 2 === 0
   const rows = Array.from({ length: 12 }, (_, i) => <div key={i} style={{ position: 'absolute', left: px(c, 0.04), top: c.h * (0.06 + i * 0.075), width: c.w * (0.1 + rand(i, 3) * 0.3), height: px(c, 0.012), background: c.p.accent, opacity: 0.18 }} />)
@@ -457,6 +483,7 @@ const terminal: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «wire» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const wire: Maker = (c) => {
   const ink = c.p.accent
   const r = px(c, 0.34)
@@ -473,6 +500,7 @@ const wire: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «particles» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const particles: Maker = (c) => {
   const pts = scatter(c, 46, 111).map((s, i) => {
     const x = (s.x + c.frame * (0.3 + s.r) * (i % 2 ? 1 : -1) + c.w * 4) % c.w
@@ -487,6 +515,7 @@ const particles: Maker = (c) => {
   return { layers: [<svg key="svg" width={c.w} height={c.h} style={{ position: 'absolute', inset: 0 }}>{links}{pts.map((q) => <circle key={q.i} cx={q.x} cy={q.y} r={q.r} fill={c.p.highlight} opacity={0.75} />)}</svg>] }
 }
 
+/** رسمِ ظاهرِ «neon» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const neon: Maker = (c) => {
   const tube = c.p.accent
   const flick = Math.floor(c.f / 5) % 23 === 0 ? 0.55 : 1
@@ -499,6 +528,7 @@ const neon: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «sunburst» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const sunburst: Maker = (c) => ({
   layers: [
     <F key="rays" style={{ background: `repeating-conic-gradient(from ${c.f * 0.05}deg at 50% 62%, ${c.p.accent}30 0deg 5deg, transparent 5deg 15deg)` }} />,
@@ -507,6 +537,7 @@ const sunburst: Maker = (c) => ({
   ],
 })
 
+/** رسمِ ظاهرِ «ornament» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const ornament: Maker = (c) => {
   // art nouveau / persian miniature / islamic geometry: a framed, ornamented panel with a star lattice
   const s = px(c, 0.16)
@@ -524,6 +555,7 @@ const ornament: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «waves» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const waves: Maker = (c) => {
   // woodblock / ukiyo-e: rows of overlapping wave arcs (seigaiha)
   const r = px(c, 0.09)
@@ -539,6 +571,7 @@ const waves: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: c.p.background }} />, <div key="arcs" style={{ position: 'absolute', inset: 0, opacity: 0.55 }}>{arcs}</div>, <F key="wash" style={{ background: `linear-gradient(${c.p.background}EE 0%, ${c.p.background}55 55%, transparent)` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «holo» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const holo: Maker = (c) => ({
   layers: [
     <F key="foil" style={{ background: `linear-gradient(${115 + Math.sin(c.f / 50) * 20}deg, #ff6ec7aa, #7a6bffaa 25%, #3df2e0aa 50%, #fff27aaa 75%, #ff6ec7aa)`, opacity: 0.42, mixBlendMode: 'screen' }} />,
@@ -546,6 +579,7 @@ const holo: Maker = (c) => ({
   ],
 })
 
+/** رسمِ ظاهرِ «chromeLook» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const chromeLook: Maker = (c) => ({
   layers: [
     <F key="env" style={{ background: `linear-gradient(180deg, ${mix(c.p.background, c.p.highlight, 0.25)} 0%, ${c.p.background} 58%, ${c.p.shadow} 64%, ${mix(c.p.primary, c.p.background, 0.5)} 100%)` }} />,
@@ -554,6 +588,7 @@ const chromeLook: Maker = (c) => ({
   replace: true,
 })
 
+/** رسمِ ظاهرِ «kawaii» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const kawaii: Maker = (c) => {
   const hearts = scatter(c, 16, 131).map((s, i) => (
     <div key={i} style={{ position: 'absolute', left: s.x, top: (((s.y - c.frame * (0.3 + s.r)) % c.h) + c.h) % c.h, width: px(c, 0.03 + s.r * 0.04), height: px(c, 0.03 + s.r * 0.04), background: [c.p.accent, c.p.secondary, c.p.highlight][i % 3], opacity: 0.5, clipPath: i % 2 ? 'polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%)' : 'polygon(50% 25%, 62% 8%, 82% 5%, 96% 20%, 98% 42%, 84% 66%, 50% 96%, 16% 66%, 2% 42%, 4% 20%, 18% 5%, 38% 8%)' }} />
@@ -561,12 +596,14 @@ const kawaii: Maker = (c) => {
   return { layers: [<F key="bg" style={{ backgroundImage: `radial-gradient(${c.p.highlight}55 ${px(c, 0.012)}px, transparent ${px(c, 0.013)}px)`, backgroundSize: `${px(c, 0.07)}px ${px(c, 0.07)}px` }} />, ...hearts] }
 }
 
+/** رسمِ ظاهرِ «graffiti» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const graffiti: Maker = (c) => {
   const drips = scatter(c, 9, 141).map((s, i) => <div key={i} style={{ position: 'absolute', left: s.x, top: c.h * 0.2 + s.y * 0.3, width: px(c, 0.008), height: px(c, 0.06 + s.r * 0.14), background: [c.p.accent, c.p.secondary, c.p.primary][i % 3], borderRadius: px(c, 0.008), opacity: 0.7 }} />)
   const spray = scatter(c, 5, 149).map((s, i) => <div key={'s' + i} style={{ position: 'absolute', left: s.x - px(c, 0.1), top: s.y - px(c, 0.1), width: px(c, 0.2 + s.r * 0.15), height: px(c, 0.2 + s.r * 0.15), borderRadius: '50%', background: `radial-gradient(circle, ${[c.p.accent, c.p.secondary, c.p.primary][i % 3]}66, transparent 65%)` }} />)
   return { layers: [<F key="wall" style={{ background: c.p.background }} />, <F key="bricks" style={{ backgroundImage: `linear-gradient(${c.p.shadow}55 ${px(c, 0.004)}px, transparent ${px(c, 0.004)}px), linear-gradient(90deg, ${c.p.shadow}33 ${px(c, 0.004)}px, transparent ${px(c, 0.004)}px)`, backgroundSize: `${px(c, 0.16)}px ${px(c, 0.07)}px` }} />, ...spray, ...drips], replace: true }
 }
 
+/** رسمِ ظاهرِ «steam» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const steam: Maker = (c) => {
   const gear = (k: string, x: number, y: number, r: number, dir: number) => (
     <div key={k} style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: '50%', border: `${r * 0.22}px dashed ${mix(c.p.accent, c.p.shadow, 0.2)}`, boxShadow: `inset 0 0 0 ${r * 0.18}px ${c.p.accent}33`, opacity: 0.6, transform: `rotate(${c.f * 0.5 * dir}deg)` }}>
@@ -576,6 +613,7 @@ const steam: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: `radial-gradient(ellipse at 50% 50%, ${mix(c.p.background, c.p.secondary, 0.15)}, ${c.p.background})` }} />, gear('g1', c.w * 0.14, c.h * 0.2, px(c, 0.16), 1), gear('g2', c.w * 0.86, c.h * 0.78, px(c, 0.22), -1), gear('g3', c.w * 0.3, c.h * 0.86, px(c, 0.1), -1)], replace: true }
 }
 
+/** رسمِ ظاهرِ «miniLook» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const miniLook: Maker = (c) => ({
   // tilt-shift / miniature: sharp band in the middle, blurred top and bottom
   layers: [
@@ -586,6 +624,7 @@ const miniLook: Maker = (c) => ({
   replace: false,
 })
 
+/** رسمِ ظاهرِ «filmGrain» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const filmGrain: Maker = (c) => {
   const flick = 0.92 + rand(Math.floor(c.f / 2), 1) * 0.08
   const scratches = scatter(c, 5, 157).map((s, i) => (Math.floor(c.f / 2) + i) % 6 < 2 ? <div key={i} style={{ position: 'absolute', left: ((s.x + c.f * 13) % c.w), top: 0, width: 1, height: c.h, background: c.p.highlight, opacity: 0.18 }} /> : null)
@@ -593,6 +632,7 @@ const filmGrain: Maker = (c) => {
   return { layers: [<F key="warm" style={{ background: `${c.p.accent}14`, opacity: flick }} />, ...scratches, ...dust, <F key="vig" style={{ background: `radial-gradient(ellipse at 50% 50%, transparent 40%, ${c.p.shadow}BB 100%)` }} />], replace: false }
 }
 
+/** رسمِ ظاهرِ «infographic» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const infographic: Maker = (c) => {
   const bars = [0.4, 0.62, 0.5, 0.78, 0.9].map((v, i) => <div key={i} style={{ position: 'absolute', right: c.w * 0.06 + i * px(c, 0.06), bottom: c.h * 0.08, width: px(c, 0.04), height: c.h * 0.4 * v, background: [c.p.accent, c.p.secondary, c.p.primary][i % 3], opacity: 0.45, borderRadius: `${px(c, 0.008)}px ${px(c, 0.008)}px 0 0` }} />)
   return {
@@ -604,6 +644,7 @@ const infographic: Maker = (c) => {
   }
 }
 
+/** رسمِ ظاهرِ «essay» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const essay: Maker = (c) => ({
   // minimal black-and-white essay: a hairline frame, a big quotation mark and nothing else
   layers: [
@@ -613,6 +654,7 @@ const essay: Maker = (c) => ({
   ],
 })
 
+/** رسمِ ظاهرِ «kineticLook» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const kineticLook: Maker = (c) => {
   // kinetic typography: lines of text sliding across, drawn as rounded bars (no letters: the script of the video is not ours to guess)
   const tones = [c.p.primary, c.p.secondary, c.p.accent, c.p.primary, c.p.secondary]
@@ -625,6 +667,7 @@ const kineticLook: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: c.p.background }} />, ...bars] }
 }
 
+/** رسمِ ظاهرِ «doubleExp» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const doubleExp: Maker = (c) => ({
   layers: [
     <F key="a" style={{ background: `radial-gradient(ellipse at 30% 40%, ${c.p.secondary}66, transparent 55%)`, mixBlendMode: 'screen' }} />,
@@ -634,16 +677,19 @@ const doubleExp: Maker = (c) => ({
   replace: false,
 })
 
+/** رسمِ ظاهرِ «felt» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const felt: Maker = (c) => {
   const fur = scatter(c, 280, 171).map((s, i) => <div key={i} style={{ position: 'absolute', left: s.x, top: s.y, width: px(c, 0.012 + s.r * 0.012), height: 1.5, background: i % 2 ? c.p.highlight : c.p.shadow, opacity: 0.26, transform: `rotate(${s.k * 360}deg)` }} />)
   return { layers: [<F key="felt" style={{ background: `radial-gradient(ellipse at 50% 40%, ${mix(c.p.background, c.p.primary, 0.35)}, ${c.p.background})` }} />, ...fur, <div key="stitch" style={{ position: 'absolute', inset: px(c, 0.04), border: `${px(c, 0.006)}px dashed ${c.p.highlight}`, borderRadius: px(c, 0.03), opacity: 0.8 }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «sticker» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const sticker: Maker = (c) => {
   const items = scatter(c, 9, 181, true).map((s, i) => <div key={i} style={{ position: 'absolute', left: s.x, top: s.y, width: px(c, 0.07 + s.r * 0.06), height: px(c, 0.07 + s.r * 0.06), borderRadius: i % 3 ? '50%' : px(c, 0.02), background: [c.p.accent, c.p.secondary, c.p.primary][i % 3], border: `${px(c, 0.008)}px solid #ffffff`, boxShadow: `0 ${px(c, 0.006)}px ${px(c, 0.012)}px ${c.p.shadow}66`, transform: `rotate(${(s.k - 0.5) * 50}deg)`, opacity: 0.85 }} />)
   return { layers: items }
 }
 
+/** رسمِ ظاهرِ «corporate» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const corporate: Maker = (c) => {
   const blobs = [
     { x: 0.1, y: 0.2, r: 0.34, t: c.p.primary },
@@ -654,6 +700,7 @@ const corporate: Maker = (c) => {
   return { layers: [...blobs, leaf('l1', 0.05, -18), leaf('l2', 0.075, 10), leaf('l3', 0.09, 30)] }
 }
 
+/** رسمِ ظاهرِ «groovy» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const groovy: Maker = (c) => {
   const tones = [c.p.accent, c.p.secondary, c.p.primary, c.p.highlight]
   const arcs = Array.from({ length: 6 }, (_, i) => {
@@ -663,6 +710,7 @@ const groovy: Maker = (c) => {
   return { layers: [<F key="bg" style={{ background: c.p.background }} />, ...arcs, <F key="shade" style={{ background: `linear-gradient(115deg, transparent 35%, ${c.p.background}CC 70%)` }} />], replace: true }
 }
 
+/** رسمِ ظاهرِ «stick» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const stick: Maker = (c) => {
   const lines = Array.from({ length: 7 }, (_, i) => <div key={i} style={{ position: 'absolute', left: 0, right: 0, top: c.h * (0.12 + i * 0.13), height: 2, background: c.p.primary, opacity: 0.18 }} />)
   return { layers: [<F key="paper" style={{ background: mix(c.p.background, c.p.highlight, 0.08) }} />, ...lines, <div key="m" style={{ position: 'absolute', left: c.w * 0.06, top: 0, bottom: 0, width: 2, background: c.p.accent, opacity: 0.4 }} />] }
@@ -695,6 +743,7 @@ const VEILED = new Set([
   'memphis', 'bauhaus', 'geometric', 'constructivist', 'holo', 'groovy', 'halftone', 'riso', 'duotone', 'kawaii', 'sticker', 'watercolor', 'paint', 'ink',
 ])
 
+/** ظاهرِ مناسبِ کیتِ سبک را (بر پایهٔ `motif`) برمی‌گزیند؛ نقشِ ناشناخته ⇐ همان پس‌زمینهٔ خانواده. */
 export function lookFor(kit: StyleKit, c: LookCtx): Look | null {
   // own keys only: a custom style's motif is free text ('constructor' must not find Object's)
   const own = Object.prototype.hasOwnProperty.call(KEY_LOOKS, kit.key) ? KEY_LOOKS[kit.key] : null

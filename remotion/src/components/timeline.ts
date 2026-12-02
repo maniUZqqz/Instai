@@ -5,6 +5,7 @@ import type { Spec, StyleDef } from "./types";
 
 export type Timeline = { frames: number[]; starts: number[]; tfs: number[]; kinds: string[]; total: number; kind: string; tf: number };
 
+/** فریمِ شروعِ هر صحنه، هم‌پوشانیِ گذارها و مجموع را حساب می‌کند. */
 export function computeTimeline(spec: Spec, style: { trans: { kind: string; frames: number } }, fps: number): Timeline {
   const scenes = spec.scenes || [];
   const frames = scenes.map((s) => Math.max(fps, Math.round(Math.max(1, Math.min(60, Number(s.duration) || 4)) * fps)));
