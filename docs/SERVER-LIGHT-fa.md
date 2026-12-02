@@ -37,6 +37,7 @@ bash deploy/server/instai-server.sh start
 bash deploy/server/instai-server.sh status
 ```
 
+پیش‌نیاز: فایلِ wheel بستهٔ `nm_insight` در `/opt/nm-insight/dist/` (مسیر را با `NM_INSIGHT_WHEEL` می‌شود عوض کرد؛ اسکریپت SHA-256 آن را می‌سنجد). این بسته **در این مخزنِ عمومی نیست** چون مجوزش «استفادهٔ داخلی» است؛ اگر مخزنِ خودبسنده می‌خواهید فایل (۴۰۰ کیلوبایت) را در پوشهٔ `vendor/` بگذارید.
 اسکریپت **فقط commit شده‌ها** را مستقر می‌کند (`git archive HEAD`) و هیچ چیزِ دیگرِ سرور را دست نمی‌زند. چه می‌سازد:
 
 | چیز | مسیر |
