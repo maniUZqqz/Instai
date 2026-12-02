@@ -123,6 +123,7 @@ def script_tags() -> str:
     if lightmode.is_light():
         parts.append('<script src="/static/light/banner.js" defer></script>')
     if enabled():
+        parts.append('<script src="/static/insight/keepalive-fix.js" defer></script>')   # before t.js: see that file (replay chunks over 64 KB)
         parts.append('<script src="/insight/t.js"%s defer></script>' % (' data-replay="1"' if _replay_on() else ""))
     return "\n".join(parts)
 

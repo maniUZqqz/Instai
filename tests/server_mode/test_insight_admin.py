@@ -137,3 +137,12 @@ def test_polling_endpoints_are_not_counted_as_api_calls(web, drain):
     web.get("/api/pages")
     names = [x.get("n", "") for x in drain() if x["t"] == "api_call"]
     assert names == ["GET api/pages"], names
+
+
+def test_the_keepalive_fix_comes_before_the_tracker_and_is_served(web):
+    """ردیابِ nm_insight ۱٫۰٫۲ بخش‌های ضبطِ بزرگ‌تر از ۶۴ کیلوبایت را با keepalive می‌فرستد و مرورگر رد می‌کند؛ فایلِ رفع پیش از `t.js` می‌آید و سرو می‌شود."""
+    html = web.get("/", HTTP_ACCEPT="text/html").content.decode("utf-8")
+    assert html.index("/static/insight/keepalive-fix.js") < html.index("/insight/t.js")
+    js = web.get("/static/insight/keepalive-fix.js")
+    body = b"".join(js.streaming_content) if getattr(js, "streaming", False) else js.content
+    assert js.status_code == 200 and b"keepalive" in body and b"60000" in body
