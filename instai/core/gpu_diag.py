@@ -1,4 +1,6 @@
-"""Is the graphics card really used? A live view (the GPU panel) and a deep check that names the cause when it is not.
+"""«کارت گرافیک واقعاً استفاده می‌شود؟»: نمای زنده (پنل GPU) و بررسیِ عمیق که اگر استفاده نمی‌شود علتش را می‌گوید (متغیر محیطی، درایور، PyTorchِ فقط‌CPU در ComfyUI، لاگِ Ollama، موتورِ صدا). هر بررسی یک دیکشنریِ `{id, level, title_fa/en, detail_fa/en, fix_fa/en}` است. فراخوان: `core/api_gpu.py` و `scripts/gpu_verdict.py` (Test-GPU.bat).
+
+Is the graphics card really used? A live view (the GPU panel) and a deep check that names the cause when it is not.
 
 The owner saw Task Manager's GPU idle while Ollama and ComfyUI worked. The usual causes, all checked here:
   * the NVIDIA driver / nvidia-smi is missing or the card is full (another program holds the VRAM);
@@ -32,22 +34,26 @@ _FA = str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫")
 
 
 def fa(n) -> str:
+    """عددِ لاتین را به ارقامِ فارسی برمی‌گرداند."""
     return str(n).translate(_FA)
 
 
 def _check(id_: str, level: str, title_fa: str, title_en: str, detail_fa: str = "", detail_en: str = "", fix_fa: str = "", fix_en: str = "") -> dict:
+    """یک نتیجهٔ بررسی (شناسه، سطح ok/info/warn/bad، عنوان و توضیح و راه‌حل به دو زبان) می‌سازد."""
     return {"id": id_, "level": level, "title_fa": title_fa, "title_en": title_en, "detail_fa": detail_fa, "detail_en": detail_en, "fix_fa": fix_fa, "fix_en": fix_en}
 
 
 # ------------------------------------------------------------------ live
 
 def _ollama_loaded(url: str) -> list[dict] | None:
+    """مدل‌های بارشدهٔ Ollama را از روی آدرسش می‌پرسد؛ پاسخ نبود ⇐ None."""
     from instai.providers import ollama_fit
 
     return ollama_fit.loaded(url, 1.5)
 
 
 def _comfy_info(url: str) -> dict | None:
+    """وضعیتِ دستگاهِ ComfyUI (cpu/cuda، نسخهٔ torch) را می‌پرسد؛ روشن نبود ⇐ None."""
     from instai.providers.comfy import launcher
 
     return launcher.device_info(url, 2.0)
@@ -64,6 +70,7 @@ def _threaded(fn, *args):
 
 
 def cpu_reason_en(info: dict) -> str:
+    """به انگلیسی توضیح می‌دهد چرا ComfyUI روی CPU کار می‌کند (پرچم --cpu، torch فقط‌CPU یا CUDA در دسترس نیست) و چه کنید."""
     torch = str(info.get("torch") or "")
     if info.get("cpu_flag"):
         return "ComfyUI was started with --cpu. Close it and let InstAI start it (or run run_nvidia_gpu.bat, not run_cpu.bat)."
@@ -101,7 +108,9 @@ def live() -> dict:
 
 
 def _live_verdict(gpu: dict | None, ollama: dict, comfy: dict) -> dict:
+    """حکمِ کوتاهِ پنلِ زنده را از روی GPU، Ollama و ComfyUI می‌سازد (همه روی GPU ⇐ خوب، یکی روی CPU ⇐ بد، ...)."""
     def v(level: str, fa_: str, en: str) -> dict:
+        """یک حکم `{level, text_fa, text_en}` می‌سازد."""
         return {"level": level, "text_fa": fa_, "text_en": en}
 
     if not gpu:
@@ -147,6 +156,7 @@ def win_env(name: str) -> dict:
 
 
 def check_env() -> dict:
+    """متغیرهای محیطی که کارت را پنهان می‌کنند (CUDA_VISIBLE_DEVICES، OLLAMA_NUM_GPU=0، OLLAMA_LLM_LIBRARY=cpu) را در همهٔ جاهای ویندوز می‌جوید."""
     bad: list[tuple[str, str, str]] = []
     for name, is_bad in (("CUDA_VISIBLE_DEVICES", lambda v: v.strip() in HIDING_VALUES or not re.fullmatch(r"[0-9, ]+|GPU-[\w-]+(,GPU-[\w-]+)*|MIG-[\w/-]+", v.strip())),
                          ("OLLAMA_NUM_GPU", lambda v: v.strip() == "0"),
@@ -165,6 +175,7 @@ def check_env() -> dict:
 
 
 def check_nvidia(gpu: dict | None) -> dict:
+    """وجودِ کارت NVIDIA و پر بودنِ حافظه‌اش را می‌سنجد."""
     if not gpu:
         return _check("nvidia", "bad", "کارت گرافیک NVIDIA پیدا نشد", "No NVIDIA graphics card was found", "nvidia-smi پیدا نشد یا کار نکرد.", "nvidia-smi was not found or did not work.",
                       "درایور NVIDIA را از سایت nvidia.com نصب کنید و رایانه را ری‌استارت کنید.", "Install the NVIDIA driver from nvidia.com and restart the PC.")
@@ -180,6 +191,7 @@ def check_nvidia(gpu: dict | None) -> dict:
 
 
 def check_comfy_launcher() -> tuple[dict, dict | None]:
+    """پیدا کردنِ ComfyUI روی دیسک و راه‌اندازِ آن (فایل .bat یا برنامهٔ دسکتاپ) را بررسی می‌کند؛ خروجی (نتیجه، راه‌اندازِ انتخاب‌شده)."""
     from instai.providers.comfy import launcher
 
     try:
@@ -230,6 +242,7 @@ def probe_torch(py: str, timeout: float = 90.0) -> dict:
 
 
 def check_comfy_torch(sel: dict | None, probe: dict | None) -> dict:
+    """با پایتونِ خودِ ComfyUI آزمایش می‌کند که torch.cuda در دسترس هست (نه نسخهٔ فقط‌CPU)."""
     if not sel or not sel.get("python") or not os.path.isfile(sel["python"]):
         return _check("comfy_torch", "info", "پایتونِ ComfyUI برای آزمایش پیدا نشد", "ComfyUI's python was not found for the test")
     if not probe or probe.get("error"):
@@ -254,6 +267,7 @@ def check_comfy_torch(sel: dict | None, probe: dict | None) -> dict:
 
 
 def check_comfy_running(info: dict | None, gpu: dict | None) -> dict:
+    """اگر ComfyUI روشن است می‌سنجد روی GPU کار می‌کند یا CPU."""
     if info is None:
         return _check("comfy_running", "info", "ComfyUI الان روشن نیست", "ComfyUI is not running right now",
                       "هر وقت کاری به آن نیاز داشته باشد، InstAI آن را روشن می‌کند.", "InstAI starts it when a job needs it.")
@@ -269,6 +283,7 @@ def check_comfy_running(info: dict | None, gpu: dict | None) -> dict:
 
 
 def ollama_log_path() -> Path | None:
+    """مسیرِ `server.log` ِ Ollama (در LOCALAPPDATA یا ~/.ollama) یا None."""
     base = os.environ.get("LOCALAPPDATA")
     cands = [Path(base) / "Ollama" / "server.log"] if base else []
     cands.append(Path.home() / ".ollama" / "logs" / "server.log")
@@ -298,6 +313,7 @@ def scan_ollama_log(text: str) -> dict:
 
 
 def check_ollama_log() -> dict | None:
+    """آخرِ لاگِ Ollama را می‌خواند و می‌بیند آیا خودش کارت گرافیک را پیدا کرده است یا نه."""
     p = ollama_log_path()
     if not p:
         return None
@@ -323,6 +339,7 @@ def check_ollama_log() -> dict | None:
 
 
 def check_ollama_model(gpu: dict | None) -> dict:
+    """می‌سنجد مدلِ متنِ انتخاب‌شده کاملاً در حافظهٔ کارت جا می‌شود و روی GPU بار شده (فقط وقتی ارائه‌دهندهٔ متن Ollama است)."""
     from instai.core import settings_store
     from instai.providers import ollama_fit
     from instai.providers.ollama import OllamaProvider
@@ -364,6 +381,7 @@ def check_ollama_model(gpu: dict | None) -> dict:
 
 
 def check_voice() -> dict | None:
+    """اگر موتورِ صدای روشنی (MOSS و مانند آن) روی CPU کار می‌کند هشدار می‌دهد؛ وگرنه None."""
     from instai.providers.audio import services
 
     bad = []
@@ -396,6 +414,7 @@ def probe_ollama() -> dict | None:
     stop = threading.Event()
 
     def sample() -> None:
+        """در رشتهٔ پس‌زمینه هر ۰٫۴ ثانیه مصرفِ GPU و حافظه را نمونه می‌گیرد و بیشینه را نگه می‌دارد."""
         while not stop.wait(0.4):
             g = hardware.gpu_status()
             if g:

@@ -1,4 +1,6 @@
-"""Persian twins of the English catalogue texts (models, licences, packages, workflows, installer items, provider messages).
+"""داده‌ی خالص: جفت‌های فارسیِ متن‌های انگلیسیِ کاتالوگ (نام و نقش و مجوز و یادداشتِ مدل‌ها، عنوانِ بسته‌ها و سرویس‌ها). کدی ندارد؛ `fa_catalog.py` آن را می‌خواند.
+
+Persian twins of the English catalogue texts (models, licences, packages, workflows, installer items, provider messages).
 
 The owner reads Persian only (audit 2026-11-14: «MOSS-TTS is not installed (Download-Models.bat --only moss-tts)» on a Persian page). The
 catalogue sources (manifests/*.json, core/licences.py, the ComfyUI workflow table, the providers) stay English: they are technical records

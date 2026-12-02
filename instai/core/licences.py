@@ -1,4 +1,6 @@
-"""Model / tool licence table (single source of truth: shown as badges in Settings and rendered into docs/MODELS.md).
+"""جدولِ مجوزِ مدل‌ها و ابزارها (تنها منبعِ حقیقت): در تنظیمات به‌صورت نشان می‌آید و `scripts/gen_docs.py` آن را به `docs/MODELS.md` تبدیل می‌کند. مدلِ تازه = یک ردیفِ تازه در `MODELS` (با مجوز، «تجاری آزاد؟» و تاریخِ تأیید).
+
+Model / tool licence table (single source of truth: shown as badges in Settings and rendered into docs/MODELS.md).
 
 `verified` records WHAT was checked and when. "model card 2026-10-28" means the licence line on the model's public card was read;
 the full licence text was NOT audited. Everything else is "brief" (stated by the owner's brief) or unverified.
@@ -129,10 +131,12 @@ MODELS: list[dict] = [
 
 
 def table() -> list[dict]:
+    """فهرستِ ردیف‌های جدولِ مجوزها را برمی‌گرداند."""
     return MODELS
 
 
 def markdown() -> str:
+    """همان جدول را به متنِ مارک‌داون (برای docs/MODELS.md) تبدیل می‌کند؛ مدل‌های «حذف‌شده» و «تصمیمِ مالک» نشانه می‌گیرند."""
     lines = ["| Model / tool | Role | Licence | Commercial use | Verified | VRAM | Notes |", "|---|---|---|---|---|---|---|"]
     for m in MODELS:
         flag = " **(EXCLUDED)**" if m.get("excluded") else (" **(OWNER DECISION)**" if m.get("decision") else (" **(WARNING: owner-enabled, not for commercial use)**" if m.get("warning") else ""))
