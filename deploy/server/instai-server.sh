@@ -7,7 +7,7 @@
 #   bash instai-server.sh status | stop | start
 #
 # What it makes (nothing else on the server is touched):
-#   user instai | /opt/instai-app (code, read-only for instai) | /opt/instai-venv | /var/lib/instai (data) | /etc/instai (env, tls, htpasswd)
+#   user instai | /opt/instai-app (code, read-only for instai) | /opt/instai-venv | /var/lib/instai (data) | /etc/instai (env) | /etc/instai-web (tls, htpasswd)
 #   systemd: instai-web.service + 3 nm_insight timers | nginx: ONE extra vhost file | ufw: ONE rule for the public port
 #   /root/instai-credentials.txt (root only): the login for the page and for the admin.
 set -euo pipefail
@@ -16,6 +16,7 @@ APP=/opt/instai-app
 VENV=/opt/instai-venv
 DATA=/var/lib/instai
 CONF=/etc/instai
+WEBC=/etc/instai-web      # what nginx must read (its worker runs as another user): the password file and the certificate
 ENVF=$CONF/instai.env
 CRED=/root/instai-credentials.txt
 SRC=${INSTAI_SRC:-}
@@ -96,9 +97,9 @@ make_credentials() {
   out=$(manage instai_insight_setup --admin-user "$au")
   ap=$(echo "$out" | sed -n 's/^ADMIN_PASSWORD=//p')
   [ -n "$ap" ] || die "the admin user '$au' already exists but $CRED is missing: set a new password with  manage changepassword $au  and write the file by hand"
-  printf '%s:%s\n' "$bu" "$(openssl passwd -apr1 "$bp")" > $CONF/htpasswd
-  chown root:www $CONF/htpasswd 2>/dev/null || chown root:root $CONF/htpasswd
-  chmod 640 $CONF/htpasswd
+  web_dir
+  printf '%s:%s\n' "$bu" "$(openssl passwd -apr1 "$bp")" > $WEBC/htpasswd
+  web_dir
   umask 077
   cat > "$CRED" <<EOT
 InstAI (server, light mode) - logins. Keep this file private (root only).
@@ -112,14 +113,26 @@ EOT
   say "credentials written to $CRED"
 }
 
+# the folder nginx reads: group = the nginx worker's group (aaPanel: www). An older install kept these files under /etc/instai,
+# which nginx cannot enter (the first login then answered 500): they are moved here, then owner/mode are set again (safe to repeat).
+web_dir() {
+  local grp=www; getent group www >/dev/null || grp=root
+  install -d -o root -g "$grp" -m 750 $WEBC $WEBC/tls
+  if [ -f $CONF/htpasswd ]; then mv $CONF/htpasswd $WEBC/htpasswd; fi
+  if [ -f $CONF/tls/instai.crt ]; then mv $CONF/tls/instai.crt $CONF/tls/instai.key $WEBC/tls/; rmdir $CONF/tls 2>/dev/null || true; fi
+  if [ -f $WEBC/htpasswd ]; then chown root:"$grp" $WEBC/htpasswd; chmod 640 $WEBC/htpasswd; fi
+  if [ -f $WEBC/tls/instai.key ]; then chown root:"$grp" $WEBC/tls/instai.key; chmod 640 $WEBC/tls/instai.key; fi
+  return 0
+}
+
 make_tls() {
-  install -d -o root -g root -m 755 $CONF/tls
-  [ -f $CONF/tls/instai.crt ] && return
-  local san="DNS:localhost"
-  [[ "$PUBHOST" =~ ^[0-9.]+$ ]] && san="IP:$PUBHOST" || san="DNS:$PUBHOST"
+  web_dir
+  [ -f $WEBC/tls/instai.crt ] && return
+  local san
+  if [[ "$PUBHOST" =~ ^[0-9.]+$ ]]; then san="IP:$PUBHOST"; else san="DNS:$PUBHOST"; fi
   openssl req -x509 -newkey rsa:2048 -nodes -days 825 -subj "/CN=$PUBHOST" -addext "subjectAltName=$san" \
-      -keyout $CONF/tls/instai.key -out $CONF/tls/instai.crt 2>/dev/null
-  chmod 640 $CONF/tls/instai.key; chown root:www $CONF/tls/instai.key 2>/dev/null || true
+      -keyout $WEBC/tls/instai.key -out $WEBC/tls/instai.crt 2>/dev/null
+  web_dir
   say "self-signed certificate created"
 }
 
@@ -185,6 +198,8 @@ cmd_update() {
   install_units
   systemctl restart instai-web.service
   wait_healthy
+  web_dir
+  install_nginx
   say "updated"
 }
 

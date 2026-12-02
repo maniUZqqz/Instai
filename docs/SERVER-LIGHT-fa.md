@@ -45,7 +45,8 @@ bash deploy/server/instai-server.sh status
 | کد (فقط‌خواندنی برای `instai`) | `/opt/instai-app` |
 | محیطِ مجازیِ پایتون (فقط آنچه برنامه لازم دارد) | `/opt/instai-venv` |
 | داده (دیتابیس SQLite، رسانه، لاگ، GeoIP) | `/var/lib/instai/data` |
-| تنظیمات، گواهی، فایلِ رمزِ nginx | `/etc/instai/` (`instai.env` فقط برای root و `instai`) |
+| تنظیمات (env) | `/etc/instai/instai.env` (فقط root و `instai`) |
+| گواهیِ https و فایلِ رمزِ nginx | `/etc/instai-web/` (پوشه‌ای که کاربرِ nginx می‌خواند) |
 | سرویسِ وب | `instai-web.service` (`127.0.0.1:8771`) |
 | سه تایمرِ nm_insight | `instai-insight-minutely` (هشدار/یادآوری، هر ۲ دقیقه)، `instai-insight-nightly` (تحلیلِ رفتار و پاک‌سازی، ۰۳:۲۰)، `instai-insight-geoip` (ماهی یک بار) |
 | vhostِ nginx (فقط یک فایلِ تازه) | `/www/server/panel/vhost/nginx/zz-instai.conf` ⇐ **https روی پورتِ ۸۷۷۰** |
