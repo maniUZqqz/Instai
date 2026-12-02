@@ -1,4 +1,6 @@
-"""Test-GPU.bat helper: is the graphics card really used by Ollama and ComfyUI? Prints an English / ASCII verdict (the Windows console garbles Persian).
+"""کمک‌کنندهٔ `Test-GPU.bat`: آیا Ollama و ComfyUI واقعاً از کارت گرافیک استفاده می‌کنند؟ حکمِ ASCII انگلیسی چاپ می‌کند (از `instai/core/gpu_diag.py`).
+
+Test-GPU.bat helper: is the graphics card really used by Ollama and ComfyUI? Prints an English / ASCII verdict (the Windows console garbles Persian).
 
   checks: NVIDIA driver, environment variables that hide the GPU, how InstAI starts ComfyUI (no --cpu, GPU python), PyTorch in ComfyUI's OWN python
           (torch.cuda.is_available()), the running ComfyUI's device, Ollama's log, whether the model InstAI picks fits the card,
@@ -15,6 +17,7 @@ os.environ.setdefault("PYTHONIOENCODING", "utf-8")
 
 
 def main() -> int:
+    """بررسیِ عمیقِ GPU (`core/gpu_diag`) را اجرا می‌کند و حکمِ ASCII چاپ می‌کند؛ کدِ خروج ۰ یعنی GPU به‌درستی استفاده می‌شود."""
     import django
 
     django.setup()

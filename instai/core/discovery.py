@@ -828,6 +828,7 @@ def peek(ttl: float = 30.0) -> dict | None:
 # ------------------------------------------------------------------ small readers used by the providers
 
 def selected_comfy(d: dict | None) -> dict | None:
+    """از نتیجهٔ کشف نصبِ ComfyUIِ انتخاب‌شده را (ترجیحِ مالک، وگرنه بهترین امتیاز) برمی‌گرداند یا None."""
     if not d:
         return None
     sel = (d.get("comfyui") or {}).get("selected")

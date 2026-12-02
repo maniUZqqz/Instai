@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""InstAI «به‌روزرسانی و راه‌اندازی دوباره»: the detached helper the update button starts (instai/ops/update.py).
+"""«به‌روزرسانی و راه‌اندازیِ دوباره»: کمک‌کنندهٔ جداشده‌ای که دکمهٔ به‌روزرسانیِ رابط اجرا می‌کند (چون سرور نمی‌تواند خودش را وسطِ کار عوض کند): کارهای در حال اجرا را می‌سنجد، سرور را می‌بندد، `self_update.py` را اجرا می‌کند و دوباره راه‌اندازی می‌کند. لاگ در `data/logs/update.log`. فراخوان: ops/update.py.
+
+InstAI «به‌روزرسانی و راه‌اندازی دوباره»: the detached helper the update button starts (instai/ops/update.py).
 
   1. waits until no job runs (--wait-idle; up to 10 minutes, then goes on anyway: the queue re-queues what was running),
   2. stops the server and the worker (the same as STOP.bat),
@@ -26,6 +28,7 @@ WINDOWS = sys.platform.startswith("win")
 
 
 def log(msg: str) -> None:
+    """یک خط (با زمان) را در لاگِ به‌روزرسانی و کنسول می‌نویسد."""
     line = time.strftime("%Y-%m-%d %H:%M:%S ") + msg
     try:
         print(line, flush=True)
@@ -41,6 +44,7 @@ def log(msg: str) -> None:
 
 
 def env_value(name: str, default: str) -> str:
+    """مقدارِ یک تنظیم را از محیط یا فایل `.env` می‌خواند (یا پیش‌فرض)."""
     if os.environ.get(name):
         return os.environ[name]
     try:
@@ -55,6 +59,7 @@ def env_value(name: str, default: str) -> str:
 
 
 def base_url() -> str:
+    """آدرسِ سرورِ InstAI (HOST و PORT) برای پرسیدنِ وضعیت."""
     host = env_value("INSTAI_HOST", "127.0.0.1")
     return f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{env_value('INSTAI_PORT', '8765')}"
 
@@ -69,6 +74,7 @@ def running_jobs() -> int:
 
 
 def run(cmd: list[str], dry: bool, env: dict | None = None) -> int:
+    """یک فرمان را اجرا می‌کند (در حالتِ `dry` فقط می‌نویسد)؛ کدِ خروج."""
     log("run: " + " ".join(cmd))
     if dry:
         return 0
@@ -86,6 +92,7 @@ def steps(py: str) -> list[tuple[str, list[str], dict]]:
 
 
 def main(argv=None) -> int:
+    """ترتیبِ کار: سنجشِ کارهای در حال اجرا، توقف، به‌روزرسانی، شروعِ دوباره."""
     ap = argparse.ArgumentParser(description="InstAI: stop, update, start again")
     ap.add_argument("--wait-idle", action="store_true", help="wait (up to 10 minutes) until no job runs")
     ap.add_argument("--dry-run", action="store_true")

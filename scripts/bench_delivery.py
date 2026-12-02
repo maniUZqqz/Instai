@@ -1,4 +1,6 @@
-"""Developer tool for docs/BENCHMARKS.md: measures what the delivery work claims, on synthetic mixes, and prints Markdown. Nothing is changed or kept.
+"""ابزارِ توسعه‌دهنده برای docs/BENCHMARKS.md: آنچه کارِ تحویل ادعا می‌کند (تشخیصِ پژواک، پوشانیدنِ موسیقی روی صدا، یکسان‌سازی بلندی) را روی میکس‌های ساختگی می‌سنجد و جدولِ قابل‌چسباندن چاپ می‌کند.
+
+Developer tool for docs/BENCHMARKS.md: measures what the delivery work claims, on synthetic mixes, and prints Markdown. Nothing is changed or kept.
 
   python scripts/bench_delivery.py                 loudness before/after on three synthetic mixes, echo strengths of clean and doubled speech
   python scripts/bench_delivery.py --real DIR      also measures every .wav in DIR (real narration you have; only the numbers are printed, never the files)
@@ -20,6 +22,7 @@ os.environ.setdefault("INSTAI_DATA_DIR", tempfile.mkdtemp(prefix="bench-data-"))
 
 
 def main() -> int:
+    """میکس‌های ساختگی (مکث، موسیقی، افکت) را می‌سازد، بررسی‌ها را اجرا و نتیجه را چاپ می‌کند."""
     import django
 
     django.setup()
@@ -33,18 +36,21 @@ def main() -> int:
     work = Path(tempfile.mkdtemp(prefix="bench-delivery-"))
     try:
         def pauses():
+            """گفتارِ ساختگی با مکث بین جمله‌ها."""
             parts = []
             for i, (db, pause) in enumerate([(-18, 0.2), (-30, 2.5), (-24, 0.2), (-14, 3.0), (-27, 0.2)]):
                 parts += [fx.speechlike(2.2, seed=10 + i, level_db=db, pause_every=0), np.zeros(int(pause * sr), dtype=np.float32)]
             return np.concatenate(parts)
 
         def with_music():
+            """گفتار + موسیقیِ ضربه‌ای روی آن."""
             v = fx.speechlike(14.0, seed=41, level_db=-24.0)
             env = np.ones_like(v)
             env[np.abs(v) > 0.01] = 0.25                                  # a crude ducking: the bed drops while the voice speaks
             return v + fx.pulse_music(14.0, level_db=-26.0) * env
 
         def with_effects():
+            """گفتار + افکت‌های صوتی."""
             x = fx.speechlike(14.0, seed=31, level_db=-26.0)
             rng = np.random.default_rng(5)
             for t0 in (3.0, 7.5, 11.0):
