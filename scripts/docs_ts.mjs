@@ -188,6 +188,20 @@ function cmdSkeleton(files, body) {
   }
 }
 
+/** Print one compact summary per file: size, the first lines and the names of its top-level declarations (what an author reads to write a header). */
+function cmdSummary(files, firstLines) {
+  for (const f of files) {
+    const { sf, text } = load(f);
+    const lines = text.split('\n');
+    const head = lines.filter((l) => l.trim()).slice(0, firstLines).map((l) => l.trim().slice(0, 100));
+    const names = collect(sf).filter((d) => !d.key.includes('.') && d.kind !== 'const').map((d) => d.key);
+    const hasHeader = /^\s*(\/\*\*|\/\/)/.test(lines.find((l) => l.trim()) ?? '');
+    console.log(`=== ${f} (${lines.length} lines)${hasHeader ? ' [has-comment]' : ''}`);
+    for (const h of head) console.log('   | ' + h);
+    console.log('   top: ' + names.slice(0, 30).join(', ') + (names.length > 30 ? ' …' : ''));
+  }
+}
+
 /** Apply the map file; returns the number of unknown keys. */
 function cmdApply(mapFile, dry) {
   let bad = 0;
@@ -229,6 +243,7 @@ const [cmd, ...rest] = process.argv.slice(2);
 const flag = (n) => rest.includes(n);
 const args = rest.filter((a) => !a.startsWith('--') && !/^\d+$/.test(a));
 if (cmd === 'keys') cmdKeys(args);
+else if (cmd === 'summary') { const i = rest.indexOf('--head'); cmdSummary(args, i >= 0 ? Number(rest[i + 1]) : 4); }
 else if (cmd === 'skeleton') {
   const i = rest.indexOf('--body');
   cmdSkeleton(args, i >= 0 ? Number(rest[i + 1]) : 8);

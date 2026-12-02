@@ -2,7 +2,7 @@
 
 Proves that a change is COMMENTS / DOCSTRINGS ONLY (zero behaviour change), file by file.
 
-    python scripts/check_comments_only.py [--base REV] [--revert] [--allow-new GLOB ...] [PATH ...]
+    python scripts/check_comments_only.py [--base REV] [--revert] [--allow-new GLOB ...] [--ignore GLOB ...] [PATH ...]
 
 For every changed file (git diff against REV, default HEAD, plus untracked files) the tool compares the OLD and the NEW text:
   .py                  ast.dump() of both after every docstring (module / class / function first-statement string) is removed - must be identical
@@ -163,12 +163,15 @@ def main() -> int:
     ap.add_argument("--base", default="HEAD")
     ap.add_argument("--revert", action="store_true", help="restore every failing file from --base")
     ap.add_argument("--allow-new", action="append", default=[], help="glob of files that may be new (not judged)")
+    ap.add_argument("--ignore", action="append", default=[], help="glob of files that are not judged at all (the documentation tools themselves)")
     ap.add_argument("--esbuild")
     ap.add_argument("-q", "--quiet", action="store_true", help="print only failures and the summary")
     a = ap.parse_args()
     esbuild = None
     passed = failed = others = news = 0
     for rel in changed_files(a.base, a.paths):
+        if any(fnmatch.fnmatch(rel, g) for g in a.ignore):
+            continue
         path = os.path.join(ROOT, rel)
         ext = os.path.splitext(rel)[1].lower()
         if not os.path.isfile(path):

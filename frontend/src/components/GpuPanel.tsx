@@ -1,3 +1,4 @@
+/** پنلِ کارتِ گرافیک: عددهای زنده (دما، حافظه، مصرف)، وضعیتِ Ollama و ComfyUI و بررسیِ عمیقِ «چرا GPU استفاده نمی‌شود». داده از `/api/gpu/*`. */
 import { useState, type ReactNode } from 'react'
 import { api } from '../api/client'
 import type { GpuCheck, GpuCheckItem, GpuLevel, GpuLive, GpuVerdict, LoadedModel } from '../api/types'
@@ -5,6 +6,7 @@ import { useAction, useQuery } from '../hooks'
 import { useI18n } from '../i18n'
 import { Badge, Button, Card, Notice, Skeleton, type Tone } from './ui'
 
+/** مقدارِ چهارتایی (برچسب/عدد) برای نمایش در خانه‌های پنل. */
 type Four = 'ok' | 'warn' | 'err' | 'info'
 
 const LEVEL_TONE: Record<GpuLevel, Four> = { ok: 'ok', warn: 'warn', bad: 'err', idle: 'info', none: 'warn' }
@@ -21,6 +23,7 @@ function Bar({ frac, tone, label }: { frac: number; tone?: 'ok' | 'warn' | 'err'
   )
 }
 
+/** بنرِ حکمِ کوتاهِ GPU (خوب، هشدار، بد). */
 function VerdictBanner({ v, big }: { v: GpuVerdict; big?: boolean }) {
   const { tr, lang } = useI18n()
   const text = (lang === 'en' ? v.text_en : v.text_fa) || ''
@@ -58,6 +61,7 @@ export function GpuPanel({ compact, extra }: { compact?: boolean; extra?: ReactN
   )
 }
 
+/** بلوکِ اطلاعاتِ کارت (نام، حافظه، دما). */
 function GpuBlock({ gpu }: { gpu: NonNullable<GpuLive['gpu']> }) {
   const { t, f } = useI18n()
   const util = (gpu.utilization ?? 0) / 100
@@ -96,6 +100,7 @@ function GpuBlock({ gpu }: { gpu: NonNullable<GpuLive['gpu']> }) {
   )
 }
 
+/** بلوکِ وضعیتِ Ollama و مدل‌های بارشده. */
 function OllamaBlock({ o }: { o: GpuLive['ollama'] }) {
   const { t, lang } = useI18n()
   const note = (lang === 'en' ? o.note_en : o.note_fa) || ''
@@ -117,6 +122,7 @@ function OllamaBlock({ o }: { o: GpuLive['ollama'] }) {
   )
 }
 
+/** یک ردیفِ مدلِ بارشده (روی GPU یا CPU). */
 function LoadedRow({ m }: { m: LoadedModel }) {
   const { t, f } = useI18n()
   const tone = PLACEMENT_TONE[m.placement] ?? 'info'
@@ -141,6 +147,7 @@ function LoadedRow({ m }: { m: LoadedModel }) {
   )
 }
 
+/** بلوکِ وضعیتِ ComfyUI (دستگاه، نسخهٔ torch). */
 function ComfyBlock({ c }: { c: GpuLive['comfy'] }) {
   const { t, f, lang } = useI18n()
   const note = (lang === 'en' ? c.note_en : c.note_fa) || ''

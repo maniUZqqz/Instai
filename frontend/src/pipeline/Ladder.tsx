@@ -1,3 +1,6 @@
+/**
+ * «نردبانِ استودیو»: صفحهٔ بازبینیِ مرحله‌ها (نسخه‌ها، ویرایش، تولید با مدل، تأیید، بازگردانی، مقایسه) برای سریال و قسمت؛ ویرایشگرِ هر مرحله از طرحِ ستون/فیلدِ سرور ساخته می‌شود. داده از `/api/series/<id>/ladder` و `/api/episodes/<id>/ladder`.
+ */
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'

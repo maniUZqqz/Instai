@@ -1,3 +1,6 @@
+/**
+ * تبِ «داستانِ انتخابی»: فهرستِ داستان‌ها، ویرایشگرِ گراف (پست‌ها، گزینه‌ها)، نقشهٔ گراف، پیش‌نمایشِ پست‌ها و مسیرِ بازی (پیمایشِ گراف)، تأیید، رندر و بسته. داده از `/api/choice-stories/*`.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -212,6 +215,7 @@ export default function ChoiceEditor() {
   )
 }
 
+/** نقشهٔ بصریِ گراف (گره‌ها و یال‌ها). */
 function GraphMap({ nodes, layout, sel, onSel, errNodes }: { nodes: Node[]; layout: Report['layout']; sel: string; onSel: (id: string) => void; errNodes: Set<string | undefined> }) {
   const { L, n } = usePL()
   const CW = 150, RH = 92, BW = 112, BH = 58, PAD = 16
@@ -243,6 +247,7 @@ function GraphMap({ nodes, layout, sel, onSel, errNodes }: { nodes: Node[]; layo
   )
 }
 
+/** ویرایشگرِ یک پست (متن، گزینه‌ها، ژست، مکان). */
 function PostEditor({ story, node, nodes, opts, issues, op, busy, img, setImg, cast }: { story: Story; node: Node; nodes: Node[]; opts: Opts | undefined; issues: Issue[]; op: (b: Record<string, unknown>) => Promise<Story | undefined>; busy: boolean; img: string; setImg: (u: string) => void; cast: string[] }) {
   const { L, n, lang } = usePL()
   const confirm = useConfirm()
@@ -308,6 +313,7 @@ function PostEditor({ story, node, nodes, opts, issues, op, busy, img, setImg, c
   )
 }
 
+/** یک ردیفِ داستان در فهرست. */
 function ChoiceRow({ c, targets, onSave, onRemove, maxLabel }: { c: Choice; targets: { value: string; label: string }[]; onSave: (label: string, to: string, loop: boolean) => void; onRemove: () => void; maxLabel: number }) {
   const { L, n } = usePL()
   const [label, setLabel] = useState(c.label)
@@ -324,6 +330,7 @@ function ChoiceRow({ c, targets, onSave, onRemove, maxLabel }: { c: Choice; targ
   )
 }
 
+/** پیمایشِ تعاملیِ گراف مثلِ خواننده. */
 function PlayThrough({ nodes }: { nodes: Node[] }) {
   const { L, n, lang } = usePL()
   const start = nodes.find((x) => x.kind === 'start') ?? nodes[0]

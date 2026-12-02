@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «دانلودها و زمان‌بندی»: صفِ دانلودها، افزودنِ دانلود (بسته یا مدلِ Ollama) با «الان/ساعت/بازهٔ شبانه» روی این رایانه یا رایانهٔ دوم، و تنظیماتِ زمان‌بندی. داده از `/api/downloads/queue` و `/api/ops/config`.
+ */
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import { Modal, useConfirm } from '../components/feedback'
@@ -107,6 +110,7 @@ function AddCard({ cat, onAdded }: { cat: Catalog; onAdded: () => void }) {
   )
 }
 
+/** پنجرهٔ تغییرِ زمانِ یک دانلود. */
 function RescheduleModal({ row, onClose, onDone }: { row: QueueRow; onClose: () => void; onDone: () => void }) {
   const { t } = useI18n()
   const act = useAction()
@@ -125,6 +129,7 @@ function RescheduleModal({ row, onClose, onDone }: { row: QueueRow; onClose: () 
   )
 }
 
+/** صفحهٔ دانلودها. */
 export default function DownloadsPage() {
   const { t, lang, f } = useI18n()
   useTitle(t('ops.dl.title'))

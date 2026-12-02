@@ -1,3 +1,6 @@
+/**
+ * بلوکِ «برنامهٔ صحنه» برای هر نمای موشن‌گرافیک در ویرایشگرِ قسمت: پیش‌نمایشِ زنده با `@remotion/player`، ویرایشِ با دستورِ متنی، undo/redo، بازرسی و نقدِ بصری. داده از `/api/shots/<id>/motion` و `/api/motion/plans/*`.
+ */
 import { Player } from '@remotion/player'
 import { useMemo, useState } from 'react'
 import { api } from '../api/client'
@@ -16,6 +19,7 @@ const labelOf = (type: string, lang: 'fa' | 'en') => {
   return d ? (lang === 'en' ? d.en : d.fa) : type
 }
 
+/** نمایشِ فریم‌های کلیدیِ نقد. */
 function Frames({ rows, title }: { rows: { scene: number; image_rel: string }[]; title: string }) {
   const shown = rows.filter((r) => r.image_rel)
   if (!shown.length) return null
@@ -29,6 +33,7 @@ function Frames({ rows, title }: { rows: { scene: number; image_rel: string }[];
   )
 }
 
+/** نمایشِ دورهای نقدِ بصری. */
 function Rounds({ rounds, lang }: { rounds: MotionRound[]; lang: 'fa' | 'en' }) {
   const { t } = useI18n()
   return (

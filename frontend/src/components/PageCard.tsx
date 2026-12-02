@@ -3,6 +3,7 @@ import { useFormats } from '../formats'
 import { useI18n } from '../i18n'
 import { Badge, Link } from './ui'
 
+/** کارتِ یک صفحهٔ محتوایی در فهرست (نام، قالب، شمارِ سریال/قسمت) با پیوند به کارگاهِ آن. */
 export function PageCard({ page }: { page: PageBrief }) {
   const { t, f, tr } = useI18n()
   const { formatLabel } = useFormats()

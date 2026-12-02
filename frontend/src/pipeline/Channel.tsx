@@ -1,3 +1,6 @@
+/**
+ * تبِ «کانالِ مینی‌سریال»: تنظیمِ ژانر و ریتم، بازیگرانِ ثابت، برنامهٔ فصل (فهرستِ قسمت‌ها با قلاب و کلیف‌هنگر)، بازبینی، تأیید و نوشتنِ قسمت‌ها. داده از `/api/series/<id>/channel`.
+ */
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { PageDetail } from '../api/types'

@@ -1,3 +1,6 @@
+/**
+ * استودیوی کاور: ساختِ کاور برای یک قسمت/سریال (قالبِ پلتفرم، چیدمان، متن‌ها، رنگ‌ها، شخصیت، لوگو، پس‌زمینهٔ هوشمند)، پیش‌نمایشِ زنده، ایده‌های عنوان، نسخه‌های A/B و دانلود. داده از `/api/covers/*`.
+ */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, api, errorText } from '../api/client'
 import { useConfirm } from '../components/feedback'
@@ -14,6 +17,7 @@ const LOGO_POS = ['auto', 'tl', 'tr', 'bl', 'br', 'bc', 'tc']
 const SIDES = ['auto', 'left', 'right', 'center']
 const TEXTURES = ['halftone', 'rays', 'grid', 'stripes', 'grain']
 
+/** یک تصویر را (base64) برای شخصیت/پس‌زمینه/لوگو بارگذاری می‌کند. */
 async function uploadPicture(page: number, kind: 'logo' | 'subject' | 'background', file: File): Promise<number> {
   const fd = new FormData()
   fd.append('page', String(page))
@@ -25,10 +29,12 @@ async function uploadPicture(page: number, kind: 'logo' | 'subject' | 'backgroun
   return data.asset.id
 }
 
+/** بدنهٔ درخواست برای هدفِ کاور (قسمت/سریال/بنر). */
 function targetBody(t: CoverTarget) {
   return { page: t.page, episode: t.episode ?? undefined, series: t.series ?? undefined, kind: t.kind }
 }
 
+/** رشتهٔ query برای هدفِ کاور. */
 function targetQuery(t: CoverTarget, extra: Record<string, string> = {}) {
   const q = new URLSearchParams()
   if (t.episode) q.set('episode', String(t.episode))
@@ -59,6 +65,7 @@ function ColorPick({ label, value, onChange }: { label: string; value: string; o
   )
 }
 
+/** دکمهٔ بارگذاریِ تصویر. */
 function UploadButton({ page, kind, label, onDone }: { page: number; kind: 'logo' | 'subject' | 'background'; label: string; onDone: (id: number) => void }) {
   const { t } = useI18n()
   const ref = useRef<HTMLInputElement>(null)

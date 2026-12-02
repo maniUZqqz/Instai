@@ -1,3 +1,4 @@
+/** نشانِ «نسخهٔ تازه آماده است» در نوارِ بالا و پنجرهٔ نصب (با هشدارِ کارِ در حال اجرا). داده از `/api/update/status`؛ نصب با `/api/update/apply`. */
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { api, errorText } from '../api/client'

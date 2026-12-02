@@ -1,3 +1,4 @@
+/** نشانِ نسخه در نوارِ بالا؛ با کلیک «چه خبر» (تغییراتِ نسخه) باز می‌شود. نسخه از `/api/version`. (درونِ جریانِ عادیِ نوار، نه ثابتِ روی صفحه.) */
 import { useEffect, useState } from 'react'
 import { useI18n } from '../i18n'
 import type { VersionInfo } from '../ops/types'
@@ -24,6 +25,7 @@ function stored(): VersionInfo | null {
   }
 }
 
+/** نسخه را (با کشِ حافظه) از سرور می‌خواند. */
 export function loadVersion(): Promise<VersionInfo | null> {
   if (memory) return Promise.resolve(memory)
   const s = stored()
@@ -54,6 +56,7 @@ export function loadVersion(): Promise<VersionInfo | null> {
   return inflight
 }
 
+/** کامپوننتِ نشانِ نسخه. */
 export function VersionBadge() {
   const { t } = useI18n()
   const [info, setInfo] = useState<VersionInfo | null>(memory)

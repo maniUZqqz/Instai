@@ -1,3 +1,4 @@
+/** پنلِ منبع‌های یک صفحه: فهرست، افزودنِ منبعِ دستی (عنوان، آدرس، ناشر، چکیده) و ویرایش/حذف. داده از `/api/pages/<id>/sources`. */
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { Source } from '../api/types'
@@ -125,6 +126,7 @@ export function SourcesPanel({ pageId, seriesId, episodeId, onChanged, version }
   )
 }
 
+/** فرمِ ویرایشِ یک منبع. */
 function EditSource({ s, form, onSave, onCancel, busy }: { s: Source; form: (d: any, set: (v: any) => void) => React.ReactNode; onSave: (d: any) => void; onCancel: () => void; busy: boolean }) {
   const { t } = useI18n()
   const [d, setD] = useState({ title: s.title, url: s.url, publisher: s.publisher, extract: s.extract, claim: s.claim, stance: s.stance })

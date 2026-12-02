@@ -1,3 +1,6 @@
+/**
+ * کارتِ «کتابخانهٔ مدل‌های برگزیده» در صفحهٔ دانلودها: فهرستِ مدل‌ها با مجوز، حجم، sha256؛ دانلود (با تأییدِ مجوز برای غیرتجاری‌ها). داده از `/api/downloads/catalog`.
+ */
 import { useMemo, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { Modal } from '../components/feedback'
@@ -142,6 +145,7 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
   )
 }
 
+/** پنجرهٔ تأییدِ مجوز پیش از دانلودِ مدلِ غیرتجاری یا نامشخص. */
 function LicenceModal({ pkgs, onClose, onOk, busy }: { pkgs: CuratedPackage[]; onClose: () => void; onOk: () => void; busy: boolean }) {
   const { t, lang } = useI18n()
   const [yes, setYes] = useState(false)

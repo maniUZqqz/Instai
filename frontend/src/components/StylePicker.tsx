@@ -1,9 +1,13 @@
+/**
+ * انتخابگرِ سبک و تم با کارت‌های تصویری، جست‌وجو و فیلتر (گروه، واقع‌گرایی، مناسب‌بودن) و جزئیات؛ در ویزارد، ظاهرِ سریال و کتابخانه استفاده می‌شود. جست‌وجو بدونِ حساسیت به نیم‌فاصله/ارقام (`library.ts` همان قاعده را دارد).
+ */
 import { useMemo, useRef, useState } from 'react'
 import type { Library, StylePreset, Suit, ThemePreset } from '../api/types'
 import { desc, nm, paletteGradient, styleImage, styleMatches, useLibrary, vocab } from '../library'
 import { useI18n } from '../i18n'
 import { Button, ErrorState, Loading, Badge, Segmented } from './ui'
 
+/** ساختارِ «ظاهرِ» انتخاب‌شده (سبک، واقع‌گرایی، تم). */
 export interface Look {
   style_key: string
   realism: string
@@ -194,6 +198,7 @@ export function suggestions(styles: StylePreset[], around: string, selected: str
 
 const SUIT_KEY: Record<Suit, 'lib.suits_image' | 'lib.suits_video' | 'lib.suits_character'> = { image: 'lib.suits_image', video: 'lib.suits_video', character: 'lib.suits_character' }
 
+/** نمایشِ جزئیاتِ یک سبک (پرامپت، پالت، مناسب‌بودن). */
 export function StyleDetails({ style: s }: { style: StylePreset }) {
   const { t, lang } = useI18n()
   const lib = useLibrary()

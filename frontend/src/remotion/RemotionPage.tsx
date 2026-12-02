@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «ویدئو با کد (Remotion)»: قالب‌ها (تیتر، متن متحرک، توضیحی، نوار معرفی)، پیش‌نمایشِ زنده بدونِ نصبِ چیزی، تبِ «کد»، «ساختِ ویدئو/تصویر» و ویدئوهای ساخته‌شده. وضعیتِ نصبِ خودکار از `/api/remotion/status`.
+ */
 import { Player, Thumbnail, type PlayerRef } from '@remotion/player'
 import { Component, memo, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { api } from '../api/client'
@@ -16,7 +19,9 @@ type Draft = { values: Values; texts: Record<string, string> }
 type Field = CompositionDef['fields'][number]
 type Cols = NonNullable<Field['cols']>
 
+/** مرحله‌های توضیح‌گر را به متنِ چندخطی تبدیل می‌کند. */
 const stepsToText = (steps: { title: string; body?: string }[]) => steps.map((s) => (s.body ? `${s.title} | ${s.body}` : s.title)).join('\n')
+/** متنِ چندخطی را به مرحله‌ها برمی‌گرداند. */
 const textToSteps = (text: string) =>
   text
     .split('\n')
@@ -29,11 +34,13 @@ const textToSteps = (text: string) =>
 
 const DIGITS = '۰۱۲۳۴۵۶۷۸۹'
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
+/** ارقامِ فارسی را به لاتین می‌برد. */
 const toLatinDigits = (v: string) => v.replace(/[۰-۹٠-٩]/g, (d) => String(Math.max(DIGITS.indexOf(d), ARABIC_DIGITS.indexOf(d))))
 
 /** objects <-> text lines «a | b | c» (one object per line, one column per field of `cols`) */
 const rowsToText = (rows: Record<string, any>[] | undefined, cols: Cols) =>
   (rows ?? []).map((r) => cols.map((c) => String(r[c.key] ?? '')).join(' | ').replace(/(\s*\|\s*)+$/, '')).join('\n')
+/** متن را به ردیف‌های جدول برمی‌گرداند. */
 const textToRows = (text: string, cols: Cols) =>
   text
     .split('\n')
@@ -60,6 +67,7 @@ function parsePlan(text: string): { value?: Values; error?: string } {
   }
 }
 
+/** پیش‌نویسِ اولیهٔ فرم برای یک قالب. */
 function initialDraft(def: CompositionDef, lang: 'fa' | 'en'): Draft {
   const d = def.defaults(lang) as Values
   const values: Values = {}

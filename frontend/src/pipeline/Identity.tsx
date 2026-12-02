@@ -1,3 +1,6 @@
+/**
+ * هویتِ شخصیت: کارتِ قفلِ هویت (واژه‌ها، پالت، seed، مرجع‌ها، استراتژی)، ویرایشگرِ آدمک چوبی و تختهٔ ثباتِ شخصیت در نماهای قسمت. داده از `/api/characters/<id>/identity` و `/api/episodes/<id>/consistency`.
+ */
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api/client'
 import { AreaField, Badge, Button, Card, ErrorState, Loading, Notice, NumberField, SelectField, TextField } from '../components/ui'
@@ -142,6 +145,7 @@ export function IdentityCard({ characterId, onChanged }: { characterId: number; 
   )
 }
 
+/** ویرایشگرِ آدمک چوبی (سر، رنگ‌ها، لوازم) با پیش‌نمایش. */
 function StickEditor({ characterId, opts, start, onSaved }: { characterId: number; opts: Opts; start: Record<string, any>; onSaved: (d: Ident) => void }) {
   const { L, lang } = usePL()
   const act = useAction()
@@ -193,6 +197,7 @@ function StickEditor({ characterId, opts, start, onSaved }: { characterId: numbe
   )
 }
 
+/** یک ردیفِ بررسیِ ثبات. */
 interface CRow { shot: number; label: string; keyframe_url: string | null; stale: boolean; characters: { id: number; name: string; lock_version: number; check: Check | null }[] }
 interface CReport { shots: CRow[]; flagged: number[]; checked: number; ok: number; locked_characters: string[] }
 

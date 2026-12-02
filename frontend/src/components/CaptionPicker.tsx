@@ -1,3 +1,6 @@
+/**
+ * انتخابگرِ سبکِ کپشن (زیرنویسِ کلمه‌به‌کلمه): پریست‌ها با پیش‌نمایشِ واقعی، شکل، ناحیهٔ امن و حاشیه‌ها؛ در صفحهٔ قسمت و پروفایلِ بصریِ صفحه استفاده می‌شود. داده از `/api/captions`.
+ */
 import { useState, type ReactNode } from 'react'
 import type { CaptionCatalogue, CaptionConfig, CaptionMargins, CaptionPreview, CaptionPreviews } from '../api/types'
 import { useQuery } from '../hooks'

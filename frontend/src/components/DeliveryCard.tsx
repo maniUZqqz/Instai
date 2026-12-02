@@ -1,3 +1,6 @@
+/**
+ * کارتِ «تحویل»: انتخابِ شبکه‌های مقصد، نسبت و ناحیهٔ امن برای یک قسمت و فهرستِ ۹ شبکه. داده از `/api/publications/<id>/delivery` و `/api/delivery/networks`.
+ */
 import { useEffect, useState } from 'react'
 import { api } from '../api/client'
 import type { DeliveryNetworkPlan, DeliveryPlan, PageTarget } from '../api/types'

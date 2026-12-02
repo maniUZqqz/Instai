@@ -1,3 +1,6 @@
+/**
+ * صفحهٔ «گزارشِ رایانه‌ها»: بازهٔ زمانی، هر رایانه (آنلاین بودن، بار GPU/رم، کارها)، خطاهای گروه‌بندی‌شده، دانلودها، لاگ‌ها و خروجیِ CSV. داده از `/api/reports/*`.
+ */
 import { useMemo, useState } from 'react'
 import { Async, Badge, Card, CardSkeletons, Empty, ExtLink, Notice, PageHead, Progress, Segmented, SelectField, TextField, Button } from '../components/ui'
 import { useQuery, useTitle } from '../hooks'
@@ -7,6 +10,7 @@ import type { DownloadRow, ErrorGroup, KindRow, LogRow, NodeReport, ReportData, 
 
 type Preset = 'today' | '7' | '30' | 'custom'
 
+/** تاریخ را به `YYYY-MM-DD` می‌نویسد. */
 function ymd(d: Date): string {
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
@@ -37,6 +41,7 @@ function Timeline({ from, to, sessions, label }: { from: string; to: string; ses
   )
 }
 
+/** نمودارِ کوچکِ روند. */
 function Spark({ values, label, tone }: { values: (number | null)[]; label: string; tone: 'info' | 'warn' | 'ok' }) {
   const { f, lang } = useI18n()
   const pc = lang === 'fa' ? '٪' : '%'
@@ -64,6 +69,7 @@ function Spark({ values, label, tone }: { values: (number | null)[]; label: stri
   )
 }
 
+/** متنِ آماری (میانگین، میانه، p95) را می‌سازد. */
 function statText(s: Stats, f: ReturnType<typeof useI18n>['f']): string {
   return s.n ? f.duration(s.avg) : '—'
 }
@@ -80,6 +86,7 @@ function Gauge({ label, value, text }: { label: string; value: number | null | u
   )
 }
 
+/** کارتِ گزارشِ یک رایانه. */
 function NodeCard({ n, range }: { n: NodeReport; range: { from: string; to: string }; mainVersion: string }) {
   const { t, lang, f } = useI18n()
   const name = useNodeName()
@@ -181,6 +188,7 @@ function NodeCard({ n, range }: { n: NodeReport; range: { from: string; to: stri
   )
 }
 
+/** جدولِ آمارِ هر نوعِ کار. */
 function KindTable({ rows, lang }: { rows: KindRow[]; lang: 'fa' | 'en' }) {
   const { t, f } = useI18n()
   return (
@@ -232,6 +240,7 @@ function Errors({ rows }: { rows: ErrorGroup[] }) {
   )
 }
 
+/** بخشِ دانلودهای بازه. */
 function Downloads({ rows }: { rows: DownloadRow[] }) {
   const { t, lang, f } = useI18n()
   if (rows.length === 0) return <Empty icon="download" title={t('ops.rep.no_downloads')} />
@@ -256,6 +265,7 @@ function Downloads({ rows }: { rows: DownloadRow[] }) {
   )
 }
 
+/** جست‌وجو و فهرستِ لاگ‌ها. */
 function Logs({ query, nodes }: { query: string; nodes: NodeReport[] }) {
   const { t, lang, f } = useI18n()
   const name = useNodeName()
@@ -361,6 +371,7 @@ export default function ReportPage() {
   )
 }
 
+/** یک خانهٔ آمار (عدد و برچسب). */
 function Stat({ label, value, tone }: { label: string; value: string; tone?: 'ok' | 'err' }) {
   return (
     <div className={'card flat q-counter ' + (tone ?? 'neutral')}>

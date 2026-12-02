@@ -1,3 +1,6 @@
+/**
+ * بازخوردِ رابط: توست‌ها (پیام کوتاه)، پنجرهٔ تأیید (`useConfirm`) و پنجرهٔ انتخاب (`useChoose`). همهٔ صفحه‌ها از `useToast`/`useConfirm` استفاده می‌کنند؛ تأمین‌کننده در پوسته است.
+ */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useI18n } from '../i18n'
 import { Icon } from './Icon'
@@ -63,6 +66,7 @@ interface Ctx {
 }
 const FeedbackCtx = createContext<Ctx | null>(null)
 
+/** تأمین‌کنندهٔ توست و تأیید برای کلِ برنامه. */
 export function FeedbackProvider({ children }: { children: ReactNode }) {
   const { t } = useI18n()
   const [toasts, setToasts] = useState<ToastItem[]>([])
@@ -118,17 +122,20 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   )
 }
 
+/** دسترسی به زمینهٔ بازخورد (داخلی). */
 function useFeedback(): Ctx {
   const c = useContext(FeedbackCtx)
   if (!c) throw new Error('FeedbackProvider missing')
   return c
 }
 
+/** هوکِ نمایشِ توست (`ok`، `err`، `info`). */
 export function useToast() {
   const { push } = useFeedback()
   return useMemo(() => ({ info: (s: string) => push('info', s), ok: (s: string) => push('ok', s), err: (s: string) => push('err', s) }), [push])
 }
 
+/** هوکِ پنجرهٔ تأیید که Promise برمی‌گرداند. */
 export function useConfirm() {
   return useFeedback().confirm
 }

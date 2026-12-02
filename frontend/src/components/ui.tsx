@@ -1,3 +1,6 @@
+/**
+ * کتابخانهٔ کوچکِ اجزای رابط که همهٔ صفحه‌ها می‌گیرند: دکمه، لینک، نشان، اسپینر، بارگذاری/اسکلت، حالتِ خالی و خطا، کارت، سربرگ، تب، بخش‌بندی، نوارِ پیشرفت، فیلدهای فرم و ... همه RTL-سازگار و با کلاس‌های `styles.css`. جزئیاتِ ظاهری را فقط اینجا عوض کنید.
+ */
 import { useId, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { Link, NavLink, type LinkProps } from 'react-router-dom'
 import { useI18n } from '../i18n'
@@ -17,10 +20,12 @@ type BtnProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   wrap?: boolean
 }
 
+/** کلاسِ CSS دکمه بر پایهٔ نوع و اندازه. */
 function btnClass(v: BtnProps['variant'], size: BtnProps['size'], extra: string) {
   return ['btn', v && v !== 'default' ? v : '', size === 'sm' ? 'sm' : '', extra].filter(Boolean).join(' ')
 }
 
+/** دکمهٔ استاندارد (نوع primary/ghost/danger، حالتِ در حال کار). */
 export function Button({ variant = 'default', size = 'md', busy, icon, iconOnly, solid, block, wrap, className, children, disabled, type = 'button', ...rest }: BtnProps) {
   const cls = btnClass(variant, size, [iconOnly ? 'icon' : '', solid ? 'solid' : '', block ? 'block' : '', wrap ? 'wrap' : '', className ?? ''].filter(Boolean).join(' '))
   return (
@@ -31,6 +36,7 @@ export function Button({ variant = 'default', size = 'md', busy, icon, iconOnly,
   )
 }
 
+/** پیوندی که شبیهِ دکمه است (مسیر داخلی). */
 export function LinkButton({ variant = 'default', size = 'md', icon, className, children, ...rest }: LinkProps & { variant?: BtnProps['variant']; size?: BtnProps['size']; icon?: IconName }) {
   return (
     <Link {...rest} className={btnClass(variant, size, className ?? '')}>
@@ -40,6 +46,7 @@ export function LinkButton({ variant = 'default', size = 'md', icon, className, 
   )
 }
 
+/** پیوندِ بیرونی که در برگهٔ تازه باز می‌شود. */
 export function ExtLink({ href, children, download, className }: { href: string; children: ReactNode; download?: boolean; className?: string }) {
   return (
     <a href={href} className={className} {...(download ? { download: true } : { target: '_blank', rel: 'noreferrer noopener' })}>
@@ -52,6 +59,7 @@ export { Link, NavLink }
 
 // ---------------------------------------------------------------- badges and small blocks
 export type Tone = 'neutral' | 'ok' | 'warn' | 'err' | 'info' | 'primary'
+/** نشانِ رنگیِ کوچک (tone). */
 export function Badge({ tone = 'neutral', children, title }: { tone?: Tone; children: ReactNode; title?: string }) {
   return (
     <span className={'badge' + (tone !== 'neutral' ? ' ' + tone : '')} title={title}>
@@ -60,6 +68,7 @@ export function Badge({ tone = 'neutral', children, title }: { tone?: Tone; chil
   )
 }
 
+/** جعبهٔ اعلانِ درون‌صفحه (info/warn/error). */
 export function Notice({ tone = 'info', children, icon, role }: { tone?: 'info' | 'warn' | 'err' | 'ok'; children: ReactNode; icon?: IconName; role?: 'alert' | 'status' }) {
   return (
     <div className={'notice ' + tone} role={role ?? (tone === 'err' ? 'alert' : undefined)}>
@@ -69,6 +78,7 @@ export function Notice({ tone = 'info', children, icon, role }: { tone?: 'info' 
   )
 }
 
+/** چرخانندهٔ بارگذاری. */
 export function Spinner({ label }: { label?: string }) {
   return (
     <span className="row" role="status">
@@ -78,6 +88,7 @@ export function Spinner({ label }: { label?: string }) {
   )
 }
 
+/** نمای «در حال بارگذاری». */
 export function Loading({ label }: { label?: string }) {
   const { t } = useI18n()
   return (
@@ -88,6 +99,7 @@ export function Loading({ label }: { label?: string }) {
   )
 }
 
+/** جانشینِ خاکستریِ محتوا. */
 export function Skeleton({ lines = 3, height }: { lines?: number; height?: number }) {
   return (
     <div className="stack-sm" aria-hidden="true">
@@ -98,6 +110,7 @@ export function Skeleton({ lines = 3, height }: { lines?: number; height?: numbe
   )
 }
 
+/** چند کارتِ اسکلت. */
 export function CardSkeletons({ n = 3 }: { n?: number }) {
   const { t } = useI18n()
   return (
@@ -111,6 +124,7 @@ export function CardSkeletons({ n = 3 }: { n?: number }) {
   )
 }
 
+/** حالتِ خالی با پیام و دکمهٔ اقدام. */
 export function Empty({ icon = 'info', title, text, action }: { icon?: IconName; title: string; text?: ReactNode; action?: ReactNode }) {
   return (
     <div className="empty">
@@ -122,6 +136,7 @@ export function Empty({ icon = 'info', title, text, action }: { icon?: IconName;
   )
 }
 
+/** حالتِ خطا با دکمهٔ «دوباره». */
 export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () => void }) {
   const { t } = useI18n()
   const isNotFound = error instanceof ApiError && error.code === 'not_found'

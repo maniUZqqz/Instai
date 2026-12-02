@@ -1,3 +1,6 @@
+/**
+ * اجزای مشترکِ تب‌های pipeline: گرفتنِ متنِ دو زبانه (`usePL`)، نمایشِ سطرِ کار، خطا و دانلود، و `word()` که نامِ فارسیِ کلیدهای انگلیسیِ ثابت (رنگ، پایان، صدا ...) را می‌دهد. آزمون `tests/test_ui_words.py` این فایل را می‌خواند.
+ */
 import { useCallback } from 'react'
 import type { Job } from '../api/types'
 import { LocalJob } from '../pages/series/dev/common'
@@ -19,17 +22,20 @@ export function usePL() {
   return { L, pick, n, lang, f }
 }
 
+/** یک خطِ نمایشِ کار با پیشرفت. */
 export function JobLine({ job, offline }: { job: Job | null; offline?: boolean }) {
   if (!job) return null
   return <LocalJob job={job} offline={offline} />
 }
 
+/** یک خطِ خطا با توضیح. */
 export function ErrorLine({ text }: { text: string | null | undefined }) {
   return text ? <Notice tone="err">{text}</Notice> : null
 }
 
 export const STAGE_TONE: Record<string, 'neutral' | 'ok' | 'warn' | 'err' | 'info'> = { empty: 'neutral', draft: 'warn', approved: 'ok', stale: 'err' }
 
+/** یک فایل (متن) را در مرورگر دانلود می‌کند. */
 export function download(url: string, name: string) {
   const a = document.createElement('a')
   a.href = url

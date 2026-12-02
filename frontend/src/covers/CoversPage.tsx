@@ -1,3 +1,4 @@
+/** صفحهٔ «کاورها»: انتخابِ هدف (قسمت، سریال، بنر) از آدرس و نمایشِ `CoverStudio`. */
 import { useEffect, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { EpisodeBrief, PageBrief, SeriesBrief } from '../api/types'

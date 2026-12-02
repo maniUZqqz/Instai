@@ -1,3 +1,6 @@
+/**
+ * پوستهٔ برنامه: نوارِ بالا، منوی کنار، نشانِ نسخه و صف، «حالتِ نمایشی»، تیره/روشن، زبان و `Outlet` که صفحهٔ فعلی را نشان می‌دهد. هر صفحه فرزندِ این مسیر است. وضعیتِ برنامه (حالتِ نمایشی، زبان) از `useApp` می‌آید.
+ */
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
@@ -19,7 +22,9 @@ interface AppCtx {
   /** Pass the new value when it is already known (e.g. from a save response); without it the settings are fetched again. */
   refreshDemo: (known?: boolean) => void
 }
+/** وضعیتِ «حالتِ نمایشی» را از سرور دوباره می‌خواند. */
 const AppContext = createContext<AppCtx>({ demo: undefined, refreshDemo: () => {} })
+/** دسترسی به وضعیتِ مشترکِ برنامه (حالتِ نمایشی و ...). */
 export const useApp = () => useContext(AppContext)
 
 // ---------------------------------------------------------------- theme (light / dark / follow the system)
@@ -30,6 +35,7 @@ function systemDark() {
     return false
   }
 }
+/** هوکِ تمِ تیره/روشن/خودکار با ذخیره در مرورگر. */
 function useTheme() {
   const [explicit, setExplicit] = useState<'light' | 'dark' | null>(() => {
     const a = document.documentElement.getAttribute('data-theme')
@@ -124,6 +130,7 @@ const NAV: { to: string; key: Parameters<ReturnType<typeof useI18n>['t']>[0]; ic
   { to: '/settings', key: 'nav.settings', icon: 'settings' },
 ]
 
+/** کامپوننتِ پوسته. */
 export function Shell() {
   const { t, lang, setLang } = useI18n()
   const theme = useTheme()
