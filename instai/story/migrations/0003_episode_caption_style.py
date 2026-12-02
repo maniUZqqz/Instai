@@ -1,3 +1,6 @@
+"""مایگریشنِ Django «0003_episode_caption_style» برای برنامهٔ «story»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با
+makemigrations بسازید.
+"""
 # Per-episode caption override (render/captions.py): {} = use the page's visual.caption_style.
 
 from django.db import migrations, models

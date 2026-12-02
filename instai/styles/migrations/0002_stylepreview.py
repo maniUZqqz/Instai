@@ -1,3 +1,6 @@
+"""مایگریشنِ Django «0002_stylepreview» برای برنامهٔ «styles»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations
+بسازید.
+"""
 from django.db import migrations, models
 import django.db.models.deletion
 
