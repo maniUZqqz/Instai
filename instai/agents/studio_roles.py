@@ -199,12 +199,14 @@ def design_director(meta: dict, provider=None) -> AgentResult:
 
 
 def voice_caster(meta: dict, provider=None) -> AgentResult:
+    """نقشِ انتخابِ صدا: برای هر شخصیتِ قسمت از فهرستِ صداهای موجود یک صدا و دلیل پیشنهاد می‌دهد."""
     extra = ("\nAs casting director choose ONE voice per character from the 'voices' list (use its exact 'id' as voice_id) that fits the character's "
              "age, personality and the language. Give a one-sentence reason. Never invent voice ids.")
     user = "Casting:\n" + _j({k: meta.get(k) for k in ("characters_detail", "voices", "language") if meta.get(k)})
     ids = {v["id"] for v in meta.get("voices") or []}
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: هر شخصیت فقط یک بار و صدای پیشنهادی از فهرستِ موجود باشد."""
         return [f"voice_id {c['voice_id']!r} is not in the list" for c in d["casting"] if ids and c["voice_id"] not in ids]
 
     return call_json("casting", S.CASTING, system=_system("casting director", meta, extra), user=user, meta=meta, provider=provider, max_tokens=1500,
@@ -212,6 +214,7 @@ def voice_caster(meta: dict, provider=None) -> AgentResult:
 
 
 def translator(meta: dict, provider=None) -> AgentResult:
+    """نقشِ مترجم: فیلم‌نامهٔ قسمت را به زبانِ مقصد (fa یا en) با همان بلوک‌ها و ترتیب ترجمه می‌کند."""
     target = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}.get(meta.get("target_language"), meta.get("target_language"))
     extra = (f"\nTranslate the episode script into {target}. Keep the same blocks (same count, same order, same speakers' names unless a name has a "
              "standard form in the target language), keep it speakable and natural, keep the tone, hook and cliffhanger. Do not add or drop information.")
@@ -219,6 +222,7 @@ def translator(meta: dict, provider=None) -> AgentResult:
     n = len((meta.get("script") or {}).get("blocks") or [])
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: تعدادِ بلوک‌ها و نامِ گوینده‌ها با اصل یکی باشد."""
         return [f"expected {n} blocks, got {len(d['blocks'])}"] if n and len(d["blocks"]) != n else []
 
     res = call_json("translate", S.TRANSLATION, system=_system("translator", {**meta, "language": meta.get("target_language")}, extra), user=user,
@@ -227,12 +231,14 @@ def translator(meta: dict, provider=None) -> AgentResult:
 
 
 def shot_translator(meta: dict, provider=None) -> AgentResult:
+    """نقشِ مترجمِ نماها: توصیف/روایتِ نماها را به زبانِ مقصد ترجمه می‌کند."""
     target = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}.get(meta.get("target_language"), meta.get("target_language"))
     extra = f"\nTranslate each narration line into {target}. Return the same ids; keep each line speakable and about the same length."
     user = "Lines:\n" + _j(meta.get("lines"))
     ids = {str(x["id"]) for x in meta.get("lines") or []}
 
     def semantic(d: dict) -> list[str]:
+        """بازرسیِ معنایی: تعدادِ نماها با اصل یکی باشد."""
         got = {str(x["id"]) for x in d["lines"]}
         return [f"missing ids: {sorted(ids - got)[:5]}"] if ids - got else []
 

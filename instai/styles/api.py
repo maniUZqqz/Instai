@@ -1,4 +1,6 @@
-"""Style & theme library API: list, create, edit, duplicate, delete, export/import, prompt preview, thumbnail upload."""
+"""API کتابخانهٔ سبک و تم: فهرست، ساخت، ویرایش، کپی، حذف، صدور/ورود، پیش‌نمایشِ پرامپت و بارگذاریِ تصویرِ کوچک. فراخوان: `instai/api.py`.
+
+Style & theme library API: list, create, edit, duplicate, delete, export/import, prompt preview, thumbnail upload."""
 from __future__ import annotations
 
 import base64
@@ -21,12 +23,14 @@ from . import library, preview_svg, previews, schema
 
 
 def _kind_ok(kind: str) -> str:
+    """نوعِ پیش‌تنظیم را وارسی می‌کند (فقط style یا theme)."""
     if kind not in ("style", "theme"):
         raise DomainError("not_found", http_status=404)
     return kind
 
 
 def vocabulary() -> dict:
+    """واژگانِ ثابتِ سبک‌ها (واقع‌گرایی، خانواده، انیمیشن، گروه، مناسب‌بودن ...) برای فیلترها و فرم‌ها."""
     return {"realism": [{"key": k, **v} for k, v in sorted(schema.REALISM.items(), key=lambda kv: kv[1]["order"])],
             "families": [{"key": k, **v} for k, v in schema.FAMILIES.items()],
             "animations": [{"key": k, **v} for k, v in schema.ANIMATIONS.items()],
@@ -40,11 +44,13 @@ def vocabulary() -> dict:
 
 @api_view(["GET"])
 def library_view(request):
+    """GET /api/library ⇐ همهٔ سبک‌ها و تم‌ها + واژگان."""
     return Response({"styles": library.list_presets("style"), "themes": library.list_presets("theme"), **vocabulary()})
 
 
 @api_view(["GET", "POST"])
 def presets(request, kind):
+    """GET/POST /api/library/<kind> ⇐ فهرست یا ساختِ پیش‌تنظیمِ مالک (kind = style|theme)."""
     _kind_ok(kind)
     if request.method == "POST":
         return Response(library.create_preset(kind, request.data, key=request.data.get("key") or None), status=201)
@@ -60,6 +66,7 @@ def presets(request, kind):
 
 @api_view(["GET", "PATCH", "DELETE"])
 def preset_detail(request, kind, key):
+    """GET/PATCH/DELETE /api/library/<kind>/<key> ⇐ خواندن، ویرایش یا حذف (داخلی‌ها فقط‌خواندنی‌اند)."""
     _kind_ok(kind)
     if request.method == "DELETE":
         library.delete_preset(kind, key)
@@ -74,12 +81,14 @@ def preset_detail(request, kind, key):
 
 @api_view(["POST"])
 def preset_duplicate(request, kind, key):
+    """POST /api/library/<kind>/<key>/duplicate ⇐ یک کپیِ قابلِ‌ویرایش می‌سازد."""
     _kind_ok(kind)
     return Response(library.duplicate_preset(kind, key, request.data if isinstance(request.data, dict) else {}), status=201)
 
 
 @api_view(["GET"])
 def export_view(request):
+    """GET /api/library/export ⇐ بسته‌ای از سبک‌ها/تم‌های مالک را برای صدور می‌دهد."""
     sk = [k for k in request.query_params.get("styles", "").split(",") if k] or None
     tk = [k for k in request.query_params.get("themes", "").split(",") if k] or None
     body = json.dumps(library.export_bundle(sk, tk), ensure_ascii=False, indent=1)
@@ -90,6 +99,7 @@ def export_view(request):
 
 @api_view(["POST"])
 def import_view(request):
+    """POST /api/library/import ⇐ بسته‌ای صادرشده را وارد می‌کند (۲۰۱)."""
     return Response(library.import_bundle(request.data), status=201)
 
 
@@ -126,6 +136,7 @@ def style_preview_svg(request, key):
 
 
 def _image_workflow():
+    """گردش‌کارِ تصویرِ انتخاب‌شده در تنظیمات (برای نمونه‌سازی)."""
     from instai.core import settings_store
     from instai.providers.comfy.workflows import WORKFLOWS
 
