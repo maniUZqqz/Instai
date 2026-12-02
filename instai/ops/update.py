@@ -1,4 +1,6 @@
-"""«نسخهٔ تازه آماده است»: is a newer InstAI on GitHub, and a button that installs it (audit 2026-11-14).
+"""«نسخهٔ تازه آماده است»: آیا نسخهٔ جدیدتری در GitHub هست، و دکمه‌ای که آن را نصب کند. بررسی با کش (`TTL_SEC`)، شبانه در بازهٔ بی‌کاری، و نصب فقط وقتی کارِ در حال اجرا نیست؛ نصب را `scripts/self_update.py` انجام می‌دهد. در آزمون‌ها خاموش است.
+
+«نسخهٔ تازه آماده است»: is a newer InstAI on GitHub, and a button that installs it (audit 2026-11-14).
 
 START.bat updates only at the start. With autostart the server runs for days, so the owner never saw a new version. Now:
 
@@ -45,10 +47,12 @@ def _su():
 
 
 def _file() -> Path:
+    """مسیرِ `data/update-status.json`."""
     return Path(settings.DATA_DIR) / "update-status.json"
 
 
 def _read() -> dict:
+    """وضعیتِ ذخیره‌شده را می‌خواند ({} اگر نبود)."""
     try:
         return json.loads(_file().read_text(encoding="utf-8"))
     except (OSError, ValueError):
@@ -56,6 +60,7 @@ def _read() -> dict:
 
 
 def _write(d: dict) -> None:
+    """وضعیت را اتمیک می‌نویسد."""
     try:
         tmp = _file().with_suffix(".tmp")
         tmp.write_text(json.dumps(d, ensure_ascii=False), encoding="utf-8")
@@ -65,6 +70,7 @@ def _write(d: dict) -> None:
 
 
 def disabled() -> bool:
+    """True اگر به‌روزرسانی خاموش است (`INSTAI_NO_UPDATE`، `INSTAI_AUTO_UPDATE=0` یا حالتِ آزمون)."""
     su = _su()
     if os.environ.get("INSTAI_TESTING") == "1" and os.environ.get("INSTAI_UPDATE_IN_TESTS") != "1":
         return True                      # the test suite never asks GitHub (like the other "surprise" guards); the updater's own tests set INSTAI_UPDATE_IN_TESTS=1
@@ -101,6 +107,7 @@ def _applying(d: dict) -> bool:
 
 
 def _known_commit() -> str:
+    """commitِ نصب‌شده از وضعیتِ self_update."""
     try:
         return str(_su().load_state().get("commit") or "")
     except Exception:  # noqa: BLE001
@@ -108,12 +115,14 @@ def _known_commit() -> str:
 
 
 def running_jobs() -> int:
+    """تعدادِ کارهای در حال اجرا (نصب هنگامِ کار انجام نمی‌شود)."""
     from instai.jobs.models import Job
 
     return Job.objects.filter(status=Job.RUNNING).count()
 
 
 def _shape(d: dict) -> dict:
+    """وضعیت را به شکلِ پاسخِ API درمی‌آورد (در دسترس، فعلی، تازه‌ترین، خطا، کارهای در حال اجرا ...)."""
     return {"available": bool(d.get("available")), "current": ver.read_version(), "latest": d.get("latest") or "", "checked_at": d.get("checked_at") or None,
             "error": d.get("error") or "", "disabled": bool(d.get("disabled")), "running_jobs": running_jobs(), "applying": _applying(d)}
 
@@ -143,6 +152,7 @@ def check(force: bool = False) -> dict:
 
 
 def in_night_window(now: datetime | None = None) -> bool:
+    """True اگر اکنون در بازهٔ شبانهٔ بی‌کاری هستیم."""
     from instai.jobs import schedule
 
     try:

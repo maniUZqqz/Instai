@@ -1,4 +1,6 @@
-"""The automatic self-test of this PC (0.14.0): the report, and a button to run it now.
+"""API خودآزمونِ همین رایانه: گزارش و دکمهٔ «همین حالا اجرا کن» (کارِ `system.selftest`). فراخوان: `instai/api.py`.
+
+The automatic self-test of this PC (0.14.0): the report, and a button to run it now.
 
   GET  /api/system/selftest   {report, running, current_stamp, stale, state, checks: [{key, group, fa, en}]}
   POST /api/system/selftest   {only: [keys]?}  -> a job (the GPU checks run too; the ones whose requirement is missing say "waiting")
@@ -18,6 +20,7 @@ from . import pcselftest
 
 @api_view(["GET", "POST"])
 def pc_selftest(request):
+    """GET /api/system/selftest ⇐ آخرین گزارش؛ POST ⇐ خودآزمون (یا چند بررسیِ مشخص) را در صف می‌گذارد؛ اگر کاری از قبل در کار است همان را برمی‌گرداند."""
     if request.method == "POST":
         d = request.data if isinstance(request.data, dict) else {}
         only = [str(k) for k in (d.get("only") or []) if str(k) in pcselftest.BY_KEY][:20]

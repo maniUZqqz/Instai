@@ -1,4 +1,6 @@
-"""Platform API (0.6.0): version, the processing queue, the computers' report (+ CSV), scheduled downloads and their settings.
+"""API پلتفرم: نسخه و تغییراتِ هر نسخه، به‌روزرسانی، صفِ پردازش، گزارشِ رایانه‌ها (و CSV)، دانلودهای زمان‌بندی‌شده و تنظیماتشان. فراخوان: `instai/api.py`.
+
+Platform API (0.6.0): version, the processing queue, the computers' report (+ CSV), scheduled downloads and their settings.
 
   GET  /api/version                      {name, version, commit}               (the badge in the corner of every screen)
   GET  /api/version/changelog            {current, entries: [{version, date, title, items}]}
@@ -37,11 +39,13 @@ from . import downloads, queue_view, report, update
 
 @api_view(["GET"])
 def version_view(request):
+    """GET /api/version ⇐ نام، نسخه و commit (نشانِ نسخهٔ گوشهٔ صفحه)."""
     return Response(ver.build_info())
 
 
 @api_view(["GET"])
 def changelog_view(request):
+    """GET /api/version/changelog ⇐ فهرستِ تغییراتِ هر نسخه به دو زبان."""
     return Response({"name": ver.NAME, "current": ver.read_version(), "entries": ver.changelog()})
 
 
@@ -49,11 +53,13 @@ def changelog_view(request):
 
 @api_view(["GET"])
 def update_status(request):
+    """GET /api/update/status ⇐ آیا نسخهٔ تازه‌تری در GitHub هست (`?refresh=1` دوباره می‌پرسد)."""
     return Response(update.check(force=request.query_params.get("refresh") == "1"))
 
 
 @api_view(["POST"])
 def update_apply(request):
+    """POST /api/update/apply ⇐ نصبِ نسخهٔ تازه را شروع می‌کند (۲۰۲)."""
     return Response(update.apply(force=bool(request.data.get("force"))), status=202)
 
 
@@ -61,6 +67,7 @@ def update_apply(request):
 
 @api_view(["GET"])
 def queue_summary(request):
+    """GET /api/queue/summary ⇐ خلاصهٔ صف برای شمارندهٔ بالای صفحه."""
     return Response(queue_view.summary())
 
 
@@ -90,12 +97,14 @@ def queue_page(request):
 
 @api_view(["GET"])
 def compute_report(request):
+    """GET /api/reports/compute ⇐ گزارشِ رایانه‌های پردازش در بازهٔ زمانیِ خواسته‌شده."""
     start, end = report.parse_range(request.query_params)
     return Response(report.build_report(start, end))
 
 
 @api_view(["GET"])
 def logs_view(request):
+    """GET /api/reports/logs ⇐ جست‌وجوی لاگِ کارها و رویدادها در بازه."""
     start, end = report.parse_range(request.query_params)
     rows = report.search_logs(request.query_params, start, end)
     return Response({"range": {"from": start.isoformat(), "to": end.isoformat()}, "rows": rows, "count": len(rows)})
@@ -103,6 +112,7 @@ def logs_view(request):
 
 @api_view(["GET"])
 def export_csv(request):
+    """GET /api/reports/export.csv?section= ⇐ یک بخشِ گزارش را به CSV می‌دهد."""
     section = request.query_params.get("section") or "jobs"
     if section not in report.CSV_SECTIONS:
         raise DomainError("validation_error", "بخش نامعتبر برای خروجی.", http_status=400, details={"section": ["invalid"]}, message_en="Invalid export section.")
@@ -117,6 +127,7 @@ def export_csv(request):
 
 @api_view(["GET"])
 def downloads_queue(request):
+    """GET /api/downloads/queue ⇐ کارهای دانلود با وضعیتِ هر کدام و تنظیماتِ زمان‌بندی."""
     now = timezone.now()
     jobs = list(Job.objects.filter(kind__startswith="downloads.").order_by("-id")[:80])
     pos = queue_view.positions([j for j in jobs if j.status == Job.QUEUED], now)
@@ -130,28 +141,33 @@ def downloads_queue(request):
 
 @api_view(["GET"])
 def downloads_catalog(request):
+    """GET /api/downloads/catalog ⇐ فهرستِ بسته‌های قابل‌دانلود (کتابخانهٔ مدل‌های برگزیده و ...)."""
     return Response(downloads.catalog())
 
 
 @api_view(["POST"])
 def ollama_download(request):
+    """POST /api/downloads/ollama ⇐ دانلودِ یک مدلِ Ollama (الان یا زمان‌بندی‌شده)."""
     return job_response(downloads.start_ollama(str(request.data.get("model") or ""), when=request.data.get("when")))
 
 
 @api_view(["POST"])
 def job_schedule(request, pk):
+    """POST /api/jobs/<id>/schedule ⇐ زمانِ اجرای یک کارِ دانلود را عوض می‌کند."""
     job = get_object_or_404(Job, pk=pk)
     return Response(JobSerializer(downloads.reschedule(job, request.data.get("when"))).data)
 
 
 @api_view(["POST"])
 def job_run_now(request, pk):
+    """POST /api/jobs/<id>/run-now ⇐ یک کارِ دانلودِ زمان‌بندی‌شده را همین حالا اجرا می‌کند."""
     job = get_object_or_404(Job, pk=pk)
     return Response(JobSerializer(downloads.run_now(job)).data)
 
 
 @api_view(["GET", "PUT"])
 def ops_config(request):
+    """GET/PUT /api/ops/config ⇐ تنظیماتِ دانلود (حالتِ «الان» یا «بازهٔ شبانه»، ساعت‌ها، سقفِ صبر)."""
     if request.method == "PUT":
         d = request.data
         cur = schedule.config()

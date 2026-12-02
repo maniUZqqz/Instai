@@ -1,4 +1,6 @@
-"""The queue page and the header counter: for every job a plain state (running, waiting for a computer, waiting for its turn, scheduled
+"""صفحهٔ صف و شمارندهٔ بالای صفحه: برای هر کار یک وضعیتِ ساده (در حال اجرا، منتظرِ رایانه، منتظرِ نوبت، زمان‌بندی‌شده ...) با متنِ فارسی/انگلیسی و جایگاه در صف. فراخوان: `ops/api.py`، `ops/report.py`.
+
+The queue page and the header counter: for every job a plain state (running, waiting for a computer, waiting for its turn, scheduled
 download, night window ...), in Persian and English, with its place in the line. Pure functions of the job row and the clock."""
 from __future__ import annotations
 
@@ -18,6 +20,7 @@ from instai.jobs.queue import WAIT_TEXT_EN as STATE_EN  # noqa: E402
 
 
 def _ago_fa(since: datetime | None, now: datetime) -> str:
+    """«از چند دقیقه پیش» را به فارسی می‌نویسد."""
     if not since:
         return ""
     s = max(0, int((now - since).total_seconds()))
@@ -31,6 +34,7 @@ def _ago_fa(since: datetime | None, now: datetime) -> str:
 
 
 def _ago_en(since: datetime | None, now: datetime) -> str:
+    """همان را به انگلیسی می‌نویسد."""
     if not since:
         return ""
     s = max(0, int((now - since).total_seconds()))
@@ -98,10 +102,12 @@ def _waiting_names(job: Job) -> str:
 
 
 def wait_text_en(job: Job) -> str:
+    """متنِ انگلیسیِ دلیلِ انتظارِ کار (از `wait_code`)."""
     return STATE_EN.get(job.wait_code, "")
 
 
 def job_row(job: Job, now: datetime, position: int | None, activity: dict | None = None) -> dict:
+    """یک کار را برای ردیفِ صف می‌سازد: وضعیت، عنوان به دو زبان، خطای قابلِ فهم، جایگاه و فعالیت."""
     s = job_state(job, now, position)
     ex = report.job_error(job)
     fa, en = report.kind_titles(job.kind)

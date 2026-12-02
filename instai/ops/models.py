@@ -1,4 +1,6 @@
-"""History of the processing computers for the report: when each was online (sessions), how loaded it was (samples) and what happened
+"""مدل‌های دیتابیسِ گزارش: نشست‌های آنلاین هر رایانه (`NodeSession`)، نمونه‌های بار (`NodeSample`) و رویدادها (`NodeEvent`).
+
+History of the processing computers for the report: when each was online (sessions), how loaded it was (samples) and what happened
 to it (events: came online, went offline, a job was left waiting, lines from the worker PC's own log).
 
 "Computer" is the string `local` (this PC, A) or the paired worker's name (PC B). Rows are bounded: `report.maintain` thins and deletes
@@ -20,6 +22,8 @@ class NodeSession(models.Model):
     info = models.JSONField(default=dict, blank=True)                      # gpu name, os, host ...
 
     class Meta:
+        """تازه‌ترین نشست اول؛ شاخص روی (رایانه، شروع)."""
+
         ordering = ["-started_at"]
         indexes = [models.Index(fields=["node", "-started_at"])]
 
@@ -39,6 +43,8 @@ class NodeSample(models.Model):
     disk_total_gb = models.FloatField(null=True, blank=True)
 
     class Meta:
+        """تازه‌ترین نمونه اول؛ شاخص روی (رایانه، زمان)."""
+
         ordering = ["-at"]
         indexes = [models.Index(fields=["node", "-at"])]
 
@@ -55,4 +61,6 @@ class NodeEvent(models.Model):
     job_id = models.IntegerField(null=True, blank=True)
 
     class Meta:
+        """تازه‌ترین رویداد اول."""
+
         ordering = ["-at", "-id"]

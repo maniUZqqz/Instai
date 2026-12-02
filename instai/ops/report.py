@@ -1,4 +1,6 @@
-"""The processing-computers report: recording (sessions, samples, events), upkeep (thinning, deleting old rows), plain-language error
+"""گزارشِ رایانه‌های پردازش: ثبت (نشست‌ها، نمونه‌های بار، رویدادها)، نگهداری (کم‌کردنِ نمونه‌ها و پاک‌کردنِ ردیف‌های کهنه)، توضیحِ فارسیِ خطاها، ساختنِ گزارشِ بازه و خروجیِ CSV. `record_heartbeat` از کارگرِ این رایانه و از `/api/worker/hello` صدا زده می‌شود.
+
+The processing-computers report: recording (sessions, samples, events), upkeep (thinning, deleting old rows), plain-language error
 explanations and the numbers the report page and the CSV files show.
 
 Recording is cheap and never raises: a heartbeat of a computer must not fail because the report could not be written.
@@ -51,6 +53,7 @@ def reset_state() -> None:
 
 
 def grace(node: str) -> int:
+    """مهلتِ ساکت ماندنِ یک رایانه پیش از آنکه نشستش بسته شود."""
     return GRACE_S.get(node, GRACE_DEFAULT_S)
 
 
@@ -76,6 +79,7 @@ def local_stats() -> dict:
 
 def _event(node: str, kind: str, level: str = "info", *, at: datetime | None = None, message: str = "", data: dict | None = None,
            job_id: int | None = None) -> None:
+    """یک رویداد را ثبت می‌کند؛ هر خطا بلعیده می‌شود (ثبت هرگز کار را نمی‌شکند)."""
     try:
         NodeEvent.objects.create(node=node, at=at or timezone.now(), level=level, kind=kind, message=message[:2000], data=data or {}, job_id=job_id)
     except Exception:  # noqa: BLE001 - recording must never break the work
@@ -83,6 +87,7 @@ def _event(node: str, kind: str, level: str = "info", *, at: datetime | None = N
 
 
 def record_event(node: str, kind: str, level: str = "info", message: str = "", data: dict | None = None, job_id: int | None = None) -> None:
+    """رویدادِ یک رایانه را (نوع، سطح، پیام، داده، کار) ثبت می‌کند."""
     _event(node, kind, level, message=message, data=data, job_id=job_id)
 
 
@@ -116,6 +121,7 @@ def record_heartbeat(node: str, *, stats: dict | None = None, stats_fn=None, ver
 
 
 def _touch(node: str, now: datetime, version: str, info: dict | None) -> bool:
+    """نشستِ باز را تمدید یا نشستِ تازه باز می‌کند؛ True اگر نشستِ تازه شروع شد."""
     gap = grace(node)
     cur = NodeSession.objects.filter(node=node, ended_at__isnull=True).order_by("-started_at").first()
     if cur is not None and (now - cur.last_seen).total_seconds() > gap:
@@ -138,12 +144,14 @@ def _touch(node: str, now: datetime, version: str, info: dict | None) -> bool:
 
 
 def _merge_info(node: str, extra: dict) -> None:
+    """اطلاعاتِ تازه (نسخه و ...) را به نشستِ باز می‌افزاید."""
     cur = NodeSession.objects.filter(node=node, ended_at__isnull=True).order_by("-started_at").first()
     if cur is not None and any((cur.info or {}).get(k) != v for k, v in extra.items()):
         NodeSession.objects.filter(pk=cur.pk).update(info={**(cur.info or {}), **extra})
 
 
 def _sample(node: str, now: datetime, s: dict) -> None:
+    """یک نمونهٔ بار (GPU، دما، VRAM، رم، دیسک) را با محدودسازیِ مقدارها ذخیره می‌کند."""
     NodeSample.objects.create(
         node=node, at=now, gpu_util=num(s.get("gpu_util"), 0, 100), gpu_temp=num(s.get("gpu_temp"), -50, 200),
         vram_used_mb=_int(num(s.get("vram_used_mb"), 0, 1e7)), vram_total_mb=_int(num(s.get("vram_total_mb"), 0, 1e7)),
@@ -152,6 +160,7 @@ def _sample(node: str, now: datetime, s: dict) -> None:
 
 
 def _int(v):
+    """عدد را به صحیح تبدیل می‌کند (None می‌ماند)."""
     return None if v is None else int(v)
 
 
@@ -185,6 +194,7 @@ def store_agent_log(node: str, lines: list) -> int:
 
 
 def _parse_ts(v) -> datetime | None:
+    """مهرِ زمانیِ عددی یا متنی را به datetime با UTC تبدیل می‌کند؛ نامعتبر ⇐ None."""
     if isinstance(v, (int, float)) and not isinstance(v, bool):
         try:
             return datetime.fromtimestamp(float(v), tz=dt_timezone.utc)
@@ -339,6 +349,7 @@ def parse_range(params, now: datetime | None = None) -> tuple[datetime, datetime
     now = now or timezone.now()
 
     def one(v: str, end: bool) -> datetime | None:
+        """یک مرزِ بازه (تاریخِ محلی) را به UTC تبدیل می‌کند؛ مرزِ پایانی تا انتهای روز."""
         v = (v or "").strip()
         if not v:
             return None
@@ -366,6 +377,7 @@ def parse_range(params, now: datetime | None = None) -> tuple[datetime, datetime
 
 
 def _percentile(values: list[float], p: float) -> float | None:
+    """صدکِ p از فهرستِ عددها (درون‌یابی)."""
     if not values:
         return None
     xs = sorted(values)
@@ -375,6 +387,7 @@ def _percentile(values: list[float], p: float) -> float | None:
 
 
 def _stats(values: list[float]) -> dict:
+    """{n، میانگین، میانه، p95، بیشینه} یک فهرست."""
     if not values:
         return {"n": 0, "avg": None, "median": None, "p95": None, "max": None}
     return {"n": len(values), "avg": round(sum(values) / len(values), 1), "median": round(statistics.median(values), 1),
@@ -390,22 +403,26 @@ def queue_wait(j) -> float | None:
 
 
 def job_error(j) -> dict | None:
+    """اگر کار ناموفق است توضیحِ فارسیِ خطا را می‌دهد، وگرنه None."""
     if j.status != Job.FAILED and not (j.status == Job.QUEUED and j.error):
         return None
     return explain(j.error, j.error_code)
 
 
 def kind_titles(kind: str) -> tuple[str, str]:
+    """عنوانِ فارسی/انگلیسیِ نوعِ کار."""
     from instai.jobs.describe import KIND_TEXT
 
     return KIND_TEXT.get(kind, (kind, kind))
 
 
 def _node_of(j: Job) -> str:
+    """رایانهٔ اجراکنندهٔ کار (پیش‌فرض LOCAL)."""
     return j.node or LOCAL
 
 
 def _session_bounds(s: NodeSession, now: datetime) -> tuple[datetime, datetime]:
+    """بازهٔ واقعیِ یک نشست (پایان = زمانِ پایان، یا آخرین دیدار اگر ساکت شده، یا اکنون)."""
     if s.ended_at:
         return s.started_at, s.ended_at
     if (now - s.last_seen).total_seconds() > grace(s.node):
@@ -414,10 +431,12 @@ def _session_bounds(s: NodeSession, now: datetime) -> tuple[datetime, datetime]:
 
 
 def _overlap(a0: datetime, a1: datetime, b0: datetime, b1: datetime) -> float:
+    """طولِ هم‌پوشانیِ دو بازه به ثانیه."""
     return max(0.0, (min(a1, b1) - max(a0, b0)).total_seconds())
 
 
 def node_report(node: dict, start: datetime, end: datetime, now: datetime, jobs: list[Job]) -> dict:
+    """گزارشِ یک رایانه در بازه: زمانِ آنلاین، نشست‌ها، کارها، سری‌های بار و رویدادها."""
     key = node["key"]
     horizon = min(end, now)
     sessions = list(NodeSession.objects.filter(node=key, started_at__lt=horizon).filter(Q(ended_at__isnull=True) | Q(ended_at__gt=start)).order_by("started_at"))
@@ -475,6 +494,7 @@ def node_report(node: dict, start: datetime, end: datetime, now: datetime, jobs:
 
 
 def _current(s: NodeSample | None) -> dict | None:
+    """آخرین نمونهٔ بار را به دیکشنری تبدیل می‌کند."""
     if s is None:
         return None
     return {"at": s.at.isoformat(), "gpu_util": s.gpu_util, "gpu_temp": s.gpu_temp, "vram_used_mb": s.vram_used_mb, "vram_total_mb": s.vram_total_mb,
@@ -492,6 +512,7 @@ def _series(samples: list[NodeSample], start: datetime, end: datetime) -> list[d
         buckets[int((s.at - start).total_seconds() // width)].append(s)
 
     def avg(xs, attr):
+        """میانگینِ یک ویژگی روی فهرستی از نمونه‌ها."""
         v = [getattr(x, attr) for x in xs if getattr(x, attr) is not None]
         return round(sum(v) / len(v), 1) if v else None
     out = []
@@ -506,6 +527,7 @@ def _series(samples: list[NodeSample], start: datetime, end: datetime) -> list[d
 
 
 def error_groups(jobs: list[Job], start: datetime, end: datetime) -> list[dict]:
+    """خطاهای کارهای ناموفق را گروه‌بندی می‌کند (هر گروه: توضیح، تعداد، نمونه)."""
     groups: dict[str, dict] = {}
     for j in jobs:
         if j.status != Job.FAILED:
@@ -530,6 +552,7 @@ def error_groups(jobs: list[Job], start: datetime, end: datetime) -> list[dict]:
 
 
 def downloads_list(jobs: list[Job]) -> list[dict]:
+    """کارهای دانلودِ بازه را برای گزارش فهرست می‌کند."""
     from .queue_view import job_state
 
     rows = []
@@ -550,6 +573,7 @@ def downloads_list(jobs: list[Job]) -> list[dict]:
 
 
 def build_report(start: datetime, end: datetime, now: datetime | None = None) -> dict:
+    """گزارشِ کلِ بازه: رایانه‌ها، کارها، زمانِ انتظار، خطاها و دانلودها."""
     now = now or timezone.now()
     jobs = list(Job.objects.filter(created_at__gte=start, created_at__lte=end).order_by("-id"))
     nodes = [node_report(n, start, end, now, jobs) for n in node_catalog()]
@@ -570,6 +594,7 @@ def build_report(start: datetime, end: datetime, now: datetime | None = None) ->
 
 
 def _main_version() -> str:
+    """نسخهٔ برنامهٔ اصلی."""
     from instai.version import read_version
 
     return read_version()
@@ -627,6 +652,7 @@ def _safe(cell):
 
 
 def _csv(header: list[str], rows) -> str:
+    """سرتیتر و ردیف‌ها را به متنِ CSV (با BOM برای Excel) می‌نویسد."""
     out = io.StringIO()
     w = csv.writer(out)
     w.writerow(header)
@@ -636,6 +662,7 @@ def _csv(header: list[str], rows) -> str:
 
 
 def csv_section(section: str, start: datetime, end: datetime, params=None, now: datetime | None = None) -> str:
+    """یکی از بخش‌های گزارش (jobs، sessions ...) را به CSV تبدیل می‌کند."""
     now = now or timezone.now()
     params = params or {}
     if section == "jobs":
@@ -681,6 +708,7 @@ CSV_SECTIONS = ("jobs", "nodes", "samples", "sessions", "logs", "errors", "downl
 
 
 def _r(v):
+    """عدد را برای CSV گرد می‌کند (None ⇐ رشتهٔ خالی)."""
     return "" if v is None else round(float(v), 1)
 
 
