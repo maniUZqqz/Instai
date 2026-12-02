@@ -16,11 +16,13 @@ describe.KIND_TEXT.update({"studio.ladder": ("نوشتن یک مرحلهٔ اس�
 
 
 def _page_of(payload: dict) -> ContentPage | None:
+    """صفحهٔ سریالِ کار یا None."""
     s = Series.objects.filter(pk=payload.get("series_id")).select_related("page").first()
     return s.page if s else None
 
 
 def _resource(payload: dict) -> str:
+    """منبعِ کار: cpu برای مرحلهٔ مشتق، وگرنه منبعِ مدلِ متنِ صفحه."""
     st = BY_KEY.get(payload.get("stage", ""))
     if not st or st["gen"] != "llm":
         return "cpu"
@@ -28,10 +30,14 @@ def _resource(payload: dict) -> str:
 
 
 class _Llm:
+    """مدیرِ زمینه که مدلِ متنِ صفحه را انتخاب و در صورتِ GPU بودن قفلِ GPU را می‌گیرد."""
+
     def __init__(self, ctx, page, task: str):
+        """ارائه‌دهنده را برای این وظیفه برمی‌گزیند."""
         self.ctx, self.provider, self.cm = ctx, llm.resolve(page, task), None
 
     def __enter__(self):
+        """اگر مدل روی GPU است قفل را می‌گیرد؛ ارائه‌دهنده را می‌دهد."""
         if self.provider.resource == "gpu":
             from instai.gpu.arbiter import ARBITER
 
@@ -40,6 +46,7 @@ class _Llm:
         return self.provider
 
     def __exit__(self, *exc):
+        """قفل را آزاد می‌کند."""
         return self.cm.__exit__(*exc) if self.cm else False
 
 
@@ -50,6 +57,9 @@ def _row_numbers(key: str, data: dict) -> dict:
 
 @handler("studio.ladder", resource=_resource, timeout=1800)
 def ladder_stage(ctx):
+    """کارِ `studio.ladder`: یک مرحله را با مدلِ متن می‌نویسد (یا مشتق می‌کند)، به‌صورتِ نسخهٔ تازه ذخیره می‌کند و سطحِ خودکار بودن اجازه می‌دهد تأیید
+    خودکار بگذرد.
+    """
     p = ctx.payload
     series = Series.objects.select_related("page").get(pk=p["series_id"])
     st = ladder.stage(p["stage"])
