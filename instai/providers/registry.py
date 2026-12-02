@@ -6,7 +6,7 @@ from __future__ import annotations
 import contextlib
 import os
 
-from instai.core import settings_store
+from instai.core import lightmode, settings_store
 
 from .base import TextProvider
 from .fake import FakeProvider
@@ -47,6 +47,7 @@ def get_text_provider(name: str | None = None) -> TextProvider:
     """ارائه‌دهندهٔ متنِ فعال یا با نامِ داده‌شده؛ در آزمون می‌تواند با `set_provider_for_tests` جایگزین شود."""
     if _OVERRIDE is not None and name is None:
         return _OVERRIDE
+    lightmode.refuse()      # light server mode: neither the fake nor a remote model may answer (a made-up answer would look real)
     return build_provider(name or active_provider_name())
 
 
@@ -71,8 +72,13 @@ _DESCRIBE_CACHE: dict = {"at": 0.0, "key": None, "value": None}
 
 
 def describe_text_providers() -> list[dict]:
-    """Provider list with live health (cached 8 s: health checks of a missing local service are slow to fail)."""
+    """Provider list with live health (cached 8 s: health checks of a missing local service are slow to fail).
+    In the light server mode no provider is asked at all: every row says «not here» and the sentence of the mode."""
     import time
+
+    if lightmode.is_light():
+        return [{"id": name, **info, "active": False, "ok": False, "detail": lightmode.MESSAGE_FA, "models": [], "model": ""}
+                for name, info in PROVIDER_INFO.items()]
 
     key = (active_provider_name(), settings_store.effective("ollama_url"), settings_store.effective("openai_base_url"),
            settings_store.effective("ollama_model"), settings_store.effective("openai_model"), api_key_state()["set"])

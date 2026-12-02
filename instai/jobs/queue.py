@@ -73,7 +73,11 @@ def enqueue(kind: str, payload: dict | None = None, *, resource: str | None = No
             run_after=None, parent: Job | None = None, estimated_sec: float | None = None, window: str = "") -> Job:
     """Create a job. With an idempotency key, an existing job with that key is returned instead of a duplicate:
     queued/running/succeeded ones as they are; failed/cancelled ones are re-queued from scratch. `window` ("02:00-07:00", local time)
-    makes the job startable only inside that window."""
+    makes the job startable only inside that window.
+    In the light server mode (no worker, no GPU) nothing is queued: the call raises the standard «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود» error."""
+    from instai.core import lightmode
+
+    lightmode.refuse()      # light server mode: nobody would ever run the job
     from .registry import HANDLERS, default_resource, default_timeout, load_handlers
 
     if kind not in HANDLERS:

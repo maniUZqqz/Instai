@@ -102,6 +102,16 @@ EXTRA: dict[str, str] = {
     "docs/ARCHITECTURE-fa.md": "معماریِ کامل برای توسعه‌دهنده: نمودار، جریان‌ها، تنظیمات، استقرار و «اگر X را عوض کنید ⇐ این فایل‌ها».",
     "docs/DOCS-PROGRESS.md": "پیشرفتِ مستندسازیِ کد، اثباتِ «فقط کامنت» و راهِ نگه‌داشتنِ مستندات.",
     "docs/selftests/": "شرحِ بررسی‌های خودآزمونِ رایانه (هر فایل یک گروهِ بررسی با معیارِ قبولی).",
+    "deploy/server/instai-server.sh": "نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).",
+    "deploy/server/instai-web.service": "واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.",
+    "deploy/server/instai-insight-minutely.service": "کارِ systemd: هشدارها و یادآوری‌های nm_insight (هر دو تا مالک روشن نکند خاموش‌اند).",
+    "deploy/server/instai-insight-minutely.timer": "تایمرِ systemd: اجرای کارِ هشدار/یادآوری هر ۲ دقیقه.",
+    "deploy/server/instai-insight-nightly.service": "کارِ systemd: تحلیلِ رفتارِ شبانه و پاک‌سازیِ دادهٔ قدیمیِ nm_insight.",
+    "deploy/server/instai-insight-nightly.timer": "تایمرِ systemd: هر شب ساعت ۰۳:۲۰.",
+    "deploy/server/instai-insight-geoip.service": "کارِ systemd: به‌روزرسانیِ پایگاهِ شهر/کشورِ آی‌پی (DB-IP، حدود ۱۲۰ مگابایت).",
+    "deploy/server/instai-insight-geoip.timer": "تایمرِ systemd: ماهی یک بار.",
+    "deploy/server/nginx-instai.conf": "الگوی vhostِ nginx برای InstAI: https روی پورتِ جدا با ورودِ رمزدار؛ فقط همین یک بلوک اضافه می‌شود.",
+    "deploy/server/instai.env.example": "الگوی `/etc/instai/instai.env` (متغیرهای محیطیِ سرور؛ راز در آن نیست، اسکریپتِ نصب کلیدِ تازه می‌سازد).",
     "docs/MODELS.md": "جدولِ مدل‌ها و مجوزها (تولیدشده از `instai/core/licences.py` با `scripts/gen_docs.py`؛ دست نزنید).",
 }
 
@@ -137,7 +147,7 @@ EXTRA_SRC: dict[str, str] = {
 FOLDER_NOTE: dict[str, str] = {
     "": "فایل‌های ریشه: ورودیِ اجرا (.bat)، تنظیم، سندها.",
     "instai": "برنامهٔ Django: تنظیمات، مسیریابی، سرورِ محلی، دروازهٔ LAN و نسخه.",
-    "instai/core": "زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخت‌افزار و مدل‌ها، بنچمارک، لاگ.",
+    "instai/core": "زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخت‌افزار و مدل‌ها، بنچمارک، لاگ، حالتِ سبکِ سرور و اتصال به کنترل بازدید.",
     "instai/jobs": "صفِ کارِ بادوام، کارگر، handlerها و پشتیبانیِ رایانهٔ دوم.",
     "instai/gpu": "داورِ GPU، مسیردهیِ کار به این رایانه/رایانهٔ دوم، اجراکننده‌ها، همزیستی و Ollama.",
     "instai/providers": "آداپتورها: متن (Ollama، OpenAI‌سازگار، جعلی)، ComfyUI و صدا.",
@@ -166,10 +176,12 @@ FOLDER_NOTE: dict[str, str] = {
     "manifests": "مانیفستِ بسته‌های مدل و ابزار.",
     "tests": "آزمون‌های pytest (بدونِ GPU).",
     "tests_ui": "آزمون‌های مرورگریِ Playwright.",
+    "deploy/server": "استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ سبک): اسکریپتِ نصب، واحدهای systemd، vhostِ nginx.",
+    "tests/server_mode": "آزمون‌های «حالتِ سرور» (سبک + کنترل بازدید)؛ فقط با دو کلیدِ INSTAI_LIGHT_MODE و INSTAI_INSIGHT جمع می‌شوند.",
     "docs": "سندها.",
 }
 
-TOP_ORDER = ["", "instai", "scripts", "frontend", "remotion", "manifests", "docs", "tests", "tests_ui"]
+TOP_ORDER = ["", "instai", "scripts", "frontend", "remotion", "manifests", "docs", "deploy", "tests", "tests_ui"]
 
 
 def tracked() -> list[str]:
@@ -265,7 +277,7 @@ def folder_of(path: str) -> str:
         return "/".join(parts[:2])
     if parts[0] in ("frontend", "remotion") and len(parts) > 2:
         return "/".join(parts[:3]) if parts[1] in ("src", "public") and len(parts) > 3 else "/".join(parts[:2])
-    return "/".join(parts[:-1]) if parts[0] in ("docs", "manifests", "scripts", "tests", "tests_ui") and len(parts) > 2 else parts[0]
+    return "/".join(parts[:-1]) if parts[0] in ("docs", "manifests", "scripts", "tests", "tests_ui", "deploy") and len(parts) > 2 else parts[0]
 
 
 def build() -> tuple[str, list[str]]:

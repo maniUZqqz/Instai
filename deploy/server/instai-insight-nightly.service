@@ -1,0 +1,23 @@
+# nm_insight nightly work: behaviour analysis (clusters, purchase probability) and retention cleanup.
+[Unit]
+Description=InstAI nm_insight nightly analysis and cleanup
+After=network.target
+
+[Service]
+Type=oneshot
+User=instai
+Group=instai
+WorkingDirectory=/opt/instai-app
+EnvironmentFile=/etc/instai/instai.env
+Environment=PYTHONPYCACHEPREFIX=/var/lib/instai/pycache
+ExecStart=/bin/sh -c '/opt/instai-venv/bin/python manage.py nm_insight_analyze; /opt/instai-venv/bin/python manage.py nm_insight_cleanup'
+Nice=15
+CPUQuota=50%
+MemoryMax=350M
+TimeoutStartSec=1800
+OOMScoreAdjust=500
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/instai

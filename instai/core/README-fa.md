@@ -15,3 +15,4 @@
 
 - تنظیمِ تازهٔ رابط: کلید در `settings_store.py` و اعتبارسنجی در `api.py`.
 - مجوزِ مدلِ تازه: ردیفی در `licences.py` و سپس `python scripts/gen_docs.py`.
+- `lightmode.py` (حالتِ سبکِ سرور: `refuse()`، `mode_payload()`) و `insight.py` (اتصال به «کنترل بازدید و بازخورد مارکتینگ»: `FLOW_RULES`، middlewareها، تزریقِ اسکریپت)؛ فرمانِ `instai_insight_setup`. راهنما: `docs/SERVER-LIGHT-fa.md`.

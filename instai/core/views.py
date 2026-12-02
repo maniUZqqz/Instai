@@ -31,7 +31,8 @@ def health(request):
     ff = runtime.ffmpeg_info()
     d = hardware.disk_info(runtime.media_root())
     return Response({"ok": db_ok, "version": settings.VERSION, "db": db_ok, "workers": workers,
-                     "ffmpeg": bool(ff["ffmpeg"]), "disk_free_gb": d["free_gb"], "time": timezone.now().isoformat()})
+                     "ffmpeg": bool(ff["ffmpeg"]), "disk_free_gb": d["free_gb"], "time": timezone.now().isoformat(),
+                     "light_mode": bool(getattr(settings, "LIGHT_MODE", False))})
 
 
 @api_view(["GET"])
@@ -104,6 +105,17 @@ def spa(request):
     if not index.is_file():
         return HttpResponse("<h1>InstAI</h1><p>The UI is not built yet (instai/static/app/index.html is missing). "
                             "The API is available under /api/.</p>", content_type="text/html; charset=utf-8", status=503)
-    resp = HttpResponse(index.read_bytes(), content_type="text/html; charset=utf-8")
+    from . import insight
+
+    # server mode only: the light-mode banner and the nm_insight tracker are added to the page here (nothing changes on the owner's PC)
+    resp = HttpResponse(insight.inject_scripts(index.read_bytes()), content_type="text/html; charset=utf-8")
     resp["Cache-Control"] = "no-cache"
     return resp
+
+
+@api_view(["GET"])
+def mode_view(request):
+    """GET /api/system/mode ⇐ `{light, insight, message_fa/en, banner_fa/en}`؛ نوارِ «حالتِ سبک» (`static/light/banner.js`) این را می‌خواند."""
+    from . import lightmode
+
+    return Response(lightmode.mode_payload())

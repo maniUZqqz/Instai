@@ -1,0 +1,11 @@
+# Every night at 03:20 (server time).
+[Unit]
+Description=InstAI nm_insight nightly jobs
+
+[Timer]
+OnCalendar=*-*-* 03:20:00
+Persistent=true
+Unit=instai-insight-nightly.service
+
+[Install]
+WantedBy=timers.target

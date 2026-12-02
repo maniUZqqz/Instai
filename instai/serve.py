@@ -9,7 +9,7 @@ os.environ.setdefault("DJANGO_SETTINGS_MODULE", "instai.settings")
 
 
 def main() -> None:
-    """Django را آماده می‌کند، `migrate` را بی‌صدا اجرا می‌کند، پیام شروع را چاپ می‌کند و سرور waitress را با ۸ رشته بالا می‌آورد (تا Ctrl+C)."""
+    """Django را آماده می‌کند، `migrate` را بی‌صدا اجرا می‌کند، پیام شروع را چاپ می‌کند و سرور waitress را با ۸ رشته (یا `INSTAI_THREADS`؛ روی سرورِ کوچک ۴) بالا می‌آورد (تا Ctrl+C)."""
     import django
     from waitress import serve
 
@@ -21,7 +21,7 @@ def main() -> None:
     from instai.wsgi import application
 
     print(f"InstAI v{settings.VERSION} is running on http://{settings.HOST}:{settings.PORT}/  (Ctrl+C to stop)", flush=True)
-    serve(application, host=settings.HOST, port=settings.PORT, threads=8, ident="instai")
+    serve(application, host=settings.HOST, port=settings.PORT, threads=int(os.environ.get("INSTAI_THREADS", "8")), ident="instai")
 
 
 if __name__ == "__main__":
