@@ -1,4 +1,6 @@
-"""Draft puppet rig from an approved character sheet: every part is generated as an isolated image conditioned on the sheet (Qwen-Image-Edit or
+"""ساختِ پیش‌نویسِ ریگ از برگهٔ تأییدشدهٔ شخصیت: هر قطعه به‌صورتِ تصویرِ جدا با شرطِ برگه (Qwen-Image-Edit یا FLUX img2img) ساخته، از پس‌زمینه بریده (BiRefNet-lite اگر هست) و در چیدمانِ `layout` گذاشته می‌شود. فراخوان: کارِ `rig.from_sheet`.
+
+Draft puppet rig from an approved character sheet: every part is generated as an isolated image conditioned on the sheet (Qwen-Image-Edit or
 FLUX img2img through the GPU router), cut out of its plain background (BiRefNet-lite if installed, else flood fill), resized to standard
 proportions and placed with a default layout. The result is a DRAFT: the owner checks the parts in the rig editor and moves pivots
 if needed before approving it. Parts from a PSD / PNG-layer upload (builder.py) are the precise alternative."""
@@ -97,6 +99,7 @@ def from_sheet(ctx, character, sheet_path: Path, folder: Path, media_root: Path)
     done = {"n": 0}
 
     def one(name: str):
+        """یک قطعهٔ ریگ (یا یک شکلِ دهان) را به‌صورتِ تصویرِ جدا با شرطِ برگهٔ شخصیت می‌سازد."""
         what = PART_PROMPTS.get(name) or f"close-up of only the mouth of this character, {MOUTH_PROMPTS[name[-1]]}"
         inputs = {"prompt": f"{what}, {BASE}", "image": "@input:ref.png", "seed": 1000 + names.index(name), "negative_prompt": "background, shadow, scene, extra limbs, text"}
         if wid == "flux_dev_fp8_img2img":

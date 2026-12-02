@@ -1,4 +1,6 @@
-"""Episode production pipeline: what is missing -> which job runs next. Idempotent and resumable.
+"""خطِ تولیدِ قسمت: «چه کم است ⇐ کدام کار بعدی اجرا شود». ایدمپوتنت و قابلِ ادامه: حالت از روی دارایی‌ها استخراج می‌شود و هر دارایی هشِ ورودی‌هایش را دارد، پس ویرایشِ یک نما فقط همان نما را از نو می‌سازد. گام‌ها: کیفریم‌ها ⇐ روایت ⇐ کلیپ‌ها ⇐ مونتاژ (+ کنترلِ کیفیت)؛ `advance()` بعد از هر کارِ موفق گامِ بعد را در صف می‌گذارد. فراخوان: jobs/handlers/prod.py، production/automation.py.
+
+Episode production pipeline: what is missing -> which job runs next. Idempotent and resumable.
 
 State is derived from assets, not remembered: every asset stores the hash of the inputs that made it, so
   * editing one shot makes only that shot's keyframe/narration/clip stale (partial regeneration);
@@ -44,16 +46,19 @@ STEP_KINDS = ("prod.keyframes", "prod.tts", "prod.clips", "prod.assemble")
 
 
 def _h(*parts) -> str:
+    """هشِ کوتاهِ پایدار از چند مقدار (برای شناختنِ ورودیِ عوض‌شده)."""
     return hashlib.sha256(json.dumps(parts, sort_keys=True, ensure_ascii=False, default=str).encode()).hexdigest()[:20]
 
 
 # ------------------------------------------------------------------ settings / hashes
 
 def page_of(ep: Episode):
+    """صفحهٔ محتواییِ قسمت."""
     return ep.series.page
 
 
 def render_options(ep: Episode, mode: str) -> asm.RenderOptions:
+    """گزینه‌های مونتاژ (اندازه، زیرنویس، بلندی، میکس) را از پروفایل‌های صفحه برای حالتِ `mode` (پیش‌نویس/نهایی) می‌سازد."""
     page = page_of(ep)
     prod, vis, aud = page.profile("production"), page.profile("visual"), page.profile("audio")
     opts = asm.RenderOptions.for_mode(mode, final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"],
@@ -68,6 +73,7 @@ def look(ep: Episode) -> dict:
 
 
 def style_prompt(ep: Episode) -> str:
+    """پرامپتِ سبکِ بصری قسمت (از کتابخانهٔ سبک و یادداشت‌های صفحه)."""
     comp = look(ep)
     if comp["positive"]:
         return comp["positive"]
@@ -77,6 +83,7 @@ def style_prompt(ep: Episode) -> str:
 
 
 def style_negative(ep: Episode) -> str:
+    """پرامپتِ منفیِ سبک."""
     return look(ep)["negative"]
 
 
@@ -96,10 +103,12 @@ def style_steps(ep: Episode, default: int = 24) -> int:
 
 
 def image_engine() -> str:
+    """موتورِ تصویر (تنظیم `image_engine`؛ پیش‌فرض auto)."""
     return str(settings_store.effective("image_engine") or "auto")
 
 
 def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
+    """هشِ ورودی‌های ساختِ کیفریمِ یک نما (پرامپت، seed، اندازه، سبک، موتور...)."""
     w, h = KF_SIZE[mode]
     return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, style_prompt(ep), style_negative(ep), image_engine(),
               settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if shot.technique == "puppet_2d" else "",
@@ -124,6 +133,7 @@ PLATE_NEGATIVE = "people, person, character, figure, face, text, watermark"
 
 
 def narration_hash(shot: Shot, ep: Episode) -> str:
+    """هشِ ورودی‌های روایتِ یک نما (متن، صدا، زبان)."""
     voice = voice_for(shot, ep)
     return _h("tts", shot.narration, voice, ep.series.page.language)
 
@@ -140,25 +150,30 @@ def voice_for(shot: Shot, ep: Episode) -> dict:
 
 
 def current(shot: Shot, role: str) -> Asset | None:
+    """داراییِ جاریِ یک نما با نقشِ مشخص."""
     return Asset.objects.filter(shot=shot, role=role, is_current=True).order_by("-version").first()
 
 
 def asset_ok(a: Asset | None, want_hash: str | None = None) -> bool:
+    """True اگر دارایی هست، فایلش روی دیسک است و (تأییدشده یا هشِ ورودی‌اش با خواسته می‌خواند)."""
     if a is None or not asset_storage.storage.exists(a.path):
         return False
     return a.approved or want_hash is None or a.input_hash == want_hash
 
 
 def missing_keyframes(ep: Episode, mode: str) -> list[Shot]:
+    """نماهایی که کیفریمِ معتبر ندارند (نمای موشن‌گرافیک کیفریم نمی‌خواهد)."""
     # a motion-graphics shot is DRAWN by Remotion from its narration (instai/motion_plan): it has no keyframe to make
     return [s for s in services.all_shots(ep) if s.technique != "motion_graphics" and not asset_ok(current(s, "keyframe"), keyframe_hash(s, ep, mode))]
 
 
 def missing_narration(ep: Episode) -> list[Shot]:
+    """نماهایی که روایت دارند ولی دارایی روایتِ معتبر ندارند."""
     return [s for s in services.all_shots(ep) if s.narration.strip() and not asset_ok(current(s, "narration"), narration_hash(s, ep))]
 
 
 def wan_shots(ep: Episode) -> list[Shot]:
+    """نماهایی که فنِ ویدئوییِ «قهرمان» (Wan) دارند."""
     return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES]
 
 
@@ -172,6 +187,7 @@ def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
 
 
 def clip_hash(shot: Shot, kf: Asset, ep: Episode | None = None) -> str:
+    """هشِ ورودی‌های کلیپِ ویدئوییِ یک نما (کیفریم، پرامپت، مدت، مدلِ انیمه، فریمِ پایان)."""
     end = next_keyframe(shot, ep) if (ep is not None and shot.technique == "wan_flf") else None
     model = hero.anime_model(ep.series.page) if ep is not None else ""
     motion = style_video(ep) if ep is not None else ("", "")
@@ -179,6 +195,7 @@ def clip_hash(shot: Shot, kf: Asset, ep: Episode | None = None) -> str:
 
 
 def missing_clips(ep: Episode) -> list[Shot]:
+    """نماهای Wan که کلیپِ معتبر ندارند."""
     out = []
     for s in wan_shots(ep):
         kf = current(s, "keyframe")
@@ -190,6 +207,7 @@ def missing_clips(ep: Episode) -> list[Shot]:
 # ------------------------------------------------------------------ orchestration
 
 def _enqueue_step(ep: Episode, kind: str, mode: str, digest: str, title: str, estimated: float | None = None) -> Job:
+    """یک گامِ تولید را با کلیدِ ایدمپوتنت (قسمت، گام، حالت، هش) در صف می‌گذارد تا تکراری ساخته نشود."""
     key = f"ep{ep.pk}:{kind}:{mode}:{digest}"
     job = queue.enqueue(kind, {"episode_id": ep.pk, "mode": mode}, episode=ep, page=page_of(ep), idempotency_key=key, title=title,
                         estimated_sec=estimated)
@@ -262,6 +280,7 @@ def advance(ep: Episode, mode: str) -> list[Job]:
 
 
 def timeline_hash(ep: Episode, mode: str) -> str:
+    """هشِ کلِ خطِ زمانیِ قسمت (نماها، زیرنویس، بلندی، میکس) برای تصمیمِ «مونتاژ دوباره»."""
     parts = []
     for s in services.all_shots(ep):
         kf, nar, clip = current(s, "keyframe"), current(s, "narration"), current(s, "shot_clip")
@@ -277,6 +296,7 @@ def timeline_hash(ep: Episode, mode: str) -> str:
 
 
 def captions_default(ep: Episode) -> bool:
+    """True اگر تنظیمِ کپشنِ قسمت همان پیش‌فرضِ «classic» است."""
     from instai.render import captions as engine
 
     return engine.is_default(ep_captions.config_for(ep))
@@ -285,6 +305,7 @@ def captions_default(ep: Episode) -> bool:
 # ------------------------------------------------------------------ steps (called by job handlers)
 
 def media_dir(ep: Episode) -> Path:
+    """پوشهٔ فایل‌های قسمت در media (ساخته می‌شود)."""
     d = Path(settings.MEDIA_ROOT) / "episodes" / str(ep.pk)
     d.mkdir(parents=True, exist_ok=True)
     return d
@@ -322,6 +343,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         compute.require_workflow(wid)                 # the GPU PC is off / ComfyUI not up: the keyframe job WAITS and resumes by itself (never fails)
 
     def make(shot: Shot) -> int:
+        """کیفریمِ یک نما را می‌سازد (تصویر، عروسک، چوبی یا ComfyUI) و دارایی را ثبت می‌کند؛ ۱ اگر ساخت."""
         _shot_live(ctx, shots, shot)
         hsh = keyframe_hash(shot, ep, mode)
         rel = f"episodes/{ep.pk}/keyframes/shot{shot.pk}-{hsh[:8]}.png"
@@ -365,6 +387,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
     counter = {"n": 0}
 
     def tracked(shot):
+        """`make` را اجرا و شمارندهٔ پیشرفتِ کار را بالا می‌برد."""
         r = make(shot)
         counter["n"] += 1
         ctx.progress(counter["n"] / len(shots), f"keyframe {counter['n']}/{len(shots)}")
@@ -374,6 +397,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
 
 
 def _cancelled(ctx) -> bool:
+    """True اگر لغوِ کار خواسته شده."""
     return queue.is_cancel_requested(ctx.job.pk)
 
 
@@ -386,12 +410,14 @@ def _shot_live(ctx, shots: list, shot) -> None:
 
 
 def _cleanup(d: Path) -> None:
+    """پوشهٔ موقت را پاک می‌کند."""
     import shutil
 
     shutil.rmtree(d, ignore_errors=True)
 
 
 def step_tts(ctx, ep: Episode, mode: str) -> dict:
+    """گامِ «روایت»: برای نماهای بی‌روایت با موتورِ گفتارِ انتخابِ صدای هر شخصیت صدا می‌سازد؛ صدای کلون‌شده بدونِ رضایتِ ثبت‌شده ⇐ خطا."""
     from instai.providers.tts import get_tts
 
     shots = missing_narration(ep)
@@ -472,6 +498,7 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
     counter = {"n": 0}
 
     def one(shot: Shot) -> int:
+        """کلیپِ ویدئوییِ یک نما را از کیفریم می‌سازد (Wan، با زنجیرهٔ کلیپ‌ها)."""
         _shot_live(ctx, shots, shot)
         kf = current(shot, "keyframe")
         rec = ShotRender.objects.create(shot=shot, technique=shot.technique, status="running", params={"workflow": wid, "duration": shot.duration_sec})
@@ -542,6 +569,9 @@ def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[st
 
 
 def step_assemble(ctx, ep: Episode, mode: str) -> dict:
+    """گامِ «مونتاژ»: همهٔ نماها (حرکتِ دوربین، عروسک، موشن‌گرافیک، ویدئو) + روایت + موسیقی + زیرنویس را به یک ویدئو تبدیل و دارایی را ثبت می‌کند؛
+    قسمتِ بی‌نما ⇐ not_ready.
+    """
     specs, notes, fallbacks = shot_specs_full(ep, mode)
     if not specs:
         raise DomainError("not_ready", "قسمت هیچ شاتی ندارد.")
@@ -620,6 +650,7 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
 # ------------------------------------------------------------------ quality control
 
 def run_qc(ep: Episode, video: Asset) -> dict:
+    """کنترلِ کیفیتِ ویدئوی ساخته‌شده (مدت، رزولوشن، صدا، بلندی، فریمِ سیاه/ثابت) و گزارش را روی دارایی می‌گذارد."""
     from instai.render import qc
 
     page = page_of(ep)
@@ -677,5 +708,6 @@ def _voice_engines_used(ep: Episode) -> list[dict]:
 
 
 def _expected_duration(ep: Episode, video: Asset) -> float:
+    """مدتِ مورد انتظارِ ویدئو از منشأش."""
     prov = video.provenance or {}
     return float(prov.get("expected_duration") or video.duration_sec or 0)

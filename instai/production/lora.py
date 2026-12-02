@@ -1,4 +1,6 @@
-"""Optional per-character LoRA training (ComfyUI TrainLoraNode) with a MEASURED before/after.
+"""آموزشِ اختیاریِ LoRAِ هر شخصیت (ComfyUI TrainLoraNode) با سنجشِ «پیش و پس»: مجموعهٔ آموزش = تصویرهای مرجعِ تأییدشدهٔ شخصیت، توضیح‌ها با واژهٔ فعال‌کننده؛ پیش از آموزش همان پرامپت‌ها بدونِ LoRA ساخته می‌شود و بعد با LoRA، و شباهت سنجیده می‌شود. فراخوان: کارِ `lora.train`.
+
+Optional per-character LoRA training (ComfyUI TrainLoraNode) with a MEASURED before/after.
 
 Dataset = the character's approved reference images (sheet, poses, expressions); captions carry a trigger word. Before training the same test
 prompts and seeds are generated without the LoRA, after training with it, and both sets are scored against the references with the
@@ -32,6 +34,7 @@ OOM_HINT = ("the training ran out of GPU memory: a 12B image model does not trai
 
 
 def trigger_word(character) -> str:
+    """واژهٔ فعال‌کنندهٔ LoRAِ شخصیت (`instaichar<id>`)."""
     return f"instaichar{character.pk}"
 
 
@@ -46,6 +49,7 @@ def dataset(character) -> list[tuple[Path, str]]:
 
 
 def _reference_images(character) -> list[Image.Image]:
+    """تصویرهای مرجعِ مجموعهٔ آموزشِ شخصیت را باز می‌کند."""
     out = []
     for path, _ in dataset(character):
         with Image.open(path) as im:
@@ -64,6 +68,7 @@ def score(images: list[Path], refs: list[Image.Image]) -> dict:
 
 
 def _generate(ctx, lora_name: str | None, lora_file: Path | None, prompts: list[str], width=512, height=768) -> list[Path]:
+    """چند پرامپتِ آزمایشی را با گردش‌کارِ FLUX (با یا بدونِ LoRA) می‌سازد و مسیرها را برمی‌گرداند (برای مقایسهٔ پیش/پس)."""
     wid = "flux_dev_fp8_t2i_lora" if lora_name else "flux_dev_fp8_t2i"
     spec = get_workflow(wid)
     paths: list[Path] = []
@@ -91,6 +96,9 @@ def _generate(ctx, lora_name: str | None, lora_file: Path | None, prompts: list[
 
 
 def train(ctx, lora: CharacterLora) -> dict:
+    """LoRA را آموزش می‌دهد: پیش از آموزش نمونهٔ «بدونِ LoRA»، آموزش با ComfyUI، سپس نمونهٔ «با LoRA» و امتیازِ شباهت؛ کمبودِ تصویر یا حافظه ⇐ خطای
+    قابلِ فهم.
+    """
     ch = lora.character
     rows = dataset(ch)
     if len(rows) < MIN_IMAGES:

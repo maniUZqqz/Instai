@@ -1,4 +1,6 @@
-"""Time-range retake of a rendered episode (the episode editor's "retake"): see instai/render/retake.py for the video maths.
+"""بازگرفتِ بازهٔ زمانیِ یک قسمتِ ساخته‌شده (دکمهٔ «بازگرفت» در ویرایشگر): ریاضیِ ویدئو در `instai/render/retake.py` است؛ این ماژول کار را انجام می‌دهد: ویدئوی مبدأ را برمی‌گزیند، بازه را با مسیریابیِ GPU می‌سازد، جا می‌اندازد، می‌چسباند و درستی را می‌سنجد؛ `revert` برمی‌گرداند. فراخوان: کارِ `retake.run`.
+
+Time-range retake of a rendered episode (the episode editor's "retake"): see instai/render/retake.py for the video maths.
 This module is the job: pick the source video, generate the piece through the GPU router, fit, stitch, verify, register as the episode's
 new current video (the old one stays as history; `revert` brings it back)."""
 from __future__ import annotations
@@ -20,6 +22,7 @@ from .models import Retake
 
 
 def best_source(episode) -> Asset | None:
+    """بهترین ویدئوی مبدأ برای بازگرفت: نهایی، وگرنه پیش‌نمایش (یا None)."""
     for role in ("final", "preview"):
         a = Asset.objects.filter(episode=episode, role=role, is_current=True, kind="video").order_by("-id").first()
         if a:
@@ -29,6 +32,7 @@ def best_source(episode) -> Asset | None:
 
 def create(episode, *, start_sec: float, end_sec: float, prompt: str = "", audio_mode: str = "keep", audio_asset: int | None = None,
            source_asset: int | None = None) -> Retake:
+    """یک `Retake` برای بازه، دستور و حالتِ صدا می‌سازد؛ بدونِ ویدئوی ساخته‌شده ⇐ not_ready."""
     src = Asset.objects.filter(pk=source_asset, episode=episode, kind="video").first() if source_asset else best_source(episode)
     if src is None:
         raise DomainError("not_ready", "برای این قسمت هنوز ویدئویی ساخته نشده است.", http_status=409)
@@ -48,6 +52,7 @@ def create(episode, *, start_sec: float, end_sec: float, prompt: str = "", audio
 
 
 def run(ctx, retake: Retake) -> dict:
+    """بازگرفت را اجرا می‌کند: بازه را با مسیریابیِ GPU می‌سازد، می‌چسباند، اندازه می‌گیرد و درستیِ مدتِ نتیجه را می‌سنجد."""
     ep = retake.episode
     src = retake.source_asset
     src_path = asset_storage.storage.path_for(src.path)

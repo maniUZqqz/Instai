@@ -1,4 +1,6 @@
-"""Character-consistency checks by image embedding.
+"""بررسیِ ثباتِ شخصیت با نشانگرِ تصویری (embedding). نشانگرِ داخلی عمداً سبک است (بدونِ مدل و وابستگیِ اضافه): هیستوگرامِ رنگِ پیکسل‌های «جالب» + ساختار؛ با `set_embedder` می‌شود نشانگرِ بهتری گذاشت. فراخوان: `production/hero.py`، `production/lora.py`.
+
+Character-consistency checks by image embedding.
 
 The built-in embedding is deliberately light (no model, no extra dependency): a colour histogram of the "interesting" pixels (not
 near-white, not near-black, so plain sheet backgrounds do not matter) concatenated with a small structure thumbnail. It only catches BIG
@@ -24,6 +26,7 @@ Embedder = Callable[[Image.Image], list[float]]
 
 
 def hist_embedding(img: Image.Image) -> list[float]:
+    """نشانگرِ رنگ/ساختارِ یک تصویر را (فهرستِ عدد) می‌سازد."""
     im = img.convert("RGB")
     im.thumbnail((96, 96))
     im = im.filter(ImageFilter.GaussianBlur(1.5))        # codec noise and anti-aliased edges must not move pixels between histogram bins
@@ -49,11 +52,13 @@ _EMBEDDER: Embedder = hist_embedding
 
 
 def set_embedder(fn: Embedder | None) -> None:
+    """نشانگرِ تصویر را جایگزین می‌کند (None = برگشت به نشانگرِ داخلی)."""
     global _EMBEDDER
     _EMBEDDER = fn or hist_embedding
 
 
 def cosine(a: list[float], b: list[float]) -> float:
+    """شباهتِ کسینوسی دو بردار (۰ تا ۱)."""
     na, nb = math.sqrt(sum(x * x for x in a)), math.sqrt(sum(x * x for x in b))
     if not na or not nb:
         return 0.0
@@ -61,6 +66,7 @@ def cosine(a: list[float], b: list[float]) -> float:
 
 
 def similarity(a: Image.Image, b: Image.Image) -> float:
+    """شباهتِ دو تصویر (۰ تا ۱، گرد به ۴ رقم) با نشانگرِ فعلی."""
     return round(cosine(_EMBEDDER(a), _EMBEDDER(b)), 4)
 
 

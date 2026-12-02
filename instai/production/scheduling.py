@@ -1,4 +1,6 @@
-"""Scheduling maths (pure functions, unit-tested): render windows ("nights only") and publication slots.
+"""ریاضیِ زمان‌بندی (توابعِ خالص و آزموده): پنجره‌های رندر («فقط شب‌ها») و جایگاه‌های انتشار. همهٔ datetimeها UTCِ آگاه از منطقه‌اند و `offset_min` اختلافِ محلیِ مالک است (تهران +۲۱۰). فراخوان: production/automation.py، production/api_auto.py.
+
+Scheduling maths (pure functions, unit-tested): render windows ("nights only") and publication slots.
 
 All datetimes in and out are timezone-aware UTC; `offset_min` is the owner's local offset (Tehran = +210). Window definition:
 {"days": ["sat", "sun"], "start": "22:00", "end": "07:00"} - `days` are the days the window STARTS on (empty = every day); an end earlier
@@ -16,6 +18,7 @@ _HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
 
 
 def validate_windows(ws) -> list[dict]:
+    """فهرستِ پنجره‌های رندر («فقط شب‌ها») را وارسی و نرمال می‌کند؛ ساختارِ نامعتبر ⇐ خطای اعتبارسنجی."""
     if ws in (None, ""):
         return []
     if not isinstance(ws, list):
@@ -30,14 +33,17 @@ def validate_windows(ws) -> list[dict]:
 
 
 def _t(s: str) -> time:
+    """«HH:MM» را به `time` تبدیل می‌کند."""
     return time(int(s[:2]), int(s[3:5]))
 
 
 def to_local(dt: datetime, offset_min: int) -> datetime:
+    """زمانِ UTC را با اختلافِ دقیقه (تهران = +210) به محلیِ بدونِ منطقه تبدیل می‌کند."""
     return (dt.astimezone(timezone.utc) + timedelta(minutes=offset_min)).replace(tzinfo=None)
 
 
 def to_utc(local: datetime, offset_min: int) -> datetime:
+    """زمانِ محلی را با همان اختلاف به UTC برمی‌گرداند."""
     return (local - timedelta(minutes=offset_min)).replace(tzinfo=timezone.utc)
 
 
@@ -57,6 +63,7 @@ def _intervals_around(windows: list[dict], local: datetime) -> list[tuple[dateti
 
 
 def window_open(windows: list[dict], now: datetime, offset_min: int = 210) -> bool:
+    """آیا الان در یکی از پنجره‌های رندر هستیم؟ (بدونِ پنجره ⇐ همیشه باز)."""
     if not windows:
         return True
     local = to_local(now, offset_min)
