@@ -1,4 +1,6 @@
-"""Start the owner's ComfyUI when a job needs it and nobody started it (as the NMarketing agent does with run_nvidia_gpu.bat).
+"""روشن کردنِ ComfyUIِ مالک وقتی کاری لازمش دارد و کسی روشنش نکرده (مثل عاملِ NMarketing با run_nvidia_gpu.bat): فرمانِ راه‌اندازی را از نصبِ کشف‌شده می‌سازد، محیطِ تمیز (بدونِ متغیرهای پنهان‌کنندهٔ GPU) می‌دهد، `--cpu` را هرگز نمی‌پذیرد و `ensure_running` ComfyUIِ روی CPU را رد می‌کند. فراخوان: gpu/executors.py، core/api_models.py.
+
+Start the owner's ComfyUI when a job needs it and nobody started it (as the NMarketing agent does with run_nvidia_gpu.bat).
 
 The launcher comes from model discovery (instai.core.discovery): the portable run_nvidia_gpu.bat (started as the python + main.py line it
 contains, plus --disable-auto-launch so no browser tab opens), or the ComfyUI Desktop app. Its output goes to data/logs/comfyui.log.
@@ -33,6 +35,7 @@ DROP_ENV = ("PYTHONHOME", "PYTHONPATH", "VIRTUAL_ENV", "PYTHONSTARTUP", "PYTHONU
 
 
 def _up(url: str) -> bool:
+    """True اگر ComfyUI در این آدرس پاسخ می‌دهد."""
     try:
         requests.get(url.rstrip("/") + "/system_stats", timeout=2).raise_for_status()
         return True
@@ -41,6 +44,7 @@ def _up(url: str) -> bool:
 
 
 def selected() -> dict | None:
+    """نصبِ ComfyUIِ انتخاب‌شدهٔ کشف‌شده یا None."""
     from instai.core import discovery, model_status
 
     return discovery.selected_comfy(model_status.current())
@@ -87,6 +91,7 @@ def launch_env(base: dict | None = None) -> dict:
 
 
 def running_ours() -> bool:
+    """True اگر ComfyUIِ روشن را خودِ InstAI راه انداخته و هنوز زنده است."""
     p = STATE.get("proc")
     return p is not None and p.poll() is None
 
@@ -152,6 +157,7 @@ def device_info(url: str, timeout: float = 4.0) -> dict | None:
 
 
 def cpu_reason_fa(info: dict) -> str:
+    """به فارسی توضیح می‌دهد چرا ComfyUI روی CPU کار می‌کند (پرچم --cpu، torch فقط‌CPU یا CUDA ندیدن) و چه باید کرد."""
     torch = str(info.get("torch") or "")
     if info.get("cpu_flag"):
         return ("ComfyUI با گزینهٔ «--cpu» روشن شده است. آن را ببندید و بگذارید InstAI خودش روشنش کند "

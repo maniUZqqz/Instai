@@ -1,4 +1,6 @@
-"""Local GPU audio servers (MOSS-TTS, MOSS-SoundEffect, ACE-Step) started and stopped on demand.
+"""سرورهای صدای محلیِ GPUدار (MOSS-TTS، MOSS-SoundEffect، ACE-Step) که در لحظهٔ نیاز روشن و بعد از بی‌کاری خاموش می‌شوند. `MANAGER` فرایندها را مدیریت می‌کند و `SERVICES` مشخصاتِ هر سرویس (اسکریپت در instai/voice_servers، venv، درگاه) را دارد.
+
+Local GPU audio servers (MOSS-TTS, MOSS-SoundEffect, ACE-Step) started and stopped on demand.
 
 Same protocol as the NMarketing agent (Qasem processing-server/agent.py ServiceManager + audio/*_server.py): each engine is a small
 HTTP server inside its own virtual environment (venvs/<name>), `GET /health` says loading|ready|error, `POST /run` does the work.
@@ -36,14 +38,17 @@ SERVICES: dict[str, dict] = {
 
 
 def fake_mode() -> bool:
+    """True اگر `INSTAI_VOICE_FAKE` روشن است (سرورهای جعلی برای آزمون)."""
     return os.environ.get("INSTAI_VOICE_FAKE", "").strip() in ("1", "true", "yes")
 
 
 def home() -> Path:
+    """پوشهٔ ریشهٔ پروژه."""
     return runtime.project_root()
 
 
 def _own_python(key: str) -> Path:
+    """پایتونِ venvِ ساخته‌شدهٔ خودِ InstAI برای یک سرویس (venvs/<نام>)."""
     venv = home() / "venvs" / SERVICES[key]["venv"]
     return venv / "Scripts" / "python.exe" if os.name == "nt" else venv / "bin" / "python"
 
@@ -65,6 +70,7 @@ def paths(key: str) -> dict:
 
 
 def venv_python(key: str) -> Path:
+    """پایتونِ مؤثرِ سرویس (از مسیرهای کشف‌شده)."""
     return Path(paths(key)["python"])
 
 
@@ -90,6 +96,7 @@ def missing(key: str) -> list[str]:
 
 
 def installed(key: str) -> bool:
+    """True اگر همهٔ اجزای سرویس موجود است (یا حالتِ جعلی)."""
     return fake_mode() or not missing(key)
 
 
@@ -107,6 +114,7 @@ def health(key: str, timeout: float = 1.5) -> dict:
 
 
 def describe() -> list[dict]:
+    """وضعیتِ همهٔ سرویس‌ها (روشن/خاموش، نصب‌شده، چه چیزی کم است) برای رابط."""
     out = []
     for key, spec in SERVICES.items():
         h = health(key, 0.6)
@@ -119,16 +127,21 @@ def describe() -> list[dict]:
 
 
 class ServiceManager:
+    """مدیرِ فرایندهای سرورِ صدا (راه‌اندازی، توقف، رهاسازیِ بی‌کار)."""
+
     def __init__(self):
+        """جدولِ فرایندها و زمانِ آخرین استفاده و قفل."""
         self.procs: dict[str, subprocess.Popen] = {}
         self.last_use: dict[str, float] = {}
         self._lock = threading.Lock()
 
     def running(self, key: str) -> bool:
+        """True اگر فرایندِ این سرویس زنده است."""
         p = self.procs.get(key)
         return p is not None and p.poll() is None
 
     def command(self, key: str) -> list[str]:
+        """فرمانِ راه‌اندازیِ سرویس (پایتون، اسکریپتِ voice_servers، درگاه، پوشه‌ها)؛ در حالتِ جعلی `--fake`؛ نصب‌نبودن ⇐ RuntimeError."""
         spec = SERVICES[key]
         port = int(service_url(key).rsplit(":", 1)[-1])
         p = paths(key)
@@ -143,6 +156,7 @@ class ServiceManager:
         return [str(py), *base]
 
     def start(self, key: str) -> None:
+        """اگر نه زنده است نه پاسخ می‌دهد سرویس را راه می‌اندازد (لاگ در data/logs)."""
         with self._lock:
             if self.running(key) or health(key)["status"] != "down":
                 return
@@ -156,6 +170,7 @@ class ServiceManager:
                                                env=dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1"))
 
     def stop(self, key: str) -> None:
+        """فرایندِ سرویس را می‌بندد (terminate و بعد kill)."""
         p = self.procs.pop(key, None)
         if p is not None and p.poll() is None:
             p.terminate()
@@ -197,6 +212,7 @@ class ServiceManager:
         raise ProviderError(f"{SERVICES[key]['label']} did not become ready in {int(timeout)} s", retryable=True, fa=f"{SERVICES[key]['label']} به‌موقع آماده نشد؛ دوباره امتحان می‌شود.")
 
     def reap_idle(self, idle_s: float = 900) -> None:
+        """سرویس‌هایی را که بیش از `idle_s` (۱۵ دقیقه) استفاده نشده‌اند می‌ایستاند."""
         for key in list(self.procs):
             if time.time() - self.last_use.get(key, 0) > idle_s:
                 self.stop(key)

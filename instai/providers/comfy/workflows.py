@@ -1,4 +1,6 @@
-"""Versioned ComfyUI workflow templates.
+"""گردش‌کارهای نسخه‌دارِ ComfyUI: هر گردش‌کار (`WorkflowSpec`) یک شناسه، نسخه، طرحِ ورودی، فایل‌های مدلِ لازم، نودها و تخمینِ زمان دارد و الگوی JSONِ آن در پوشهٔ قالب‌ها (`{id}@{version}.json`) است. `WORKFLOWS` فهرستِ همه و `workflow_availability` می‌گوید کدام روی این رایانه آماده است. گردش‌کارِ تازه = یک ورودی اینجا + یک الگوی JSON.
+
+Versioned ComfyUI workflow templates.
 
 Each workflow declares its own input schema, hardware needs, licence and expected time; inputs are validated before the
 graph is built. `workflow_availability()` tells which workflows can run on the ComfyUI that is up right now (nodes AND
@@ -33,6 +35,7 @@ CUSTOM_NODE_PACKS: dict[str, dict] = {
 
 
 def _base(name: str) -> str:
+    """نامِ فایل (بدونِ مسیر، با حروفِ کوچک)."""
     return name.replace("\\", "/").rsplit("/", 1)[-1].lower()
 
 
@@ -55,6 +58,8 @@ def match_model(fname: str, options) -> str | None:
 
 @dataclass
 class WorkflowSpec:
+    """مشخصاتِ یک گردش‌کار (شناسه، نسخه، نوع image/video، عنوان، VRAM، مجوز، مدل‌های لازم ...)."""
+
     id: str
     version: int
     kind: str                       # image | video
@@ -77,15 +82,18 @@ class WorkflowSpec:
 
     @property
     def template_file(self) -> Path:
+        """مسیرِ فایلِ الگوی JSON."""
         return TEMPLATE_DIR / f"{self.id}@{self.version}.json"
 
     def describe(self) -> dict:
+        """خلاصهٔ گردش‌کار برای API و رابط."""
         return {"id": self.id, "version": self.version, "kind": self.kind, "title": self.title, "vram_gb": self.vram_gb,
                 "licence": self.licence, "licence_status": self.licence_status, "expected_seconds": self.expected_seconds,
                 "estimate_source": self.estimate_source, "required_nodes": self.required_nodes, "notes": self.notes,
                 "input_schema": self.input_schema}
 
     def validate_inputs(self, inputs: dict) -> dict:
+        """ورودی‌ها را با پیش‌فرض‌ها ترکیب، تعمیر و با طرح اعتبارسنجی می‌کند؛ خطا ⇐ ProviderError غیرِ قابلِ تلاش."""
         data = repair({**self.defaults, **inputs}, self.input_schema)
         errs = validate(data, self.input_schema)
         if errs:
@@ -113,6 +121,7 @@ class WorkflowSpec:
 
     @staticmethod
     def _check_graph(graph: dict) -> None:
+        """گرافِ ساخته‌شده را وارسی می‌کند (هر نود class_type دارد و پیوندها به نودِ موجود می‌روند)."""
         for nid, node in graph.items():
             if "class_type" not in node:
                 raise ProviderError(f"node {nid} has no class_type", retryable=False)
@@ -121,6 +130,7 @@ class WorkflowSpec:
                     raise ProviderError(f"node {nid} links to missing node {v[0]}", retryable=False)
 
     def provenance(self, inputs: dict) -> dict:
+        """اطلاعاتِ منشأ (گردش‌کار، نسخه، seed، پرامپت، اندازه، مدل) برای ثبت کنارِ دارایی."""
         d = self.validate_inputs(inputs)
         return {"workflow": self.id, "workflow_version": self.version, "seed": d.get("seed"), "prompt": d.get("prompt"),
                 "width": d.get("width"), "height": d.get("height"), "model": [m[2] for m in self.required_models][:2]}
@@ -302,6 +312,7 @@ WORKFLOWS.update({
 
 
 def get_workflow(id_: str) -> WorkflowSpec:
+    """گردش‌کار را با شناسه برمی‌گرداند؛ ناشناخته ⇐ ProviderError."""
     try:
         return WORKFLOWS[id_]
     except KeyError:
