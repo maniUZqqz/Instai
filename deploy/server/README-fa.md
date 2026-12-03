@@ -18,7 +18,7 @@
 INSTAI_SRC=/مسیر/کلونِ-git  INSTAI_PUBLIC_HOST=آدرسِ-سرور  bash deploy/server/instai-server.sh install
 ```
 
-پیش‌نیاز: بستهٔ `nm_insight` (فایلِ wheel؛ مسیرِ پیش‌فرض `/opt/nm-insight/dist/nm_insight-1.0.2-py3-none-any.whl`، با `NM_INSIGHT_WHEEL` عوض می‌شود)، کمتر از ۱٫۵ گیگابایت جای خالی روی `/opt` نباشد، Python 3 با `venv`، nginxِ aaPanel، و (اختیاری) Redis روی `127.0.0.1:6379`.
+پیش‌نیاز: بستهٔ `nm_insight` (فایلِ wheel؛ مسیرِ پیش‌فرض `/opt/nm-insight/dist/nm_insight-1.1.0-py3-none-any.whl`، با `NM_INSIGHT_WHEEL` عوض می‌شود)، کمتر از ۱٫۵ گیگابایت جای خالی روی `/opt` نباشد، Python 3 با `venv`، nginxِ aaPanel، و (اختیاری) Redis روی `127.0.0.1:6379`.
 رمزها در پایان در `/root/instai-credentials.txt` (فقط root) نوشته می‌شود؛ هیچ رمزی در git نمی‌رود.
 
 ## به‌روزرسانی و توقف
