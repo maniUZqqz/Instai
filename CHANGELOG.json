@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.25.1",
+    "date": "2026-12-03",
+    "title": {
+      "fa": "ردیابِ بازدید بی‌نوار و بی‌پرسش",
+      "en": "The visit tracker no longer shows or asks anything"
+    },
+    "items": [
+      {
+        "fa": "نوارِ رضایتِ «قبول / رد» و هر سازوکارِ رضایت (صفحهٔ حریم خصوصی، «حذفِ اطلاعاتِ من»، کوکیِ «رد»، رضایت‌نامه‌ها) از بخشِ «کنترل بازدید و بازخورد مارکتینگ» برداشته شد؛ بازدید، کلیک و اسکرول مثلِ قبل ثبت می‌شود ولی از کسی چیزی پرسیده نمی‌شود (بستهٔ nm_insight ۱٫۱٫۰). روی رایانهٔ مالک (`START.bat`) هیچ‌چیز عوض نشده است.",
+        "en": "The «accept / refuse» consent bar and every consent mechanism (privacy page, «delete my data», the refusal cookie, consent records) were removed from the «visit and marketing feedback» section; visits, clicks and scrolls are recorded as before but nobody is asked anything (nm_insight 1.1.0). Nothing changed on the owner's PC (`START.bat`)."
+      },
+      {
+        "fa": "نوارِ «حالتِ سبک» دیگر دنبالِ نوارِ رضایت نمی‌گردد و ساده‌تر شد.",
+        "en": "The light-mode bar no longer looks for a consent bar and is simpler."
+      }
+    ]
+  },
+  {
     "version": "0.25.0",
     "date": "2026-12-02",
     "title": {

@@ -71,10 +71,45 @@ def test_an_unknown_react_route_still_gets_the_shell_and_the_tracker(web):
     assert r.status_code == 200 and "/insight/t.js" in r.content.decode("utf-8")
 
 
-def test_the_privacy_page_is_reachable_and_persian(web):
-    """صفحهٔ سیاستِ حریم خصوصی (لازمهٔ رضایت‌نامه) فارسی و در دسترس است."""
-    r = web.get("/insight/privacy/")
-    assert r.status_code == 200 and "حریم خصوصی" in r.content.decode("utf-8")
+def test_the_consent_privacy_and_forget_pages_are_gone(web):
+    """نوارِ رضایت و صفحه‌های وابسته‌اش (رضایت، سیاستِ حریم خصوصی، «حذفِ اطلاعاتِ من») حذف شده‌اند: آدرس‌هایشان دیگر به nm_insight نمی‌رسد
+    (در InstAI هر آدرسِ ناشناسی صفحهٔ React را می‌گیرد، پس ۴۰۴ نیست؛ مهم این است که متنِ سیاست و پاسخِ JSON نیست)."""
+    from django.urls import resolve
+
+    for path in ("/insight/privacy/", "/insight/consent", "/insight/forget"):
+        assert not resolve(path).func.__module__.startswith("nm_insight"), path
+    page = web.get("/insight/privacy/", HTTP_ACCEPT="text/html")
+    assert "چه چیزی ثبت می‌شود" not in page.content.decode("utf-8")        # the old policy text
+    for path in ("/insight/consent", "/insight/forget"):
+        r = web.post(path, data="{}", content_type="application/json")
+        # the React catch-all answers with the HTML shell (or an error); never with the package's JSON answer
+        assert "json" not in r["Content-Type"] and not r.content.lstrip().startswith(b"{"), path
+
+
+def test_the_first_beacon_is_recorded_whatever_old_cookies_say(web, drain):
+    """بازدیدِ اول بی‌هیچ اقدامی ثبت می‌شود؛ کوکیِ «رد»ِ قدیمی (`nmi_c=0`) و هدرهای DNT/GPC جلوی ثبت را نمی‌گیرند."""
+    import json
+
+    web.cookies["nmi_c"] = "0"
+    body = {"p": "/", "hb": 1, "ev": [{"t": "pageview", "p": "/series/1"}]}
+    r = web.post("/insight/b", data=json.dumps(body), content_type="text/plain;charset=UTF-8", HTTP_ACCEPT="text/html", HTTP_DNT="1", HTTP_SEC_GPC="1")
+    assert r.status_code == 204
+    assert [x["p"] for x in drain() if x["k"] == "ev" and x["t"] == "pageview"] == ["/series/1"]
+
+
+def test_neither_the_tracker_nor_the_light_bar_knows_a_consent_bar(web):
+    """ردیاب نوار نمی‌سازد و نوارِ «حالتِ سبک» دیگر دنبالِ نوارِ رضایت نمی‌گردد (هر دو فایل از هر اشاره‌ای به آن پاک‌اند)."""
+    from pathlib import Path
+
+    from django.conf import settings
+
+    tracker = web.get("/insight/t.js").content.decode("utf-8")
+    light = (Path(settings.BASE_DIR) / "instai" / "static" / "light" / "banner.js").read_text(encoding="utf-8")
+    for text in (tracker, light):
+        assert "nmi-banner" not in text and "consent" not in text.lower()
+    assert "innerHTML" not in tracker
+    html = web.get("/", HTTP_ACCEPT="text/html").content.decode("utf-8")
+    assert "data-banner" not in html
 
 
 def test_campaign_link_and_qr_work(admin_client, web, drain):
@@ -129,7 +164,7 @@ def test_api_answers_stay_untranslated(web):
 
 
 def test_the_tracker_offers_session_recording_only_after_the_owner_enables_it(web, monkeypatch):
-    """ضبط نشست پیش‌فرض خاموش است: تگِ ردیاب `data-replay` ندارد. وقتی مالک در تنظیماتِ ادمین روشنش کند، تگ آن را می‌گیرد و نوارِ رضایت گزینهٔ ضبط را نشان می‌دهد."""
+    """ضبط نشست پیش‌فرض خاموش است: تگِ ردیاب `data-replay` ندارد. وقتی مالک در تنظیماتِ ادمین روشنش کند، تگ آن را می‌گیرد (و ضبط بی‌پرسش شروع می‌شود)."""
     assert 'data-replay' not in web.get("/", HTTP_ACCEPT="text/html").content.decode("utf-8")
     from nm_insight import runtime as rt
 
