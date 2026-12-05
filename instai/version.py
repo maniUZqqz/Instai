@@ -27,7 +27,9 @@ def read_version() -> str:
 
 
 def git_commit() -> str:
-    """Short commit of the checkout without running git (a GPU PC may not have it): .git/HEAD -> ref -> object name."""
+    """commitِ کوتاهِ checkout بدونِ اجرای git (رایانهٔ GPU شاید git نداشته باشد).
+
+    Short commit of the checkout without running git (a GPU PC may not have it): .git/HEAD -> ref -> object name."""
     try:
         git = ROOT / ".git"
         head = (git / "HEAD").read_text(encoding="utf-8").strip()
@@ -48,12 +50,16 @@ def git_commit() -> str:
 
 
 def build_info() -> dict:
-    """{"name", "version", "commit"}  - what the badge shows and the worker reports."""
+    """`{"name", "version", "commit"}` آنچه نشان نمایش می‌دهد و کارگر گزارش می‌کند.
+
+    {"name", "version", "commit"}  - what the badge shows and the worker reports."""
     return {"name": NAME, "version": read_version(), "commit": git_commit()}
 
 
 def changelog() -> list[dict]:
-    """[{version, date, title: {fa, en}, items: [{fa, en}]}], newest first. A broken file gives an empty list, never an error."""
+    """`[{version, date, title: ...}]` فهرستِ تغییراتِ نسخه‌ها.
+
+    [{version, date, title: {fa, en}, items: [{fa, en}]}], newest first. A broken file gives an empty list, never an error."""
     try:
         data = json.loads((ROOT / "CHANGELOG.json").read_text(encoding="utf-8"))
     except (OSError, ValueError):

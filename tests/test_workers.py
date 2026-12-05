@@ -34,7 +34,9 @@ def free_port() -> int:
 
 @pytest.fixture
 def lan():
-    """The worker-gate listener of this (main) process on a free localhost port - a real HTTP server, only the worker API reachable."""
+    """شنودگرِ دروازهٔ کارگرِ همین پردازهٔ اصلی روی پورتِ آزادِ localhost؛ یک سرورِ HTTPِ واقعی.
+
+    The worker-gate listener of this (main) process on a free localhost port - a real HTTP server, only the worker API reachable."""
     from instai import lan as lan_mod
 
     server = lan_mod.LanServer()
@@ -228,7 +230,9 @@ def test_management_api_pairing_disable_remove_benchmark(api, lan, monkeypatch):
 # ------------------------------------------------------------------ a REAL second process
 
 class Agent:
-    """The worker agent as a separate OS process with its own data folder, its own (fake) ComfyUI and its own fake voice servers."""
+    """عاملِ کارگر به‌صورتِ پردازهٔ جدای سیستم‌عامل با پوشهٔ دادهٔ خودش، ComfyUIِ جعلیِ خودش و سرورِ صدای جعلیِ خودش.
+
+    The worker agent as a separate OS process with its own data folder, its own (fake) ComfyUI and its own fake voice servers."""
 
     def __init__(self, tmp_path: Path, server_url: str, code: str, comfy_url: str, name="pc-b"):
         """تابعِ کمکیِ آزمون: init."""
@@ -249,7 +253,9 @@ class Agent:
 
 @pytest.fixture
 def pc_b(tmp_path, lan, ffmpeg_available):
-    """Pair a real agent process with this process over HTTP. Yields (agent, worker row, fake comfy of PC B)."""
+    """یک پردازهٔ عاملِ واقعی را از راهِ HTTP با این پردازه جفت می‌کند.
+
+    Pair a real agent process with this process over HTTP. Yields (agent, worker row, fake comfy of PC B)."""
     from instai.jobs import workers
     from instai.jobs.models import WorkerNode
 
@@ -340,7 +346,9 @@ def test_real_agent_runs_voice_tasks_with_input_and_output_files(pc_b, tmp_path)
 
 
 def test_both_gpus_work_at_the_same_time(pc_b, tmp_path):
-    """This PC has its own (fake) ComfyUI and PC B another: 6 shots fan out over both, each device runs ONE heavy task at a time."""
+    """این رایانه ComfyUIِ جعلیِ خودش را دارد و PC B دیگری؛ هر دو هم‌زمان کار می‌کنند.
+
+    This PC has its own (fake) ComfyUI and PC B another: 6 shots fan out over both, each device runs ONE heavy task at a time."""
     from instai.core import settings_store
     from instai.gpu import compute
 
@@ -380,7 +388,9 @@ def test_both_gpus_work_at_the_same_time(pc_b, tmp_path):
 
 
 def test_a_killed_worker_does_not_lose_the_task(pc_b):
-    """The worker process dies while a task runs: the lease expires, the task fails (retryable, "worker_lost") and, with no other device, the job
+    """پردازهٔ کارگر وسطِ کار می‌میرد و کار گم نمی‌شود.
+
+    The worker process dies while a task runs: the lease expires, the task fails (retryable, "worker_lost") and, with no other device, the job
     WAITS for that worker (0.6.0: it is not an error of the job; before it failed with `worker_failed`)."""
     from instai.gpu import compute
     from instai.jobs.models import RemoteTask

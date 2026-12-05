@@ -45,7 +45,9 @@ def template_of(series: Series) -> dict:
 
 @transaction.atomic
 def ensure_steps(series: Series) -> list[DevStep]:
-    """Create the series' development steps from its template (idempotent: existing steps keep their data and status)."""
+    """گام‌های توسعهٔ سریال را از قالبش می‌سازد (تکرارپذیر).
+
+    Create the series' development steps from its template (idempotent: existing steps keep their data and status)."""
     tpl = template_of(series)
     existing = {s.key: s for s in series.dev_steps.all()}
     out: list[DevStep] = []
@@ -149,7 +151,9 @@ def set_step_status(series: Series, key: str, status: str, *, auto: bool = False
 
 
 def step_touched(series: Series, key: str) -> DevStep:
-    """The step just received AI or human output. A human gate waits in `review`; a step the page's automation level does not guard passes by itself."""
+    """گام تازه خروجیِ هوش مصنوعی یا آدم گرفته است.
+
+    The step just received AI or human output. A human gate waits in `review`; a step the page's automation level does not guard passes by itself."""
     step = get_step(series, key)
     if step.status in ("done", "skipped"):
         return step
@@ -225,7 +229,9 @@ def normalize_step_data(kind: str, data: dict, current: dict) -> dict:
 # ------------------------------------------------------------------ source material
 
 def set_source(series: Series, src: dict) -> Series:
-    """Remember the chosen source series (from a search candidate or typed by hand). A real franchise makes the series fan content."""
+    """سریالِ منبعِ انتخاب‌شده را به خاطر می‌سپارد (از نامزدِ جست‌وجو یا دستی).
+
+    Remember the chosen source series (from a search candidate or typed by hand). A real franchise makes the series fan content."""
     title = _s(src.get("title"), 200)
     if not title:
         raise bad("نام سریال منبع لازم است.", "The source series name is required.", title=["required"])
@@ -358,7 +364,9 @@ def merge_ideas(series: Series, ids: list[int], merged: dict, *, language: str =
 
 
 def local_merge(ideas: list[Idea]) -> dict:
-    """The human merge (no model): titles joined, loglines and reasons concatenated, details of the first card win."""
+    """ادغامِ انسانی (بدونِ مدل).
+
+    The human merge (no model): titles joined, loglines and reasons concatenated, details of the first card win."""
     details: dict[str, str] = {}
     for i in ideas:
         for k, v in (i.details or {}).items():
@@ -393,7 +401,9 @@ def doc_dict(d: ResearchDoc) -> dict:
 
 @transaction.atomic
 def store_research_doc(series: Series, kind: str, fetched: list[dict], content: dict, *, language: str, title: str = "", meta: dict | None = None) -> ResearchDoc:
-    """Save fetched sources (verified=True: the system retrieved them) and the research content that cites them (indices -> Source ids)."""
+    """منبع‌های واکشی‌شده را ذخیره می‌کند (`verified=True`: فقط واکشیِ خودِ سیستم).
+
+    Save fetched sources (verified=True: the system retrieved them) and the research content that cites them (indices -> Source ids)."""
     page = series.page
     series.sources.filter(added_by="system", episode__isnull=True, notes=kind).delete()
     id_map: dict[int, int] = {}
@@ -421,7 +431,9 @@ def _remap_source_ids(content: Any, id_map: dict[int, int]) -> Any:
 
 
 def normalize_topic_content(content: dict) -> dict:
-    """Claims keep the explainer rule: a claim with no source can never be 'established'."""
+    """ادعاها قاعدهٔ توضیحی را نگه می‌دارند.
+
+    Claims keep the explainer rule: a claim with no source can never be 'established'."""
     out = dict(content or {})
     claims = []
     for c in out.get("claims") or []:
@@ -523,7 +535,9 @@ def revoke_bible(series: Series) -> dict:
 
 
 def sync_bible_to_series(series: Series, b: SeriesBible) -> dict:
-    """Bible -> series header + page characters. Existing characters are never overwritten (the owner may have edited them)."""
+    """کتابِ سریال ⇐ سربرگِ سریال و شخصیت‌های صفحه.
+
+    Bible -> series header + page characters. Existing characters are never overwritten (the owner may have edited them)."""
     d = normalize_bible(b.data)
     if d["premise"]:
         series.premise = d["premise"]
@@ -550,7 +564,9 @@ def sync_bible_to_series(series: Series, b: SeriesBible) -> dict:
 
 
 def sync_profile_characters(series: Series, step: DevStep) -> int:
-    """Character bible (profile step) -> page characters (new names only)."""
+    """کتابِ شخصیت (گامِ پروفایل) ⇐ شخصیت‌های صفحه (فقط نام‌های تازه).
+
+    Character bible (profile step) -> page characters (new names only)."""
     have = {c.name.strip().lower() for c in series.page.characters.all()}
     n = 0
     for c in (step.data or {}).get("characters", []):

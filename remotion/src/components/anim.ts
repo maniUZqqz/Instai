@@ -4,7 +4,10 @@ import { Easing, interpolate, spring } from "remotion";
 import type { Ctx } from "./ctx";
 import { clamp, R } from "./util";
 
-/** 0..~1.2 spring progress for an element that starts at `delay` frames (uses the style's spring + stagger) */
+/**
+ * پیشرفتِ فنریِ ۰ تا حدودِ ۱٫۲ برای المانی که در فریمِ `delay` شروع می‌شود (فنر و تأخیرِ پله‌ایِ سبک را به کار می‌برد).
+ * 0..~1.2 spring progress for an element that starts at `delay` frames (uses the style's spring + stagger)
+ */
 export function enterProgress(ctx: Ctx, qf: number, delay = 0): number {
   const [damping, stiffness, mass] = ctx.spring;
   const k = ctx.intensity;
@@ -17,7 +20,10 @@ export function enterProgress(ctx: Ctx, qf: number, delay = 0): number {
 
 export type EnterOpts = { u: number; rtl: boolean; i: number; qf: number; fps: number };
 
-/** CSS of an element while it enters. p: spring progress (overshoots), kind: style.motion.enter */
+/**
+ * CSS یک المان هنگامِ ورود؛ p: پیشرفتِ فنر (از ۱ می‌گذرد)، kind: `style.motion.enter`.
+ * CSS of an element while it enters. p: spring progress (overshoots), kind: style.motion.enter
+ */
 export function enterCss(kind: string, p: number, o: EnterOpts): CSSProperties {
   const c = clamp(p);
   // پیشرفتِ جزئی: پیشرفتِ کلی را در ضریب ضرب و به بازهٔ ۰ تا ۱ می‌رساند.
@@ -84,7 +90,10 @@ export function enterCss(kind: string, p: number, o: EnterOpts): CSSProperties {
   }
 }
 
-/** slow virtual camera of a scene (zoom / pan / roll over its length). A scene's own  wins over the style's. */
+/**
+ * دوربینِ مجازیِ آهستهٔ یک صحنه (زوم / جابه‌جایی / چرخش در طولِ صحنه)؛ انتخابِ خودِ صحنه بر سبک مقدم است.
+ * slow virtual camera of a scene (zoom / pan / roll over its length). A scene's own  wins over the style's.
+ */
 export function cameraCss(ctx: Ctx, f: number, frames: number, own?: { move?: string; amount?: number } | null, layer: "all" | "bg" | "mid" | "fg" = "all"): CSSProperties {
   const move = own?.move && own.move !== "none" ? own.move : "";
   if (move) {
@@ -125,7 +134,10 @@ export function cameraCss(ctx: Ctx, f: number, frames: number, own?: { move?: st
   return { transform: `translate(${(px * (t - 0.5) * 2 * ctx.u + sway) * k}px, ${py * (t - 0.5) * 2 * ctx.u * k}px) scale(${z}) rotate(${rot}deg)` };
 }
 
-/** how a scene's content leaves when nothing else covers the cut (p: 0..1 over the last frames of the scene) */
+/**
+ * نحوهٔ رفتنِ محتوای صحنه وقتی چیزِ دیگری برش را نمی‌پوشاند (p: ۰ تا ۱ در فریم‌های آخرِ صحنه).
+ * how a scene's content leaves when nothing else covers the cut (p: 0..1 over the last frames of the scene)
+ */
 export function exitCss(kind: string, p: number, dir: number): CSSProperties {
   const c = clamp(p);
   switch (kind) {

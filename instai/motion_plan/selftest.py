@@ -22,7 +22,9 @@ SIZES = ("landscape", "vertical", "square")
 
 
 def plan_of(cid: str, size: str, lang: str, style: str = "") -> dict:
-    """A one-scene plan of a component: its sample at its typical length, the series context, the platform's safe area, and the word timings of the pieces that follow the voice."""
+    """طرحِ یک‌صحنه‌ایِ یک مؤلفه.
+
+    A one-scene plan of a component: its sample at its typical length, the series context, the platform's safe area, and the word timings of the pieces that follow the voice."""
     c = components.COMPONENTS[cid]
     sc = components.sample(cid, lang)
     sc["duration"] = c["dur"][1]
@@ -35,7 +37,9 @@ def plan_of(cid: str, size: str, lang: str, style: str = "") -> dict:
 
 
 def run_every_component(out_dir: Path, *, lang: str = "fa", style: str = "", status: dict | None = None, ctx=None, only=None, sizes=SIZES) -> dict:
-    """=> {rendered, render_errors[], findings[], montage[], seconds, components, sizes}. Raises RuntimeError when the toolchain is not ready (the self-test waits for it first)."""
+    """⇐ `{rendered, render_errors[], findings[], montage[], seconds, components, sizes}` رندرِ هر مؤلفه.
+
+    => {rendered, render_errors[], findings[], montage[], seconds, components, sizes}. Raises RuntimeError when the toolchain is not ready (the self-test waits for it first)."""
     from instai.remotion import kit as kitmod
     from instai.remotion import toolchain
 
@@ -89,7 +93,9 @@ def run_every_component(out_dir: Path, *, lang: str = "fa", style: str = "", sta
 
 
 def _run_plain(st: dict, job: dict, work: Path) -> None:
-    """The renderer without a job context (the command line, the tests): the same render.mjs, the same events."""
+    """رندر بدونِ بافتِ کار (خط‌فرمان، آزمون‌ها).
+
+    The renderer without a job context (the command line, the tests): the same render.mjs, the same events."""
     import subprocess
 
     from instai.jobs.handlers import remotion as rh

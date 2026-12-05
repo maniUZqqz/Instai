@@ -46,7 +46,9 @@ def channel_plan(request, pk):
 
 @api_view(["POST"])
 def channel_template(request, pk):
-    """Start the channel from a ready-made season (genre, cast with drawn identities, the whole season slate)."""
+    """کانال را از یک فصلِ آماده (ژانر، بازیگرانِ دارای هویتِ کشیده‌شده، کلِ برنامهٔ فصل) شروع می‌کند.
+
+    Start the channel from a ready-made season (genre, cast with drawn identities, the whole season slate)."""
     ch = services.apply_template(services.get_channel(_series(pk)), str(request.data.get("key") or ""))
     return Response(_payload(ch))
 

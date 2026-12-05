@@ -11,7 +11,9 @@ _TIMEOUT: dict[str, int] = {}
 
 
 def handler(kind: str, *, resource: str | Callable[[dict], str] = "cpu", timeout: int = 3600):
-    """Register a handler. `resource` is "cpu" | "gpu" | "net" or a function of the payload (e.g. depends on the provider)."""
+    """یک handler را ثبت می‌کند؛ `resource` یکی از «cpu» | «gpu» | «net» یا تابعی از payload است.
+
+    Register a handler. `resource` is "cpu" | "gpu" | "net" or a function of the payload (e.g. depends on the provider)."""
     def deco(fn: Callable) -> Callable:
         """تابع را در جدولِ handlerها (و منبع و مهلتِ پیش‌فرضِ آن نوع کار) ثبت می‌کند و همان تابع را برمی‌گرداند."""
         HANDLERS[kind] = fn
@@ -33,5 +35,7 @@ def default_timeout(kind: str) -> int:
 
 
 def load_handlers() -> None:
-    """Import every handler module so the decorators run."""
+    """همهٔ ماژول‌های handler را import می‌کند تا دکوراتورها اجرا شوند.
+
+    Import every handler module so the decorators run."""
     from . import handlers  # noqa: F401

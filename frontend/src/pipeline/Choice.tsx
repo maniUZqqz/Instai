@@ -51,7 +51,10 @@ const tx = (k: string): [string, string] => ISSUE[k] ?? [k, k]
 const KIND_COLOUR: Record<string, string> = { start: '#e8a22b', story: '#78829a', choice: '#2f7fd1', ending: '#2e9e5b' }
 const END_COLOUR: Record<string, string> = { good: '#2e9e5b', bad: '#d94a3d', secret: '#8a4fd1', neutral: '#6b7280' }
 
-/** The page's «Choice stories» tab: the list and the form that starts a new one. */
+/**
+ * زبانهٔ «داستان‌های انتخابی» صفحه: فهرست و فرمِ شروعِ یک داستانِ تازه.
+ * The page's «Choice stories» tab: the list and the form that starts a new one.
+ */
 export function ChoiceListTab() {
   const { L, n } = usePL()
   const { page } = useWs()
@@ -109,7 +112,10 @@ export function ChoiceListTab() {
   )
 }
 
-/** The editor of one choice story: plan, graph map, post editor, review (rules), play-through, pictures and the posting package. */
+/**
+ * ویرایشگرِ یک داستانِ انتخابی: طرح، نقشهٔ گراف، ویرایشگرِ پست، بازبینی (قاعده‌ها)، بازیِ آزمایشی، تصویرها و بستهٔ انتشار.
+ * The editor of one choice story: plan, graph map, post editor, review (rules), play-through, pictures and the posting package.
+ */
 export default function ChoiceEditor() {
   const { L, n, lang } = usePL()
   const { id } = useParams()

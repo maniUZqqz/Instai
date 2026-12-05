@@ -129,7 +129,9 @@ class Rig:
         return sorted(self.groups().get("mouth", {}))
 
     def choose_state(self, group: str, wanted: str) -> str | None:
-        """The state of `group` to show for `wanted` (with the mouth fallback chain), or None when the group does not exist."""
+        """حالتی از `group` که برای `wanted` نشان داده شود (با زنجیرهٔ جایگزینِ دهان)، یا None اگر گروه نیست.
+
+        The state of `group` to show for `wanted` (with the mouth fallback chain), or None when the group does not exist."""
         states = self.groups().get(group)
         if not states:
             return None
@@ -142,7 +144,9 @@ class Rig:
         return default if default in states else sorted(states)[0]
 
     def chain(self, name: str) -> list[Part]:
-        """root -> ... -> part."""
+        """ریشه ⇐ ... ⇐ قطعه.
+
+        root -> ... -> part."""
         out, cur = [], self.parts[name]
         while True:
             out.append(cur)
@@ -152,7 +156,9 @@ class Rig:
         return out[::-1]
 
     def world_matrices(self, base: g.Matrix, pose: dict[str, tuple[float, float, float, float, float]]) -> dict[str, g.Matrix]:
-        """World matrix of every part. `pose[name]` = (dx, dy, rot_deg, sx, sy) in the part's parent space (design px); `base` places the
+        """ماتریسِ جهانیِ هر قطعه.
+
+        World matrix of every part. `pose[name]` = (dx, dy, rot_deg, sx, sy) in the part's parent space (design px); `base` places the
         whole character on the canvas. Animation turns the part about its own pivot, children follow."""
         mats: dict[str, g.Matrix] = {}
 
@@ -172,7 +178,9 @@ class Rig:
         return mats
 
     def visible_parts(self, mouth: str, eyes: str = "open", brows: str | None = None) -> list[Part]:
-        """Parts to draw, back to front, with one state per group."""
+        """قطعه‌های قابلِ کشیدن، از پشت به جلو، با یک حالت برای هر گروه.
+
+        Parts to draw, back to front, with one state per group."""
         want = {"mouth": mouth, "eyes": eyes, "brows": brows or GROUP_DEFAULT["brows"]}
         chosen = {grp: self.choose_state(grp, w) for grp, w in want.items()}
         out = []

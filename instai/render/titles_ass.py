@@ -37,7 +37,9 @@ RLM, LRM = "\u200f", "\u200e"       # right-to-left / left-to-right mark: force 
 
 
 class CaptionError(ValueError):
-    """A caption clip that cannot be drawn (no text)."""
+    """کلیپِ زیرنویسی که نمی‌شود کشید (بدونِ متن).
+
+    A caption clip that cannot be drawn (no text)."""
 
 
 # ----------------------------------------------------------------- catalogue
@@ -85,7 +87,9 @@ def _num(value, lo, hi, default):
 
 
 def _clean_text(value, limit: int) -> str:
-    """Control characters out, line breaks normalised to \\n, tabs to spaces, length capped."""
+    """نویسه‌های کنترلی بیرون، شکستِ خط به /n، تب به فاصله و طول محدود.
+
+    Control characters out, line breaks normalised to \\n, tabs to spaces, length capped."""
     text = str(value or "").replace("\r\n", "\n").replace("\r", "\n").replace("\u2028", "\n").replace("\u2029", "\n")
     text = text.replace("\t", " ")
     text = "".join(ch for ch in text if ch == "\n" or ch >= " " and ch != "\x7f")
@@ -93,7 +97,9 @@ def _clean_text(value, limit: int) -> str:
 
 
 def is_rtl(text: str) -> bool:
-    """First strong LETTER decides (digits are weak: a line of digits and Latin is LTR)."""
+    """اولین «حرفِ» قوی تصمیم می‌گیرد (رقم‌ها ضعیف‌اند).
+
+    First strong LETTER decides (digits are weak: a line of digits and Latin is LTR)."""
     for ch in text or "":
         if ch.isalpha():
             return bool(_RTL.match(ch))
@@ -101,7 +107,9 @@ def is_rtl(text: str) -> bool:
 
 
 def clean(raw: dict, index: int = 0) -> dict:
-    """One caption clip from whatever the caller built -> every key, clamped. Raises `CaptionError` for an empty text."""
+    """یک کلیپِ زیرنویس از هرچه فراخواننده ساخته ⇐ هر کلید، محدودشده.
+
+    One caption clip from whatever the caller built -> every key, clamped. Raises `CaptionError` for an empty text."""
     if not isinstance(raw, dict):
         raise CaptionError("caption clip is not a dict")
     d = dict(_BASE)
@@ -175,7 +183,9 @@ def _clean_words(raw, duration: float) -> list[dict]:
 
 
 def _mark(it: dict) -> str:
-    """The direction mark that starts every line of the clip ('' = let libass decide from the first strong letter)."""
+    """نشانهٔ جهتی که هر خطِ کلیپ با آن شروع می‌شود («» = libass از اولین حرفِ قوی تصمیم بگیرد).
+
+    The direction mark that starts every line of the clip ('' = let libass decide from the first strong letter)."""
     d = it["direction"]
     if d == "auto":
         return ""
@@ -185,7 +195,9 @@ def _mark(it: dict) -> str:
 # ---------------------------------------------------------------- ASS pieces
 
 def _esc(text: str) -> str:
-    """Text -> ASS text that carries exactly these characters and no tags."""
+    """متن ⇐ متنِ ASS که دقیقاً همین نویسه‌ها را دارد و هیچ تگی ندارد.
+
+    Text -> ASS text that carries exactly these characters and no tags."""
     out = []
     for ch in text:
         if ch == "\\":
@@ -208,7 +220,9 @@ def _c(color: str) -> str:
 
 
 def _a(opacity: float) -> str:
-    """ASS alpha (00 opaque ... FF transparent) for an opacity 0..1."""
+    """آلفای ASS (۰۰ کدر ...).
+
+    ASS alpha (00 opaque ... FF transparent) for an opacity 0..1."""
     return "&H%02X&" % int(round(255 * (1 - max(0.0, min(1.0, opacity)))))
 
 
@@ -225,7 +239,9 @@ def _f(value: float, digits: int = 2) -> str:
 
 
 def ass_filter(filename: str = "sub.ass", fontsdir: str = "fonts") -> str:
-    """The `ass` filter for a script and the bundled fonts folder. Both are RELATIVE: the caller runs ffmpeg inside the work folder (a Windows drive letter
+    """فیلترِ `ass` برای یک اسکریپت و پوشهٔ فونت‌های همراه.
+
+    The `ass` filter for a script and the bundled fonts folder. Both are RELATIVE: the caller runs ffmpeg inside the work folder (a Windows drive letter
     or a space in a path is a filter-graph escaping trap, a relative name is not)."""
     return f"ass={filename}:fontsdir={fontsdir}"
 
@@ -248,7 +264,9 @@ def font_file(key: str, bold: bool = True) -> Path:
 
 
 def text_width(text: str, em: float, font_key: str, bold: bool = True) -> float:
-    """Width of one line in px, measured with the font and the shaper the rest of InstAI uses for Persian (libraqm when it works, else the built-in one),
+    """عرضِ یک خط به پیکسل، با همان فونت و شکل‌دهنده‌ای که بقیهٔ InstAI برای فارسی به کار می‌برد.
+
+    Width of one line in px, measured with the font and the shaper the rest of InstAI uses for Persian (libraqm when it works, else the built-in one),
     so a line is measured as libass draws it; half an em per character when the font file cannot be opened."""
     path = font_file(font_key, bold)
     if path.is_file():
@@ -262,7 +280,9 @@ def text_width(text: str, em: float, font_key: str, bold: bool = True) -> float:
 
 
 def estimate_lines(text: str, em: float, width: float, font_key: str = "vazir", bold: bool = True) -> int:
-    """How many lines libass will break `text` into at `width` px (greedy; good enough for sizing a box)."""
+    """libass متنِ `text` را در عرضِ `width` پیکسل به چند خط می‌شکند (حریصانه).
+
+    How many lines libass will break `text` into at `width` px (greedy; good enough for sizing a box)."""
     count = 0
     for paragraph in (text or "").split("\n"):
         line = ""
@@ -279,7 +299,9 @@ def estimate_lines(text: str, em: float, width: float, font_key: str = "vazir", 
 
 
 def wrap_budget(wrap: float, em: float, stroke: float, hl_mode: str, timed: bool) -> float:
-    """The width a line can really use inside a wrap region of `wrap` px. libass breaks a line earlier than a plain sum of glyph widths says: by the safety margin, by the outline
+    """عرضی که یک خط واقعاً می‌تواند داخلِ ناحیهٔ شکستِ `wrap` پیکسل به کار ببرد.
+
+    The width a line can really use inside a wrap region of `wrap` px. libass breaks a line earlier than a plain sum of glyph widths says: by the safety margin, by the outline
     on both sides, by the marker that grows around the spoken word (`box` mode: 0.16 em each side) and by the spoken word swelling (`scale` mode, 12 % on one word)."""
     budget = wrap * WRAP_SAFETY - 2 * em * stroke / 100.0
     if timed and hl_mode == "box":
@@ -290,7 +312,9 @@ def wrap_budget(wrap: float, em: float, stroke: float, hl_mode: str, timed: bool
 
 
 def geometry(it: dict, W: int, H: int) -> dict:
-    """Where the clip's text block sits: wrap region, anchor, the estimated block height, and the anchor's y pulled inside the frame (a bottom caption that
+    """جای بلوکِ متنِ کلیپ.
+
+    Where the clip's text block sits: wrap region, anchor, the estimated block height, and the anchor's y pulled inside the frame (a bottom caption that
     wraps to four lines would otherwise hang off the edge)."""
     font = FONTS[it["font"]]
     em = it["size"] / 100.0 * H
@@ -333,7 +357,9 @@ _DIRS = {"slide_up": (0, -1), "slide_down": (0, 1), "slide_left": (-1, 0), "slid
 
 
 def _apply(kind: str, u: float, mode: str, W: int, H: int) -> dict:
-    """The change one animation makes at progress u (0..1 of its own window)."""
+    """تغییری که یک انیمیشن در پیشرفتِ u (۰ تا ۱ پنجرهٔ خودش) می‌دهد.
+
+    The change one animation makes at progress u (0..1 of its own window)."""
     st = {"alpha": 1.0, "scale": 1.0, "dx": 0.0, "dy": 0.0, "blur": 0.0, "reveal": 1.0}
     entering = mode == "in"
     p = _ease_out(u) if entering else _ease_in(u)        # 0 -> 1: arrived / departed
@@ -364,7 +390,9 @@ def _apply(kind: str, u: float, mode: str, W: int, H: int) -> dict:
 
 
 def _windows(it: dict, n_chars: int) -> tuple[float, float]:
-    """(in, out) animation lengths, never eating more than 90 % of the clip together."""
+    """`(ورود، خروج)` طولِ انیمیشن‌ها، که روی هم از ۹۰٪ کلیپ بیشتر نمی‌خورند.
+
+    (in, out) animation lengths, never eating more than 90 % of the clip together."""
     dur = it["duration"]
     d_in = it["anim_dur"] if it["anim_in"] != "none" else 0.0
     d_out = it["anim_dur"] if it["anim_out"] != "none" else 0.0
@@ -377,7 +405,9 @@ def _windows(it: dict, n_chars: int) -> tuple[float, float]:
 
 
 def entrance_seconds(it: dict) -> float:
-    """How long the entrance animation of a cleaned clip lasts (a preview picture is taken after it)."""
+    """انیمیشنِ ورودِ یک کلیپِ پاک‌شده چند ثانیه است (تصویرِ پیش‌نمایش بعد از آن گرفته می‌شود).
+
+    How long the entrance animation of a cleaned clip lasts (a preview picture is taken after it)."""
     return _windows(it, len(it["text"]))[0]
 
 
@@ -403,7 +433,9 @@ def _state(it: dict, t: float, d_in: float, d_out: float, W: int, H: int) -> dic
 # ------------------------------------------------------------- karaoke words
 
 def _word_plan(it: dict) -> tuple[str, list[tuple[float, float]]]:
-    """(text to show, [(active_from, active_to)] per word). With `words`, the text is mapped word by word; when the counts differ the words' own spelling
+    """`(متنِ نمایشی، [(فعال_از، فعال_تا)] برای هر واژه)`.
+
+    (text to show, [(active_from, active_to)] per word). With `words`, the text is mapped word by word; when the counts differ the words' own spelling
     wins (their timing is what we have)."""
     text = it["text"]
     words = it["words"]
@@ -421,7 +453,9 @@ def _word_plan(it: dict) -> tuple[str, list[tuple[float, float]]]:
 
 
 def _pieces(text: str, spans) -> tuple[list, int]:
-    """The clip's text as pieces: ("t", text, word_index|None) | ("nl",). Returns (pieces, n_chars)."""
+    """متنِ کلیپ به‌صورتِ تکه‌ها.
+
+    The clip's text as pieces: ("t", text, word_index|None) | ("nl",). Returns (pieces, n_chars)."""
     pieces: list = []
     widx = 0
     chars = 0
@@ -448,7 +482,9 @@ _BELOW_TABLE = {ord(c): None for c in BELOW_MARKS}
 
 
 def _render(pieces, *, mark: str, reveal_chars: int | None, active: int | None, hl_open: str, hl_close: str, hide: str, strip_below: bool = False) -> str:
-    """Pieces -> ASS text. `reveal_chars` hides the rest (typewriter); `active` marks one word (karaoke); `strip_below` leaves out the marks under the baseline (the box layer)."""
+    """تکه‌ها ⇐ متنِ ASS؛ `reveal_chars` بقیه را پنهان می‌کند (ماشین‌تحریر).
+
+    Pieces -> ASS text. `reveal_chars` hides the rest (typewriter); `active` marks one word (karaoke); `strip_below` leaves out the marks under the baseline (the box layer)."""
     out: list[str] = [mark] if mark else []
     shown = 0
     cut = False
@@ -543,7 +579,9 @@ def _item_ass(n: int, it: dict, W: int, H: int, offset: float) -> tuple[list[str
     pad_px = g["pad"]
 
     def motion(st_a, st_b, length_ms):
-        """\\pos or \\move between the two states' offsets."""
+        """دستورِ `pos` یا `move` (ASS) میانِ جابه‌جاییِ دو حالت.
+
+        \\pos or \\move between the two states' offsets."""
         ax, ay = g["anchor_x"], g["y"]
         xa, ya = ax + st_a["dx"], ay + st_a["dy"]
         xb, yb = ax + st_b["dx"], ay + st_b["dy"]
@@ -566,7 +604,9 @@ def _item_ass(n: int, it: dict, W: int, H: int, offset: float) -> tuple[list[str
             reveal_chars = int(round(sm["reveal"] * n_chars))
 
         def layer_tags(layer: str) -> str:
-            """Tags that make a dialogue look like st_a at its start and st_b at its end."""
+            """تگ‌هایی که یک Dialogue را در آغاز شبیهِ st_a و در پایان شبیهِ st_b می‌کنند.
+
+            Tags that make a dialogue look like st_a at its start and st_b at its end."""
             parts = [f"\\an{g['an']}", motion(sa, sb, length_ms)]
             sc_a, sc_b = base_scale * sa["scale"], base_scale * sb["scale"]
             parts.append(f"\\fscx{_f(sc_a)}\\fscy{_f(sc_a)}")
@@ -617,7 +657,9 @@ def _item_ass(n: int, it: dict, W: int, H: int, offset: float) -> tuple[list[str
 
 
 def build_ass(items: list[dict], width: int, height: int) -> str:
-    """ONE ASS document for the caption clips (each with `at` and `duration` on the timeline). Items are cleaned here, so a caller may hand raw dicts."""
+    """یک سندِ ASS برای کلیپ‌های زیرنویس (هرکدام با `at` و `duration` روی خطِ زمانی).
+
+    ONE ASS document for the caption clips (each with `at` and `duration` on the timeline). Items are cleaned here, so a caller may hand raw dicts."""
     W, H = int(width), int(height)
     styles: list[str] = []
     events: list[tuple[float, str]] = []

@@ -20,7 +20,9 @@ interface Applied {
   restart: { restarted: boolean; reason: string } | null
 }
 
-/** One PC, two programs (InstAI and the NMarketing agent): who uses which port, who holds the graphics memory, and the Ollama settings
+/**
+ * یک رایانه، دو برنامه (InstAI و عاملِ NMarketing): هر کدام کدام پورت را دارد، حافظهٔ گرافیکی دست کیست و تنظیم‌های Ollama که همزیستی را نگه می‌دارند.
+ * One PC, two programs (InstAI and the NMarketing agent): who uses which port, who holds the graphics memory, and the Ollama settings
  *  that keep the model completely on the GPU. */
 export function CoexistCard() {
   const { t, lang, f } = useI18n()

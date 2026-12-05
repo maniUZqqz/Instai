@@ -143,10 +143,23 @@ EXTRA_SRC: dict[str, str] = {
     "remotion/src/kit/theme.ts": "«کیتِ سبک»: آنچه ترکیب‌ها از یک سبک و تم می‌دانند (پالت، تایپوگرافی، حرکت) و ابزارهای رنگِ خوانا.",
 }
 
+# توضیحِ فایل‌های ساخته‌شدهٔ UI (`instai/static/app/**`): نامِ فایل‌های `assets/` شاملِ هشِ محتواست و در هر ساخت عوض می‌شود، پس با الگو (regex) می‌آید
+APP_BUILD: list[tuple[str, str]] = [
+    (r"^instai/static/app/\.build-hash$", "هشِ SHA-256 منبعِ رابط (`frontend/` و `remotion/src`) در لحظهٔ آخرین ساخت؛ `scripts/build_ui.py` با آن می‌فهمد منبع عوض شده یا نه و `tests/test_platform_version.py` تازه‌بودنش را می‌سنجد."),
+    (r"^instai/static/app/index\.html$", "صفحهٔ HTMLِ ساخته‌شدهٔ رابط: به بستهٔ جاوااسکریپت و CSS لینک می‌دهد؛ سرور آن را برای هر آدرسِ صفحه‌های رابط برمی‌گرداند."),
+    (r"^instai/static/app/assets/RemotionPage-.*\.js$", "تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد."),
+    (r"^instai/static/app/assets/index-.*\.js$", "بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود."),
+    (r"^instai/static/app/assets/index-.*\.css$", "سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد."),
+    (r"^instai/static/app/fonts/Vazirmatn-Regular\.woff2$", "فونتِ فارسیِ Vazirmatn، وزنِ معمولی (مجوزِ SIL OFL)."),
+    (r"^instai/static/app/fonts/Vazirmatn-Bold\.woff2$", "فونتِ فارسیِ Vazirmatn، وزنِ ضخیم (مجوزِ SIL OFL)."),
+    (r"^instai/static/app/fonts/OFL\.txt$", "متنِ مجوزِ SIL Open Font License فونتِ Vazirmatn."),
+]
+
 # one-line description for a directory (shown under its heading)
 FOLDER_NOTE: dict[str, str] = {
     "": "فایل‌های ریشه: ورودیِ اجرا (.bat)، تنظیم، سندها.",
     "instai": "برنامهٔ Django: تنظیمات، مسیریابی، سرورِ محلی، دروازهٔ LAN و نسخه.",
+    "instai/static/app": "خروجیِ ساخته‌شدهٔ رابط React (commit می‌شود تا رایانهٔ GPUدار به Node نیاز نداشته باشد)؛ دست نزنید.",
     "instai/core": "زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخت‌افزار و مدل‌ها، بنچمارک، لاگ، حالتِ سبکِ سرور و اتصال به کنترل بازدید.",
     "instai/jobs": "صفِ کارِ بادوام، کارگر، handlerها و پشتیبانیِ رایانهٔ دوم.",
     "instai/gpu": "داورِ GPU، مسیردهیِ کار به این رایانه/رایانهٔ دوم، اجراکننده‌ها، همزیستی و Ollama.",
@@ -185,13 +198,17 @@ TOP_ORDER = ["", "instai", "scripts", "frontend", "remotion", "manifests", "docs
 
 
 def tracked() -> list[str]:
-    """All tracked files (relative, forward slashes)."""
+    """همهٔ فایل‌های ردیابی‌شده (نسبی، با اسلشِ رو به جلو).
+
+    All tracked files (relative, forward slashes)."""
     out = subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT).decode("utf-8").split(chr(0))
     return [f for f in out if f]
 
 
 def first_paragraph(text: str) -> str:
-    """The first paragraph of a text, on one line, cut at about 240 characters (at a sentence end if possible)."""
+    """بندِ اولِ یک متن در یک خط، بریده در حدودِ ۲۴۰ نویسه (در پایانِ جمله اگر شد).
+
+    The first paragraph of a text, on one line, cut at about 240 characters (at a sentence end if possible)."""
     para = re.split(r"\n\s*\n", text.strip(), maxsplit=1)[0]
     one = re.sub(r"\s+", " ", para).strip()
     if len(one) <= 240:
@@ -202,7 +219,9 @@ def first_paragraph(text: str) -> str:
 
 
 def py_header(path: str) -> str:
-    """The module docstring of a Python file (Persian first paragraph), or ''."""
+    """docstringِ ماژولِ یک فایلِ پایتون (بندِ اولِ فارسی)، یا «».
+
+    The module docstring of a Python file (Persian first paragraph), or ''."""
     try:
         tree = ast.parse(open(os.path.join(ROOT, path), encoding="utf-8").read())
     except (SyntaxError, UnicodeDecodeError, OSError):
@@ -217,7 +236,9 @@ def py_header(path: str) -> str:
 
 
 def ts_header(path: str) -> str:
-    """The first Persian `/** ... */` block (or `//` lines) at the top of a TS/JS file, or ''."""
+    """اولین بلوکِ فارسیِ `/** ... */` (یا خط‌های `//`) سرِ یک فایلِ TS/JS، یا «».
+
+    The first Persian `/** ... */` block (or `//` lines) at the top of a TS/JS file, or ''."""
     text = open(os.path.join(ROOT, path), encoding="utf-8").read()
     m = re.match(r"\s*(?:#![^\n]*\n)?\s*/\*\*(.*?)\*/", text, re.S)
     if m:
@@ -228,12 +249,16 @@ def ts_header(path: str) -> str:
 
 
 def bat_header(path: str) -> str:
-    """The REM header of a .bat file (English) is not Persian: handled by EXTRA; returns ''."""
+    """سرایندِ REMِ فایلِ .bat (انگلیسی) فارسی نیست؛ با `EXTRA` اداره می‌شود و «» برمی‌گرداند.
+
+    The REM header of a .bat file (English) is not Persian: handled by EXTRA; returns ''."""
     return ""
 
 
 def md_title(path: str) -> str:
-    """The first `# ` heading of a Markdown file."""
+    """اولین تیترِ `# ` یک فایلِ Markdown.
+
+    The first `# ` heading of a Markdown file."""
     for line in open(os.path.join(ROOT, path), encoding="utf-8").read().split(NL)[:15]:
         if line.startswith("# "):
             return line[2:].strip()
@@ -241,7 +266,12 @@ def md_title(path: str) -> str:
 
 
 def describe(path: str) -> str:
-    """The Persian description of one file ('' if it has none)."""
+    """توضیحِ فارسیِ یک فایل («» اگر ندارد).
+
+    The Persian description of one file ('' if it has none)."""
+    for pat, txt in APP_BUILD:
+        if re.match(pat, path):
+            return txt
     if path in EXTRA:
         return EXTRA[path]
     for pre, txt in EXTRA.items():
@@ -269,10 +299,14 @@ def describe(path: str) -> str:
 
 
 def folder_of(path: str) -> str:
-    """The folder a file is listed under: two levels deep for instai/..., else its own directory (the root for top-level files)."""
+    """پوشه‌ای که یک فایل زیرش فهرست می‌شود.
+
+    The folder a file is listed under: two levels deep for instai/..., else its own directory (the root for top-level files)."""
     parts = path.split("/")
     if len(parts) == 1:
         return ""
+    if path.startswith("instai/static/app/"):
+        return "instai/static/app"
     if parts[0] == "instai" and len(parts) > 2:
         return "/".join(parts[:2])
     if parts[0] in ("frontend", "remotion") and len(parts) > 2:
@@ -281,8 +315,10 @@ def folder_of(path: str) -> str:
 
 
 def build() -> tuple[str, list[str]]:
-    """The text of FILES-fa.md and the list of files that have no description."""
-    files = [f for f in tracked() if f != "docs/FILES-fa.md" and not f.startswith("instai/static/app/")]
+    """متنِ FILES-fa.md و فهرستِ فایل‌های بدونِ توضیح.
+
+    The text of FILES-fa.md and the list of files that have no description."""
+    files = [f for f in tracked() if f != "docs/FILES-fa.md"]
     groups: dict[str, list[str]] = {}
     for f in sorted(files):
         groups.setdefault(folder_of(f), []).append(f)
@@ -293,7 +329,7 @@ def build() -> tuple[str, list[str]]:
         "این فایل خودکار ساخته می‌شود (`python scripts/gen_files_doc.py`)؛ دستی ویرایشش نکنید. توضیحِ هر فایل از «سرِ فایل» (docstring/کامنتِ فارسی) می‌آید و برای داده و فایل‌های تولیدشده از جدولِ `EXTRA` ِ همان اسکریپت.",
         "معماری و جریان‌ها: [`ARCHITECTURE-fa.md`](ARCHITECTURE-fa.md). پیشرفتِ مستندسازی: [`DOCS-PROGRESS.md`](DOCS-PROGRESS.md).",
         "",
-        "خروجیِ ساخته‌شدهٔ رابط (`instai/static/app/**`) و فایل‌های lock در فهرست نیامده‌اند؛ آن‌ها تولیدشده‌اند و دست نمی‌خورند.",
+        "خروجیِ ساخته‌شدهٔ رابط (`instai/static/app/**`) هم در فهرست آمده است؛ آن‌ها تولیدشده‌اند و دست نمی‌خورند (نامِ فایل‌های `assets/` در هر ساخت عوض می‌شود: بعد از ساختِ تازه دوباره `python scripts/gen_files_doc.py` را بزنید).",
         "",
     ]
     def order(k: str) -> tuple:
@@ -316,7 +352,9 @@ def build() -> tuple[str, list[str]]:
 
 
 def main() -> int:
-    """Write or check docs/FILES-fa.md."""
+    """FILES-fa.md را می‌نویسد یا بررسی می‌کند.
+
+    Write or check docs/FILES-fa.md."""
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
     text, missing = build()

@@ -58,7 +58,9 @@ DEFAULT_VOICES = {
 
 
 def licence_of(engine_id: str) -> dict:
-    """{engine, commercial, badge, warning, warning_text: {en, fa}} for an engine id."""
+    """`{engine, commercial, badge, warning, warning_text: ...}` مجوزِ یک موتورِ گفتار.
+
+    {engine, commercial, badge, warning, warning_text: {en, fa}} for an engine id."""
     info = LICENCE_INFO.get(engine_id, {"commercial": "unknown", "badge": "unknown", "warning": None})
     key = info.get("warning")
     return {"engine": engine_id, **info, "warning_text": WARNING_TEXT.get(key) if key else None}
@@ -106,7 +108,9 @@ class TTSProvider(abc.ABC):
     needs_reference = False          # speaks in the voice of a reference recording
 
     def voices(self, language: str = "fa") -> list[dict]:
-        """[{id, label, gender, language}] the engine can speak in right now (best effort, never raises)."""
+        """`[{id, label, gender, language}]` صداهایی که موتور همین حالا می‌تواند بخواند (تلاشِ بهترین؛ هرگز خطا نمی‌دهد).
+
+        [{id, label, gender, language}] the engine can speak in right now (best effort, never raises)."""
         return []
 
     def licence_info(self) -> dict:
@@ -126,7 +130,9 @@ class TTSProvider(abc.ABC):
 
 
 class FakeTTS(TTSProvider):
-    """Speech-shaped synthetic audio (bursts per word); duration follows the reading speed. Pure Python, no models."""
+    """صدای ساختگیِ گفتارمانند (انفجار برای هر واژه)؛ برای آزمون و حالتِ دمو.
+
+    Speech-shaped synthetic audio (bursts per word); duration follows the reading speed. Pure Python, no models."""
 
     id, label, resource, licence = "fake", "Fake (آزمایشی)", "cpu", "n/a"
 
@@ -173,7 +179,9 @@ class PiperTTS(TTSProvider):
 
     @staticmethod
     def _folders() -> list[Path]:
-        """InstAI's own voices first, then the voice folders model discovery found (NMarketing's voice kit)."""
+        """اول صداهای خودِ InstAI، بعد پوشه‌های صدایی که کشفِ مدل‌ها پیدا کرده (کیتِ صدای NMarketing).
+
+        InstAI's own voices first, then the voice folders model discovery found (NMarketing's voice kit)."""
         out = [runtime.models_root() / "piper"]
         try:
             from instai.core import model_status
@@ -306,7 +314,9 @@ class MossTTS(TTSProvider):
 
 
 class PocketTTS(TTSProvider):
-    """Pocket-TTS through the voice-kit gateway (POST /api/voice/tts). NON-COMMERCIAL licence: see LICENCE_INFO."""
+    """Pocket-TTS از راهِ دروازهٔ voice-kit (`POST /api/voice/tts`).
+
+    Pocket-TTS through the voice-kit gateway (POST /api/voice/tts). NON-COMMERCIAL licence: see LICENCE_INFO."""
 
     id, label, resource, licence = "pocket", "Pocket-TTS (فقط غیرتجاری)", "cpu", "CC-BY-NC-4.0 - NON-COMMERCIAL"
     languages = ("fa",)
@@ -373,7 +383,9 @@ EDGE_VOICES = {
 
 
 class EdgeTTS(TTSProvider):
-    """Microsoft Edge neural voices through the `edge-tts` package (online, unofficial endpoint). Not for commercial use."""
+    """صداهای عصبیِ Microsoft Edge از راهِ بستهٔ `edge-tts` (آنلاین، نشانیِ غیررسمی).
+
+    Microsoft Edge neural voices through the `edge-tts` package (online, unofficial endpoint). Not for commercial use."""
 
     id, label, resource, licence = "edge", "Edge TTS (آنلاین، غیررسمی)", "net", "unofficial online endpoint - not licensed for commercial use"
     online = True
@@ -460,7 +472,9 @@ STATUS_HINTS = {
 
 
 def detail_fa(ok: bool, detail: str) -> str:
-    """The one-line state of an engine in Persian (the English text `available()` returns stays in `tech`)."""
+    """وضعِ یک‌خطیِ یک موتور به فارسی (متنِ انگلیسیِ برگشتی از `available()` در `tech` می‌ماند).
+
+    The one-line state of an engine in Persian (the English text `available()` returns stays in `tech`)."""
     from instai.core.fa_catalog_data import SERVICE
 
     if detail in SERVICE:

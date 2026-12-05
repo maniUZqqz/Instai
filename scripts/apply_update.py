@@ -65,7 +65,9 @@ def base_url() -> str:
 
 
 def running_jobs() -> int:
-    """Jobs running right now (-1 = the server does not answer)."""
+    """تعدادِ کارهای در حالِ اجرا همین حالا (۱- = سرور جواب نمی‌دهد).
+
+    Jobs running right now (-1 = the server does not answer)."""
     try:
         with urllib.request.urlopen(base_url() + "/api/queue/summary", timeout=3) as r:
             return int(json.loads(r.read().decode("utf-8")).get("running", 0))
@@ -82,7 +84,9 @@ def run(cmd: list[str], dry: bool, env: dict | None = None) -> int:
 
 
 def steps(py: str) -> list[tuple[str, list[str], dict]]:
-    """(label, command, extra environment) of the stop / update / start steps."""
+    """`(برچسب، فرمان، محیطِ اضافه)` گام‌های توقف / به‌روزرسانی / شروع.
+
+    (label, command, extra environment) of the stop / update / start steps."""
     quiet = {"INSTAI_NO_PAUSE": "1", "INSTAI_NO_BROWSER": "1"}
     if WINDOWS:
         return [("stop", ["cmd", "/c", "STOP.bat"], quiet),

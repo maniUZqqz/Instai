@@ -61,7 +61,9 @@ def test_the_echo_row_finds_the_doubled_narration_and_not_the_clean_mix(ffmpeg_a
 
 
 def test_both_rows_fail_the_right_way(ffmpeg_available, monkeypatch):
-    """A check that cannot judge says so (warn: numpy missing) and one that judges wrongly fails: a doubled mix that is not found, a clean one that is."""
+    """بررسی‌ای که نمی‌تواند قضاوت کند همین را می‌گوید (هشدار، نه خطا).
+
+    A check that cannot judge says so (warn: numpy missing) and one that judges wrongly fails: a doubled mix that is not found, a clean one that is."""
     pytest.importorskip("numpy")
     from instai.render import audioqc, loudness
 

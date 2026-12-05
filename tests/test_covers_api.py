@@ -30,7 +30,9 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def locked_world(api):
-    """A page with two stick characters, the hero locked, and one episode."""
+    """صفحه‌ای با دو آدمک‌چوبی، قهرمانِ قفل‌شده و یک قسمت.
+
+    A page with two stick characters, the hero locked, and one episode."""
     page, series, ep = make_world()
     hero = page.characters.get(name="رامین")
     r = api.post(f"/api/characters/{hero.pk}/identity/stick", {"spec": {"limb_colour": "#2f7fd1", "hat": "cap", "hat_colour": "#e8a22b"}}, format="json")

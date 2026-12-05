@@ -6,6 +6,7 @@ import { labEn, labFa, type LabKey } from './i18n'
 export type SParams = Record<string, string | number>
 
 /**
+ * هوکِ ترجمهٔ صفحه‌های آزمایشگاهِ تولید؛ تنها وابستگی به i18nِ برنامه `useI18n()` است (زبان، جهت و قالبِ عدد/تاریخ).
  * Translation hook of the Production lab screens. The only coupling to the app's i18n system is `useI18n()` (language, direction and the
  * number/date formatters); the texts live in ./i18n.ts so a change of the main dictionary mechanism cannot break them.
  */

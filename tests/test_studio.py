@@ -177,7 +177,9 @@ def test_whatif_development_room_end_to_end(api, worker):
 
 
 def test_manual_source_works_when_the_internet_is_blocked(api, worker, monkeypatch):
-    """Online lookup fails -> errors are reported, nothing crashes, and typing the series by hand + pasting text still gives a canon document."""
+    """جست‌وجوی آنلاین شکست می‌خورد ⇐ خطاها گزارش می‌شوند، چیزی نمی‌شکند و تایپِ دستیِ سریال و چسباندنِ متن همچنان کار می‌کند.
+
+    Online lookup fails -> errors are reported, nothing crashes, and typing the series by hand + pasting text still gives a canon document."""
     import requests
 
     from instai import research_series
@@ -339,7 +341,9 @@ def test_text_model_choice_per_page_and_task_with_fallback(api, monkeypatch):
 
 
 def test_job_uses_the_pages_own_provider(api, worker):
-    """The page says 'ideas via the fake provider' while the global default is something else: the job result names the provider that answered."""
+    """صفحه می‌گوید «ایده‌ها با ارائه‌دهندهٔ جعلی» ولی پیش‌فرضِ سراسری چیزِ دیگری است؛ کار از ارائه‌دهندهٔ خودِ صفحه می‌رود.
+
+    The page says 'ideas via the fake provider' while the global default is something else: the job result names the provider that answered."""
     from instai.core import settings_store
 
     settings_store.set_setting("llm_provider", "ollama")  # nothing listens: any use of the global default would fail

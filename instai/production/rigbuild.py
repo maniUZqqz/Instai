@@ -52,7 +52,9 @@ PIVOT = {"body": (0.5, 0.965), "head": (0.5, 0.96), "arm_l": (0.5, 0.1), "arm_r"
 
 
 def layout(images: dict[str, Image.Image], folder: Path, media_root: Path) -> dict:
-    """Resize every part to its standard width and write the rig spec with the default layout."""
+    """هر قطعه را به عرضِ استانداردش درمی‌آورد و مشخصاتِ ریگ را با چیدمانِ پیش‌فرض می‌نویسد.
+
+    Resize every part to its standard width and write the rig spec with the default layout."""
     sized: dict[str, Image.Image] = {}
     for name, im in images.items():
         if name not in WIDTHS:
@@ -87,7 +89,9 @@ def layout(images: dict[str, Image.Image], folder: Path, media_root: Path) -> di
 
 
 def from_sheet(ctx, character, sheet_path: Path, folder: Path, media_root: Path) -> tuple[dict, dict]:
-    """Generate and cut out every part. Returns (rig spec, report {parts, device, seconds, cutout, notes})."""
+    """هر قطعه را تولید و برش می‌دهد.
+
+    Generate and cut out every part. Returns (rig spec, report {parts, device, seconds, cutout, notes})."""
     wid = hero.reference_workflow()
     if wid is None:
         raise ProviderError("To make parts from the sheet a PC needs Qwen-Image-Edit or FLUX (img2img). Install one, or upload PNG layers / a PSD instead.", retryable=False, code="not_ready")

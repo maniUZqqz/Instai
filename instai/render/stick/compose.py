@@ -32,7 +32,9 @@ def size_for(aspect: str) -> tuple[int, int]:
 
 
 def _rig_for(spec: dict, expression: str, work: Path) -> dict:
-    """The rig spec of (character, expression); the part pictures are drawn once into work/stick/<hash>/ and reused."""
+    """مشخصاتِ ریگِ `(شخصیت، حالتِ چهره)`.
+
+    The rig spec of (character, expression); the part pictures are drawn once into work/stick/<hash>/ and reused."""
     s = S.normalize(spec)
     key = hashlib.sha256((S.spec_hash(s) + "|" + expression + "|v1").encode()).hexdigest()[:14]
     folder = work / "stick" / key
@@ -64,7 +66,9 @@ def _actor_spec(a: dict, work: Path, w: int, h: int) -> dict:
 
 
 def head_xy(a: dict, w: int, h: int, rig_size: tuple[int, int] = parts.DESIGN) -> tuple[float, float, float]:
-    """(x, y, radius) of the actor's head on the canvas, for placing bubbles."""
+    """`(x, y, شعاع)` سرِ بازیگر روی بوم، برای جاگذاریِ حباب‌ها.
+
+    (x, y, radius) of the actor's head on the canvas, for placing bubbles."""
     px = float(a.get("height", 0.55)) * h / rig_size[1]
     feet_x, feet_y = float(a.get("x", 0.5)) * w, float(a.get("y", 0.93)) * h
     f = HEAD_FACTOR.get(a.get("pose", "stand"), 0.9)
@@ -155,7 +159,9 @@ def _sfx(draw: ImageDraw.ImageDraw, canvas_size: tuple[int, int], item: dict) ->
 # ------------------------------------------------------------------ stills
 
 def compose_still(scene: dict, out_path: Path, work: Path) -> Path:
-    """Render one picture. scene = {width, height | aspect, background, actors[{spec, x, y, height, flip, pose, expression, talk}], bubbles[{actor, text, kind}],
+    """یک تصویر رندر می‌کند؛ `scene` = `{width, height | aspect, background, actors[...]}`.
+
+    Render one picture. scene = {width, height | aspect, background, actors[{spec, x, y, height, flip, pose, expression, talk}], bubbles[{actor, text, kind}],
     caption{text, position}, sfx[{text, x, y}], night: 0..1}. Returns `out_path`."""
     w, h = (int(scene["width"]), int(scene["height"])) if scene.get("width") else size_for(scene.get("aspect", "4:5"))
     work.mkdir(parents=True, exist_ok=True)
@@ -186,7 +192,9 @@ def compose_still(scene: dict, out_path: Path, work: Path) -> Path:
 # ------------------------------------------------------------------ clips (silent; narration and subtitles are added at assembly)
 
 def clip_scene(scene: dict, work: Path, duration: float, fps: int = 15) -> dict:
-    """The puppet-renderer scene description of a stick scene (actors play named motions; see poses.EXTRA_MOTIONS and puppet motions)."""
+    """توصیفِ صحنهٔ رندرِ عروسک برای یک صحنهٔ آدمک‌چوبی (بازیگرها حرکت‌های نام‌دار را اجرا می‌کنند).
+
+    The puppet-renderer scene description of a stick scene (actors play named motions; see poses.EXTRA_MOTIONS and puppet motions)."""
     w, h = (int(scene["width"]), int(scene["height"])) if scene.get("width") else size_for(scene.get("aspect", "9:16"))
     work.mkdir(parents=True, exist_ok=True)
     bg = _background(scene.get("background", "plain"), w, h, work)
@@ -228,7 +236,9 @@ def _cell(spec: dict, work: Path, size: tuple[int, int], *, expression: str = "n
 
 
 def model_sheet(spec: dict, out_path: Path, work: Path, *, title: str = "", language: str = "fa") -> Path:
-    """The reference sheet: name, front and mirrored view, 8 expressions, 8 poses, colour key and identity note, on paper.
+    """برگهٔ مرجع: نام، نمای روبه‌رو و آینه‌ای، ۸ حالتِ چهره، ۸ ژست، کلیدِ رنگ و یادداشتِ هویت، روی کاغذ.
+
+    The reference sheet: name, front and mirrored view, 8 expressions, 8 poses, colour key and identity note, on paper.
     This is the picture the owner approves; every later page and video is made from the same spec."""
     s = S.normalize(spec)
     W, H = 2000, 1540

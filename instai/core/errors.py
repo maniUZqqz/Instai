@@ -41,7 +41,9 @@ MESSAGES_EN = {
 
 
 def request_language(context) -> str:
-    """'en' when the browser asked for English (X-Lang header); anything else means Persian, the default."""
+    """«en» وقتی مرورگر انگلیسی خواسته (هدرِ X-Lang)، وگرنه فارسی.
+
+    'en' when the browser asked for English (X-Lang header); anything else means Persian, the default."""
     try:
         return "en" if str(context["request"].headers.get("X-Lang", "")).lower().startswith("en") else "fa"
     except (KeyError, AttributeError, TypeError):
@@ -49,7 +51,9 @@ def request_language(context) -> str:
 
 
 class DomainError(APIException):
-    """Expected business-rule failure with a stable code. `message` is Persian; `message_en` (optional) is shown to English users,
+    """شکستِ مورد‌انتظارِ قاعدهٔ کسب‌وکار با کدِ ثابت.
+
+    Expected business-rule failure with a stable code. `message` is Persian; `message_en` (optional) is shown to English users,
     who otherwise get the generic English text of the code."""
 
     status_code = status.HTTP_409_CONFLICT

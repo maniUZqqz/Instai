@@ -6,7 +6,10 @@ import { useI18n } from '../../i18n'
 
 export const LLM_GROUPS = ['strategy', 'brainstorm', 'research', 'bible', 'script', 'translate'] as const
 
-/** Text model per page and per task group (brainstorm via an API, scripts via Ollama ...) with a fallback. Only provider and model NAMES are stored on the page. */
+/**
+ * مدلِ متنی برای هر صفحه و هر گروهِ کار (طوفانِ فکری با API، فیلم‌نامه با Ollama ...) همراه با جایگزین؛ فقط نامِ ارائه‌دهنده و مدل ذخیره می‌شود.
+ * Text model per page and per task group (brainstorm via an API, scripts via Ollama ...) with a fallback. Only provider and model NAMES are stored on the page.
+ */
 export function TextModelsCard({ value, onChange }: { value: LlmConfig | undefined; onChange: (v: LlmConfig) => void }) {
   const { t } = useI18n()
   const q = useQuery<SettingsPayload>('/settings')

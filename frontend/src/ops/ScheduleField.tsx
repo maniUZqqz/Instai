@@ -4,7 +4,9 @@ import { useQuery } from '../hooks'
 import { useI18n } from '../i18n'
 import type { OpsConfig, When } from './types'
 
-/** "When should this download happen?": now / at a time (next 03:30) / inside the night window (the saved window, default 02:00-07:00).
+/**
+ * «این دانلود کی انجام شود؟»: همین حالا / در یک ساعت (بعدیِ ۰۳:۳۰) / در بازهٔ شب (بازهٔ ذخیره‌شده، پیش‌فرض ۰۲:۰۰ تا ۰۷:۰۰).
+ * "When should this download happen?": now / at a time (next 03:30) / inside the night window (the saved window, default 02:00-07:00).
  *  Always reports an explicit choice through `onChange` (also once at start), so "now" really means now even when the saved default is the night. */
 export function ScheduleField({ onChange, initial }: { onChange: (w: When) => void; initial?: When['mode'] }) {
   const { t } = useI18n()

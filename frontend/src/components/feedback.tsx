@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import { Icon } from './Icon'
 
 // ---------------------------------------------------------------- modal
+/** پنجرهٔ مودال (بخشِ مودال در feedback.tsx). */
 export function Modal({ title, onClose, children, actions, wide }: { title: string; onClose: () => void; children: ReactNode; actions?: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -147,7 +148,10 @@ export function useConfirm() {
   return useFeedback().confirm
 }
 
-/** Like `useConfirm` with a second way forward: 'yes' (main button), 'alt' (`altLabel`) or 'no' (cancel / Escape). */
+/**
+ * مثلِ `useConfirm` با راهِ دومِ پیش‌رو: «yes» (دکمهٔ اصلی)، «alt» (برچسبِ `altLabel`) یا «no» (انصراف / Escape).
+ * Like `useConfirm` with a second way forward: 'yes' (main button), 'alt' (`altLabel`) or 'no' (cancel / Escape).
+ */
 export function useChoose() {
   return useFeedback().choose
 }

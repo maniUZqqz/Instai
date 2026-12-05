@@ -64,7 +64,9 @@ def _sheet(character) -> Asset | None:
 
 
 def source_of(character, episode=None) -> tuple[str, Asset | None]:
-    """-> (source, asset): "stick" | "image" | "keyframe" | "sheet" | "none"."""
+    """⇐ `(منبع، دارایی)`: «stick» | «image» | «keyframe» | «sheet» | «none» تصویرِ کاورِ شخصیت از کجا می‌آید.
+
+    -> (source, asset): "stick" | "image" | "keyframe" | "sheet" | "none"."""
     lock = _lock(character)
     if lock is not None and lock.source == "stick" and lock.stick:
         return "stick", None
@@ -76,7 +78,9 @@ def source_of(character, episode=None) -> tuple[str, Asset | None]:
 
 
 def list_subjects(page, episode=None) -> list[dict]:
-    """The characters of a page with where their cover picture would come from (for the picker of the UI)."""
+    """شخصیت‌های یک صفحه با اینکه تصویرِ کاورشان از کجا می‌آید (برای انتخابگرِ رابط).
+
+    The characters of a page with where their cover picture would come from (for the picker of the UI)."""
     out = []
     for c in page.characters.all().order_by("-approved", "id"):
         src, a = source_of(c, episode)
@@ -93,7 +97,9 @@ def _work_dir() -> Path:
 
 
 def stick_bust(character, expression: str = "") -> Image.Image | None:
-    """The head and shoulders of a locked stick character, transparent."""
+    """سر و شانهٔ یک آدمک‌چوبیِ قفل‌شده، شفاف.
+
+    The head and shoulders of a locked stick character, transparent."""
     from instai.render.stick import compose, parts, spec as stick_spec
 
     lock = _lock(character)
@@ -105,7 +111,9 @@ def stick_bust(character, expression: str = "") -> Image.Image | None:
 
 
 def cut_out(img: Image.Image) -> tuple[Image.Image, bool]:
-    """-> (picture, is_cutout). A picture that is already transparent stays; otherwise the background is cut away when that gives a clear outline."""
+    """⇐ `(تصویر، آیا برش‌خورده است)`.
+
+    -> (picture, is_cutout). A picture that is already transparent stays; otherwise the background is cut away when that gives a clear outline."""
     from instai.render.puppet import cutout
 
     im = img.convert("RGBA")
@@ -132,7 +140,9 @@ def open_asset(asset_id: int) -> Image.Image | None:
 
 
 def load(page, *, character_id=None, asset_id=None, expression: str = "", episode=None) -> tuple[Image.Image | None, bool, dict]:
-    """-> (picture or None, is_cutout, info{source, asset}). An explicit asset wins over the character."""
+    """⇐ `(تصویر یا None، آیا برش‌خورده، info{source, asset})`.
+
+    -> (picture or None, is_cutout, info{source, asset}). An explicit asset wins over the character."""
     if asset_id:
         im = open_asset(int(asset_id))
         if im is not None:

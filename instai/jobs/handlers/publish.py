@@ -18,7 +18,9 @@ def export(ctx):
 
 @handler("publish.send", resource="net", timeout=1800)
 def send(ctx):
-    """The owner pressed "publish": through the adapter of the publication's target (manual package by default, the official API only when every
+    """مالک «انتشار» را زده است؛ ارسال به شبکه‌ها.
+
+    The owner pressed "publish": through the adapter of the publication's target (manual package by default, the official API only when every
     requirement is met). Never retried blindly: a post that half-succeeded must not be sent twice."""
     from instai.publishing import adapters
     from instai.publishing.models import Publication

@@ -53,7 +53,9 @@ def _resource(task: str):
 
 
 class _Llm:
-    """Resolve the page's provider for `task` and hold the GPU while it runs when the provider is local."""
+    """ارائه‌دهندهٔ صفحه برای `task` را پیدا می‌کند و وقتی محلی است تا پایانِ اجرا GPU را نگه می‌دارد.
+
+    Resolve the page's provider for `task` and hold the GPU while it runs when the provider is local."""
 
     def __init__(self, ctx, page, task: str):
         """ارائه‌دهندهٔ متنِ صفحه برای این وظیفه را انتخاب می‌کند."""
@@ -74,7 +76,9 @@ class _Llm:
 
 
 def _lang(payload: dict, page: ContentPage) -> str:
-    """The language the human works in (the UI language when the job was started); defaults to the page's primary language."""
+    """زبانی که آدم در آن کار می‌کند (زبانِ رابط هنگامِ شروعِ کار).
+
+    The language the human works in (the UI language when the job was started); defaults to the page's primary language."""
     v = str(payload.get("language") or "")[:2]
     return v if v in LANGS else page.language
 
@@ -467,7 +471,9 @@ def animatic_job(ctx):
 
 @handler("studio.design_image", resource=lambda payload: "cpu" if str(settings_store.effective("image_engine")) == "placeholder" else "gpu", timeout=1800)
 def design_image_job(ctx):
-    """Render one design sheet. Uses the same image engine as keyframes (ComfyUI), or a labelled placeholder in demo mode."""
+    """یک برگهٔ طراحی را رندر می‌کند.
+
+    Render one design sheet. Uses the same image engine as keyframes (ComfyUI), or a labelled placeholder in demo mode."""
     from instai.core.errors import DomainError as DE
     from instai.providers.base import ProviderError
     from instai.render.placeholders import make_placeholder

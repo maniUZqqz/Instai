@@ -37,13 +37,17 @@ def _lin(c: float) -> float:
 
 
 def luminance(rgb) -> float:
-    """WCAG relative luminance (0..1) of one colour."""
+    """روشناییِ نسبیِ WCAG (۰ تا ۱) یک رنگ.
+
+    WCAG relative luminance (0..1) of one colour."""
     r, g, b = (_lin(float(v)) for v in rgb)
     return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
 
 def contrast(a, b) -> float:
-    """WCAG contrast ratio between two colours (1..21); a and b are hex strings or (r, g, b)."""
+    """نسبتِ کنتراستِ WCAG بینِ دو رنگ (۱ تا ۲۱).
+
+    WCAG contrast ratio between two colours (1..21); a and b are hex strings or (r, g, b)."""
     ra = hex_to_rgb(a) if isinstance(a, str) else a
     rb = hex_to_rgb(b) if isinstance(b, str) else b
     la, lb = luminance(ra), luminance(rb)

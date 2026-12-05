@@ -77,7 +77,9 @@ def setup(ctx):
 
 
 def kick_setup() -> None:
-    """Start the setup detached (it is idempotent and takes a lock: two calls do not run twice)."""
+    """راه‌اندازی را جدا از فرایند شروع می‌کند (تکرارپذیر است و قفل می‌گیرد).
+
+    Start the setup detached (it is idempotent and takes a lock: two calls do not run twice)."""
     try:
         subprocess.Popen([sys.executable, str(ROOT / "scripts" / "setup_remotion.py"), "--background"], cwd=str(ROOT), stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -86,7 +88,9 @@ def kick_setup() -> None:
 
 
 def require_toolchain() -> dict:
-    """The toolchain status when everything is there; else the job WAITS (nothing fails) and the setup starts by itself."""
+    """وقتی همه‌چیز هست وضعِ زنجیرهٔ ابزار، وگرنه کار منتظر می‌ماند.
+
+    The toolchain status when everything is there; else the job WAITS (nothing fails) and the setup starts by itself."""
     from instai.remotion import toolchain
 
     st = toolchain.status()
@@ -98,7 +102,9 @@ def require_toolchain() -> dict:
 
 
 def run_renderer(ctx, st: dict, spec: dict, *, work: Path, label: str = "", base: float = 0.2, timeout: int = 2 * 3600) -> dict:
-    """Run `render.mjs` on a job spec (a video, a still, or a QA batch) and follow its events. => the `done` event. A failure is a ProviderError with a Persian line."""
+    """`render.mjs` را روی مشخصاتِ یک کار (ویدئو، تصویر یا دستهٔ QA) اجرا و رویدادهایش را دنبال می‌کند.
+
+    Run `render.mjs` on a job spec (a video, a still, or a QA batch) and follow its events. => the `done` event. A failure is a ProviderError with a Persian line."""
     from instai.remotion import toolchain
 
     node, browser = st["node"], st["browser"]

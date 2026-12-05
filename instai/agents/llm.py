@@ -46,7 +46,9 @@ def group_of(task: str) -> str:
 
 
 def effective_model(provider: TextProvider) -> str:
-    """The model name a call will really use: the chosen one, else the one InstAI picks because it fits the graphics card (Ollama)."""
+    """نامِ مدلی که فراخوانی واقعاً به کار می‌برد.
+
+    The model name a call will really use: the chosen one, else the one InstAI picks because it fits the graphics card (Ollama)."""
     fn = getattr(provider, "effective_model", None)
     try:
         return fn() if fn else provider.model
@@ -55,7 +57,9 @@ def effective_model(provider: TextProvider) -> str:
 
 
 class FallbackProvider(TextProvider):
-    """Tries each provider in order; the first that does not raise ProviderError wins. `used` records which one answered."""
+    """هر ارائه‌دهنده را به ترتیب امتحان می‌کند.
+
+    Tries each provider in order; the first that does not raise ProviderError wins. `used` records which one answered."""
 
     def __init__(self, providers: list[TextProvider]):
         """فهرستِ ارائه‌دهنده‌ها (اولی اصلی) را نگه می‌دارد."""
@@ -124,7 +128,9 @@ def _build(provider: str, model: str, task: str) -> TextProvider:
 
 
 def _default_ollama_model(url: str, task: str) -> str:
-    """Translation prefers an installed translategemma model when no model was chosen."""
+    """وقتی مدلی انتخاب نشده ترجمه یک مدلِ translategemma نصب‌شده را ترجیح می‌دهد.
+
+    Translation prefers an installed translategemma model when no model was chosen."""
     chosen = settings_store.effective("ollama_model")
     if group_of(task) != "translate":
         return chosen
@@ -139,7 +145,9 @@ def _default_ollama_model(url: str, task: str) -> str:
 
 
 def llm_spec(page, task: str) -> dict:
-    """{'primary': {provider, model}, 'fallback': {provider, model}} as stored on the page (empty = global default)."""
+    """`{'primary': {provider, model}, 'fallback': ...}` مشخصاتِ ارائه‌دهندهٔ اصلی و جایگزین.
+
+    {'primary': {provider, model}, 'fallback': {provider, model}} as stored on the page (empty = global default)."""
     cfg = page.profile("production").get("llm") if page is not None else None
     cfg = cfg or {}
     primary = (cfg.get("groups") or {}).get(group_of(task)) or cfg.get("default") or {}
@@ -147,7 +155,9 @@ def llm_spec(page, task: str) -> dict:
 
 
 def resolve(page, task: str) -> TextProvider:
-    """The provider to use for `task` on `page`. Tests that force a provider (registry.use_provider) win over everything."""
+    """ارائه‌دهنده‌ای که برای `task` روی `page` به کار می‌رود.
+
+    The provider to use for `task` on `page`. Tests that force a provider (registry.use_provider) win over everything."""
     forced = registry._OVERRIDE
     if forced is not None:
         return forced
@@ -162,7 +172,9 @@ def resolve(page, task: str) -> TextProvider:
 
 
 def resource_for(page, task: str) -> str:
-    """cpu | gpu | net for the primary provider of `task`, without building it (used when a job is queued: no network calls)."""
+    """`cpu | gpu | net` برای ارائه‌دهندهٔ اصلیِ `task`، بدونِ ساختنش (وقتی کار در صف می‌نشیند).
+
+    cpu | gpu | net for the primary provider of `task`, without building it (used when a job is queued: no network calls)."""
     forced = registry._OVERRIDE
     if forced is not None:
         return forced.resource
@@ -171,7 +183,9 @@ def resource_for(page, task: str) -> str:
 
 
 def describe(page) -> dict:
-    """What would be used right now for each task group (for the settings screen)."""
+    """آنچه همین حالا برای هر گروهِ کار به کار می‌رود (برای صفحهٔ تنظیمات).
+
+    What would be used right now for each task group (for the settings screen)."""
     out = {}
     for g in GROUPS:
         spec = llm_spec(page, {"strategy": "strategy", "brainstorm": "ideas", "research": "canon", "bible": "bible", "script": "script",

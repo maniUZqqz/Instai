@@ -32,7 +32,9 @@ def hex_rgb(s: str) -> tuple[int, int, int]:
 
 
 def camera_at(track: list[dict], t: float) -> tuple[float, float, float]:
-    """(x, y, zoom) at time t from keyframes [{t, x, y, zoom, ease}]."""
+    """`(x, y, zoom)` در زمانِ t از کی‌فریم‌های `[{t, x, y, zoom, ease}]`.
+
+    (x, y, zoom) at time t from keyframes [{t, x, y, zoom, ease}]."""
     if not track:
         return 0.0, 0.0, 1.0
     keys = sorted(track, key=lambda k: k["t"])
@@ -43,7 +45,9 @@ def camera_at(track: list[dict], t: float) -> tuple[float, float, float]:
 
 
 def camera_from_move(move: str, intensity: float, duration: float) -> list[dict]:
-    """The storyboard's camera move (zoom_in, pan_left ...) as puppet camera keyframes."""
+    """حرکتِ دوربینِ استوری‌بورد (zoom_in، pan_left ...) به‌صورتِ کی‌فریم‌های دوربینِ عروسک.
+
+    The storyboard's camera move (zoom_in, pan_left ...) as puppet camera keyframes."""
     k = max(0.0, min(1.0, intensity))
     z, p = 0.08 + 0.14 * k, 0.04 + 0.08 * k
     table = {"zoom_in": ((0, 0, 1.0), (duration, 0, 1.0 + z)), "zoom_out": ((0, 0, 1.0 + z), (duration, 0, 1.0)),
@@ -100,7 +104,9 @@ class _Layer:
 
 
 def _blit(canvas: Image.Image, layer: Image.Image, x: int, y: int) -> None:
-    """alpha_composite with clipping at every canvas edge."""
+    """alpha_composite با بریدن در هر لبهٔ بوم.
+
+    alpha_composite with clipping at every canvas edge."""
     w, h = canvas.size
     sx0, sy0 = max(0, -x), max(0, -y)
     sx1, sy1 = min(layer.width, w - x), min(layer.height, h - y)
@@ -209,7 +215,9 @@ class PuppetRenderer:
         return canvas
 
     def render(self, out_path: Path, *, ctx=None, on_progress=None, crf: int = 20, preset: str = "veryfast") -> dict:
-        """Encode the whole shot to a silent H.264 clip. Cancellable through the job context."""
+        """کلِ شات را به یک کلیپِ بی‌صدای H.264 رمز می‌کند.
+
+        Encode the whole shot to a silent H.264 clip. Cancellable through the job context."""
         ff, _ = ffmpeg.binaries()
         out_path.parent.mkdir(parents=True, exist_ok=True)
         cmd = [ff, "-y", "-hide_banner", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{self.w}x{self.h}", "-r", str(self.fps),

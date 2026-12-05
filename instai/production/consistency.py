@@ -71,14 +71,18 @@ def similarity(a: Image.Image, b: Image.Image) -> float:
 
 
 def palette_similarity(a: Image.Image, b: Image.Image) -> float:
-    """Colour-only similarity (the structure part is ignored): for comparing a scene with a character sheet."""
+    """شباهتِ فقط‌رنگ (بخشِ ساختار نادیده گرفته می‌شود).
+
+    Colour-only similarity (the structure part is ignored): for comparing a scene with a character sheet."""
     ha, hb = hist_embedding(a), hist_embedding(b)
     n = HIST_BINS[0] * HIST_BINS[1] * HIST_BINS[2]
     return round(cosine(ha[:n], hb[:n]), 4)
 
 
 def sample_frames(video: Path, count: int = 5, width: int = 192) -> list[Image.Image]:
-    """`count` frames spread over the clip (first excluded, last included), small."""
+    """`count` فریمِ پخش‌شده روی کلیپ (اولی نه، آخری آری)، کوچک.
+
+    `count` frames spread over the clip (first excluded, last included), small."""
     from instai.render import ffmpeg
 
     dur = ffmpeg.probe(video)["duration"] or 1.0
@@ -102,7 +106,9 @@ def sample_frames(video: Path, count: int = 5, width: int = 192) -> list[Image.I
 
 
 def check_clip(video: Path, keyframe: Path, sheet: Path | None = None, samples: int = 5) -> dict:
-    """{drift, drift_min_frame, sheet, ok, thresholds, notes[]}: does the clip still look like its reference keyframe (and the sheet's colours)?"""
+    """`{drift, drift_min_frame, sheet, ok, thresholds, notes[]}` سنجشِ ثباتِ شخصیت در یک کلیپ.
+
+    {drift, drift_min_frame, sheet, ok, thresholds, notes[]}: does the clip still look like its reference keyframe (and the sheet's colours)?"""
     frames = sample_frames(video, samples)
     notes: list[str] = []
     if not frames:

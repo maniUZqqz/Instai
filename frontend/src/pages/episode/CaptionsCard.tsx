@@ -8,7 +8,10 @@ import { Badge, Button, Card, Notice } from '../../components/ui'
 import { useAction, useQuery } from '../../hooks'
 import { useI18n } from '../../i18n'
 
-/** The captions of ONE episode: the page's choice shows through until the episode picks its own; changing it re-joins the video (keyframes, narration and shot clips are reused). */
+/**
+ * زیرنویسِ یک قسمت: تا قسمت انتخابِ خودش را نکند انتخابِ صفحه دیده می‌شود؛ تغییرش ویدئو را دوباره می‌چسباند (کی‌فریم‌ها، گفتار و ...).
+ * The captions of ONE episode: the page's choice shows through until the episode picks its own; changing it re-joins the video (keyframes, narration and shot clips are reused).
+ */
 export function CaptionsCard({ ep, locked, onChanged }: { ep: Episode; locked: boolean; onChanged: () => void }) {
   const { t, lang } = useI18n()
   const act = useAction()

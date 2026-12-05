@@ -53,7 +53,9 @@ class AgentResult:
 
 
 def extract_json(text: str) -> Any:
-    """Pull the first JSON object/array out of a model answer (handles ```json fences and chatter around it)."""
+    """اولین شیء/آرایهٔ JSON را از جوابِ مدل بیرون می‌کشد (حصارهای ```json و حرف‌های دورِ آن را تحمل می‌کند).
+
+    Pull the first JSON object/array out of a model answer (handles ```json fences and chatter around it)."""
     text = (text or "").strip()
     m = _FENCE.search(text)
     candidates = [m.group(1).strip()] if m else []

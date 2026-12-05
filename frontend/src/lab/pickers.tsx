@@ -25,7 +25,10 @@ function useParamSetter() {
   return { params, set }
 }
 
-/** Page picker kept in the URL (?page=). Renders `children(page)` once a page is chosen; shows the empty state itself. */
+/**
+ * انتخابگرِ صفحه که در آدرس (?page=) نگه داشته می‌شود؛ وقتی صفحه‌ای انتخاب شد `children(page)` را رندر می‌کند و خودش حالتِ خالی را نشان می‌دهد.
+ * Page picker kept in the URL (?page=). Renders `children(page)` once a page is chosen; shows the empty state itself.
+ */
 export function PagePicker({ children, extra }: { children: (page: PageLite) => ReactNode; extra?: ReactNode }) {
   const { s } = useL()
   const { params, set } = useParamSetter()
@@ -49,12 +52,18 @@ export function PagePicker({ children, extra }: { children: (page: PageLite) => 
   )
 }
 
-/** Page + episode pickers kept in the URL (?page=&episode=). */
+/**
+ * انتخابگرِ صفحه + قسمت که در آدرس (?page=&episode=) نگه داشته می‌شود.
+ * Page + episode pickers kept in the URL (?page=&episode=).
+ */
 export function EpisodePicker({ children }: { children: (page: PageLite, episode: EpisodeBrief) => ReactNode }) {
   return <PagePicker>{(page) => <EpisodeForPage page={page}>{children}</EpisodeForPage>}</PagePicker>
 }
 
-/** Episode picker (?episode=) for an already chosen page. */
+/**
+ * انتخابگرِ قسمت (?episode=) برای صفحه‌ای که قبلاً انتخاب شده است.
+ * Episode picker (?episode=) for an already chosen page.
+ */
 export function EpisodeForPage({ page, children }: { page: PageLite; children: (page: PageLite, episode: EpisodeBrief) => ReactNode }) {
   const { params, set } = useParamSetter()
   return <EpisodeSelect page={page} params={params} set={set}>{children}</EpisodeSelect>

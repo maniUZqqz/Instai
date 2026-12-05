@@ -102,14 +102,18 @@ def page_targets(request, pk):
 
 @api_view(["GET"])
 def delivery_networks(request):
-    """The nine networks (size, frame rate, quality, length limit, safe zone, loudness: all approximate), the loudness profiles and the shapes the assembly can render."""
+    """نُه شبکه (اندازه، نرخِ فریم، کیفیت، سقفِ طول، ناحیهٔ امن، بلندیِ صدا ...).
+
+    The nine networks (size, frame rate, quality, length limit, safe zone, loudness: all approximate), the loudness profiles and the shapes the assembly can render."""
     return Response({"networks": delivery.catalogue(), "loudness_profiles": loudness.catalogue(), "rerender_aspects": list(delivery.RERENDER_ASPECTS),
                      "legacy": delivery.LEGACY_PLATFORM})
 
 
 @api_view(["GET", "POST"])
 def publication_delivery(request, pk):
-    """What the package of this publication will hold (the networks of the page's targets with their status and the reason for any missing file) and the caption check.
+    """بستهٔ این انتشار چه خواهد داشت (شبکه‌های هدف‌های صفحه با وضع و دلیلِ فایلِ ناموجود).
+
+    What the package of this publication will hold (the networks of the page's targets with their status and the reason for any missing file) and the caption check.
     POST {caption, hashtags} checks a DRAFT text (what is typed in the box, not yet saved)."""
     from . import delivery_package as dp
 

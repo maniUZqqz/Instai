@@ -49,7 +49,9 @@ def _tehran():
 
 
 def enabled() -> bool:
-    """True when the insight section is switched on for this process (`INSIGHT_ENABLED`, from `INSTAI_INSIGHT=1` or the light mode)."""
+    """آیا بخشِ «کنترل بازدید» برای این پردازه روشن است (`INSIGHT_ENABLED` از `INSTAI_INSIGHT=1`).
+
+    True when the insight section is switched on for this process (`INSIGHT_ENABLED`, from `INSTAI_INSIGHT=1` or the light mode)."""
     return bool(getattr(settings, "INSIGHT_ENABLED", False))
 
 

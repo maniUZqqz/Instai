@@ -20,7 +20,9 @@ from . import hardware, runtime
 
 @api_view(["GET"])
 def health(request):
-    """Cheap liveness + readiness: database, worker heartbeat, ffmpeg, free disk."""
+    """سلامتِ ارزان: زنده‌بودن و آماده‌بودن (`/api/health`)؛ نسخه و وضعیتِ دیتابیس.
+
+    Cheap liveness + readiness: database, worker heartbeat, ffmpeg, free disk."""
     db_ok, workers = True, 0
     try:
         from instai.jobs.models import Worker
@@ -100,7 +102,9 @@ def api_not_found(request, rest=""):
 
 
 def spa(request):
-    """Single-page app shell. Unknown non-API paths return index.html so client-side routes survive a reload."""
+    """پوستهٔ برنامهٔ تک‌صفحه‌ای (index.html ساخته‌شدهٔ رابط) برای هر آدرسِ صفحه‌های رابط.
+
+    Single-page app shell. Unknown non-API paths return index.html so client-side routes survive a reload."""
     index = Path(settings.UI_DIR) / "index.html"
     if not index.is_file():
         return HttpResponse("<h1>InstAI</h1><p>The UI is not built yet (instai/static/app/index.html is missing). "

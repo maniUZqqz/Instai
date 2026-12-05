@@ -6,7 +6,10 @@ import type { Catalog } from './types'
 
 const GB = 1024 ** 3
 
-/** What a download of `need` bytes to this PC means for its disk: does it fit (with the spare the server insists on), and is it big enough to ask «are you sure?». */
+/**
+ * معنیِ دانلودِ `need` بایت برای دیسکِ این رایانه: جا می‌شود (با فضای ذخیره‌ای که سرور می‌خواهد) و آیا آن‌قدر بزرگ است که پرسشِ «مطمئنید؟» لازم باشد.
+ * What a download of `need` bytes to this PC means for its disk: does it fit (with the spare the server insists on), and is it big enough to ask «are you sure?».
+ */
 export function diskState(cat: Catalog, need: number, local: boolean) {
   const free = cat.free_bytes ?? null
   const spare = cat.spare_bytes ?? 2 * GB
@@ -15,7 +18,10 @@ export function diskState(cat: Catalog, need: number, local: boolean) {
   return { free, spare, big, fits: !known || need + spare <= (free as number), large: local && need >= big }
 }
 
-/** The free space of this PC's disk, and - when the chosen download would not fit - a plain warning (the server refuses it too). */
+/**
+ * فضای خالیِ دیسکِ این رایانه و، اگر دانلودِ انتخاب‌شده جا نشود، هشدارِ ساده (سرور هم آن را رد می‌کند).
+ * The free space of this PC's disk, and - when the chosen download would not fit - a plain warning (the server refuses it too).
+ */
 export function DiskNote({ cat, need, local }: { cat: Catalog; need: number; local: boolean }) {
   const { t, f } = useI18n()
   const d = diskState(cat, need, local)

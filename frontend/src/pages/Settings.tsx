@@ -36,6 +36,7 @@ export default function Settings() {
 }
 
 // ---------------------------------------------------------------- demo mode
+/** کارتِ حالتِ نمایشی (demo). */
 function DemoCard({ s, onChanged }: { s: SettingsPayload; onChanged: (p: SettingsPayload) => void }) {
   const { t } = useI18n()
   const { refreshDemo } = useApp()
@@ -62,6 +63,7 @@ function DemoCard({ s, onChanged }: { s: SettingsPayload; onChanged: (p: Setting
 }
 
 // ---------------------------------------------------------------- providers and services
+/** کارتِ ارائه‌دهنده‌ها و سرویس‌ها. */
 function ServicesCard({ s, onSaved }: { s: SettingsPayload; onSaved: (p: SettingsPayload) => void }) {
   const { t, tr } = useI18n()
   const { refreshDemo } = useApp()
@@ -213,6 +215,7 @@ function ServicesCard({ s, onSaved }: { s: SettingsPayload; onSaved: (p: Setting
 }
 
 // ---------------------------------------------------------------- models, downloads, licences: one place each (this page keeps only the settings)
+/** کارتِ پیوند به مدل‌ها، دانلودها و مجوزها: هر کدام یک جای مشخص دارند (این صفحه فقط تنظیم‌ها را نگه می‌دارد). */
 function ModelsLinkCard() {
   const { t } = useI18n()
   return (
@@ -229,6 +232,7 @@ function ModelsLinkCard() {
 }
 
 // ---------------------------------------------------------------- workers, presets, storage
+/** کارتِ کارگرها، پریست‌ها و ذخیره‌سازی. */
 function WorkersCard() {
   const { t, f } = useI18n()
   const q = useQuery<Monitor>('/monitor', { interval: 5000 })

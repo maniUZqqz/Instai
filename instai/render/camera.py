@@ -40,7 +40,9 @@ def oversample(width: int) -> float:
 
 
 def ken_burns(move: str, intensity: float, frames: int, width: int, height: int, fps: int, *, src_label: str = "") -> str:
-    """Filter chain: still image -> `frames` frames of camera motion at width x height."""
+    """زنجیرهٔ فیلتر: تصویرِ ثابت ⇐ `frames` فریم حرکتِ دوربین در width × height.
+
+    Filter chain: still image -> `frames` frames of camera motion at width x height."""
     k = oversample(width)
     w2, h2 = int(width * k) // 2 * 2, int(height * k) // 2 * 2
     z, x, y = _expr(move if move in MOVES else "zoom_in", frames, zmax(intensity))
@@ -49,7 +51,9 @@ def ken_burns(move: str, intensity: float, frames: int, width: int, height: int,
 
 
 def parallax(move: str, intensity: float, frames: int, width: int, height: int, fps: int) -> str:
-    """Two-layer parallax: background [0:v] moves slowly, foreground [1:v] (RGBA cut-out) moves faster; returns a filter_complex
+    """پارالاکسِ دولایه: پس‌زمینه [0:v] آهسته و پیش‌زمینه [1:v] (برشِ RGBA) سریع‌تر حرکت می‌کند.
+
+    Two-layer parallax: background [0:v] moves slowly, foreground [1:v] (RGBA cut-out) moves faster; returns a filter_complex
     that reads inputs 0 (background) and 1 (foreground) and outputs [out]."""
     k = oversample(width)
     w2, h2 = int(width * k) // 2 * 2, int(height * k) // 2 * 2

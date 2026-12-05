@@ -53,7 +53,9 @@ WAIT_TEXT_EN = {
 
 @retry_on_lock
 def log_job(job: Job | int, message: str, level: str = "info", dedupe: bool = False, *, code: str = "", params: dict | None = None) -> None:
-    """One line in the job's log. `dedupe` skips it when it is one of the job's last six lines (a job that waits and looks again every
+    """یک خط در لاگِ کار.
+
+    One line in the job's log. `dedupe` skips it when it is one of the job's last six lines (a job that waits and looks again every
     15 seconds must not write the same two lines a thousand times)."""
     jid = job.pk if isinstance(job, Job) else job
     message = str(message)[:4000]
@@ -106,7 +108,9 @@ def enqueue(kind: str, payload: dict | None = None, *, resource: str | None = No
 
 @retry_on_lock
 def claim(worker: str, resources: tuple[str, ...], lease_sec: int = 90) -> Job | None:
-    """Atomically take the best queued job (highest priority, oldest first) whose time has come (and whose window is open)."""
+    """بهترین کارِ صف (بیشترین اولویت، قدیمی‌تر اول) را که وقتش رسیده (و بازه‌اش باز است) به‌صورتِ اتمی برمی‌دارد.
+
+    Atomically take the best queued job (highest priority, oldest first) whose time has come (and whose window is open)."""
     now = timezone.now()
     cands = list(Job.objects.filter(status=Job.QUEUED, resource__in=resources, run_after__lte=now)
                  .order_by("-priority", "id").values_list("pk", "window")[:10])
@@ -134,7 +138,9 @@ def models_attempts_plus_one():
 
 @retry_on_lock
 def heartbeat(job: Job, worker: str, lease_sec: int = 90) -> bool:
-    """Extend the lease. Returns False when the job no longer belongs to this worker."""
+    """اجاره را تمدید می‌کند؛ اگر کار دیگر مالِ این کارگر نیست False می‌دهد.
+
+    Extend the lease. Returns False when the job no longer belongs to this worker."""
     now = timezone.now()
     n = Job.objects.filter(pk=job.pk, status=Job.RUNNING, lease_owner=worker).update(heartbeat_at=now,
                                                                                     lease_expires=now + timedelta(seconds=lease_sec))
@@ -155,7 +161,9 @@ def set_waiting(job: Job, reason: str) -> None:
 
 @retry_on_lock
 def set_live(job: Job, live: dict) -> None:
-    """What the job is doing right now (phase, model, device, tokens, step ...), read by jobs/describe.py for the queue screen."""
+    """آنچه کار الان می‌کند (فاز، مدل، دستگاه، توکن، گام ...) که `jobs/describe.py` برای صفحهٔ صف می‌خواند.
+
+    What the job is doing right now (phase, model, device, tokens, step ...), read by jobs/describe.py for the queue screen."""
     Job.objects.filter(pk=job.pk).update(live=live)
 
 
@@ -180,7 +188,9 @@ def complete(job: Job, result: dict | None, gpu_seconds: float = 0.0) -> None:
 
 @retry_on_lock
 def fail(job: Job, error: str, *, retryable: bool = True, code: str = "job_failed") -> str:
-    """Retry with exponential backoff while attempts remain, otherwise fail for good. Returns the new status."""
+    """تا وقتی تلاش مانده با عقب‌نشینیِ نمایی دوباره امتحان می‌کند، وگرنه برای همیشه شکست می‌دهد.
+
+    Retry with exponential backoff while attempts remain, otherwise fail for good. Returns the new status."""
     job.refresh_from_db()
     now = timezone.now()
     if retryable and job.attempts < job.max_attempts and not job.cancel_requested:
@@ -210,7 +220,9 @@ def mark_cancelled(job: Job) -> None:
 
 @retry_on_lock
 def request_cancel(job: Job) -> Job:
-    """Queued jobs (also the ones waiting for a computer) are cancelled at once; running jobs stop at their next checkpoint."""
+    """کارهای صف (و منتظرِ رایانه) همان‌دم لغو می‌شوند؛ کارِ در حال اجرا با درخواست لغو می‌شود.
+
+    Queued jobs (also the ones waiting for a computer) are cancelled at once; running jobs stop at their next checkpoint."""
     job.refresh_from_db()
     if job.status == Job.QUEUED:
         n = Job.objects.filter(pk=job.pk, status=Job.QUEUED).update(status=Job.CANCELLED, cancel_requested=True, finished_at=timezone.now(),
@@ -238,7 +250,9 @@ def requeue(job: Job, *, reset_attempts: bool = False) -> Job:
 # ------------------------------------------------------------------ waiting (not failing)
 
 def wait_code_of(err: BaseException) -> str:
-    """The waiting code of a provider error ("" = a real error): an explicit `wait`, else its own code when that is a waiting one."""
+    """کدِ «انتظارِ» یک خطای ارائه‌دهنده (رشتهٔ خالی = خطای واقعی).
+
+    The waiting code of a provider error ("" = a real error): an explicit `wait`, else its own code when that is a waiting one."""
     w = getattr(err, "wait", "") or ""
     if w:
         return w
@@ -247,14 +261,18 @@ def wait_code_of(err: BaseException) -> str:
 
 
 def wait_reason_text(code: str, detail: str = "") -> str:
-    """The plain Persian line the queue shows for a waiting job (the provider's own Persian line, else the code's standard text)."""
+    """خطِ فارسیِ ساده‌ای که صف برای کارِ منتظر نشان می‌دهد (خطِ فارسیِ خودِ ارائه‌دهنده، وگرنه جملهٔ استانداردِ کد).
+
+    The plain Persian line the queue shows for a waiting job (the provider's own Persian line, else the code's standard text)."""
     first = (detail or "").strip().splitlines()[0] if (detail or "").strip() else ""
     return (first or WAIT_TEXT_FA.get(code, "منتظر آماده شدن منبع مورد نیاز."))[:200]
 
 
 @retry_on_lock
 def defer(job: Job, reason: str, code: str, *, delay: float | None = None, run_after=None, since=None, count: bool = True) -> str:
-    """Put a RUNNING job back in the queue to wait for a computer / service / the clock. It is NOT a failed attempt: the attempt the claim
+    """یک کارِ در حال اجرا را دوباره به صف برمی‌گرداند تا منتظر رایانه / سرویس / ساعت بماند.
+
+    Put a RUNNING job back in the queue to wait for a computer / service / the clock. It is NOT a failed attempt: the attempt the claim
     took is given back. Returns the new status (QUEUED, or CANCELLED when the owner cancelled meanwhile, or FAILED when the optional
     maximum wait the owner set is over). `count=False` is for planned pauses (the night window closed): not counted as a "wait", but
     still no attempt is used."""
@@ -283,13 +301,17 @@ def defer(job: Job, reason: str, code: str, *, delay: float | None = None, run_a
 
 @retry_on_lock
 def wake_waiting(codes=("worker_offline", "worker_lost")) -> int:
-    """A computer just came back: the jobs waiting for it look again now instead of after their pause."""
+    """یک رایانه تازه برگشته: کارهای منتظرش را بیدار می‌کند.
+
+    A computer just came back: the jobs waiting for it look again now instead of after their pause."""
     now = timezone.now()
     return Job.objects.filter(status=Job.QUEUED, wait_code__in=codes, run_after__gt=now).update(run_after=now)
 
 
 def reap_expired() -> int:
-    """Jobs whose worker process vanished (lease expired): back to the queue WITHOUT using an attempt, up to MAX_LOST_FREE times;
+    """کارهایی که پردازهٔ کارگرشان ناپدید شده (اجاره منقضی) را برمی‌گرداند.
+
+    Jobs whose worker process vanished (lease expired): back to the queue WITHOUT using an attempt, up to MAX_LOST_FREE times;
     after that the death counts as a failed attempt (a job that crashes the worker every time must not loop forever)."""
     now = timezone.now()
     n = 0

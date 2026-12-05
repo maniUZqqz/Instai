@@ -27,7 +27,9 @@ def ink(text: str, key: str, weight: int, basic: bool, px: int = 80) -> Image.Im
 
 
 def test_every_bundled_font_draws_every_persian_letter_form_with_the_builtin_shaper():
-    """The shaped string of a pangram: no letter may come out as the empty box of a missing glyph or as nothing at all."""
+    """رشتهٔ شکل‌گرفتهٔ یک pangram با هر فونتِ همراه و شکل‌دهندهٔ داخلی کشیده می‌شود.
+
+    The shaped string of a pangram: no letter may come out as the empty box of a missing glyph or as nothing at all."""
     text = "ژاله پنجشنبه چگونه گل‌های زردِ کوچک را در باغ دید؟ ۱۲۳۴۵۶۷۸۹۰ لا"
     shaped = fa_text.shape(text)
     for key in typo.FONTS:
@@ -74,7 +76,9 @@ def test_raqm_and_the_builtin_shaper_draw_nearly_the_same_picture(key, weight):
 
 
 def test_the_cover_title_is_the_same_with_both_shapers():
-    """The whole engine, not just one line: the title box of a rendered cover has the same size in both layouts."""
+    """کلِ موتور، نه فقط یک خط: عنوانِ کاور با هر دو شکل‌دهنده یکی است.
+
+    The whole engine, not just one line: the title box of a rendered cover has the same size in both layouts."""
     from instai.covers.engine import fixtures
     from instai.covers.engine import render as R
     from instai.covers.engine.styles import STYLES

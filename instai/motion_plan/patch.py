@@ -31,7 +31,9 @@ TOP_KEYS = {"style", "theme", "size", "fps", "lang", "digits", "platform", "inte
 
 
 class PatchError(ValueError):
-    """An invalid patch; `str(e)` is Persian, `e.en` the English text."""
+    """وصلهٔ نامعتبر؛ `str(e)` فارسی و `e.en` متنِ انگلیسی است.
+
+    An invalid patch; `str(e)` is Persian, `e.en` the English text."""
 
     def __init__(self, fa: str, en: str = ""):
         """پیامِ فارسی/انگلیسیِ خطای patch را نگه می‌دارد."""
@@ -131,7 +133,9 @@ def _idx(plan: dict, v, name="index") -> int:
 
 
 def split_scene(sc: dict) -> list:
-    """A many-item scene => two scenes of the same type (half the items each); a scene without enough items => the same scene."""
+    """صحنهٔ پرمورد ⇐ دو صحنه از همان نوع (هرکدام نیمی از موردها).
+
+    A many-item scene => two scenes of the same type (half the items each); a scene without enough items => the same scene."""
     if sc.get("type") not in SPLITTABLE:        # a chart or a sequence loses its meaning in halves: only independent items are split
         return [sc]
     comp = components.get(sc.get("type", ""))
@@ -211,7 +215,9 @@ def _apply_one(plan: dict, op: dict) -> None:
 
 
 def apply_patch(spec: dict, ops, *, max_total: float = specs.MAX_TOTAL_S, notes: list | None = None, allowed_sources=None, kit: dict | None = None) -> dict:
-    """The new validated plan; the input spec stays untouched. An error => PatchError (nothing is applied)."""
+    """طرحِ تازهٔ معتبر.
+
+    The new validated plan; the input spec stays untouched. An error => PatchError (nothing is applied)."""
     if isinstance(ops, dict):
         ops = [ops]
     if not isinstance(ops, list) or not ops:
@@ -238,7 +244,9 @@ def _strip(s: dict) -> dict:
 
 
 def diff_summary(before: dict, after: dict) -> list:
-    """A short list of what changed: [{fa, en}]."""
+    """فهرستِ کوتاهِ آنچه عوض شد.
+
+    A short list of what changed: [{fa, en}]."""
     out = []
     if len(before["scenes"]) != len(after["scenes"]):
         out.append({"fa": f"تعداد صحنه‌ها {len(before['scenes'])} ⇐ {len(after['scenes'])}", "en": f"scenes {len(before['scenes'])} -> {len(after['scenes'])}"})
@@ -281,7 +289,9 @@ def _norm(t: str) -> str:
 
 
 def _targets(text: str, n: int) -> list:
-    """Which scenes? «scene two», «scene 3», «last scene», «all scenes» (and the Persian forms); default: all (or the first when a title is meant)."""
+    """کدام صحنه‌ها؟ «صحنهٔ دو»، «scene 3»، «صحنهٔ آخر»، «همهٔ صحنه‌ها» (و شکل‌های فارسی).
+
+    Which scenes? «scene two», «scene 3», «last scene», «all scenes» (and the Persian forms); default: all (or the first when a title is meant)."""
     t = _norm(text)
     if re.search(r"(همه|تمام|هر)\s*(ی)?\s*صحنه", t) or "همه جا" in t or re.search(r"\ball (the )?scenes\b|\bevery scene\b|\beverywhere\b", t):
         return list(range(n))
@@ -316,7 +326,9 @@ def _warm(hexc: str, amount: float) -> str:
 
 
 def rules_patch(text: str, plan: dict, lang: str = "fa") -> dict:
-    """A command in Persian or English => {"ops": [...], "say": "one sentence", "say_fa", "say_en"} or {"ops": [], "say": "I did not understand ..."}. Common phrases only."""
+    """یک فرمانِ فارسی یا انگلیسی ⇐ `{"ops": [...]}` به‌صورتِ قاعده‌ای (بدونِ مدل).
+
+    A command in Persian or English => {"ops": [...], "say": "one sentence", "say_fa", "say_en"} or {"ops": [], "say": "I did not understand ..."}. Common phrases only."""
     t = _norm(text)
     n = len(plan["scenes"])
     tg = _targets(t, n)

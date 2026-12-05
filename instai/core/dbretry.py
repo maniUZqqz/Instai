@@ -29,7 +29,9 @@ MAX_DELAY = 4.0
 
 
 def is_lock_error(exc: BaseException) -> bool:
-    """A SQLite lock error (not every OperationalError: "no such table" must still fail at once)."""
+    """آیا این خطا قفلِ SQLite است (نه هر OperationalErrorی).
+
+    A SQLite lock error (not every OperationalError: "no such table" must still fail at once)."""
     return isinstance(exc, OperationalError) and any(m in str(exc).lower() for m in _MARKS)
 
 
@@ -54,7 +56,9 @@ def call_with_retry(fn, *args, _tries: int | None = None, _what: str = "", **kwa
 
 
 def retry_on_lock(fn=None, *, tries: int | None = None):
-    """Decorator for a short, repeatable write (one UPDATE, or a few writes that can safely run twice)."""
+    """دکوراتور برای یک نوشتنِ کوتاهِ تکرارپذیر (یک UPDATE یا چند نوشتنی که دوبار اجرا شدنشان بی‌خطر است)؛ با قفل بودنِ دیتابیس دوباره تلاش می‌کند.
+
+    Decorator for a short, repeatable write (one UPDATE, or a few writes that can safely run twice)."""
     def deco(f):
         """دکوراتورِ ساخته‌شده؛ تابع را در `call_with_retry` می‌پیچد."""
         @functools.wraps(f)

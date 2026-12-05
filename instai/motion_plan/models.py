@@ -11,7 +11,9 @@ from django.db import models
 
 
 class MotionPlan(models.Model):
-    """The live plan. `spec` is always valid (it went through specs.normalize_spec); `cursor` is the number of the version it equals."""
+    """طرحِ زنده؛ `spec` همیشه معتبر است (از `specs.normalize_spec` گذشته).
+
+    The live plan. `spec` is always valid (it went through specs.normalize_spec); `cursor` is the number of the version it equals."""
 
     shot = models.ForeignKey("story.Shot", null=True, blank=True, related_name="motion_plans", on_delete=models.CASCADE)
     title = models.CharField(max_length=200, blank=True, default="")
@@ -31,7 +33,9 @@ class MotionPlan(models.Model):
 
 
 class MotionPlanRev(models.Model):
-    """One version of a plan: every change (the owner, the chat, the model, an automatic fix of the QA or of the critique) is one; undo and redo only move the cursor."""
+    """یک نسخه از یک طرح.
+
+    One version of a plan: every change (the owner, the chat, the model, an automatic fix of the QA or of the critique) is one; undo and redo only move the cursor."""
 
     plan = models.ForeignKey(MotionPlan, related_name="revs", on_delete=models.CASCADE)
     n = models.IntegerField()

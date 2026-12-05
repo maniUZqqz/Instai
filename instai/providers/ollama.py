@@ -50,7 +50,9 @@ PLACEMENT_TO_DEVICE = {"gpu": "gpu", "mixed": "mixed", "cpu": "cpu"}
 
 
 class _Conn(Exception):
-    """The connection could not be made or broke (before or during the answer)."""
+    """اتصال برقرار نشد یا (پیش از پاسخ یا حینِ آن) قطع شد.
+
+    The connection could not be made or broke (before or during the answer)."""
 
     def __init__(self, err: BaseException, got_tokens: bool = False):
         """خطای اتصال و اینکه پیش از آن توکنی رسیده بود یا نه را نگه می‌دارد."""
@@ -82,7 +84,9 @@ def _fa_num(n) -> str:
 
 
 def _job_context():
-    """The running job's context, or None (no job: tests, scripts, the settings test button, a worker PC without a database)."""
+    """بافتِ کارِ در حال اجرا یا None (بدونِ کار).
+
+    The running job's context, or None (no job: tests, scripts, the settings test button, a worker PC without a database)."""
     try:
         from instai.jobs import context as jobctx
 
@@ -92,7 +96,9 @@ def _job_context():
 
 
 class _Watch(threading.Thread):
-    """Polls /api/ps while a request is in flight, so the queue can say 'model loaded, 38% on GPU' before the first token arrives.
+    """تا وقتی درخواست در جریان است `/api/ps` را می‌پرسد تا صف پیش از اولین توکن بگوید «مدل بار شد، ۳۸٪ روی GPU».
+
+    Polls /api/ps while a request is in flight, so the queue can say 'model loaded, 38% on GPU' before the first token arrives.
     Touches no database (the job thread applies what it finds)."""
 
     def __init__(self, base_url: str, model: str, first_delay: float = 1.0, interval: float = 2.5):
@@ -155,7 +161,9 @@ class OllamaProvider(TextProvider):
         return o
 
     def tuned(self, mdl: str) -> dict | None:
-        """The GPU plan for this model (context that keeps it completely on the graphics card, all layers); None when switched off
+        """طرحِ GPU برای این مدل (زمینه‌ای که مدل را کامل روی کارت نگه می‌دارد، همهٔ لایه‌ها).
+
+        The GPU plan for this model (context that keeps it completely on the graphics card, all layers); None when switched off
         (INSTAI_OLLAMA_AUTOTUNE=0) or when there is nothing to base it on."""
         if str(os.environ.get("INSTAI_OLLAMA_AUTOTUNE", "1")).strip().lower() in ("0", "false", "no", "off"):
             return None
@@ -186,7 +194,9 @@ class OllamaProvider(TextProvider):
             return None
 
     def default_choice(self) -> dict:
-        """The model used when none was chosen: {model, partial, reason_fa, reason_en} (see ollama_fit.pick_default). Cached per provider."""
+        """مدلی که وقتی چیزی انتخاب نشده به کار می‌رود.
+
+        The model used when none was chosen: {model, partial, reason_fa, reason_en} (see ollama_fit.pick_default). Cached per provider."""
         if self._default is None:
             vram = self._vram_mb()
             models = ollama_fit.fetch_models(self.base_url, self.num_ctx, vram)
@@ -201,7 +211,9 @@ class OllamaProvider(TextProvider):
         return self._default
 
     def effective_model(self) -> str:
-        """The model a call will really use (the chosen one, else the default pick)."""
+        """مدلی که فراخوانی واقعاً به کار می‌برد (انتخاب‌شده، وگرنه پیش‌فرضِ برگزیده).
+
+        The model a call will really use (the chosen one, else the default pick)."""
         return self._model or self.default_choice()["model"]
 
     def _pick_model(self, model: str | None) -> str:
@@ -211,7 +223,9 @@ class OllamaProvider(TextProvider):
     # ---- chat
     def generate(self, messages, *, schema=None, temperature=0.4, max_tokens=4096, task=None, meta=None,
                  model=None, timeout=None, idle_timeout=None) -> LLMResult:
-        """`timeout` = most seconds to wait for the FIRST token (model loading + reading the prompt); `idle_timeout` = most silence
+        """`timeout` = بیشترین ثانیه برای منتظرِ اولین توکن (بارِ مدل + خواندنِ پرامپت)؛ متن را تولید می‌کند.
+
+        `timeout` = most seconds to wait for the FIRST token (model loading + reading the prompt); `idle_timeout` = most silence
         between tokens afterwards. There is no limit on the total time: a long answer is fine while tokens keep coming (the job's own
         timeout and the cancel button still apply)."""
         ctx = _job_context()
@@ -483,7 +497,9 @@ class OllamaProvider(TextProvider):
             return []
 
     def pull(self, model: str, on_progress=None, should_stop=None) -> dict:
-        """Download a model into Ollama (its own /api/pull, streamed). Ollama keeps the finished parts of a stopped pull, so a pull that is
+        """یک مدل را در Ollama دانلود می‌کند (با `/api/pull`ِ خودش، جریانی).
+
+        Download a model into Ollama (its own /api/pull, streamed). Ollama keeps the finished parts of a stopped pull, so a pull that is
         stopped (`should_stop()` -> True, e.g. the night window closed) continues where it was the next time. `on_progress(fraction, text)`.
         Returns {"status": "success"}. A refused connection is `ollama_down` (the job waits for Ollama)."""
         try:
@@ -523,7 +539,9 @@ class OllamaProvider(TextProvider):
             r.close()
 
     def unload(self, keep: str | None = None) -> None:
-        """keep_alive 0 for every loaded model except `keep` (frees VRAM for ComfyUI / voice models / another LLM)."""
+        """`keep_alive 0` برای هر مدلِ بارشده جز `keep` (VRAM را برای ComfyUI / مدل‌های صدا / LLMِ دیگر آزاد می‌کند).
+
+        keep_alive 0 for every loaded model except `keep` (frees VRAM for ComfyUI / voice models / another LLM)."""
         for name in self.loaded_models():
             if keep and ollama_fit.same_model(name, keep):
                 continue

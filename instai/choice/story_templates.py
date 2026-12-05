@@ -268,17 +268,23 @@ def get(key: str) -> dict | None:
 
 
 def for_genre(genre: str) -> dict | None:
-    """The ready story that fits a genre key (used when no model answered); None for `custom` / unknown genres."""
+    """داستانِ آمادهٔ مناسبِ یک کلیدِ ژانر (وقتی مدل جواب نداده).
+
+    The ready story that fits a genre key (used when no model answered); None for `custom` / unknown genres."""
     return BY_GENRE.get(genre) if genre != "custom" else None
 
 
 def plan_of(template: dict) -> dict:
-    """The template as a planner answer ({title, posts}) that `services.apply_plan` accepts."""
+    """قالب به‌صورتِ پاسخِ برنامه‌ریز (`{title, posts}`) که `services.apply_plan` می‌پذیرد.
+
+    The template as a planner answer ({title, posts}) that `services.apply_plan` accepts."""
     return {"title": template["title_fa"], "posts": copy.deepcopy(template["posts"])}
 
 
 def listing() -> list[dict]:
-    """Gallery rows for the UI: no post texts, just what a card shows."""
+    """ردیف‌های گالری برای رابط.
+
+    Gallery rows for the UI: no post texts, just what a card shows."""
     out = []
     for t in TEMPLATES:
         ends: dict[str, int] = {}

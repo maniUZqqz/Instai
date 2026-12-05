@@ -15,7 +15,9 @@ pytestmark = [pytest.mark.gpu, pytest.mark.django_db(transaction=True)]
 
 @pytest.fixture(autouse=True)
 def real_services(monkeypatch):
-    """Undo the test-suite defaults: look for the owner's real services at their usual addresses (or INSTAI_* env overrides)."""
+    """پیش‌فرض‌های مجموعهٔ آزمون را برمی‌گرداند تا سرویس‌های واقعی به کار روند.
+
+    Undo the test-suite defaults: look for the owner's real services at their usual addresses (or INSTAI_* env overrides)."""
     from instai.core import settings_store
 
     for k, env, default in (("ollama_url", "INSTAI_REAL_OLLAMA_URL", "http://127.0.0.1:11434"),
@@ -114,7 +116,9 @@ def test_arbiter_unloads_the_llm_before_comfyui_runs():
 
 
 def test_real_comfyui_makes_a_sample_image_of_a_style(api, worker):
-    """The style gallery's real sample (styles.preview) on the owner's own machine."""
+    """نمونهٔ واقعیِ گالریِ سبک (`styles.preview`) روی رایانهٔ خودِ مالک.
+
+    The style gallery's real sample (styles.preview) on the owner's own machine."""
     from instai.core import hardware, settings_store
     from instai.providers.comfy.workflows import workflow_availability
     from instai.styles.models import StylePreview

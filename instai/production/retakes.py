@@ -109,7 +109,9 @@ def run(ctx, retake: Retake) -> dict:
 
 
 def revert(retake: Retake) -> None:
-    """Make the video from before this retake the episode's current video again (the retaken one stays in the history)."""
+    """ویدئوی پیش از این بازسازی را دوباره ویدئوی جاریِ قسمت می‌کند (نسخهٔ بازسازی‌شده در تاریخچه می‌ماند).
+
+    Make the video from before this retake the episode's current video again (the retaken one stays in the history)."""
     if not retake.result_asset_id:
         raise DomainError("conflict", "این بازسازی هنوز نتیجه‌ای ندارد.", http_status=409)
     Asset.objects.filter(pk=retake.result_asset_id).update(is_current=False)

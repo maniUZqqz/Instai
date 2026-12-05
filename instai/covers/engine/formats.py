@@ -65,7 +65,9 @@ class Format:
 
 
 def orientation(size: tuple[int, int]) -> str:
-    """wide: 16:9 and wider · square: close to a square · portrait: 4:5 · tall: 2:3 and taller (story, poster)."""
+    """«wide» = ۱۶:۹ و پهن‌تر؛ «square» = مربع؛ «tall» = عمودی.
+
+    wide: 16:9 and wider · square: close to a square · portrait: 4:5 · tall: 2:3 and taller (story, poster)."""
     w, h = size
     r = w / float(h)
     if r >= 1.3:
@@ -134,7 +136,9 @@ def get(key: str) -> Format:
 
 
 def scaled(fmt: Format, scale: float) -> tuple[int, int]:
-    """Canvas size at a scale (preview = smaller). Always even and at least 80 px."""
+    """اندازهٔ بوم در یک مقیاس (پیش‌نمایش کوچک‌تر).
+
+    Canvas size at a scale (preview = smaller). Always even and at least 80 px."""
     s = max(0.05, float(scale))
     return max(80, int(round(fmt.w * s / 2) * 2)), max(80, int(round(fmt.h * s / 2) * 2))
 

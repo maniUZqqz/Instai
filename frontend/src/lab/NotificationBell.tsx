@@ -14,7 +14,10 @@ export function levelTone(l: NotificationRow['level']): 'ok' | 'warn' | 'err' | 
   return l === 'ok' ? 'ok' : l === 'warn' ? 'warn' : l === 'error' ? 'err' : 'info'
 }
 
-/** Header bell: unread count, a popover with the newest unread notices, mark as read. Polls every 10 s (and only while the tab is visible). */
+/**
+ * زنگِ سربرگ: شمارِ نخوانده‌ها، پنجرهٔ تازه‌ترین اعلان‌ها و «خوانده شد»؛ هر ۱۰ ثانیه (و فقط وقتی برگه دیده می‌شود) می‌پرسد.
+ * Header bell: unread count, a popover with the newest unread notices, mark as read. Polls every 10 s (and only while the tab is visible).
+ */
 export function NotificationBell() {
   const { s, f } = useL()
   const q = useQuery<NotificationsPayload>('/notifications?unread=1&limit=20', { interval: 10000 })

@@ -7,7 +7,9 @@ from django.db import models
 
 
 class FormatTemplate(models.Model):
-    """A user-made development template (built-ins live in code: studio/templates.py). `data` is normalised on read."""
+    """قالبِ توسعهٔ ساخته‌شده توسطِ کاربر (قالب‌های داخلی در کد هستند).
+
+    A user-made development template (built-ins live in code: studio/templates.py). `data` is normalised on read."""
 
     key = models.CharField(max_length=64, unique=True)
     data = models.JSONField(default=dict)
@@ -21,7 +23,9 @@ class FormatTemplate(models.Model):
 
 
 class DevStep(models.Model):
-    """One development step of one series (instantiated from the series' template). `data` is step-specific."""
+    """یک گامِ توسعهٔ یک سریال (از قالبِ سریال ساخته می‌شود).
+
+    One development step of one series (instantiated from the series' template). `data` is step-specific."""
 
     STATUS = [("todo", "todo"), ("active", "active"), ("review", "review"), ("done", "done"), ("skipped", "skipped")]
     series = models.ForeignKey("story.Series", related_name="dev_steps", on_delete=models.CASCADE)
@@ -42,7 +46,9 @@ class DevStep(models.Model):
 
 
 class Idea(models.Model):
-    """A card on a brainstorm board. AI and humans both add cards; every card can be edited, merged, rated, rejected, approved."""
+    """یک کارت روی تختهٔ طوفانِ فکری.
+
+    A card on a brainstorm board. AI and humans both add cards; every card can be edited, merged, rated, rejected, approved."""
 
     AUTHORS = [("ai", "ai"), ("human", "human"), ("merged", "merged"), ("refined", "refined")]
     STATUS = [("proposed", "proposed"), ("liked", "liked"), ("approved", "approved"), ("rejected", "rejected"), ("merged", "merged")]
@@ -71,7 +77,9 @@ class Idea(models.Model):
 
 
 class ResearchDoc(models.Model):
-    """Research of a series: `canon` (a real series), `topic` (an explainer topic). Content is structured; items cite Source ids."""
+    """پژوهشِ یک سریال.
+
+    Research of a series: `canon` (a real series), `topic` (an explainer topic). Content is structured; items cite Source ids."""
 
     KINDS = [("canon", "canon"), ("topic", "topic")]
     series = models.ForeignKey("story.Series", related_name="research_docs", on_delete=models.CASCADE)
@@ -92,7 +100,9 @@ class ResearchDoc(models.Model):
 
 
 class SeriesBible(models.Model):
-    """The series bible: one structured document per series; approval is a gate."""
+    """کتابِ سریال: یک سندِ ساخت‌یافته برای هر سریال.
+
+    The series bible: one structured document per series; approval is a gate."""
 
     series = models.OneToOneField("story.Series", related_name="bible", on_delete=models.CASCADE)
     data = models.JSONField(default=dict, blank=True)
@@ -103,7 +113,9 @@ class SeriesBible(models.Model):
 
 
 class DesignSheet(models.Model):
-    """Pre-production design material: model sheets, expressions, backgrounds, props and the colour script.
+    """موادِ طراحیِ پیش‌تولید.
+
+    Pre-production design material: model sheets, expressions, backgrounds, props and the colour script.
     The image is optional (it is rendered by the production side); the PROMPT is what the director approves."""
 
     KINDS = [("character", "character"), ("expression", "expression"), ("background", "background"), ("prop", "prop"), ("colour_script", "colour_script")]
@@ -132,7 +144,9 @@ class DesignSheet(models.Model):
 
 
 class RetakeRequest(models.Model):
-    """A director's note that sends ONE shot back (the rest of the episode is untouched)."""
+    """یادداشتِ کارگردان که فقط یک شات را برمی‌گرداند (بقیهٔ قسمت دست‌نخورده است).
+
+    A director's note that sends ONE shot back (the rest of the episode is untouched)."""
 
     SCOPES = [("keyframe", "keyframe"), ("narration", "narration"), ("clip", "clip"), ("all", "all")]
     episode = models.ForeignKey("story.Episode", related_name="retake_requests", on_delete=models.CASCADE)
@@ -151,7 +165,9 @@ class RetakeRequest(models.Model):
 
 
 class StageDoc(models.Model):
-    """One stage of the studio ladder for a series (episode = None) or one episode: which version is current, which one the owner approved, and what the
+    """یک مرحلهٔ نردبانِ استودیو برای یک سریال (episode = None) یا یک قسمت.
+
+    One stage of the studio ladder for a series (episode = None) or one episode: which version is current, which one the owner approved, and what the
     approval was based on (the approved versions of the stages it needs). A new version of an upstream stage makes this one `stale` until it is looked at again."""
 
     series = models.ForeignKey("story.Series", related_name="stage_docs", on_delete=models.CASCADE)
@@ -176,7 +192,9 @@ class StageDoc(models.Model):
 
 
 class StageVersion(models.Model):
-    """One saved output of a stage. Versions are never edited or deleted: an edit, a model run and a restore each add a new one."""
+    """یک خروجیِ ذخیره‌شدهٔ یک مرحله.
+
+    One saved output of a stage. Versions are never edited or deleted: an edit, a model run and a restore each add a new one."""
 
     doc = models.ForeignKey(StageDoc, related_name="versions", on_delete=models.CASCADE)
     number = models.IntegerField()

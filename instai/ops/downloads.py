@@ -32,7 +32,9 @@ OLLAMA_SUGGESTIONS = [
 
 
 def titles(job: Job) -> tuple[str, str]:
-    """(Persian, English) title of a download job, built from what it fetches and where (the stored `title` is only Persian)."""
+    """عنوانِ (فارسی، انگلیسی) یک کارِ دانلود، از آنچه می‌گیرد و مقصدش (عنوانِ ذخیره‌شده فقط فارسی است).
+
+    (Persian, English) title of a download job, built from what it fetches and where (the stored `title` is only Persian)."""
     p = job.payload or {}
     what = ", ".join(str(x) for x in (p.get("packages") or [])) or str(p.get("model") or "")
     tgt = p.get("target_name")
@@ -44,7 +46,9 @@ def titles(job: Job) -> tuple[str, str]:
 
 
 def targets() -> list[dict]:
-    """Where a download can go: this PC, or a paired worker PC."""
+    """مقصدهای ممکنِ دانلود: همین رایانه یا یک رایانهٔ جفت‌شده.
+
+    Where a download can go: this PC, or a paired worker PC."""
     from instai.gpu import compute
 
     out = [{"id": "local", "name": "کامپیوتر اصلی (A)", "name_en": "Main PC (A)", "online": True}]
@@ -56,7 +60,9 @@ def targets() -> list[dict]:
 
 
 def resolve_target(raw) -> tuple[str, str]:
-    """"local" / None -> ("local", "local");  a worker id -> (id, name). Unknown worker -> a Persian error."""
+    """«local» / None ⇐ `("local", "local")`؛ بقیه به رایانهٔ جفت‌شده می‌رسند.
+
+    "local" / None -> ("local", "local");  a worker id -> (id, name). Unknown worker -> a Persian error."""
     if raw in (None, "", "local"):
         return "local", "local"
     try:
@@ -74,14 +80,18 @@ BIG_DOWNLOAD = 2 * 1024 ** 3    # from this size on the interface asks «are you
 
 
 def free_bytes() -> int | None:
-    """Free space where the downloaded files land (the drive of the ComfyUI folder); None when it cannot be told - then nothing is refused."""
+    """فضای خالی جایی که فایل‌های دانلودشده می‌نشینند (دیسکِ پوشهٔ ComfyUI).
+
+    Free space where the downloaded files land (the drive of the ComfyUI folder); None when it cannot be told - then nothing is refused."""
     from . import auto_offers
 
     return auto_offers.free_bytes()
 
 
 def check_disk(missing_bytes: int, target_id: str = "local") -> None:
-    """Refuse a download to THIS PC that would not fit (with DISK_SPARE to spare) BEFORE it is queued, with the sizes in plain words. Another PC has
+    """دانلودی به همین رایانه را که جا نمی‌شود (با DISK_SPARE ذخیره) پیش از صف‌شدن رد می‌کند، با اندازه‌ها در پیام.
+
+    Refuse a download to THIS PC that would not fit (with DISK_SPARE to spare) BEFORE it is queued, with the sizes in plain words. Another PC has
     its own disk, which is not known from here: it is its own downloader's business."""
     if target_id != "local" or missing_bytes <= 0:
         return
@@ -106,7 +116,9 @@ def _schedule(when, now: datetime | None = None) -> tuple[dict, datetime | None]
 
 
 def start_packages(packages: list[str], title: str, *, when=None, target=None, extra: dict | None = None, key_extra: str = "") -> Job:
-    """Queue a `downloads.run` job for these package / item ids."""
+    """یک کارِ `downloads.run` برای این شناسه‌های بسته/مورد در صف می‌گذارد.
+
+    Queue a `downloads.run` job for these package / item ids."""
     tid, tname = resolve_target(target)
     sched, moment = _schedule(when)
     now = timezone.now()
@@ -129,7 +141,9 @@ def start_ollama(model: str, *, when=None) -> Job:
 
 
 def reschedule(job: Job, when) -> Job:
-    """Change the time of a download that has not started. 'now' removes the window too (one-time exception for this download)."""
+    """زمانِ دانلودی را که هنوز شروع نشده عوض می‌کند.
+
+    Change the time of a download that has not started. 'now' removes the window too (one-time exception for this download)."""
     if not job.kind.startswith("downloads."):
         raise DomainError("validation_error", "فقط زمان دانلودها قابل تغییر است.", http_status=400, message_en="Only downloads can be rescheduled.")
     if job.status != Job.QUEUED:
@@ -153,13 +167,17 @@ HF_MIRROR = "https://hf-mirror.com"
 
 
 def _folder_of(dest: str) -> str:
-    r"""The folder a file lands in, as the owner reads it: `{COMFYUI}\models\checkpoints\x.safetensors` -> `ComfyUI\models\checkpoints`."""
+    r"""پوشه‌ای که یک فایل در آن می‌نشیند، به شکلی که مالک می‌خواند.
+
+    The folder a file lands in, as the owner reads it: `{COMFYUI}\models\checkpoints\x.safetensors` -> `ComfyUI\models\checkpoints`."""
     folder = dest.rsplit("\\", 1)[0] if "\\" in dest else dest
     return folder.replace("{COMFYUI}", "ComfyUI").replace("{MODELS}", "InstAI\\models").replace("{TOOLS}", "InstAI\\tools")
 
 
 def curated(packages: dict | None = None, items: list | None = None, status: dict | None = None) -> list[dict]:
-    """The curated model library (manifests/curated.json + the `curated` block of other packages): for each package its files with the exact
+    """کتابخانهٔ مدل‌های برگزیده (`manifests/curated.json` و بلوکِ `curated` بسته‌های دیگر).
+
+    The curated model library (manifests/curated.json + the `curated` block of other packages): for each package its files with the exact
     repository / commit / path, size, sha256, destination folder, the mirror link and - from the downloader - whether each file is already
     here (`reused` = the same weights are present under another name or in another folder: de-duplication, nothing is downloaded)."""
     from instai.core import model_status
@@ -196,7 +214,9 @@ def curated(packages: dict | None = None, items: list | None = None, status: dic
 
 
 def needs_licence_confirmation(package_ids: list[str]) -> list[str]:
-    """Curated packages among `package_ids` whose licence is not plainly commercial (the UI must have shown it and the owner confirmed)."""
+    """بسته‌های برگزیده‌ای از `package_ids` که مجوزشان روشن «تجاری» نیست (رابط باید نشانشان داده و مالک تأیید کرده باشد).
+
+    Curated packages among `package_ids` whose licence is not plainly commercial (the UI must have shown it and the owner confirmed)."""
     from instai.core import model_status
 
     packages, _ = model_status.manifests()
@@ -204,7 +224,9 @@ def needs_licence_confirmation(package_ids: list[str]) -> list[str]:
 
 
 def catalog() -> dict:
-    """What can be downloaded (for the Downloads page): packages with sizes, Ollama suggestions, the places a download can go, the defaults."""
+    """آنچه می‌شود دانلود کرد (برای صفحهٔ «دانلودها»).
+
+    What can be downloaded (for the Downloads page): packages with sizes, Ollama suggestions, the places a download can go, the defaults."""
     from instai.core import model_status
 
     packages, _items = model_status.manifests()

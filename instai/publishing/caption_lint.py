@@ -70,7 +70,9 @@ def _repeated_sentence(text: str) -> str | None:
 
 
 def check(caption: str, tags: list | None = None, *, networks: list[str] | tuple = (), title: str = "", extra_words=frozenset()) -> list[dict]:
-    """Warnings for one caption and its hashtags: `[{code, level, message, message_en}]`, possibly empty.
+    """هشدارها برای یک کپشن و هشتگ‌هایش.
+
+    Warnings for one caption and its hashtags: `[{code, level, message, message_en}]`, possibly empty.
 
     `networks` = the network keys the page posts to (`render/delivery.py`): the approximate limits are checked only for the families that apply. `title` = the
     episode title (YouTube's title limit). `extra_words` = the page's own vocabulary for the hashtag repair (`hashtags.page_vocabulary`)."""

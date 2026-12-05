@@ -23,7 +23,9 @@ def fa_digits(value) -> str:
 
 
 def _latin_neighbour(text: str, start: int, end: int, kept_end: int) -> bool:
-    """The number is part of a Latin phrase: the word before it (or the one after it) has Latin letters, or it follows a number that was kept."""
+    """آیا عدد بخشی از یک عبارتِ لاتین است (که رقمِ لاتینش باید بماند).
+
+    The number is part of a Latin phrase: the word before it (or the one after it) has Latin letters, or it follows a number that was kept."""
     before = text[:start].rstrip()
     if before and (text[before.rfind(" ") + 1:len(before)].isascii() and _LATIN.search(text[before.rfind(" ") + 1:len(before)]) or kept_end == len(before)):
         return True
@@ -32,7 +34,9 @@ def _latin_neighbour(text: str, start: int, end: int, kept_end: int) -> bool:
 
 
 def fa_numbers(text: str) -> str:
-    """The standalone numbers of a sentence in Persian digits; technical tokens (versions, ids, paths, URLs, Latin phrases) stay as they are."""
+    """عددهای مستقلِ یک جملهٔ فارسی را به رقمِ فارسی درمی‌آورد.
+
+    The standalone numbers of a sentence in Persian digits; technical tokens (versions, ids, paths, URLs, Latin phrases) stay as they are."""
     if not text or not any(c.isdigit() for c in text):
         return text
     text = _CLOCK.sub(lambda m: fa_digits(m.group(0)), text)

@@ -35,7 +35,9 @@ def sha(p):
 
 
 def varying_pauses():
-    """Five sentences at -18 / -30 / -24 / -14 / -27 dBFS with 2.5 and 3 s silences between some of them: the case where ONE pass of loudnorm misses its target."""
+    """پنج جمله با ۱۸- / ۳۰- / ۲۴- / ۱۴- / ۲۷- dBFS و سکوت‌های ۲٫۵ و ۳ ثانیه میانِ بعضی.
+
+    Five sentences at -18 / -30 / -24 / -14 / -27 dBFS with 2.5 and 3 s silences between some of them: the case where ONE pass of loudnorm misses its target."""
     parts = []
     for i, (db, pause) in enumerate([(-18, 0.2), (-30, 2.5), (-24, 0.2), (-14, 3.0), (-27, 0.2)]):
         parts += [fx.speechlike(2.2, seed=10 + i, level_db=db, pause_every=0), np.zeros(int(pause * SR), dtype=np.float32)]
@@ -88,7 +90,9 @@ def test_a_file_that_is_already_on_target_is_not_touched(tmp_path, ffmpeg_availa
 
 
 def test_one_pass_loudnorm_misses_on_speech_with_long_pauses_and_settle_fixes_it(tmp_path, ffmpeg_available):
-    """The reason the pass exists (docs/BENCHMARKS.md): on this mix the render's own one-pass filter lands more than 0.8 LU from -14."""
+    """دلیلِ وجودِ این گذر (docs/BENCHMARKS.md): loudnormِ تک‌گذر روی گفتارِ پرمکث خطا می‌کند و `settle` درستش می‌کند.
+
+    The reason the pass exists (docs/BENCHMARKS.md): on this mix the render's own one-pass filter lands more than 0.8 LU from -14."""
     mp4 = speech_mp4(tmp_path, "pauses", varying_pauses(), one_pass=-14.0)
     before = loudness.measure(mp4)
     assert abs(before["lufs"] + 14.0) > 0.8, before

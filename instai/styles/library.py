@@ -31,7 +31,9 @@ def clear_cache() -> None:
 
 
 def _user_rows() -> list[UserPreset]:
-    """All user presets, cached for a moment (the worker is another process, so keep the TTL short)."""
+    """همهٔ پریست‌های کاربر، لحظه‌ای کش‌شده (کارگر پردازهٔ دیگری است پس TTL کوتاه است).
+
+    All user presets, cached for a moment (the worker is another process, so keep the TTL short)."""
     now = time.monotonic()
     if _CACHE["rows"] is not None and now - _CACHE["at"] < _TTL:
         return _CACHE["rows"]
@@ -44,7 +46,9 @@ def _user_rows() -> list[UserPreset]:
 
 
 def _preview_urls() -> dict[str, str]:
-    """style key -> URL of the GPU-made sample image (only styles that have one)."""
+    """`کلیدِ سبک ⇐ نشانیِ تصویرِ نمونهٔ ساخته‌شده با GPU` (فقط سبک‌هایی که دارند).
+
+    style key -> URL of the GPU-made sample image (only styles that have one)."""
     _user_rows()   # refreshes the cache window
     if _CACHE["previews"] is None:
         try:
@@ -106,7 +110,9 @@ def get_style(key: str) -> dict | None:
 
 
 def check_look(look: dict) -> dict:
-    """A look = {style_key, realism, theme_key} that a project / series is made with. Every key that is given must be one the library really has: an unknown style used to be
+    """ظاهر = `{style_key, realism, theme_key}` که یک پروژه/سریال با آن ساخته می‌شود را اعتبارسنجی می‌کند.
+
+    A look = {style_key, realism, theme_key} that a project / series is made with. Every key that is given must be one the library really has: an unknown style used to be
     stored and then every generator got an EMPTY style prompt without any error (review of 0.11.0). Empty values stay empty (= inherit); a legacy style name is stored under
     its current key. Raises a 400 `DomainError` naming the first bad key."""
     out = dict(look or {})
@@ -201,7 +207,9 @@ def delete_preset(kind: str, key: str) -> None:
 # ------------------------------------------------------------------ export / import
 
 def export_bundle(style_keys: list[str] | None = None, theme_keys: list[str] | None = None) -> dict:
-    """User presets by default; named keys (including built-ins) are exported as plain copies."""
+    """به‌طورِ پیش‌فرض پریست‌های کاربر را برون‌بری می‌کند.
+
+    User presets by default; named keys (including built-ins) are exported as plain copies."""
     def pick(kind: str, keys: list[str] | None) -> list[dict]:
         """پیش‌تنظیم‌های مالک (یا کلیدهای انتخاب‌شده) را برای بسته برمی‌دارد."""
         rows = list_presets(kind)
@@ -242,7 +250,9 @@ def _join(*parts: str) -> str:
 
 
 def compose(style_key: str, theme_key: str = "", notes: str = "", extra_negative: str = "") -> dict:
-    """Prompt fragments for image and video models from a style + a theme (+ the page's own notes).
+    """قطعه‌های پرامپت برای مدل‌های تصویر و ویدئو از یک سبک + یک تم (+ یادداشت‌های خودِ صفحه).
+
+    Prompt fragments for image and video models from a style + a theme (+ the page's own notes).
 
     A style with its own default theme uses it when `theme_key` is empty. Unknown keys simply contribute nothing."""
     st = get_style(style_key) or {}
@@ -261,7 +271,9 @@ def compose(style_key: str, theme_key: str = "", notes: str = "", extra_negative
 
 
 def look_of(page, series=None) -> dict:
-    """The look in force: the series' own pick (made once per project) over the page's visual profile.
+    """ظاهرِ برقرار: انتخابِ خودِ سریال (یک بار برای هر پروژه) بر پروفایلِ بصریِ صفحه مقدم است.
+
+    The look in force: the series' own pick (made once per project) over the page's visual profile.
 
     A series that picks only a style gets THAT style's default colour theme, never the page's theme of another style. The page's free-text
     style notes always apply."""
@@ -281,7 +293,9 @@ def compose_for(page, series=None) -> dict:
 
 
 def visual_patch(style_key: str, theme_key: str | None = None, *, realism: str = "", style_notes: str | None = None) -> dict:
-    """The visual-profile fields one chosen look implies: style, realism, colour theme, the subtitle look of the theme, the composed negative
+    """فیلدهای پروفایلِ بصری که یک ظاهرِ انتخاب‌شده ایجاب می‌کند.
+
+    The visual-profile fields one chosen look implies: style, realism, colour theme, the subtitle look of the theme, the composed negative
     prompt and the palette. `theme_key=None` takes the style's own default theme. Raises a Persian validation error for an unknown key."""
     st = get_style(style_key) if style_key else None
     if style_key and not st:
@@ -323,7 +337,9 @@ _PUNCTUATION = str.maketrans({c: " " for c in "()[]{}<>«»\"“”‘’,;:!?،
 
 
 def _fold(text: str) -> str:
-    """Lower-case and unify the Arabic/Persian letter variants and the digit alphabets, so a search finds the word however it was typed."""
+    """حروف کوچک و یکسان‌سازیِ شکل‌های حروفِ عربی/فارسی و الفبای ارقام تا جست‌وجو واژه را در هر دو شکل پیدا کند.
+
+    Lower-case and unify the Arabic/Persian letter variants and the digit alphabets, so a search finds the word however it was typed."""
     text = (text or "").translate(_PUNCTUATION)
     t = (text or "").lower().replace("\u064a", "\u06cc").replace("\u0643", "\u06a9").replace("\u200c", " ").replace("-", " ")
     return t.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789"))
@@ -346,7 +362,9 @@ def all_words_in(words: list[str], hay: str) -> bool:
 
 
 def matches(entry: dict, q: str) -> bool:
-    """Does a style/theme entry answer this search? Every word must hit the names, descriptions, tags or the search-only aliases."""
+    """آیا یک سبک/تم به این جست‌وجو جواب می‌دهد؟ هر واژه باید در نام‌ها، توضیح‌ها، برچسب‌ها یا نام‌های مخصوصِ جست‌وجو بیاید.
+
+    Does a style/theme entry answer this search? Every word must hit the names, descriptions, tags or the search-only aliases."""
     words = query_words(q)
     if not words:
         return True
@@ -375,7 +393,9 @@ def filter_styles(rows: list[dict], *, q: str = "", group: str = "", realism: st
 
 
 def live_style_entries() -> list[dict]:
-    """Entries shaped like formats.STYLES, so production code that looks a style up by `style_key` finds user presets too."""
+    """مدخل‌هایی هم‌شکلِ `formats.STYLES` تا کدِ تولید که سبک را با `style_key` پیدا می‌کند پریست‌های کاربر را هم ببیند.
+
+    Entries shaped like formats.STYLES, so production code that looks a style up by `style_key` finds user presets too."""
     out = []
     for k, v in BUILTIN_STYLES.items():
         out.append({"key": k, "label_fa": v["name_fa"], "label_en": v["name_en"], "prompt": v["image_positive"]})

@@ -47,7 +47,9 @@ def _hex(v: Any, default: str) -> str:
 
 
 def normalize(data: dict | None, *, name: str = "") -> dict:
-    """A complete, safe spec: unknown keys dropped, choices clamped, colours validated; a missing look is derived from the name so that
+    """یک مشخصاتِ کامل و بی‌خطر.
+
+    A complete, safe spec: unknown keys dropped, choices clamped, colours validated; a missing look is derived from the name so that
     two characters of one page do not come out identical."""
     d = dict(data or {})
     out = dict(DEFAULTS)
@@ -83,7 +85,9 @@ FA_WORDS = {
 
 
 def fa_word(key: str) -> str:
-    """The Persian name of a key the sheet prints; an unknown key is printed as it is."""
+    """نامِ فارسیِ کلیدی که برگه چاپ می‌کند.
+
+    The Persian name of a key the sheet prints; an unknown key is printed as it is."""
     return FA_WORDS.get(key, key)
 
 
@@ -94,7 +98,9 @@ def hex_rgba(h: str, a: int = 255) -> tuple[int, int, int, int]:
 
 
 def colour_name(h: str) -> str:
-    """The nearest named colour of the small studio palette (for prompts and the model sheet)."""
+    """نزدیک‌ترین رنگِ نام‌دار از پالتِ کوچکِ استودیو (برای پرامپت‌ها و برگهٔ مدل).
+
+    The nearest named colour of the small studio palette (for prompts and the model sheet)."""
     r, g, b, _ = hex_rgba(h)
     best, dist = "ink", 10 ** 9
     for k, nm in PALETTE_NAMES.items():
@@ -106,7 +112,9 @@ def colour_name(h: str) -> str:
 
 
 def palette(spec: dict) -> list[dict]:
-    """The colour key of the character: [{role, hex, name}] for every colour that is really used."""
+    """کلیدِ رنگِ شخصیت.
+
+    The colour key of the character: [{role, hex, name}] for every colour that is really used."""
     s = normalize(spec)
     rows = [("limbs", s["limb_colour"]), ("head", s["head_fill"]), ("outline", s["outline"])]
     if s["hat"] != "none":
@@ -125,12 +133,16 @@ def palette(spec: dict) -> list[dict]:
 
 
 def _a(word: str) -> str:
-    """The English indefinite article for the word that follows ("an amber beanie", "a blue cap")."""
+    """حرفِ تعریفِ نامعینِ انگلیسی برای واژهٔ بعد («an amber beanie»، «a blue cap»).
+
+    The English indefinite article for the word that follows ("an amber beanie", "a blue cap")."""
     return "an" if word[:1].lower() in "aeiou" else "a"
 
 
 def anchor_text(spec: dict) -> str:
-    """The English identity descriptor of the character: the same words every time, for every prompt that must show this character."""
+    """توصیفگرِ هویتِ انگلیسیِ شخصیت.
+
+    The English identity descriptor of the character: the same words every time, for every prompt that must show this character."""
     s = normalize(spec)
     limb, head = colour_name(s["limb_colour"]), colour_name(s["head_fill"])
     bits = [f"{_a(limb)} {limb}-limbed stick figure with {_a(head)} {head} {s['head_style']} head, thick {colour_name(s['outline'])} outlines,"

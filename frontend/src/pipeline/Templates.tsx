@@ -24,7 +24,10 @@ function CastDots({ cast }: { cast: { name: string; limb: string }[] }) {
   )
 }
 
-/** Ready-made, hand-written stories or seasons the owner can start from (they work with no text model; the characters come with their identity already drawn and locked). */
+/**
+ * داستان‌ها یا فصل‌های آمادهٔ دست‌نویس که مالک می‌تواند از آن‌ها شروع کند (بدونِ مدلِ متنی کار می‌کنند؛ شخصیت‌ها هویتِ ترسیم‌شده دارند).
+ * Ready-made, hand-written stories or seasons the owner can start from (they work with no text model; the characters come with their identity already drawn and locked).
+ */
 export function TemplateGallery({ kind, onPick, busy, label }: { kind: 'story' | 'season'; onPick: (key: string) => void; busy?: boolean; label?: string }) {
   const { L, n } = usePL()
   const q = useQuery<{ templates: (StoryTpl & SeasonTpl)[] }>(kind === 'story' ? '/choice/templates' : '/channel/templates')

@@ -43,7 +43,9 @@ def anime_model(page) -> str:
 
 
 def i2v_workflow(page) -> tuple[str, str | None]:
-    """(workflow id, note). The page's anime default (set by the comparison vote) if a device can run it, else plain Wan 2.2."""
+    """`(شناسهٔ workflow، یادداشت)`؛ پیش‌فرضِ انیمهٔ صفحه (با رأیِ مقایسه) اگر دستگاهی بتواند، وگرنه Wan 2.2 ساده.
+
+    (workflow id, note). The page's anime default (set by the comparison vote) if a device can run it, else plain Wan 2.2."""
     want = ANIME_WORKFLOW[anime_model(page)]
     if want != ANIME_WORKFLOW["wan22"] and not compute.workflow_available(want):
         return ANIME_WORKFLOW["wan22"], f"{want} is not available on any PC; plain Wan 2.2 used"
@@ -61,7 +63,9 @@ def reference_workflow() -> str | None:
 # ------------------------------------------------------------------ references
 
 def reference_sheet(shot, ep) -> tuple[Path | None, object | None]:
-    """The approved character sheet (a file) of the shot's character: the speaker, else a character of the scene, else of the page."""
+    """برگهٔ شخصیتِ تأییدشده (فایل) برای شخصیتِ شات.
+
+    The approved character sheet (a file) of the shot's character: the speaker, else a character of the scene, else of the page."""
     from instai.pages.models import Character, CharacterReference
 
     page = ep.series.page
@@ -80,7 +84,9 @@ def reference_sheet(shot, ep) -> tuple[Path | None, object | None]:
 
 
 def keyframe_inputs(shot, ep, base_inputs: dict, files: dict) -> tuple[str, dict, dict, str]:
-    """(workflow id, inputs, input files, note) for a keyframe: from the character sheet when the shot is a hero shot and a sheet exists."""
+    """`(شناسهٔ workflow، ورودی‌ها، فایل‌های ورودی، یادداشت)` برای یک کی‌فریم.
+
+    (workflow id, inputs, input files, note) for a keyframe: from the character sheet when the shot is a hero shot and a sheet exists."""
     from instai.identity import service as identity
 
     plan = identity.plan_for_shot(shot, ep, base_inputs, reference_workflow)          # a LOCKED character identity wins (any technique, several characters)
@@ -100,7 +106,9 @@ def keyframe_inputs(shot, ep, base_inputs: dict, files: dict) -> tuple[str, dict
 # ------------------------------------------------------------------ video helpers
 
 def segment_frames(duration: float) -> list[int]:
-    """Frame counts (4k+1, <= 81) of the chained Wan passes that cover `duration` seconds."""
+    """تعدادِ فریمِ (۴k+1، حداکثر ۸۱) گذرهای زنجیره‌ایِ Wan که `duration` ثانیه را می‌پوشانند.
+
+    Frame counts (4k+1, <= 81) of the chained Wan passes that cover `duration` seconds."""
     n = max(1, math.ceil(duration / (SEG_MAX_FRAMES / FPS) - 1e-9))
     each = duration / n
     return [max(9, min(SEG_MAX_FRAMES, int(round(each * FPS / 4)) * 4 + 1)) for _ in range(n)]
@@ -117,7 +125,9 @@ def last_frame(video: Path, out_png: Path) -> Path:
 
 
 def concat_segments(parts: list[Path], out: Path, fps: int = FPS) -> Path:
-    """Join chained passes: every pass after the first starts from the previous one's last frame, so its first frame is dropped."""
+    """گذرهای زنجیره‌ای را می‌چسباند: هر گذر بعد از اولی از آخرین فریمِ قبلی شروع می‌شود، پس فریمِ اولش حذف می‌شود.
+
+    Join chained passes: every pass after the first starts from the previous one's last frame, so its first frame is dropped."""
     if len(parts) == 1:
         shutil.copyfile(parts[0], out)
         return out
@@ -137,7 +147,9 @@ def concat_segments(parts: list[Path], out: Path, fps: int = FPS) -> Path:
 
 def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, duration: float, prompt: str, negative: str, seed: int, work: Path,
                    negative_extra: str = "") -> dict:
-    """Chained Wan passes covering `duration` seconds from `start_path`; the last pass runs first/last-frame to `end_path` when given.
+    """گذرهای زنجیره‌ایِ Wan که از `start_path` به‌اندازهٔ `duration` ثانیه را می‌پوشانند.
+
+    Chained Wan passes covering `duration` seconds from `start_path`; the last pass runs first/last-frame to `end_path` when given.
     Returns {video (joined mp4 in `work`), devices, seconds, segments, workflow, notes}."""
     wid, note = i2v_workflow(page)
     notes = [note] if note else []
@@ -178,7 +190,9 @@ def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, durati
 # ------------------------------------------------------------------ one hero shot
 
 def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, flf: bool, on_note=None, negative_extra: str = "") -> dict:
-    """Generate the clip of one shot. Returns {path (a temp mp4 the caller registers), device, seconds, segments, colour, qc, workflow, notes}."""
+    """کلیپِ یک شات را تولید می‌کند.
+
+    Generate the clip of one shot. Returns {path (a temp mp4 the caller registers), device, seconds, segments, colour, qc, workflow, notes}."""
     page = ep.series.page
     kf_path = asset_storage.storage.path_for(keyframe.path)
     end_path = asset_storage.storage.path_for(end_keyframe.path) if (flf and end_keyframe is not None) else None

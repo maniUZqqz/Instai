@@ -8,7 +8,9 @@ import { useI18n } from '../i18n'
 import { Icon } from './Icon'
 import { Badge, CheckField, ErrorState, Loading, Notice, Segmented, SelectField } from './ui'
 
-/** What a page or an episode picks for its captions: the preset (seven of them and the plain look), how they arrive (burned in, a separate file, none) and the platform's safe zone.
+/**
+ * انتخابِ زیرنویسِ یک صفحه یا قسمت: پریست (هفت حالت و حالتِ ساده)، شیوهٔ رسیدنِ زیرنویس (روی خودِ ویدئو، فایلِ جدا یا هیچ) و تنظیم‌های وابسته.
+ * What a page or an episode picks for its captions: the preset (seven of them and the plain look), how they arrive (burned in, a separate file, none) and the platform's safe zone.
  *  The pictures are drawn by the render engine on the server (libass), never imitated with CSS, so the picker shows exactly what the video will have. */
 export function CaptionPicker({ scope, value, onChange, disabled, children }: {
   scope: { page?: number; episode?: number }

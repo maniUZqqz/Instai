@@ -203,6 +203,7 @@ function VisualForm({ draft, set, formats, pageId }: FormProps & { formats: Form
   const lib = useLibrary()
   void formats
   // picking a style or theme also fills what depends on it: the palette, the negative prompt and the subtitle look of the theme
+  /** انتخابِ یک سبک یا تم، چیزهای وابسته را هم پر می‌کند: پالت، پرامپتِ منفی و ظاهرِ زیرنویسِ تم. */
   const pick = (v: { style_key: string; realism: string; theme_key: string }) => {
     const st = lib.style(v.style_key)
     const th = lib.theme(v.theme_key)
@@ -363,6 +364,7 @@ function PublishingForm({ draft, set }: FormProps) {
 }
 
 // ---------------------------------------------------------------- AI strategy for an existing page
+/** استراتژیِ هوش مصنوعی برای صفحه‌ای که از قبل هست. */
 function StrategyProposal({ page, setPage }: { page: PageDetail; setPage: (p: PageDetail) => void }) {
   const { t } = useI18n()
   const [strategy, setStrategy] = useState<Strategy | null>(null)
@@ -419,6 +421,7 @@ function StrategyProposal({ page, setPage }: { page: PageDetail; setPage: (p: Pa
 }
 
 // ---------------------------------------------------------------- reusable templates
+/** کارتِ قالب‌های قابلِ استفادهٔ دوباره. */
 function TemplatesCard({ kind, draft, page, setPage }: { kind: ProfileKind; draft: Draft; page: PageDetail; setPage: (p: PageDetail) => void }) {
   const { t } = useI18n()
   const confirm = useConfirm()

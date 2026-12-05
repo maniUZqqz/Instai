@@ -51,7 +51,9 @@ def config(page) -> PageProductionConfig:
 # ------------------------------------------------------------------ budgets
 
 def usage(page, now: datetime | None = None) -> dict:
-    """GPU minutes and API dollars spent by this page's jobs in the owner's current week."""
+    """دقیقه‌های GPU و دلارِ API که کارهای این صفحه در هفتهٔ جاریِ مالک خرج کرده‌اند.
+
+    GPU minutes and API dollars spent by this page's jobs in the owner's current week."""
     now = now or dj_tz.now()
     cfg = config(page)
     start = scheduling.week_start(now, cfg.utc_offset_minutes)
@@ -126,7 +128,9 @@ def _label(ep: Episode) -> str:
 # ------------------------------------------------------------------ one episode
 
 def step_episode(page, ep: Episode, level: str, now: datetime) -> list[dict]:
-    """Decide and do the next automatic step of one episode. Returns what was done: [{episode, action, ...}]."""
+    """گامِ خودکارِ بعدیِ یک قسمت را تصمیم می‌گیرد و انجام می‌دهد.
+
+    Decide and do the next automatic step of one episode. Returns what was done: [{episode, action, ...}]."""
     acts: list[dict] = []
     cfg = config(page)
     wk = scheduling.week_start(now, cfg.utc_offset_minutes).strftime("%Y%m%d")
@@ -201,7 +205,9 @@ def step_episode(page, ep: Episode, level: str, now: datetime) -> list[dict]:
 # ------------------------------------------------------------------ publishing schedule
 
 def plan_publication(page, ep: Episode, now: datetime) -> list[dict]:
-    """An approved episode gets the page's next free publication slot (Publication + state `scheduled`)."""
+    """قسمتِ تأییدشده اولین جای آزادِ انتشارِ صفحه را می‌گیرد (Publication با وضعِ `scheduled`).
+
+    An approved episode gets the page's next free publication slot (Publication + state `scheduled`)."""
     if Publication.objects.filter(episode=ep, status__in=("scheduled", "published")).exists():
         return []
     prof = page.profile("publishing")
@@ -219,7 +225,9 @@ def plan_publication(page, ep: Episode, now: datetime) -> list[dict]:
 
 
 def process_due_publications(now: datetime) -> list[dict]:
-    """Scheduled publications whose time has come: post through the official API ONLY with explicit enablement, else prepare the manual package
+    """انتشارهای زمان‌بندی‌شده‌ای که وقتشان رسیده را انجام می‌دهد.
+
+    Scheduled publications whose time has come: post through the official API ONLY with explicit enablement, else prepare the manual package
     and remind the owner. Nothing here ever posts by default."""
     out = []
     for pub in Publication.objects.filter(status="scheduled", scheduled_at__lte=now).select_related("episode__series__page", "target"):
@@ -288,7 +296,9 @@ def tick(now: datetime | None = None) -> list[dict]:
 
 
 def check_worker_health() -> None:
-    """Tell the owner when a paired worker PC went offline while it still had work."""
+    """وقتی رایانهٔ کارگرِ جفت‌شده با وجودِ کارِ مانده خاموش شد به مالک خبر می‌دهد.
+
+    Tell the owner when a paired worker PC went offline while it still had work."""
     from datetime import timedelta as td
 
     from instai.jobs.models import RemoteTask, WorkerNode

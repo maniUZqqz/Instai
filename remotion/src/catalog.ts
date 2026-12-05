@@ -143,12 +143,18 @@ const BASE_COMPOSITIONS: CompositionDef[] = [
 
 // ───────────────────────────────────────────── the scene-plan engine: «ScenePlan» (a whole plan) and one composition per component of the library
 
-/** the language of a scene's texts: Persian when any text holds Persian letters */
+/**
+ * زبانِ متن‌های یک صحنه: اگر هر متنی حرفِ فارسی داشته باشد فارسی، وگرنه انگلیسی.
+ * the language of a scene's texts: Persian when any text holds Persian letters
+ */
 const langOf = (v: unknown): 'fa' | 'en' => (hasArabic(JSON.stringify(v ?? '')) ? 'fa' : 'en')
 
 type SceneProps = CommonProps & Record<string, any>
 
-/** the plan of ONE scene of the library: the form's values + the size and the series (when the page gives them) */
+/**
+ * طرحِ یک صحنهٔ کتابخانه: مقدارهای فرم + اندازه و سریال (وقتی صفحه می‌دهد).
+ * the plan of ONE scene of the library: the form's values + the size and the series (when the page gives them)
+ */
 function oneSpec(def: ComponentDef, p: SceneProps): Record<string, any> {
   const { kit: _kit, size, fontBase: _fb, series, lang, ...values } = p
   return { version: 1, size: size ?? 'landscape', lang: lang ?? langOf(values), fps: FPS, series: series ?? {}, scenes: [sceneOf(def, values)] }
@@ -177,7 +183,10 @@ function sceneComposition(def: ComponentDef): CompositionDef {
   }
 }
 
-/** a sample plan of the page: an explainer shot in the chosen language */
+/**
+ * طرحِ نمونهٔ صفحه: یک شاتِ توضیحی به زبانِ انتخاب‌شده.
+ * a sample plan of the page: an explainer shot in the chosen language
+ */
 export function samplePlan(lang: Lang): Record<string, any> {
   return templatePlan('explainer', lang)
 }
@@ -208,7 +217,10 @@ export function byId(id: string): CompositionDef | undefined {
   return COMPOSITIONS.find((c) => c.id === id)
 }
 
-/** Width, height, frame rate and length of a composition for these props (the page's player and the render both ask this). */
+/**
+ * عرض، ارتفاع، نرخِ فریم و طولِ یک ترکیب برای این props (پخش‌کنندهٔ صفحه و رندر هر دو این را می‌پرسند).
+ * Width, height, frame rate and length of a composition for these props (the page's player and the render both ask this).
+ */
 export function metaFor(id: string, props: Partial<CommonProps> & Record<string, unknown>): { width: number; height: number; fps: number; durationInFrames: number } {
   const def = byId(id)
   const size = SIZES[(props.size as SizeId) in SIZES ? (props.size as SizeId) : 'landscape']

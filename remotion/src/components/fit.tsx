@@ -83,7 +83,10 @@ export function wrapWords(text: string, font: string, maxW: number, rtl: boolean
   return { lines, width: widest };
 }
 
-/** the largest font size in [min, max] at which the text, wrapped to boxW, fits boxW x boxH (and maxLines) */
+/**
+ * بزرگ‌ترین اندازهٔ فونت در بازهٔ [min, max] که متنِ شکسته‌شده در عرضِ boxW در کادرِ boxW × boxH (و maxLines) جا شود.
+ * the largest font size in [min, max] at which the text, wrapped to boxW, fits boxW x boxH (and maxLines)
+ */
 export function fitText(o: FitOpts): FitResult {
   const text = o.upper ? o.text.toUpperCase() : o.text;
   let size = o.max;
@@ -137,7 +140,10 @@ export type FTProps = Omit<TProps, "size" | "maxWidth"> & {
   maxLines?: number;
 };
 
-/** T whose size is chosen so that the text fits its box */
+/**
+ * همان T ولی اندازه‌اش طوری انتخاب می‌شود که متن در کادرش جا شود.
+ * T whose size is chosen so that the text fits its box
+ */
 export const FT: React.FC<FTProps> = ({ children, box, max, min, maxLines, ...rest }) => {
   const r = useFit(String(children ?? ""), { role: rest.role, box, max, min, weight: rest.weight, lh: rest.lh, maxLines, upper: rest.upper, fx: rest.fx });
   return (

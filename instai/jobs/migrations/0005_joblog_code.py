@@ -5,7 +5,9 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
-    """A job log line may carry a code + parameters (`jobs/logtext.py`) so that the interface renders it in its own language (audit 2026-11-14)."""
+    """یک خطِ لاگِ کار می‌تواند کد و پارامتر داشته باشد (`jobs/logtext.py`) تا رابط آن را به زبانِ خودش بسازد.
+
+    A job log line may carry a code + parameters (`jobs/logtext.py`) so that the interface renders it in its own language (audit 2026-11-14)."""
 
     dependencies = [
         ("jobs", "0004_platform_queue"),

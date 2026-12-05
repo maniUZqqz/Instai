@@ -309,7 +309,9 @@ def test_choice_split_has_two_letters_two_plates_and_the_or_disc_in_both_languag
 
 
 def test_english_covers_mirror_the_persian_layout():
-    """Persian: the text on the right, the subject on the left; English: the other way round."""
+    """فارسی: متن راست و سوژه چپ؛ کاورِ انگلیسی آینه‌ای است.
+
+    Persian: the text on the right, the subject on the left; English: the other way round."""
     for style in ("character_face", "episode_card", "neon"):
         fa = R.render(spec(style, "youtube", "fa"), inputs(), scale=SCALE)
         en = R.render(spec(style, "youtube", "en"), inputs(), scale=SCALE)

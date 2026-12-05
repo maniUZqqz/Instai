@@ -44,7 +44,10 @@ const ISSUE: Record<string, [string, string]> = {
 /** متنِ دو زبانهٔ تبِ کانال از روی کلید. */
 const tx = (k: string): [string, string] => ISSUE[k] ?? [k, k]
 
-/** Mini-series channel mode of one series: genre format, recurring cast, posting schedule, the season slate with hooks and cliffhangers. */
+/**
+ * حالتِ کانالِ مینی‌سریالِ یک سریال: قالبِ ژانر، بازیگرانِ تکرارشونده، زمان‌بندیِ انتشار و فهرستِ فصل با قلاب و کلیف‌هنگر.
+ * Mini-series channel mode of one series: genre format, recurring cast, posting schedule, the season slate with hooks and cliffhangers.
+ */
 export function ChannelTab({ seriesId, page }: { seriesId: number; page: PageDetail | undefined }) {
   const { L, n, lang } = usePL()
   const q = useQuery<Payload>(`/series/${seriesId}/channel`)

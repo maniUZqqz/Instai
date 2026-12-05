@@ -14,7 +14,9 @@ from . import service
 
 
 def ensure_cast(page: ContentPage, rows: list[dict], *, lock: bool = True) -> list[Character]:
-    """[{name, role, appearance, spec}] -> the page's characters (created when missing), each with a drawn stick identity (locked when `lock`)."""
+    """`[{name, role, appearance, spec}]` ⇐ شخصیت‌های صفحه (اگر نباشند ساخته می‌شوند)، هرکدام با هویتِ آدمک‌چوبیِ کشیده‌شده.
+
+    [{name, role, appearance, spec}] -> the page's characters (created when missing), each with a drawn stick identity (locked when `lock`)."""
     out: list[Character] = []
     for r in rows:
         name = str(r["name"]).strip()

@@ -36,7 +36,9 @@ def _fa(story) -> bool:
 
 
 def spec_for(story, name: str) -> dict:
-    """The stick spec of a character: its locked identity when there is one, else a stable look derived from the name (so it still renders)."""
+    """مشخصاتِ آدمک‌چوبیِ یک شخصیت.
+
+    The stick spec of a character: its locked identity when there is one, else a stable look derived from the name (so it still renders)."""
     from instai.identity.models import CharacterLock
 
     lock = CharacterLock.objects.filter(character__page=story.page, character__name=name).first()
@@ -87,7 +89,9 @@ def base_scene(story, node: dict, size: tuple[int, int]) -> dict:
 
 
 def ai_base(ctx, story, node: dict, size: tuple[int, int], out: Path) -> dict:
-    """The picture from the image model with the locked identities (placeholder in demo mode). Returns the provenance dict."""
+    """تصویر از مدلِ تصویر با هویت‌های قفل‌شده (در حالتِ دمو جانشین).
+
+    The picture from the image model with the locked identities (placeholder in demo mode). Returns the provenance dict."""
     from instai.core import settings_store
     from instai.identity import service as identity
     from instai.production import hero, pipeline
@@ -194,7 +198,9 @@ def overlay(img: Image.Image, story, node: dict, graph: dict) -> Image.Image:
 
 
 def render_post(story, node: dict, out: Path, work: Path, *, ctx=None, size: tuple[int, int] | None = None) -> dict:
-    """Render the finished picture of one post to `out` (PNG). Returns {engine, ...} provenance."""
+    """تصویرِ تمام‌شدهٔ یک پست را در `out` (PNG) رندر می‌کند.
+
+    Render the finished picture of one post to `out` (PNG). Returns {engine, ...} provenance."""
     size = size or story_size(story)
     work.mkdir(parents=True, exist_ok=True)
     tmp = Path(tempfile.mkdtemp(prefix="cp-", dir=work)) / "base.png"
@@ -214,7 +220,9 @@ def render_post(story, node: dict, out: Path, work: Path, *, ctx=None, size: tup
 
 
 def register_post(story, node: dict, ctx=None) -> dict:
-    """Render a post and register it as an Asset; returns {asset_id, hash}."""
+    """یک پست را رندر و به‌صورتِ Asset ثبت می‌کند.
+
+    Render a post and register it as an Asset; returns {asset_id, hash}."""
     h = node_hash(story, node, story.graph)
     tmp = Path(tempfile.mkdtemp(prefix="cpost-", dir=settings.MEDIA_ROOT)) / "post.png"
     prov = render_post(story, node, tmp, Path(settings.MEDIA_ROOT) / "stickwork" / f"choice{story.pk}", ctx=ctx)

@@ -45,7 +45,9 @@ def ensure_lock(character: Character) -> CharacterLock:
 
 
 def look_series(page, series_id: int | None = None):
-    """The series whose art style (chosen once on the ladder) must also dress this page's characters: the one the job names, else the page's only series that has
+    """سریالی که سبکِ هنری‌اش (یک بار روی نردبان انتخاب شده) باید شخصیت‌های این صفحه را هم بپوشاند.
+
+    The series whose art style (chosen once on the ladder) must also dress this page's characters: the one the job names, else the page's only series that has
     a look of its own. None = the page's own visual profile applies. A page with several different series is never guessed: the page's profile stays in force."""
     from instai.story.models import Series
 
@@ -94,7 +96,9 @@ def edit_lock(character: Character, data: dict) -> CharacterLock:
 
 
 def reference_paths(lock: CharacterLock) -> list[Path]:
-    """The approved sheets of the lock that exist on disk, sheet first (the model sheet), then the expression sheet, then extras."""
+    """برگه‌های تأییدشدهٔ قفل که روی دیسک هستند، اول برگهٔ مدل بعد برگهٔ حالتِ چهره.
+
+    The approved sheets of the lock that exist on disk, sheet first (the model sheet), then the expression sheet, then extras."""
     ids = [lock.refs.get("sheet"), lock.refs.get("expressions")] + list(lock.refs.get("extra") or [])
     out: list[Path] = []
     for rid in ids:
@@ -107,7 +111,9 @@ def reference_paths(lock: CharacterLock) -> list[Path]:
 
 
 def suggest_palette(image_path: Path, n: int = 6) -> list[dict]:
-    """The main flat colours of a model sheet (paper white and near-black ignored): [{role, hex, name}] for the owner to name and keep."""
+    """رنگ‌های تختِ اصلیِ یک برگهٔ مدل (سفیدِ کاغذ و تقریباً سیاه نادیده گرفته می‌شود).
+
+    The main flat colours of a model sheet (paper white and near-black ignored): [{role, hex, name}] for the owner to name and keep."""
     from PIL import Image
 
     with Image.open(image_path) as im:
@@ -138,7 +144,9 @@ def signature_of(image_path: Path) -> list[float]:
 
 
 def lock_identity(character: Character) -> CharacterLock:
-    """Approve the identity: needs identity words and at least one reference picture (or a stick spec). Approves the referenced sheets."""
+    """هویت را تأیید می‌کند.
+
+    Approve the identity: needs identity words and at least one reference picture (or a stick spec). Approves the referenced sheets."""
     lock = ensure_lock(character)
     refs = reference_paths(lock)
     if not lock.anchor.strip():
@@ -168,7 +176,9 @@ def unlock_identity(character: Character) -> CharacterLock:
 # ------------------------------------------------------------------ stick characters
 
 def build_stick(character: Character, spec_in: dict | None = None) -> CharacterLock:
-    """Draw (or redraw) the character as a stick figure: the rig for puppet videos, the model sheet picture, the identity words and the colour key.
+    """شخصیت را به‌صورتِ آدمک‌چوبی می‌کشد (یا دوباره می‌کشد).
+
+    Draw (or redraw) the character as a stick figure: the rig for puppet videos, the model sheet picture, the identity words and the colour key.
     The result is a DRAFT lock; the owner looks at the sheet and locks it."""
     from instai.production.models import CharacterRig
     from instai.render.stick import compose, parts
@@ -260,7 +270,9 @@ def identities_for_shot(shot, ep) -> list[Identity]:
 
 
 def hash_part(shot, ep) -> str:
-    """Changes when a locked identity that appears in the shot changes (so only those pictures are made again)."""
+    """وقتی هویتِ قفل‌شده‌ای که در شات هست عوض شود تغییر می‌کند (تا فقط همان تصویرها دوباره ساخته شوند).
+
+    Changes when a locked identity that appears in the shot changes (so only those pictures are made again)."""
     ids = identities_for_shot(shot, ep)
     if not ids:
         return ""
@@ -268,7 +280,9 @@ def hash_part(shot, ep) -> str:
 
 
 def default_seed(shot, ep) -> int | None:
-    """The identity seed of the character when exactly one locked non-stick character is in the shot, else None (the pipeline's own seed)."""
+    """seedِ هویتِ شخصیت وقتی دقیقاً یک شخصیتِ قفل‌شدهٔ غیرآدمک‌چوبی در شات هست، وگرنه None.
+
+    The identity seed of the character when exactly one locked non-stick character is in the shot, else None (the pipeline's own seed)."""
     ids = [i for i in identities_for_shot(shot, ep) if i.lock.source != "stick"]
     return int(ids[0].lock.seed) if len(ids) == 1 and ids[0].lock.seed else None
 
@@ -304,12 +318,16 @@ def identities_for_characters(chars: list[Character]) -> list[Identity]:
 
 
 def plan_for_shot(shot, ep, base_inputs: dict, reference_workflow=lambda: None) -> Plan | None:
-    """How to draw this shot's keyframe so its locked characters stay identical; None when no locked character appears (nothing to do)."""
+    """چگونه کی‌فریمِ این شات را بکشیم تا شخصیت‌های قفل‌شده‌اش یکسان بمانند.
+
+    How to draw this shot's keyframe so its locked characters stay identical; None when no locked character appears (nothing to do)."""
     return _plan([i for i in identities_for_shot(shot, ep) if i.lock.source != "stick"], base_inputs, reference_workflow)
 
 
 def plan_for_characters(chars: list[Character], base_inputs: dict, reference_workflow=lambda: None) -> Plan | None:
-    """The same plan for any picture that shows these characters (choice-story posts, covers)."""
+    """همان طرح برای هر تصویری که این شخصیت‌ها را نشان می‌دهد (پست‌های داستانِ انتخابی، کاورها).
+
+    The same plan for any picture that shows these characters (choice-story posts, covers)."""
     return _plan([i for i in identities_for_characters(chars[:3]) if i.lock.source != "stick"], base_inputs, reference_workflow)
 
 

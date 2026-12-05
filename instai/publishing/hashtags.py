@@ -43,7 +43,9 @@ _BASE = frozenset(w for w in (normalize(x) for x in GENERIC_WORDS) if len(w) >= 
 
 
 def words_of(*texts) -> frozenset:
-    """A word list from free text (the page's niche, a series title ...): every word of three letters or more, in the comparison form; `_` and `#` separate words."""
+    """فهرستِ واژه از متنِ آزاد (حوزهٔ صفحه، عنوانِ سریال ...).
+
+    A word list from free text (the page's niche, a series title ...): every word of three letters or more, in the comparison form; `_` and `#` separate words."""
     out: set[str] = set()
     for t in texts:
         for w in _WORD_SPLIT.split(str(t or "").replace("_", " ").replace("#", " ")):
@@ -59,7 +61,9 @@ def _words(extra) -> frozenset:
 
 
 def _segment(word: str, words: frozenset) -> list[str] | None:
-    """Fewest-pieces split of `word` into known words, or None."""
+    """کم‌ترین‌تکه‌ترین شکستنِ `word` به واژه‌های شناخته‌شده، یا None.
+
+    Fewest-pieces split of `word` into known words, or None."""
     n = len(word)
     best: list[list[str] | None] = [None] * (n + 1)
     best[0] = []
@@ -129,12 +133,16 @@ def parse(value) -> list[str]:
 
 
 def repair_all(value, extra=frozenset()) -> list[str]:
-    """`repair` over a stored list (or typed text); empty results dropped."""
+    """`repair` را روی یک فهرستِ ذخیره‌شده (یا متنِ تایپ‌شده) اجرا می‌کند.
+
+    `repair` over a stored list (or typed text); empty results dropped."""
     return [r for r in (repair(t, extra) for t in parse(value)) if r]
 
 
 def is_glued(tag, extra=frozenset()) -> bool:
-    """A long tag with no separator that `repair` could not explain: probably several words stuck together that this module does not know how to split."""
+    """برچسبِ بلندِ بدونِ جداکننده که `repair` نتوانست توضیحش دهد.
+
+    A long tag with no separator that `repair` could not explain: probably several words stuck together that this module does not know how to split."""
     words = _words(extra)
     word = clean(tag)
     norm = normalize(word)
@@ -143,7 +151,9 @@ def is_glued(tag, extra=frozenset()) -> bool:
 
 
 def page_vocabulary(page, series=None, episode=None) -> frozenset:
-    """The page's own words: its niche, theme, name, idea, pillars and hashtags, the series (title, premise) and episode titles and the character names, and - for a series
+    """واژه‌های خودِ صفحه.
+
+    The page's own words: its niche, theme, name, idea, pillars and hashtags, the series (title, premise) and episode titles and the character names, and - for a series
     started from the idea bank - the Persian title, logline and hook of that idea."""
     texts: list = []
     try:

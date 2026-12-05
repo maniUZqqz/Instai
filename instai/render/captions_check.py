@@ -26,7 +26,9 @@ TOLERANCE = 0.02                                 # of the frame size: antialiasi
 
 
 def braces_clean(ass: str) -> bool:
-    """True when every brace of the Dialogue texts is either escaped or part of OUR own override block (one that starts with a backslash tag)."""
+    """True وقتی هر آکولادِ متنِ Dialogue یا escape شده یا بخشی از بلوکِ override خودمان است.
+
+    True when every brace of the Dialogue texts is either escaped or part of OUR own override block (one that starts with a backslash tag)."""
     for line in ass.splitlines():
         if not line.startswith("Dialogue:"):
             continue
@@ -39,14 +41,18 @@ def braces_clean(ass: str) -> bool:
 
 
 def injection_ok() -> bool:
-    """A caption with tags and braces typed into its text makes an ASS whose only tag blocks are the engine's, and the typed braces survive as escaped characters."""
+    """زیرنویسی که تگ و آکولاد در متنش تایپ شده ASSای می‌سازد که تنها بلوک‌های تگش مالِ موتور است.
+
+    A caption with tags and braces typed into its text makes an ASS whose only tag blocks are the engine's, and the typed braces survive as escaped characters."""
     plan = captions.plan([{"text": HOSTILE, "start": 0.0, "duration": 2.0}], {"preset": "pop", "mode": "burned"}, 360, 640)
     ass = plan["ass"] or ""
     return bool(ass) and braces_clean(ass) and "\\{" in ass and "\\}" in ass
 
 
 def _ink_box(png: Path) -> tuple[tuple[int, int, int, int] | None, int]:
-    """(bounding box, pixel count) of everything that differs from the flat background."""
+    """`(جعبهٔ دربرگیرنده، تعدادِ پیکسل)` هرچه با پس‌زمینهٔ ساده فرق دارد.
+
+    (bounding box, pixel count) of everything that differs from the flat background."""
     from PIL import Image, ImageChops
 
     base = tuple(int(BG[i:i + 2], 16) for i in (1, 3, 5))
@@ -58,7 +64,9 @@ def _ink_box(png: Path) -> tuple[tuple[int, int, int, int] | None, int]:
 
 def check_preset(preset: str, work: str | Path, *, shape: str = "vertical", language: str = "fa", platform: str = "instagram", look: dict | None = None,
                  text: str | None = None, zone: str = safezones.AUTO) -> dict:
-    """Render `preset` once and judge the frame. {preset, shape, ok, ink, bbox, inside, braces, contrast, zone, seconds, reason}."""
+    """`preset` را یک بار رندر می‌کند و فریم را قضاوت می‌کند.
+
+    Render `preset` once and judge the frame. {preset, shape, ok, ink, bbox, inside, braces, contrast, zone, seconds, reason}."""
     t0 = time.time()
     w, h = SIZES[shape]
     work = Path(work)
@@ -101,5 +109,7 @@ def check_preset(preset: str, work: str | Path, *, shape: str = "vertical", lang
 
 
 def run(work: str | Path, *, shapes=("vertical",), language: str = "fa", presets=None) -> list[dict]:
-    """The check for every preset (the seven of NM) in each frame shape. Raises `ffmpeg.FFmpegError` when ffmpeg is missing or a render fails."""
+    """بررسی برای هر پریست (هفت‌تای NM) در هر شکلِ کادر.
+
+    The check for every preset (the seven of NM) in each frame shape. Raises `ffmpeg.FFmpegError` when ffmpeg is missing or a render fails."""
     return [check_preset(p, Path(work) / f"{p}-{s}", shape=s, language=language) for s in shapes for p in (presets or captions.NEW_PRESETS)]

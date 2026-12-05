@@ -88,7 +88,9 @@ FALLBACK_HIGHLIGHTS = ("#FFD400", "#39FF88", "#FFB703", "#00E5FF")
 
 
 def normalize_config(raw) -> dict:
-    """{preset, mode, zone} from whatever arrives (a profile, a request body): unknown values fall back to the defaults."""
+    """`{preset, mode, zone}` از هرچه برسد (پروفایل یا بدنهٔ درخواست).
+
+    {preset, mode, zone} from whatever arrives (a profile, a request body): unknown values fall back to the defaults."""
     raw = raw if isinstance(raw, dict) else {}
     preset = str(raw.get("preset") or DEFAULT_PRESET)
     mode = str(raw.get("mode") or DEFAULT_MODE)
@@ -98,7 +100,9 @@ def normalize_config(raw) -> dict:
 
 
 def merge_config(*layers) -> dict:
-    """Later layers win key by key; an empty / missing key leaves the earlier value (the episode override sits on top of the page's setting)."""
+    """لایهٔ بعدی کلید به کلید برنده است.
+
+    Later layers win key by key; an empty / missing key leaves the earlier value (the episode override sits on top of the page's setting)."""
     out = dict(DEFAULT_CONFIG)
     for layer in layers:
         for k, v in (layer or {}).items():
@@ -125,21 +129,27 @@ def catalogue() -> dict:
 # ------------------------------------------------------------------ the look -> colours
 
 def palette_of(look: dict | None) -> dict:
-    """The six palette roles of a look (kit.style_kit()["palette"]); a missing / invalid one falls back to the default."""
+    """شش نقشِ پالتِ یک ظاهر (`kit.style_kit()["palette"]`).
+
+    The six palette roles of a look (kit.style_kit()["palette"]); a missing / invalid one falls back to the default."""
     pal = (look or {}).get("palette") if isinstance(look, dict) else None
     pal = pal if isinstance(pal, dict) else {}
     return {k: contrast.norm(pal.get(k), v) for k, v in DEFAULT_PALETTE.items()}
 
 
 def weight_font(weight: str, title_weight: str = "bold") -> tuple[str, bool]:
-    """(font key, bold flag) for a preset weight moved one step by the theme's `title_weight` (regular lighter, black heavier, bold unchanged)."""
+    """`(کلیدِ فونت، پرچمِ ضخیم)` برای وزنِ پریست که با `title_weight`ِ تم یک پله جابه‌جا شده.
+
+    (font key, bold flag) for a preset weight moved one step by the theme's `title_weight` (regular lighter, black heavier, bold unchanged)."""
     i = _WEIGHTS.index(weight) if weight in _WEIGHTS else 2
     i = max(0, min(len(_WEIGHTS) - 1, i + _TITLE_WEIGHT_SHIFT.get(title_weight, 0)))
     return _WEIGHT_FONT[_WEIGHTS[i]]
 
 
 def fit_contrast(color: str, bg: str, minimum: float = contrast.TEXT_MIN) -> str:
-    """`color` as it is when it passes against `bg`, else pulled toward white or black (whichever reads) until it does."""
+    """`color` همان‌طور که هست اگر روی `bg` کنتراست دارد، وگرنه به سمتِ سفید یا سیاه (هرکدام خواناست) کشیده می‌شود تا بخواند.
+
+    `color` as it is when it passes against `bg`, else pulled toward white or black (whichever reads) until it does."""
     color = contrast.norm(color, contrast.WHITE)
     return contrast.accent_on(bg, color, minimum)
 
@@ -148,7 +158,9 @@ MIN_CHROMA = 0.30      # a highlight that is a grey, or white's pale cousin, doe
 
 
 def pick_highlight(candidates, surface: str, text: str) -> str:
-    """The first candidate that reads on `surface` (as it is, else brightened with its hue kept, else mixed toward the readable plain colour), is clearly another colour
+    """اولین نامزدی که روی `surface` خوانا است (همان‌طور، یا روشن‌تر با حفظِ رنگ‌مایه، یا مخلوط با ...).
+
+    The first candidate that reads on `surface` (as it is, else brightened with its hue kept, else mixed toward the readable plain colour), is clearly another colour
     than `text` AND is a real colour (not a grey); else the first signal colour that is. A look whose own colours are all pale or grey gets a signal colour: a
     highlight nobody can tell from the plain words is not a highlight."""
     for c in [*candidates, *FALLBACK_HIGHLIGHTS]:
@@ -168,7 +180,9 @@ def pick_highlight(candidates, surface: str, text: str) -> str:
 
 
 def resolve_style(preset: str, look: dict | None = None, *, language: str = "fa") -> dict:
-    """Every parameter of a preset's caption clip, with colours from the series look and contrast guaranteed:
+    """همهٔ پارامترهای کلیپِ زیرنویسِ یک پریست با رنگ‌های ظاهرِ سریال و کنتراستِ تضمین‌شده.
+
+    Every parameter of a preset's caption clip, with colours from the series look and contrast guaranteed:
          text      against its own surface (the outline, or the box)      >= 4.5
          highlight against the same surface, and clearly not the text colour
          marker    (karaoke) the letters on the marker                   >= 4.5
@@ -245,7 +259,9 @@ def _fold(word: str) -> str:
 
 
 def estimated_words(text: str, start: float, duration: float) -> list[dict]:
-    """[{w, s, e}] for the words of `text` spread over [start, start + duration] by their length. A word followed by a full stop or a comma is followed by a
+    """`[{w, s, e}]` برای واژه‌های `text` که به نسبتِ طولشان روی [start, start + duration] پخش شده‌اند.
+
+    [{w, s, e}] for the words of `text` spread over [start, start + duration] by their length. A word followed by a full stop or a comma is followed by a
     short silence too (the narration breathes there), so the highlight does not run ahead after every sentence. ESTIMATES: the true times need a recogniser."""
     words = tokens_of(text)
     if not words or duration <= 0:
@@ -263,7 +279,9 @@ def estimated_words(text: str, start: float, duration: float) -> list[dict]:
 
 
 def align_words(text: str, heard: list[dict], start: float, duration: float) -> tuple[list[dict], int]:
-    """Our words on the recogniser's clock: `heard` = [{w, s, e}] in seconds from the start of the shot's audio. Words are matched in order (difflib on the
+    """واژه‌های ما را روی ساعتِ تشخیص‌دهنده (recogniser) می‌نشاند.
+
+    Our words on the recogniser's clock: `heard` = [{w, s, e}] in seconds from the start of the shot's audio. Words are matched in order (difflib on the
     folded spelling), every matched word takes the heard time, and the words between two matches are spread over the gap. Returns (words, matched)."""
     known = tokens_of(text)
     ok = [h for h in (heard or []) if isinstance(h, dict) and str(h.get("w", h.get("word", ""))).strip()]
@@ -317,7 +335,9 @@ def align_words(text: str, heard: list[dict], start: float, duration: float) -> 
 
 
 def shot_words(text: str, start: float, duration: float, heard: list[dict] | None = None) -> tuple[list[dict], dict]:
-    """(words, {estimated, words, aligned}) for one shot. `heard` is the recogniser's word list when there is one (the narration engine or a speech
+    """`(واژه‌ها، {estimated, words, aligned})` برای یک شات.
+
+    (words, {estimated, words, aligned}) for one shot. `heard` is the recogniser's word list when there is one (the narration engine or a speech
     recogniser gave it); without it the times are estimated from the characters and the result says so."""
     if heard:
         words, matched = align_words(text, heard, start, duration)
@@ -328,7 +348,9 @@ def shot_words(text: str, start: float, duration: float, heard: list[dict] | Non
 
 
 def speech_span(path, *, drop_db: float = 38.0, window: float = 0.01, pad: float = 0.02) -> tuple[float, float] | None:
-    """(first, last) second at which a narration WAV is audible, or None when the file is not a readable 16-bit PCM WAV (an mp3 from an online voice, no audio).
+    """`(اولین، آخرین)` ثانیه‌ای که یک WAVِ روایت شنیدنی است، یا None اگر فایل PCMِ ۱۶بیتیِ خوانا نیست.
+
+    (first, last) second at which a narration WAV is audible, or None when the file is not a readable 16-bit PCM WAV (an mp3 from an online voice, no audio).
 
     A voice engine's file starts and ends with silence (a breath, a tail); spreading the estimated word times over the WHOLE file lets the highlight lag at the start and run
     ahead at the end. The span is found from the loudness itself: 10 ms windows, audible = within `drop_db` of the loudest window. Stdlib only (`wave`)."""
@@ -366,7 +388,9 @@ def speech_span(path, *, drop_db: float = 38.0, window: float = 0.01, pad: float
 # ------------------------------------------------------------------ grouping
 
 def group_words(words: list[dict], *, max_words: int = 7, max_chars: int = 40, max_gap: float = 0.7, max_dur: float = 4.5, fits=None) -> list[dict]:
-    """Words -> screen-sized lines: [{text, s, e, words}] (absolute seconds). A new line starts at a long gap, a sentence end, after a comma once there are
+    """واژه‌ها ⇐ خط‌های اندازهٔ صفحه.
+
+    Words -> screen-sized lines: [{text, s, e, words}] (absolute seconds). A new line starts at a long gap, a sentence end, after a comma once there are
     four words, at the limits, and when `fits(text)` says the line would no longer fit the allowed number of lines."""
     groups: list[dict] = []
     current: list[dict] = []
@@ -392,7 +416,9 @@ def group_words(words: list[dict], *, max_words: int = 7, max_chars: int = 40, m
 # ------------------------------------------------------------------ the clips
 
 def place(clip: dict, width: int, height: int, zone: str, position: str = "bottom") -> dict:
-    """Put a cleaned clip inside the platform's safe zone: the wrap region is the zone's width (and shifted away from a button column), the block sits just
+    """یک کلیپِ پاک‌شده را داخلِ ناحیهٔ امنِ پلتفرم می‌گذارد.
+
+    Put a cleaned clip inside the platform's safe zone: the wrap region is the zone's width (and shifted away from a button column), the block sits just
     above the bottom band (or just under the top band; `middle` is the centre of the frame)."""
     m = safezones.margins(zone)
     clip = dict(clip)
@@ -414,7 +440,9 @@ def place(clip: dict, width: int, height: int, zone: str, position: str = "botto
 
 
 def caption_clips(groups: list[dict], style: dict, width: int, height: int, *, zone: str, position: str = "bottom") -> list[dict]:
-    """Word groups -> cleaned, placed caption clips on the timeline. Clips never overlap (a clip ends where the next line starts) and last at least 0.3 s."""
+    """گروه‌های واژه ⇐ کلیپ‌های زیرنویسِ پاک‌شده و جاگذاری‌شده روی خطِ زمانی.
+
+    Word groups -> cleaned, placed caption clips on the timeline. Clips never overlap (a clip ends where the next line starts) and last at least 0.3 s."""
     keys = ("font", "bold", "size", "color", "stroke_color", "stroke", "shadow", "shadow_color", "box", "box_color", "box_opacity", "box_pad", "hl_color",
             "hl_text", "hl_mode", "anim_in", "anim_dur", "align", "direction")
     base = {k: style[k] for k in keys if style.get(k) is not None}
@@ -434,7 +462,9 @@ def caption_clips(groups: list[dict], style: dict, width: int, height: int, *, z
 
 
 def _line_fit(style: dict, width: int, height: int, zone: str):
-    """A `fits(text)` for `group_words`: does the text stay within the preset's number of lines at this frame size and zone?"""
+    """تابعِ `fits(text)` برای `group_words`.
+
+    A `fits(text)` for `group_words`: does the text stay within the preset's number of lines at this frame size and zone?"""
     m = safezones.margins(zone)
     em = style["size"] / 100.0 * height
     pad = em * style["box_pad"] / 100.0 if style["box"] else 0.0
@@ -450,7 +480,9 @@ def _line_fit(style: dict, width: int, height: int, zone: str):
 # ------------------------------------------------------------------ the whole timeline
 
 def segments_words(segments: list[dict]) -> tuple[list[dict], dict]:
-    """[{text, start, duration, heard?}] (one per shot, in timeline seconds) -> (all words, {estimated, words, aligned, segments, trimmed})."""
+    """`[{text, start, duration, heard?}]` (هر شات یکی، به ثانیهٔ خطِ زمانی) ⇐ (همهٔ واژه‌ها، {estimated, words, aligned}).
+
+    [{text, start, duration, heard?}] (one per shot, in timeline seconds) -> (all words, {estimated, words, aligned, segments, trimmed})."""
     words: list[dict] = []
     info = {"estimated": False, "words": 0, "aligned": 0, "segments": 0, "trimmed": 0}
     for seg in segments:
@@ -467,7 +499,9 @@ def segments_words(segments: list[dict]) -> tuple[list[dict], dict]:
 
 
 def srt_cues(segments: list[dict]) -> list[srt.SrtCue]:
-    """The soft copy: tidy two-line cues from the same word times as the burned captions. Words are grouped per shot, never across a shot boundary."""
+    """نسخهٔ نرم: cueهای مرتبِ دوخطی از همان زمان‌های واژه‌ای که زیرنویسِ سوخته دارد.
+
+    The soft copy: tidy two-line cues from the same word times as the burned captions. Words are grouped per shot, never across a shot boundary."""
     groups: list[dict] = []
     for seg in segments:
         w, _ = segments_words([seg])
@@ -477,7 +511,9 @@ def srt_cues(segments: list[dict]) -> list[srt.SrtCue]:
 
 def plan(segments: list[dict], cfg: dict, width: int, height: int, *, look: dict | None = None, language: str = "fa", platform: str = "instagram",
          position: str = "bottom") -> dict:
-    """The captions of a whole timeline. `segments` = [{text, start, duration, heard?}]; `cfg` = {preset, mode, zone}.
+    """زیرنویسِ کلِ یک خطِ زمانی.
+
+    The captions of a whole timeline. `segments` = [{text, start, duration, heard?}]; `cfg` = {preset, mode, zone}.
     Returns {ass (None for classic / soft / none), srt (None for none), cues, clips, info} - `info` is what the job result and the screens show:
     preset, mode, zone, language, `estimated` (True unless EVERY word time came from a recogniser), contrast ratios."""
     cfg = normalize_config(cfg)
@@ -508,7 +544,9 @@ def plan(segments: list[dict], cfg: dict, width: int, height: int, *, look: dict
 
 
 def config_hash(cfg: dict, look: dict | None, language: str, platform: str, position: str) -> str:
-    """Changes whenever anything that changes the captions changes (so a render made with other captions counts as stale)."""
+    """هر وقت چیزی که زیرنویس را عوض می‌کند عوض شود تغییر می‌کند (رندرِ با زیرنویسِ دیگر کهنه حساب می‌شود).
+
+    Changes whenever anything that changes the captions changes (so a render made with other captions counts as stale)."""
     blob = json.dumps([normalize_config(cfg), palette_of(look), ((look or {}).get("typography") or {}), language, platform, position, "captions@1"],
                       sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(blob.encode()).hexdigest()[:16]

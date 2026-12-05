@@ -80,7 +80,9 @@ def _live(st: dict, series, ep) -> dict | None:
 # ------------------------------------------------------------------ statuses
 
 def rows(series, ep=None) -> dict[str, dict]:
-    """{key: row} for every stage that applies (series stages always, episode stages when `ep` is given), computed in ladder order."""
+    """`{کلید: ردیف}` برای هر مرحلهٔ مربوط (مرحله‌های سریال همیشه، مرحله‌های قسمت وقتی `ep` داده شود).
+
+    {key: row} for every stage that applies (series stages always, episode stages when `ep` is given), computed in ladder order."""
     qs = StageDoc.objects.filter(series=series)
     qs = qs.filter(Q(episode__isnull=True) | Q(episode=ep)) if ep is not None else qs.filter(episode__isnull=True)
     docs = {(d.key, d.episode_id): d for d in qs}
@@ -159,7 +161,9 @@ def _approved_inputs(series, ep, st: dict) -> dict:
 # ------------------------------------------------------------------ writing versions
 
 def normalize_data(key: str, data: dict) -> dict:
-    """Keep only the fields of the stage and the right types (rows stay lists of dicts); unknown keys are dropped."""
+    """فقط فیلدهای مرحله با نوعِ درست نگه داشته می‌شود (ردیف‌ها فهرستِ دیکشنری می‌مانند).
+
+    Keep only the fields of the stage and the right types (rows stay lists of dicts); unknown keys are dropped."""
     st = stage(key)
     if not st["fields"]:
         return dict(data or {})
@@ -204,7 +208,9 @@ def normalize_data(key: str, data: dict) -> dict:
 
 
 def _checked_look(data: dict, *, need_style: bool) -> dict:
-    """The art-style stage chooses the look of the whole series, so it must name a style (and colour theme / realism) that the library really has (`library.check_look`).
+    """مرحلهٔ سبکِ هنری ظاهرِ کلِ سریال را انتخاب می‌کند، پس باید یک سبک (و تمِ رنگ / واقع‌گرایی) نام ببرد.
+
+    The art-style stage chooses the look of the whole series, so it must name a style (and colour theme / realism) that the library really has (`library.check_look`).
     A draft may still be saved without a style while the owner is choosing; approving needs one."""
     from instai.styles import library
 
@@ -216,7 +222,9 @@ def _checked_look(data: dict, *, need_style: bool) -> dict:
 
 @transaction.atomic
 def save_version(series, ep, key: str, data: dict, *, author: str = "human", note: str = "", provenance: dict | None = None) -> StageVersion:
-    """Add a version. A change to an approved stage withdraws the approval."""
+    """یک نسخه می‌افزاید؛ تغییرِ مرحلهٔ تأییدشده تأیید را پس می‌گیرد.
+
+    Add a version. A change to an approved stage withdraws the approval."""
     st = stage(key)
     if st["source"] == "bridge":
         raise _bad("conflict", "این مرحله از جای دیگری ساخته می‌شود و اینجا ویرایش نمی‌شود.", "This stage is made elsewhere and cannot be edited here.")
@@ -277,7 +285,9 @@ def approve(series, ep, key: str, number: int | None = None, *, auto: bool = Fal
 
 
 def _side_effects(series, ep, key: str) -> None:
-    """Keep the older, stage-specific approvals in step (best effort: the ladder record is what counts)."""
+    """تأییدهای قدیمیِ مخصوصِ مرحله را هم‌گام نگه می‌دارد (بهترین تلاش؛ رکوردِ نردبان معتبر است).
+
+    Keep the older, stage-specific approvals in step (best effort: the ladder record is what counts)."""
     from . import preprod, services
 
     try:
@@ -307,7 +317,9 @@ def revoke(series, ep, key: str) -> dict:
 
 
 def auto_pass(series, ep=None) -> list[str]:
-    """Approve, in ladder order, every stage that is allowed to pass without a human at the page's automation level. Returns the keys approved."""
+    """به ترتیبِ نردبان هر مرحله‌ای را که در سطحِ خودکارسازیِ صفحه بدونِ آدم اجازهٔ عبور دارد تأیید می‌کند.
+
+    Approve, in ladder order, every stage that is allowed to pass without a human at the page's automation level. Returns the keys approved."""
     done: list[str] = []
     for _ in range(len(STAGES)):
         table = rows(series, ep)
@@ -339,7 +351,9 @@ def preproduction_blockers(series, ep) -> list[str]:
 # ------------------------------------------------------------------ reading
 
 def diff(a: dict, b: dict) -> list[dict]:
-    """Differences between two version payloads: [{path, before, after}] (lists of rows are compared row by row)."""
+    """تفاوتِ دو بارِ نسخه.
+
+    Differences between two version payloads: [{path, before, after}] (lists of rows are compared row by row)."""
     out: list[dict] = []
 
     def walk(x, y, path: str) -> None:
@@ -366,7 +380,9 @@ def version_dict(v: StageVersion, *, data: bool = False) -> dict:
 
 
 def payload(series, ep=None) -> dict:
-    """The review screen: every stage with its status, versions and current data."""
+    """صفحهٔ بازبینی: هر مرحله با وضع، نسخه‌ها و داده‌اش.
+
+    The review screen: every stage with its status, versions and current data."""
     table = rows(series, ep)
     out = []
     for st in STAGES:

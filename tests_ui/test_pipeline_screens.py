@@ -23,7 +23,9 @@ RAW_WORDS = re.compile(r"\b(limbs|outline|stickman_doodle|mono_paper|qwen_image_
 
 @pytest.fixture(scope="module")
 def world(server, seeded):
-    """An episode of the seeded anime page with design sheets (the case that crashed the ladder), a choice story from a ready-made template and a locked stick character."""
+    """یک قسمت از صفحهٔ انیمهٔ seedشده با برگه‌های طراحی (موردی که نردبان را از کار می‌انداخت)، یک داستانِ انتخابی و ...
+
+    An episode of the seeded anime page with design sheets (the case that crashed the ladder), a choice story from a ready-made template and a locked stick character."""
     api = seeded["api"]
     ep = seeded["anime_whatif"]["episodes"][0]
     page_id = seeded["anime_whatif"]["page"]
@@ -149,7 +151,9 @@ def test_the_style_search_finds_the_owners_own_wording(browser, server, lang):
 
 @pytest.mark.parametrize("lang", ["fa"])
 def test_the_style_search_ignores_brackets_around_a_pasted_name(browser, server, lang):
-    """The verifier of 0.12.0 pasted 'Chrome 22K (chrome metallic type)' into the box and got nothing."""
+    """راستی‌آزمای ۰٫۱۲٫۰ نامِ «Chrome 22K (chrome metallic type)» را در کادر چسباند و چیزی نیافت.
+
+    The verifier of 0.12.0 pasted 'Chrome 22K (chrome metallic type)' into the box and got nothing."""
     ctx, page, problems = visit(browser, server, "desktop", "/library", lang)
     try:
         page.locator(".style-card").first.wait_for(timeout=15000)
@@ -171,7 +175,9 @@ def _open_editor(page, stage_title: str):
 
 @pytest.mark.parametrize("size", ["desktop", "phone"])
 def test_the_ladder_editors_label_every_field_and_every_column(browser, server, world, size):
-    """Review of 0.11.0: the table editors of the ladder had no column headers ('#' and empty cells) and the inputs had empty aria-labels, because the labels were read with
+    """بازبینیِ ۰٫۱۱٫۰: ویرایشگرهای جدولیِ نردبان سرستونِ «#» و خانه‌های خالی داشتند و ورودی‌ها برچسب نداشتند.
+
+    Review of 0.11.0: the table editors of the ladder had no column headers ('#' and empty cells) and the inputs had empty aria-labels, because the labels were read with
     the wrong key. Every header, field label and input name must be text, in Persian."""
     ctx, page, problems = visit(browser, server, size, f"/episodes/{world['episode']}#ladder")
     try:

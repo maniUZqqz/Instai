@@ -25,7 +25,9 @@ PIVOT_FRAC = {"body": (0.5, 0.97), "head": (0.5, 0.97), "arm": (0.5, 0.08), "leg
 
 
 def classify(name: str) -> tuple[str, str | None, str | None]:
-    """(clean name, group, state) from a layer name such as 'Mouth A', 'eyes-closed', 'arm_L'."""
+    """`(نامِ پاک، گروه، حالت)` از نامِ یک لایه مثلِ «Mouth A»، «eyes-closed»، «arm_L».
+
+    (clean name, group, state) from a layer name such as 'Mouth A', 'eyes-closed', 'arm_L'."""
     n = re.sub(r"[^A-Za-z0-9]+", "_", name.strip()).strip("_")
     low = n.lower()
     m = re.fullmatch(r"mouth_?([a-hx])", low)
@@ -62,7 +64,9 @@ def _parent(name: str, group: str | None, have: set[str]) -> str | None:
 
 
 def rig_from_layers(layers: dict[str, Image.Image], out_dir: Path, media_root: Path, *, extra: dict | None = None) -> dict:
-    """layers: {layer name: RGBA image}. Writes trimmed PNGs into out_dir and returns the rig spec."""
+    """`layers` = `{نامِ لایه: تصویرِ RGBA}` ⇐ ریگ.
+
+    layers: {layer name: RGBA image}. Writes trimmed PNGs into out_dir and returns the rig spec."""
     extra = extra or {}
     if not layers:
         raise RigError("no layers")
@@ -140,7 +144,9 @@ def layers_from_zip(data: bytes) -> tuple[dict[str, Image.Image], dict]:
 
 
 def layers_from_psd(data: bytes) -> dict[str, Image.Image]:
-    """Needs the optional `psd-tools` package. Every visible pixel layer becomes a full-canvas RGBA image."""
+    """بستهٔ اختیاریِ `psd-tools` لازم دارد.
+
+    Needs the optional `psd-tools` package. Every visible pixel layer becomes a full-canvas RGBA image."""
     try:
         from psd_tools import PSDImage
     except ImportError as e:
@@ -161,7 +167,9 @@ def layers_from_psd(data: bytes) -> dict[str, Image.Image]:
 
 
 def completeness(spec: dict) -> dict:
-    """What the rig can do, for the UI: which mouth shapes exist, whether it has legs/arms/eyes."""
+    """ریگ چه می‌تواند، برای رابط.
+
+    What the rig can do, for the UI: which mouth shapes exist, whether it has legs/arms/eyes."""
     names = set(spec.get("parts", {}))
     mouths = sorted(n[-1] for n in names if re.fullmatch(r"mouth_[A-HX]", n))
     return {"mouth_shapes": mouths, "missing_mouth_shapes": [s for s in MOUTH_SHAPES if s not in mouths],

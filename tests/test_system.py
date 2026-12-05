@@ -227,7 +227,9 @@ def test_downloader_status_and_default_set_without_network():
 
 
 def test_downloader_resume_verify_and_move_aside(tmp_path):
-    """Resumable ranged transfer, sha256 verification, failed files are renamed not deleted - against a local HTTP server."""
+    """انتقالِ بازه‌ایِ قابلِ ازسرگیری، راستی‌آزماییِ sha256 و کنارگذاشتن (نه حذفِ) فایل‌های ناموفق، در برابر یک سرورِ HTTPِ محلی.
+
+    Resumable ranged transfer, sha256 verification, failed files are renamed not deleted - against a local HTTP server."""
     import hashlib
     import http.server
     import threading
@@ -297,7 +299,9 @@ def test_benchmark_skips_missing_services_and_invents_nothing(api, worker):
 
 
 def test_benchmark_measures_with_fake_services(api, worker, tmp_path, monkeypatch):
-    """The runner itself is exercised end to end: image (cold+warm), video, TTS per engine, 2 LLM candidates."""
+    """خودِ اجراکنندهٔ بنچمارک با سرویس‌های جعلی از ابتدا تا انتها آزموده می‌شود.
+
+    The runner itself is exercised end to end: image (cold+warm), video, TTS per engine, 2 LLM candidates."""
     from instai.core import hardware, settings_store
     from tests.conftest import finish
 

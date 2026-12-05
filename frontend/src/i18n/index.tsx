@@ -40,7 +40,10 @@ function locale(lang: Lang): string {
   return lang === 'fa' ? 'fa-IR' : 'en-US'
 }
 
-/** Look a key up in the active dictionary; English falls back to Persian, then to the key itself. */
+/**
+ * کلید را در فرهنگِ زبانِ فعال پیدا می‌کند؛ در انگلیسی اگر نبود فارسی و بعد خودِ کلید.
+ * Look a key up in the active dictionary; English falls back to Persian, then to the key itself.
+ */
 export function translate(key: string, params?: Params): string {
   const own = current === 'en' ? en[key] : undefined
   let s = own ?? fa[key] ?? key

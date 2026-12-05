@@ -7,7 +7,9 @@ import { motionFor, pose, push, rand } from './motion'
 import { lookFor } from './Look'
 import { mix, type StyleKit } from './theme'
 
-/** Vazirmatn (SIL OFL) is the font of every composition. In a render it is loaded from the bundle's public/fonts folder and the frame
+/**
+ * Vazirmatn (SIL OFL) فونتِ همهٔ ترکیب‌هاست؛ در رندر از پوشهٔ public/fonts بسته بار می‌شود و فریم منتظرش می‌ماند؛ در صفحهٔ InstAI (fontBase === 'page') @font-faceِ خودِ صفحه آماده است.
+ * Vazirmatn (SIL OFL) is the font of every composition. In a render it is loaded from the bundle's public/fonts folder and the frame
  *  waits for it; in the InstAI page (fontBase === 'page') the page's own @font-face is already there. */
 export function useVazirmatn(fontBase?: string): void {
   const [handle] = useState(() => (fontBase === 'page' ? null : delayRender('Loading Vazirmatn')))
@@ -33,7 +35,10 @@ export const FONT_STACK = "'Vazirmatn', 'Segoe UI', Tahoma, Arial, sans-serif"
 
 type Props = { kit: StyleKit; children: React.ReactNode; backdrop?: boolean; zoom?: boolean; /** how far the page colour darkens toward the shadow colour at the far corner (0.65 = the classic vignette); the scene plan keeps a light page light */ fade?: number }
 
-/** The background world of a style: colours from its palette, shapes from its family, movement from its animation. */
+/**
+ * دنیای پس‌زمینهٔ یک سبک: رنگ‌ها از پالتش، شکل‌ها از خانوادهٔ آن و حرکت از انیمیشنش.
+ * The background world of a style: colours from its palette, shapes from its family, movement from its animation.
+ */
 export const Stage: React.FC<Props> = ({ kit, children, backdrop = true, zoom = true, fade = 0.65 }) => {
   const frame = useCurrentFrame()
   const { fps, durationInFrames, width, height } = useVideoConfig()

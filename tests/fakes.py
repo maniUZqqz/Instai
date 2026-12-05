@@ -15,7 +15,9 @@ from PIL import Image
 
 
 def sample_from_schema(schema: dict, key: str = "") -> object:
-    """Minimal valid value for a (lite) JSON schema - what a well-behaved structured-output model would return."""
+    """کمینهٔ مقدارِ معتبر برای یک schemaی (سبکِ lite)؛ آنچه مدلی با خروجیِ ساخت‌یافتهٔ سربه‌راه برمی‌گرداند.
+
+    Minimal valid value for a (lite) JSON schema - what a well-behaved structured-output model would return."""
     t = schema.get("type")
     t = t[0] if isinstance(t, list) else t
     if "enum" in schema:
@@ -96,7 +98,9 @@ class _H(BaseHTTPRequestHandler):
 # ------------------------------------------------------------------ Ollama
 
 class OllamaHandler(_H):
-    """Fake Ollama. /api/chat streams NDJSON like the real one (chunked) unless the request says stream:false.
+    """Ollamaی جعلی؛ `/api/chat` مثلِ واقعی NDJSON جریانی می‌دهد مگر درخواست `stream:false` بخواهد.
+
+    Fake Ollama. /api/chat streams NDJSON like the real one (chunked) unless the request says stream:false.
     Knobs on the server object: first_delay / chunk_delay (seconds), stall_after (go silent after N chunks for stall_seconds),
     error_status + error_message (HTTP error answer), error_in_stream (an {"error"} line mid-stream), drop_after (cut the connection
     after N chunks), reset_first (drop the first N requests before any answer), chunked (False = close-delimited body),
@@ -430,7 +434,9 @@ def wait_until(pred, timeout=5.0, step=0.02):
 
 
 def make_test_video(width: int, height: int, frames: int, fps: float = 16.0, color_shift: int = 0) -> bytes:
-    """A real small H.264 clip (ffmpeg testsrc) - what a fake Wan returns so retake/stitch code runs on real video."""
+    """یک کلیپِ کوچکِ واقعیِ H.264 (ffmpeg testsrc) — آنچه Wanِ جعلی برمی‌گرداند تا کدِ بازسازی/دوخت روی ویدئوی واقعی اجرا شود.
+
+    A real small H.264 clip (ffmpeg testsrc) - what a fake Wan returns so retake/stitch code runs on real video."""
     import subprocess
     import tempfile
     from pathlib import Path

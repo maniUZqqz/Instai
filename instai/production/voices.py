@@ -33,7 +33,9 @@ def language_of(page) -> str:
 
 
 def resolve(character, language: str, page=None) -> dict:
-    """{engine, voice, reference, speed, source, ref_id, consent_ok} for one character; `character` may be None (narrator)."""
+    """`{engine, voice, reference, speed, source, ref_id, consent_ok}` برای یک شخصیت.
+
+    {engine, voice, reference, speed, source, ref_id, consent_ok} for one character; `character` may be None (narrator)."""
     from instai.production.models import VoiceCast
 
     language = (language or "fa")[:2]
@@ -58,7 +60,9 @@ def resolve(character, language: str, page=None) -> dict:
 
 
 def effective_engine(engine: str, language: str) -> str:
-    """The engine that will really speak ("auto" = MOSS when it is ready, else Piper)."""
+    """موتوری که واقعاً حرف می‌زند («auto» = MOSS وقتی آماده است، وگرنه Piper).
+
+    The engine that will really speak ("auto" = MOSS when it is ready, else Piper)."""
     if engine != "auto":
         return engine
     try:
@@ -73,7 +77,9 @@ def default_voice(engine: str, language: str) -> str:
 
 
 def engines_payload(language: str = "fa") -> list[dict]:
-    """Everything the voice picker needs: availability, licence badge/warning (fa+en), languages, voices."""
+    """هرچه انتخابگرِ صدا لازم دارد.
+
+    Everything the voice picker needs: availability, licence badge/warning (fa+en), languages, voices."""
     out = []
     for p in tts_mod.all_engines() + [tts_mod.FakeTTS()]:
         ok, detail = p.available()
@@ -87,7 +93,9 @@ def engines_payload(language: str = "fa") -> list[dict]:
 
 def save_reference(character, *, language: str, label: str, person_name: str, consent_given: bool, consent_text: str, purpose: str,
                    audio_b64: str, filename: str = "reference.wav"):
-    """Store a consented recording as a VoiceReference (+ an audio Asset). Rejects missing consent and unusable audio."""
+    """یک ضبطِ با رضایت را به‌صورتِ VoiceReference (و یک Assetِ صوتی) ذخیره می‌کند.
+
+    Store a consented recording as a VoiceReference (+ an audio Asset). Rejects missing consent and unusable audio."""
     from instai.production.models import VoiceReference
     from instai.render import ffmpeg
 

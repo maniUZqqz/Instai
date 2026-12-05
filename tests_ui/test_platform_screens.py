@@ -161,7 +161,9 @@ def shot(page, name):
 
 
 def overflowers(page) -> list[str]:
-    """Elements that stick out of the viewport (not counting what sits inside a scrolling .table-wrap / .log-view): the cause of a sideways page scroll."""
+    """المان‌هایی که از viewport بیرون می‌زنند (آنچه درونِ `.table-wrap` / `.log-view`ِ اسکرول‌دار است حساب نمی‌شود).
+
+    Elements that stick out of the viewport (not counting what sits inside a scrolling .table-wrap / .log-view): the cause of a sideways page scroll."""
     return page.evaluate("""() => {
       const iw = window.innerWidth, out = [];
       for (const el of document.querySelectorAll('body *')) {

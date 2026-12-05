@@ -86,7 +86,9 @@ PRESENTER_NOTICE_EN = "A real-looking presenter is allowed only with a synthetic
 
 
 class _LiveStyles(list):
-    """`formats.STYLES`: the built-in style presets plus the owner's own (database), looked up at iteration time.
+    """`formats.STYLES`: پریست‌های سبکِ داخلی به‌علاوهٔ آنچه مالک ساخته (دیتابیس)، که هنگامِ پیمایش خوانده می‌شود.
+
+    `formats.STYLES`: the built-in style presets plus the owner's own (database), looked up at iteration time.
 
     Production code finds a page's style with `next(s["prompt"] for s in formats.STYLES if s["key"] == style_key)`; iterating a live
     list means presets the owner adds or duplicates in the library work there without any change to that code.

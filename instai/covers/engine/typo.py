@@ -63,7 +63,9 @@ def use_raqm() -> bool:
 
 @contextmanager
 def basic_layout(on: bool = True):
-    """Draw with the built-in Persian shaper (as on a PC without FriBidi) inside the ``with`` block."""
+    """با شکل‌دهندهٔ فارسیِ داخلی (مثلِ رایانه‌ای بدونِ FriBidi) داخلِ بلوکِ `with` می‌کشد.
+
+    Draw with the built-in Persian shaper (as on a PC without FriBidi) inside the ``with`` block."""
     old = getattr(_FORCE, "basic", False)
     _FORCE.basic = bool(on)
     try:
@@ -78,7 +80,9 @@ def is_rtl(text: str) -> bool:
 
 
 def font_path(key: str, weight: int) -> str:
-    """The file of font ``key`` at the weight nearest to ``weight`` (an unknown key -> Vazirmatn)."""
+    """فایلِ فونتِ `key` در نزدیک‌ترین وزن به `weight` (کلیدِ ناشناخته ⇐ Vazirmatn).
+
+    The file of font ``key`` at the weight nearest to ``weight`` (an unknown key -> Vazirmatn)."""
     fam = FONTS.get(key) or FONTS["vazirmatn"]
     files = fam["files"]
     w = min(files, key=lambda x: (abs(x - int(weight)), x))
@@ -103,7 +107,9 @@ def _kw(rtl: bool) -> dict:
 
 
 def _shape(text: str, rtl: bool) -> str:
-    """Without raqm: the built-in shaper (joined letters + right-to-left order); with raqm the string goes to Pillow unchanged."""
+    """بدونِ raqm: شکل‌دهندهٔ داخلی (حروفِ چسبیده + ترتیبِ راست‌به‌چپ).
+
+    Without raqm: the built-in shaper (joined letters + right-to-left order); with raqm the string goes to Pillow unchanged."""
     if use_raqm() or not rtl:
         return text
     # Pillow's basic layout cannot place a vowel mark (kasra, fatha ...) under / over its letter: it would sit beside it as a stray dash, so the marks are left out here
@@ -169,7 +175,9 @@ class TextBlock:
 
 
 def parse_marked(text: str) -> tuple[list[list[tuple[str, bool]]], bool]:
-    """"A *B* C|D" -> [[(word, highlighted?) ...] for each forced line], and whether there was a marker."""
+    """«A *B* C|D» ⇐ `[[(واژه، هایلایت؟) ...] برای هر خطِ اجباری]` و اینکه نشانه بود یا نه.
+
+    "A *B* C|D" -> [[(word, highlighted?) ...] for each forced line], and whether there was a marker."""
     text = clean(text)
     forced = [seg.strip() for seg in text.split("|")] if "|" in text else [text]
     marked = bool(_HL_RE.search(text))
@@ -201,12 +209,16 @@ def parse_marked(text: str) -> tuple[list[list[tuple[str, bool]]], bool]:
 
 
 def plain(text: str) -> str:
-    """The text without the markers (for counting / showing)."""
+    """متن بدونِ نشانه‌ها (برای شمردن / نمایش).
+
+    The text without the markers (for counting / showing)."""
     return re.sub(r"\s+", " ", _HL_RE.sub(r"\1", clean(text)).replace("|", " ")).strip()
 
 
 def _wrap(words: list[tuple[str, bool]], widths: list[float], space: float, avail: float) -> list[list[int]] | None:
-    """Greedy wrapping; None when a word is wider than the allowed width."""
+    """شکستنِ حریصانه؛ None وقتی واژه‌ای از عرضِ مجاز پهن‌تر است.
+
+    Greedy wrapping; None when a word is wider than the allowed width."""
     if any(w > avail for w in widths):
         return None
     lines: list[list[int]] = []
@@ -226,7 +238,9 @@ def _wrap(words: list[tuple[str, bool]], widths: list[float], space: float, avai
 
 
 def _balance(words, widths, space, avail, n_lines) -> list[list[int]]:
-    """Balance the lines: the smallest width that still gives the same number of lines."""
+    """خط‌ها را متعادل می‌کند: کوچک‌ترین عرضی که هنوز همان تعدادِ خط را می‌دهد.
+
+    Balance the lines: the smallest width that still gives the same number of lines."""
     lo, hi = max(widths), avail
     best = _wrap(words, widths, space, hi) or []
     for _ in range(14):
@@ -245,7 +259,9 @@ def _line_width(idx: list[int], widths: list[float], space: float) -> float:
 
 
 def _layout(groups, path: str, px: int, box_w: float, style: TextStyle, rtl: bool, force: bool = False):
-    """Lay out every group at one font size -> (word space, [(words, widths, lines)]) or None when a word does not fit."""
+    """هر گروه را در یک اندازهٔ فونت می‌چیند ⇐ `(فاصلهٔ واژه، [(واژه‌ها، عرض‌ها، خط‌ها)])` یا None اگر واژه‌ای جا نشود.
+
+    Lay out every group at one font size -> (word space, [(words, widths, lines)]) or None when a word does not fit."""
     f = _font(path, px)
     kw = _kw(rtl)
     sw = style.stroke_w * px
@@ -265,7 +281,9 @@ def _layout(groups, path: str, px: int, box_w: float, style: TextStyle, rtl: boo
 
 def fit(text: str, path: str, box_w: float, box_h: float, style: TextStyle, *, max_lines: int = 3, min_px: int = 18,
         max_px: int = 400, rtl: bool | None = None):
-    """The largest font size at which the text fits the box. -> (px, lines [(word, highlighted?) ...], width of each line, word space, rtl)."""
+    """بزرگ‌ترین اندازهٔ فونتی که متن در جعبه جا شود.
+
+    The largest font size at which the text fits the box. -> (px, lines [(word, highlighted?) ...], width of each line, word space, rtl)."""
     groups, marked = parse_marked(text)
     if not groups:
         return None
@@ -303,7 +321,9 @@ def fit(text: str, path: str, box_w: float, box_h: float, style: TextStyle, *, m
 
 def render_text(text: str, box_w: float, box_h: float, style: TextStyle, *, max_lines: int = 3, min_px: int = 18,
                 max_px: int = 400) -> TextBlock | None:
-    """Fit the text in the box_w x box_h box and build an RGBA block with all effects. Empty text -> None."""
+    """متن را در جعبهٔ box_w × box_h جا می‌دهد و بلوکِ RGBA با همهٔ افکت‌ها می‌سازد.
+
+    Fit the text in the box_w x box_h box and build an RGBA block with all effects. Empty text -> None."""
     text = clean(text)
     if not plain(text):
         return None
@@ -438,7 +458,9 @@ def render_text(text: str, box_w: float, box_h: float, style: TextStyle, *, max_
 
 def place(block: TextBlock, rect: tuple[float, float, float, float], ax: str = "center", ay: str = "middle"
           ) -> tuple[int, int]:
-    """Position of the top-left corner of ``block.img`` so that the nominal text box sits in rect with the alignment (ax: right/center/left, ay: top/middle/bottom)."""
+    """جای گوشهٔ بالا-چپِ `block.img` تا جعبهٔ اسمیِ متن با ترازِ داده‌شده در rect بنشیند.
+
+    Position of the top-left corner of ``block.img`` so that the nominal text box sits in rect with the alignment (ax: right/center/left, ay: top/middle/bottom)."""
     x0, y0, x1, y1 = rect
     nw, nh = block.nominal
     if ax == "right":
@@ -459,7 +481,9 @@ def place(block: TextBlock, rect: tuple[float, float, float, float], ax: str = "
 def label(text: str, px: int, *, font_key: str = "sahel", weight: int = 800, fill: str = "#ffffff", bg: str = "#000000",
           pad_x: float = 0.7, pad_y: float = 0.32, radius: float = 0.5, border: str | None = None, border_w: float = 0.0,
           shadow: bool = True, slant: float = 0.0) -> Image.Image | None:
-    """A capsule label (short text on a coloured background) -> RGBA. ``slant`` > 0 slants the edges."""
+    """برچسبِ کپسولی (متنِ کوتاه روی زمینهٔ رنگی) ⇐ RGBA.
+
+    A capsule label (short text on a coloured background) -> RGBA. ``slant`` > 0 slants the edges."""
     text = plain(text)
     if not text:
         return None

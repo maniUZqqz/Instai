@@ -55,7 +55,9 @@ def check_shell(page, lang: str, name: str, failures: list[str]) -> None:
 
 @pytest.fixture(scope="session")
 def studio_seed(server):
-    """English-named pages so the English screens can be checked for stray Persian text."""
+    """صفحه‌هایی با نامِ انگلیسی تا صفحه‌های انگلیسی از نظرِ متنِ فارسیِ سرگردان بررسی شوند.
+
+    English-named pages so the English screens can be checked for stray Persian text."""
     from tests_ui.conftest import Api
 
     api = Api(server)
@@ -207,7 +209,9 @@ def test_development_room_renders_and_is_bilingual(browser, server, studio_seed,
 
 
 def test_development_room_whatif_flow_in_english(browser, server, studio_seed):
-    """Source search -> choose -> canon research -> brainstorm -> approve -> consequence map -> bible, all by clicking, in English."""
+    """جست‌وجوی منبع ⇐ انتخاب ⇐ پژوهشِ canon ⇐ طوفانِ فکری ⇐ تأیید ⇐ نقشهٔ پیامد ⇐ کتابِ سریال، همه با کلیک در رابطِ انگلیسی.
+
+    Source search -> choose -> canon research -> brainstorm -> approve -> consequence map -> bible, all by clicking, in English."""
     from tests_ui.conftest import Api
 
     lang = "en"

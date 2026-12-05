@@ -69,6 +69,7 @@ export function Workspace() {
 }
 
 // ---------------------------------------------------------------- overview
+/** زبانهٔ نمای کلی. */
 export function Overview() {
   const { t, f } = useI18n()
   const { page, setPage } = useWs()
@@ -217,6 +218,7 @@ export function Overview() {
 }
 
 // ---------------------------------------------------------------- series list
+/** زبانهٔ فهرستِ سریال‌ها. */
 export function SeriesTab() {
   const { t, f } = useI18n()
   const { page, reload } = useWs()
@@ -293,6 +295,7 @@ export function SeriesTab() {
 }
 
 // ---------------------------------------------------------------- episodes list
+/** زبانهٔ فهرستِ قسمت‌ها. */
 export function EpisodesTab() {
   const { t, f } = useI18n()
   const { page } = useWs()
@@ -364,6 +367,7 @@ export function EpisodesTab() {
 }
 
 // ---------------------------------------------------------------- history
+/** زبانهٔ تاریخچه. */
 export function HistoryTab() {
   const { t, f, tr, lang } = useI18n()
   const { page } = useWs()

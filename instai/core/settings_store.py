@@ -60,7 +60,9 @@ def get_setting(key: str, default: Any = None) -> Any:
 
 
 def effective(key: str) -> Any:
-    """DB value -> environment/.env -> built-in default."""
+    """مقدارِ مؤثر: دیتابیس ⇐ متغیرِ محیطی/.env ⇐ پیش‌فرضِ داخلی.
+
+    DB value -> environment/.env -> built-in default."""
     v = get_setting(key)
     if v not in (None, ""):
         return v

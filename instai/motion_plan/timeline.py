@@ -21,7 +21,9 @@ def _round(x: float) -> int:
 
 
 def kit_of(spec: dict) -> dict:
-    """The style kit of a plan: the one carried by the plan, else the library's kit of its `style` / `theme` (an unknown style falls back to the default)."""
+    """کیتِ سبکِ یک طرح.
+
+    The style kit of a plan: the one carried by the plan, else the library's kit of its `style` / `theme` (an unknown style falls back to the default)."""
     k = spec.get("kit")
     if isinstance(k, dict):
         return k
@@ -31,7 +33,9 @@ def kit_of(spec: dict) -> dict:
 
 
 def compute(spec: dict, fps: int | None = None, kit: dict | None = None) -> dict:
-    """=> {frames[], starts[], tfs[], kinds[], total, fps} (frames)."""
+    """⇐ `{frames[], starts[], tfs[], kinds[], total, fps}` خطِ زمانیِ طرح (فریم).
+
+    => {frames[], starts[], tfs[], kinds[], total, fps} (frames)."""
     fps = int(fps or spec.get("fps") or 30)
     scenes = spec.get("scenes") or []
     style_kind, style_frames = motionlib.style_trans(kit or kit_of(spec))
@@ -56,7 +60,9 @@ def compute(spec: dict, fps: int | None = None, kit: dict | None = None) -> dict
 
 
 def seconds(spec: dict, kit: dict | None = None) -> dict:
-    """The same timeline in seconds: starts / ends of every scene on the video's timeline, and the total."""
+    """همان خطِ زمانی به ثانیه.
+
+    The same timeline in seconds: starts / ends of every scene on the video's timeline, and the total."""
     t = compute(spec, kit=kit)
     fps = t["fps"]
     return {"starts": [s / fps for s in t["starts"]], "ends": [(s + f) / fps for s, f in zip(t["starts"], t["frames"])],

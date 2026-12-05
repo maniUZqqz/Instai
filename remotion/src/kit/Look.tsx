@@ -31,7 +31,10 @@ const F = AbsoluteFill
 /** اندازهٔ نسبی را به پیکسلِ قاب درمی‌آورد (واحدِ `u` ی ظاهر). */
 const px = (c: LookCtx, v: number): number => c.u * v
 
-/** `n` deterministic points in the frame: {x, y, r, k} with x, y in pixels, r and k in [0,1). */
+/**
+ * `n` نقطهٔ قطعی در کادر: {x, y, r, k} که x و y پیکسل‌اند و r و k در [0,1).
+ * `n` deterministic points in the frame: {x, y, r, k} with x, y in pixels, r and k in [0,1).
+ */
 function scatter(c: LookCtx, n: number, seed: number, clear = false): { x: number; y: number; r: number; k: number }[] {
   const salt = styleSalt(c.kit.key)         // two styles with the same look do not get the same scattering
   return Array.from({ length: n }, (_, i) => {

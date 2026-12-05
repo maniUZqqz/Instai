@@ -151,7 +151,9 @@ def test_model_sheet_is_drawn(tmp_path):
 
 
 def test_a_persian_model_sheet_names_its_roles_colours_and_expressions_in_persian(tmp_path, monkeypatch):
-    """Review of 0.11.0: the sheet of a Persian series had English labels ('neutral', 'happy', 'limbs · blue', 'MODEL SHEET')."""
+    """بازبینیِ ۰٫۱۱٫۰: برگهٔ سریالِ فارسی برچسب‌های انگلیسی داشت («neutral»، «happy»، «limbs · blue»، «MODEL SHEET»).
+
+    Review of 0.11.0: the sheet of a Persian series had English labels ('neutral', 'happy', 'limbs · blue', 'MODEL SHEET')."""
     from instai.render import fa_text
 
     seen: list[str] = []

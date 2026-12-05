@@ -29,7 +29,9 @@ ROLE = ("isol", "fina", "init", "medi")
 
 
 def single_maps(font) -> dict[str, dict[str, str]]:
-    """feature tag -> {glyph: substituted glyph} for the single substitutions (the one-glyph-to-one-glyph forms)."""
+    """`برچسبِ ویژگی ⇐ {گلیف: ...}` نگاشت‌های تک‌گلیفیِ فونت.
+
+    feature tag -> {glyph: substituted glyph} for the single substitutions (the one-glyph-to-one-glyph forms)."""
     gsub = font["GSUB"].table
     out: dict[str, dict[str, str]] = {t: {} for t in ROLE}
     for fr in gsub.FeatureList.FeatureRecord:

@@ -23,7 +23,9 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture
 def reg():
-    """Register throw-away handlers; removed afterwards."""
+    """handlerهای دورریختنی را ثبت می‌کند.
+
+    Register throw-away handlers; removed afterwards."""
     added = []
 
     def add(kind, fn, **kw):
@@ -198,7 +200,9 @@ def test_heartbeat_extends_lease_only_for_owner():
 # ------------------------------------------------------------------ GPU arbiter
 
 class FakeCtx:
-    """Just enough of JobContext for the arbiter."""
+    """به‌اندازهٔ نیازِ داور از JobContext.
+
+    Just enough of JobContext for the arbiter."""
 
     def __init__(self, pk):
         """تابعِ کمکیِ آزمون: init."""
@@ -278,7 +282,9 @@ def test_arbiter_wait_is_cancellable_and_no_gpu_means_no_wait():
 
 
 def test_arbiter_does_not_mistake_our_own_loaded_models_for_another_program():
-    """ComfyUI keeps FLUX loaded (~11 GB) after our job: that is ours, so the next job must not wait for it."""
+    """ComfyUI بعد از کارِ ما FLUX (~۱۱ گیگ) را نگه می‌دارد؛ داور نباید آن را «برنامهٔ دیگر» بپندارد.
+
+    ComfyUI keeps FLUX loaded (~11 GB) after our job: that is ours, so the next job must not wait for it."""
     arb = GPUArbiter(probe=lambda: {"used_mb": 11800, "total_mb": 12288}, unloaders={}, poll=0.05, ours=lambda: 11200)
     assert arb.foreign_load_mb() == 0
     arb2 = GPUArbiter(probe=lambda: {"used_mb": 11800, "total_mb": 12288}, unloaders={}, poll=0.05, ours=lambda: 1200)

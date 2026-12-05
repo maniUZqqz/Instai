@@ -61,7 +61,9 @@ class TaskIO:
 
 
 def substitute(obj, mapping: dict[str, str]):
-    """Replace "@input:<name>" strings anywhere in a graph by the file name ComfyUI knows after the upload."""
+    """رشته‌های «@input:<name>» را در هرجای گراف با نامِ فایلی که ComfyUI بعد از آپلود می‌شناسد عوض می‌کند.
+
+    Replace "@input:<name>" strings anywhere in a graph by the file name ComfyUI knows after the upload."""
     if isinstance(obj, str):
         m = INPUT_REF.match(obj)
         return mapping.get(m.group(1), obj) if m else obj
@@ -73,7 +75,9 @@ def substitute(obj, mapping: dict[str, str]):
 
 
 def _live(**fields) -> None:
-    """Tell the queue screen what this task is doing (no-op on a worker PC or outside a job)."""
+    """به صفحهٔ صف می‌گوید این کار الان چه می‌کند (روی رایانهٔ کارگر یا بیرون از کار هیچ‌کاری نمی‌کند).
+
+    Tell the queue screen what this task is doing (no-op on a worker PC or outside a job)."""
     try:
         from instai.jobs.context import report_live
     except Exception:  # noqa: BLE001
@@ -187,7 +191,9 @@ def run_voice_music(payload: dict, io: TaskIO) -> dict:
 
 
 def run_bench_node(payload: dict, io: TaskIO) -> dict:
-    """What this PC measures about itself: GPU facts, one image (cold + warm) when ComfyUI can, one Persian speech line per ready engine."""
+    """آنچه این رایانه دربارهٔ خودش اندازه می‌گیرد (بنچمارکِ گره).
+
+    What this PC measures about itself: GPU facts, one image (cold + warm) when ComfyUI can, one Persian speech line per ready engine."""
     from instai.core import hardware
 
     out: dict = {"gpu": hardware.gpu_status(), "skipped": {}, "image": None, "tts": {}}
@@ -233,7 +239,9 @@ _PCT = re.compile(r"(\d+(?:\.\d+)?)%")
 
 
 def run_download(payload: dict, io: TaskIO) -> dict:
-    """`download.pack`: fetch model packages/items on THIS PC (the worker PC) with the same downloader as Download-Models.bat
+    """کارِ `download.pack`: بسته‌ها/موردهای مدل را روی همین رایانه (رایانهٔ کارگر) با همان دانلودرِ Download-Models می‌گیرد.
+
+    `download.pack`: fetch model packages/items on THIS PC (the worker PC) with the same downloader as Download-Models.bat
     (resumable, verified). Stopping it (cancel, or the main PC's night window closing) kills the process; the next run continues from the
     partial files. payload: {packages: [ids], mirror}"""
     import subprocess

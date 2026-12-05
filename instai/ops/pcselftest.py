@@ -57,7 +57,9 @@ GITHUB_REPO = "maniUZqqz/Instai"
 
 
 def _fd(v) -> str:
-    """A number inside a Persian sentence is written with Persian digits."""
+    """عدد داخلِ جملهٔ فارسی با رقمِ فارسی نوشته می‌شود.
+
+    A number inside a Persian sentence is written with Persian digits."""
     return str(v).translate(_FA_DIGITS)
 
 
@@ -89,7 +91,9 @@ def save_report(rep: dict) -> None:
 
 
 def stamp() -> str:
-    """Changes with the version of the program, so a new version is tested again by itself."""
+    """با نسخهٔ برنامه عوض می‌شود تا نسخهٔ تازه خودبه‌خود دوباره آزموده شود.
+
+    Changes with the version of the program, so a new version is tested again by itself."""
     from instai.version import read_version
 
     return read_version()
@@ -182,7 +186,9 @@ def check_ffmpeg_encode(work: Path) -> dict:
 
 
 def check_persian_text(work: Path) -> dict:
-    """A Persian line is drawn with the program's own font and the picture must really contain ink (the font file is there, the shaping did not fail)."""
+    """یک خطِ فارسی با فونتِ خودِ برنامه کشیده می‌شود و تصویر باید واقعاً جوهر داشته باشد.
+
+    A Persian line is drawn with the program's own font and the picture must really contain ink (the font file is there, the shaping did not fail)."""
     from PIL import Image, ImageDraw
 
     from instai.render import fa_text
@@ -205,7 +211,9 @@ def check_persian_text(work: Path) -> dict:
 
 
 def _delivery_tools(work: Path):
-    """(numpy-based fixtures, ffmpeg path) or a ready result row: both are needed by the two delivery checks."""
+    """ابزارهای آزمونِ تحویل (دادهٔ ساختگیِ numpy و مسیرِ ffmpeg) یا یک ردیفِ نتیجهٔ آماده.
+
+    (numpy-based fixtures, ffmpeg path) or a ready result row: both are needed by the two delivery checks."""
     from instai.core import runtime
     from instai.render import audioqc
 
@@ -221,7 +229,9 @@ def _delivery_tools(work: Path):
 
 
 def check_delivery_loudness(work: Path) -> dict:
-    """The delivery loudness: a 3 s synthetic video with speech-like sound is made 4 LU too quiet (-18), then settled to -14 LUFS like a final render, and measured again
+    """بلندیِ صدای تحویل را می‌سنجد.
+
+    The delivery loudness: a 3 s synthetic video with speech-like sound is made 4 LU too quiet (-18), then settled to -14 LUFS like a final render, and measured again
     with the platforms' meter: within +-0.8 LU of the target and under -1 dBTP (render/loudness.py, docs/DELIVERY.md)."""
     from instai.render import loudness
 
@@ -244,7 +254,9 @@ def check_delivery_loudness(work: Path) -> dict:
 
 
 def check_delivery_echo(work: Path) -> dict:
-    """The sound check on two real files: a mix whose narration plays twice 150 ms apart must report the echo, a clean mix of the same length must report nothing."""
+    """بررسیِ صدا روی دو فایلِ واقعی.
+
+    The sound check on two real files: a mix whose narration plays twice 150 ms apart must report the echo, a clean mix of the same length must report nothing."""
     from instai.render import audioqc
 
     fx, ff, row = _delivery_tools(work)
@@ -267,7 +279,9 @@ def check_delivery_echo(work: Path) -> dict:
 
 
 def check_captions(work: Path) -> dict:
-    """Word-by-word captions: each of the seven presets renders one second of a dark clip through the real ffmpeg + libass, in a vertical and a landscape frame; the frame must
+    """زیرنویسِ کلمه‌به‌کلمه را می‌سنجد.
+
+    Word-by-word captions: each of the seven presets renders one second of a dark clip through the real ffmpeg + libass, in a vertical and a landscape frame; the frame must
     hold caption ink inside the platform's safe zone, the ASS script must have no unescaped brace and the colours must pass the contrast rule. Skipped (not failed) when this
     ffmpeg has no `ass` filter: the ffmpeg row already says so."""
     from instai.core import runtime
@@ -304,7 +318,9 @@ def _read_start_bat() -> str:
 
 
 def _update_log_tail() -> tuple[str, float | None]:
-    """(last line, its age in seconds) of data/logs/update.log written by scripts/self_update.py."""
+    """`(آخرین خط، سنِ آن به ثانیه)` از data/logs/update.log که scripts/self_update.py می‌نویسد.
+
+    (last line, its age in seconds) of data/logs/update.log written by scripts/self_update.py."""
     p = ROOT / "data" / "logs" / "update.log"
     try:
         lines = [x for x in p.read_text(encoding="utf-8", errors="replace").splitlines() if x.strip()]
@@ -319,7 +335,9 @@ def _update_log_tail() -> tuple[str, float | None]:
 
 
 def _remote_version(timeout: float = 8.0) -> str:
-    """VERSION of GitHub's main ('' when it cannot be read: offline, blocked, rate limit). INSTAI_UPDATE_RAW points tests at a local server."""
+    """`VERSION` شاخهٔ main در GitHub (رشتهٔ خالی اگر خوانده نشود).
+
+    VERSION of GitHub's main ('' when it cannot be read: offline, blocked, rate limit). INSTAI_UPDATE_RAW points tests at a local server."""
     repo = os.environ.get("INSTAI_UPDATE_REPO") or GITHUB_REPO
     branch = os.environ.get("INSTAI_UPDATE_BRANCH") or "main"
     base = (os.environ.get("INSTAI_UPDATE_RAW") or "https://raw.githubusercontent.com").rstrip("/")
@@ -413,7 +431,9 @@ def check_remotion_toolchain(work: Path) -> dict:
 
 
 def check_remotion_render(work: Path) -> dict:
-    """One still of one composition through the real toolchain: Node + the bundled project + the browser + the Persian font, about 10-60 s."""
+    """یک تصویر از یک ترکیب از راهِ زنجیرهٔ ابزارِ واقعیِ Remotion.
+
+    One still of one composition through the real toolchain: Node + the bundled project + the browser + the Persian font, about 10-60 s."""
     from instai.jobs.handlers.remotion import EVENT, node_env
     from instai.remotion import kit as kitmod
     from instai.remotion import toolchain
@@ -458,7 +478,9 @@ def check_remotion_render(work: Path) -> dict:
 # ------------------------------------------------------------------------------------------------------------------------------ motion graphics (the scene-plan engine)
 
 def check_motion_library(work: Path) -> dict:
-    """The component library without a browser: every one of the 19 components has a valid sample in both languages, the deterministic plan of a narration is valid and as long as the
+    """کتابخانهٔ مؤلفه‌ها بدونِ مرورگر.
+
+    The component library without a browser: every one of the 19 components has a valid sample in both languages, the deterministic plan of a narration is valid and as long as the
     shot, the rule checks run on it. About a second; it never waits for anything."""
     from instai.motion_plan import components, fallback, qa, specs
     from instai.remotion import kit as kitmod
@@ -479,7 +501,9 @@ def check_motion_library(work: Path) -> dict:
 
 
 def check_motion_frames(work: Path) -> dict:
-    """One frame of every component in landscape, vertical and square through the REAL toolchain, then the rule checks over what the page reported (overflow, overlap, safe area,
+    """یک فریم از هر مؤلفه در افقی، عمودی و مربع از راهِ زنجیرهٔ ابزارِ واقعی، و بعد بررسیِ قاعده‌ها.
+
+    One frame of every component in landscape, vertical and square through the REAL toolchain, then the rule checks over what the page reported (overflow, overlap, safe area,
     size, contrast). About 1-3 minutes."""
     from instai.motion_plan import selftest
     from instai.remotion import toolchain
@@ -510,7 +534,9 @@ def check_motion_frames(work: Path) -> dict:
 
 
 def check_motion_critique(work: Path) -> dict:
-    """One frame of a two-scene plan is shown to the owner's vision model through InstAI's own Ollama: the answer must be the JSON verdict the critique loop reads."""
+    """یک فریم از یک طرحِ دوصحنه‌ای از راهِ Ollamaِ خودِ InstAI به مدلِ بینایی داده می‌شود تا نقد کند.
+
+    One frame of a two-scene plan is shown to the owner's vision model through InstAI's own Ollama: the answer must be the JSON verdict the critique loop reads."""
     from instai.motion_plan import components, critique, qa, qa_browser, selftest, specs
     from instai.providers.base import ProviderError
     from instai.remotion import kit as kitmod
@@ -541,7 +567,9 @@ def check_motion_critique(work: Path) -> dict:
 
 
 class SimpleNamespaceCtx:
-    """The minimum of a job context that the renderer helper needs when a check calls it without a job: logging and progress go nowhere, the command runs in this process."""
+    """کمینهٔ بافتِ کار که کمکِ رندر وقتی یک بررسی بدونِ کار صدایش می‌زند لازم دارد.
+
+    The minimum of a job context that the renderer helper needs when a check calls it without a job: logging and progress go nowhere, the command runs in this process."""
 
     def check(self):
         """جانشینِ ساده برای `JobContext.check` در آزمون (کاری نمی‌کند)."""
@@ -627,7 +655,9 @@ def check_nvenc(work: Path) -> dict:
 
 
 def check_ollama_run(work: Path) -> dict:
-    """A few tokens from the real Ollama model, and WHERE it ran (Ollama's own /api/ps): the proof that the owner's model works on the GPU."""
+    """چند توکن از مدلِ واقعیِ Ollama و اینکه کجا اجرا شد (`/api/ps` خودِ Ollama).
+
+    A few tokens from the real Ollama model, and WHERE it ran (Ollama's own /api/ps): the proof that the owner's model works on the GPU."""
     from instai.core import gpu_diag
 
     c = gpu_diag.probe_ollama()
@@ -642,7 +672,9 @@ def check_ollama_run(work: Path) -> dict:
 
 
 def check_comfyui(work: Path) -> dict:
-    """ComfyUI is started the way a real job starts it, then asked about its card and its workflows."""
+    """ComfyUI همان‌طور که یک کارِ واقعی روشنش می‌کند روشن می‌شود و از کارت و workflowهایش پرسیده می‌شود.
+
+    ComfyUI is started the way a real job starts it, then asked about its card and its workflows."""
     from instai.core import hardware, runtime
     from instai.providers.base import ProviderError
     from instai.providers.comfy import launcher
@@ -682,7 +714,9 @@ def _gpu_present() -> bool:
 
 
 def _gpu_quiet() -> bool:
-    """A card with a GPU, and one nobody is working hard on right now (the NMarketing agent's job, a render): the automatic checks that load a model or an encoder wait for a quiet
+    """کارتی که GPU دارد و الان کسی روی آن سخت کار نمی‌کند (کارِ عاملِ NMarketing یا یک رندر).
+
+    A card with a GPU, and one nobody is working hard on right now (the NMarketing agent's job, a render): the automatic checks that load a model or an encoder wait for a quiet
     moment instead of pushing another model in front of somebody's work. (The button «Run now» ignores this: the owner decided.)"""
     from instai.core import hardware
 
@@ -761,7 +795,9 @@ BY_KEY = {c["key"]: c for c in CHECKS}
 
 
 def ready_keys() -> list[str]:
-    """The checks that have what they need right now, each judged by its OWN requirement. A look at a service never disturbs the caller."""
+    """بررسی‌هایی که همین حالا آنچه لازم دارند را دارند، هرکدام با نیازِ خودش سنجیده می‌شود.
+
+    The checks that have what they need right now, each judged by its OWN requirement. A look at a service never disturbs the caller."""
     out = []
     for c in CHECKS:
         fn = c.get("ready")
@@ -774,7 +810,9 @@ def ready_keys() -> list[str]:
 
 
 def run(ctx=None, *, gpu: bool = True, only: list[str] | None = None) -> dict:
-    """Run the checks and keep the report. A check that raises is a failed check, never a crashed run. `gpu=False` leaves the GPU-group rows as they were."""
+    """بررسی‌ها را اجرا می‌کند و گزارش را نگه می‌دارد.
+
+    Run the checks and keep the report. A check that raises is a failed check, never a crashed run. `gpu=False` leaves the GPU-group rows as they were."""
     from instai.providers.base import ProviderError
     from instai.version import read_version
 
@@ -857,7 +895,9 @@ def _age_s(at: str | None, now: datetime) -> float:
 
 
 def due(rep: dict, cur: str, ready: list[str]) -> list[str]:
-    """Which checks should run now, from the kept report (judged one by one, so one check that cannot run never holds back or repeats the others):
+    """کدام بررسی‌ها الان باید اجرا شوند، از گزارشِ نگه‌داشته‌شده (یکی‌یکی؛ تا بررسیِ ناممکن بقیه را نگه ندارد).
+
+    Which checks should run now, from the kept report (judged one by one, so one check that cannot run never holds back or repeats the others):
     * never ran, or still waiting: as soon as its own requirement is there - at once when it was NOT ready at its last attempt (the situation changed), otherwise not more
       often than every RETRY_WAITING_S;
     * has a result of an older version: the cheap checks at once, the tool / GPU checks after VERSION_RETRY_S;
@@ -886,7 +926,9 @@ def due(rep: dict, cur: str, ready: list[str]) -> list[str]:
 
 
 def auto_queue(force: bool = False):
-    """Queue the self-test by itself (called from the automation tick). Returns the job or None."""
+    """خودآزمون را خودبه‌خود در صف می‌گذارد (از تیکِ خودکارسازی صدا زده می‌شود).
+
+    Queue the self-test by itself (called from the automation tick). Returns the job or None."""
     from instai.core import settings_store
     from instai.jobs import queue
     from instai.jobs.models import Job

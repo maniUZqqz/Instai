@@ -65,6 +65,7 @@ export default function SeriesBuilder() {
 }
 
 // ---------------------------------------------------------------- premise, branch, rules, fan switch
+/** زبانهٔ مقدمه، شاخه، قاعده‌ها و کلیدِ هواداران. */
 function InfoTab({ s, isAnime, onSaved }: { s: SeriesDetail; isAnime: boolean; onSaved: (d: SeriesDetail) => void }) {
   const { t } = useI18n()
   const nav = useNavigate()
@@ -129,6 +130,7 @@ function InfoTab({ s, isAnime, onSaved }: { s: SeriesDetail; isAnime: boolean; o
 }
 
 // ---------------------------------------------------------------- arcs
+/** زبانهٔ کمان‌ها. */
 function ArcsTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   const { t } = useI18n()
   const act = useAction()
@@ -182,6 +184,7 @@ function ArcCard({ a, reload }: { a: Arc; reload: () => void }) {
 }
 
 // ---------------------------------------------------------------- episode plan
+/** زبانهٔ برنامهٔ قسمت‌ها. */
 function EpisodesTab({ s, reload }: { s: SeriesDetail; reload: () => void }) {
   const { t } = useI18n()
   const [adding, setAdding] = useState(false)
@@ -266,6 +269,7 @@ function EpisodeCard({ e, arcs, reload }: { e: EpisodeBrief; arcs: Arc[]; reload
 }
 
 // ---------------------------------------------------------------- AI plan proposal
+/** زبانهٔ پیشنهادِ طرحِ هوش مصنوعی. */
 export function PlanTab({ s, isAnime, onApplied }: { s: SeriesDetail; isAnime: boolean; onApplied: (d: SeriesDetail) => void }) {
   const { t } = useI18n()
   const confirm = useConfirm()

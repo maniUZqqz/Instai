@@ -35,7 +35,9 @@ def sample_segments(language: str) -> list[dict]:
 
 
 def _frame_time(plan: dict, segments: list[dict]) -> float:
-    """When to take the frame: the entrance animation is over, and a word in the middle of the first line is the one being spoken (so the highlight shows)."""
+    """فریم را در چه لحظه‌ای بگیرد.
+
+    When to take the frame: the entrance animation is over, and a word in the middle of the first line is the one being spoken (so the highlight shows)."""
     clip = plan["clips"][0] if plan["clips"] else None
     if clip is None:
         return 1.0
@@ -56,7 +58,9 @@ def _source(w: int, h: int, look: dict | None, gradient: bool) -> str:
 
 def render_preview(preset: str, look: dict | None, out_png: str | Path, *, language: str = "fa", shape: str = "vertical", zone: str = safezones.AUTO,
                    platform: str = "instagram", position: str = "bottom", subtitle_style: dict | None = None) -> dict:
-    """One picture of `preset` (a key of `captions.PRESETS`). Returns {path, zone, contrast, ...}. Raises ffmpeg.FFmpegError when ffmpeg / libass is missing."""
+    """یک تصویر از `preset` (کلیدی از `captions.PRESETS`).
+
+    One picture of `preset` (a key of `captions.PRESETS`). Returns {path, zone, contrast, ...}. Raises ffmpeg.FFmpegError when ffmpeg / libass is missing."""
     w, h = SHAPES.get(shape, SHAPES["vertical"])
     segments = sample_segments(language)
     cfg = {"preset": preset, "mode": "burned", "zone": zone}
@@ -98,7 +102,9 @@ KEEP_PICTURES = 400            # a preview is a cache (it is made again when mis
 
 
 def prune(cache_dir: str | Path, keep: int = KEEP_PICTURES) -> int:
-    """Delete the oldest preview pictures beyond `keep`. Only files of this cache folder, only *.png. Returns how many were removed."""
+    """قدیمی‌ترین تصویرهای پیش‌نمایش را بیش از `keep` حذف می‌کند.
+
+    Delete the oldest preview pictures beyond `keep`. Only files of this cache folder, only *.png. Returns how many were removed."""
     files = sorted(Path(cache_dir).glob("*.png"), key=lambda f: f.stat().st_mtime, reverse=True)
     removed = 0
     for f in files[keep:]:
@@ -112,7 +118,9 @@ def prune(cache_dir: str | Path, keep: int = KEEP_PICTURES) -> int:
 
 def previews(look: dict | None, cache_dir: str | Path, url_base: str, *, language: str = "fa", shape: str = "vertical", zone: str = safezones.AUTO,
              platform: str = "instagram", position: str = "bottom", subtitle_style: dict | None = None) -> list[dict]:
-    """Every preset with the URL of its picture (made now when it is not on disk yet). A preset whose picture cannot be made carries `error` and no `url`."""
+    """هر پریست با نشانیِ تصویرش (اگر روی دیسک نیست همین حالا ساخته می‌شود).
+
+    Every preset with the URL of its picture (made now when it is not on disk yet). A preset whose picture cannot be made carries `error` and no `url`."""
     cache = Path(cache_dir)
     out = []
     for key in captions.ORDER:

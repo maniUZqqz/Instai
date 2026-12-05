@@ -62,7 +62,9 @@ def voice_preview(ctx):
 
 @handler("rig.preview", resource="cpu", timeout=900)
 def rig_preview(ctx):
-    """A short clip of the rig talking (+ one motion): proves the parts, pivots and mouth shapes before an episode uses them."""
+    """کلیپِ کوتاهی از صحبتِ ریگ (و یک حرکت).
+
+    A short clip of the rig talking (+ one motion): proves the parts, pivots and mouth shapes before an episode uses them."""
     import json
     import tempfile
 

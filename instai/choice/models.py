@@ -5,7 +5,9 @@ from django.db import models
 
 
 class ChoiceStory(models.Model):
-    """An interactive choice story for social posts: a numbered, branching graph of posts (see graph.py for the rules)."""
+    """یک داستانِ انتخابیِ تعاملی برای پست‌های شبکهٔ اجتماعی.
+
+    An interactive choice story for social posts: a numbered, branching graph of posts (see graph.py for the rules)."""
 
     STATUS = [("draft", "draft"), ("planned", "planned"), ("approved", "approved")]
     RENDERERS = [("stick", "stick"), ("image", "image")]
@@ -33,7 +35,9 @@ class ChoiceStory(models.Model):
 
 
 class ChoiceVersion(models.Model):
-    """A snapshot of the graph before it was replaced (undo and compare)."""
+    """عکسِ فوریِ گراف پیش از جایگزین‌شدنش (واگرد و مقایسه).
+
+    A snapshot of the graph before it was replaced (undo and compare)."""
 
     story = models.ForeignKey(ChoiceStory, related_name="versions", on_delete=models.CASCADE)
     number = models.IntegerField()

@@ -11,7 +11,9 @@ import { Badge, Notice, SwitchField, SelectField, Button, type Tone } from './ui
 
 const STATUS_TONE: Record<string, Tone> = { ready: 'ok', fit: 'info', needs_aspect: 'warn', no_video: 'neutral' }
 
-/** What the publishing package of ONE publication will hold (a file per network of the page, the reason for any missing file) and the caption check.
+/**
+ * آنچه بستهٔ انتشارِ یک انتشار در خود دارد (برای هر شبکهٔ صفحه یک فایل، و دلیلِ هر فایلِ ناموجود) و بررسیِ زیرنویس.
+ * What the publishing package of ONE publication will hold (a file per network of the page, the reason for any missing file) and the caption check.
  *  The check runs on the text that is typed in the box (not only on the saved one) after a short pause; nothing is ever rewritten. */
 export function DeliveryCard({ pubId, caption, tags, savedAt }: { pubId: number; caption: string; tags: string[]; savedAt: string }) {
   const { t, tr, f, lang } = useI18n()
@@ -40,6 +42,7 @@ export function DeliveryCard({ pubId, caption, tags, savedAt }: { pubId: number;
   // متنِ یک نکته (با دو زبان) به زبانِ رابط.
   const say = (n: { fa: string; en: string }) => (lang === 'en' ? n.en : n.fa)
   // pixel sizes and frame rates: the reader's digits, without a thousands separator (1080, not 1,080)
+  /** اندازه‌های پیکسلی و نرخِ فریم با رقم‌های خواننده و بدونِ جداکنندهٔ هزارگان (۱۰۸۰ نه ۱٬۰۸۰). */
   const plain = (n: number) => n.toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-US', { useGrouping: false })
   if (failed && !plan) return <Notice tone="warn">{t('dl.failed')}</Notice>
   if (!plan) return <p className="small muted">{t('dl.loading')}</p>
@@ -103,7 +106,10 @@ export function DeliveryCard({ pubId, caption, tags, savedAt }: { pubId: number;
   )
 }
 
-/** The networks a page posts to (its publishing targets): add one of the nine, switch it on or off, and choose the whole-frame-with-blurred-sides delivery for it. */
+/**
+ * شبکه‌هایی که صفحه در آن‌ها منتشر می‌کند (هدف‌های انتشار): افزودنِ یکی از نُه شبکه، روشن/خاموش‌کردنش و انتخابِ شیوهٔ تحویلِ تمام‌کادر با کناره‌های محو.
+ * The networks a page posts to (its publishing targets): add one of the nine, switch it on or off, and choose the whole-frame-with-blurred-sides delivery for it.
+ */
 export function NetworksCard({ pageId, onChanged }: { pageId: number; onChanged?: () => void }) {
   const { t, lang } = useI18n()
   const cat = useQuery<{ networks: { key: string; fa: string; en: string; aspect: string; width: number; height: number; fps: number; lufs: number }[] }>('/delivery/networks')

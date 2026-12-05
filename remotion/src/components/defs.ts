@@ -195,7 +195,10 @@ export const COMPONENT_DEFS: ComponentDef[] = [
 export const COMPONENT_BY_ID: Record<string, ComponentDef> = Object.fromEntries(COMPONENT_DEFS.map((c) => [c.id, c]))
 export const COMPONENT_TYPES = COMPONENT_DEFS.map((c) => c.type)
 
-/** The form values of a component (as the page's draft holds them) => the scene object the plan needs. `rows` stay arrays of objects, numbers become numbers. */
+/**
+ * مقدارهای فرمِ یک مؤلفه (همان‌طور که پیش‌نویسِ صفحه نگه می‌دارد) ⇒ آبجکتِ صحنه‌ای که طرح لازم دارد؛ `rows` آرایهٔ آبجکت می‌ماند و عددها عدد می‌شوند.
+ * The form values of a component (as the page's draft holds them) => the scene object the plan needs. `rows` stay arrays of objects, numbers become numbers.
+ */
 export function sceneOf(def: ComponentDef, values: Record<string, any>): Record<string, any> {
   const sc: Record<string, any> = { type: def.type, duration: def.duration }
   for (const f of def.fields) {
@@ -215,7 +218,10 @@ export const PLAN_TEMPLATES: { id: string; fa: string; en: string; types: string
   { id: 'recap', fa: 'جمع‌بندی و قسمت بعد', en: 'Recap and next episode', types: ['checklist', 'countdown', 'social_cta'] },
 ]
 
-/** A plan of one of those templates in a language: the samples of its components, one after the other. */
+/**
+ * طرحِ یکی از آن قالب‌ها به یک زبان: نمونه‌های مؤلفه‌هایش، پشتِ هم.
+ * A plan of one of those templates in a language: the samples of its components, one after the other.
+ */
 export function templatePlan(templateId: string, lang: 'fa' | 'en', size = 'vertical'): Record<string, any> {
   const tpl = PLAN_TEMPLATES.find((t) => t.id === templateId) ?? PLAN_TEMPLATES[0]
   const scenes = tpl.types.map((type) => {

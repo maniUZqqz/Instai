@@ -54,7 +54,9 @@ def _own_python(key: str) -> Path:
 
 
 def paths(key: str) -> dict:
-    """{models_dir, vendor_dir, python, source}: where this engine's parts are. Model discovery's choice (complete copy first, newest
+    """`{models_dir, vendor_dir, python, source}` مسیرهای یک سرویسِ صدا.
+
+    {models_dir, vendor_dir, python, source}: where this engine's parts are. Model discovery's choice (complete copy first, newest
     wins; InstAI's own folder is one of the candidates), else InstAI's own layout (where Download-Models.bat puts them)."""
     from instai.core import model_status
 
@@ -75,14 +77,18 @@ def venv_python(key: str) -> Path:
 
 
 def service_url(key: str) -> str:
-    """The URL set in Settings / .env, else the managed default on this PC."""
+    """نشانیِ تنظیم‌شده در Settings / .env، وگرنه پیش‌فرضِ مدیریت‌شده روی همین رایانه.
+
+    The URL set in Settings / .env, else the managed default on this PC."""
     configured = getattr(runtime, SERVICES[key]["url_fn"])()
     port = os.environ.get(f"INSTAI_VOICE_PORT_{key.upper()}") or SERVICES[key]["port"]
     return (configured or f"http://127.0.0.1:{port}").rstrip("/")
 
 
 def missing(key: str) -> list[str]:
-    """What is still missing for this engine (checked live in the folders `paths()` chose); [] = installed."""
+    """آنچه هنوز برای این موتور کم است (زنده در پوشه‌هایی که `paths()` برگزیده بررسی می‌شود).
+
+    What is still missing for this engine (checked live in the folders `paths()` chose); [] = installed."""
     from instai.core.discovery import VOICE_PARTS, _venv_broken
 
     spec, p = VOICE_PARTS[key], paths(key)
@@ -101,7 +107,9 @@ def installed(key: str) -> bool:
 
 
 def health(key: str, timeout: float = 1.5) -> dict:
-    """{status: down|loading|ready|error, error, device}. Understands our /health and ACE-Step's {"data": {"status": ...}}."""
+    """`{status: down|loading|ready|error, error, device}` سلامتِ سرور.
+
+    {status: down|loading|ready|error, error, device}. Understands our /health and ACE-Step's {"data": {"status": ...}}."""
     try:
         j = requests.get(service_url(key) + "/health", timeout=timeout).json()
     except Exception:  # noqa: BLE001 - nothing listening
@@ -180,13 +188,17 @@ class ServiceManager:
                 p.kill()
 
     def stop_all(self, keep: str | None = None) -> None:
-        """Free the GPU: stop every voice server WE started (never a server another program runs)."""
+        """GPU را آزاد می‌کند: هر سرورِ صدایی را که خودمان شروع کرده‌ایم متوقف می‌کند (هرگز سرورِ برنامهٔ دیگر را).
+
+        Free the GPU: stop every voice server WE started (never a server another program runs)."""
         for key in list(self.procs):
             if key != keep:
                 self.stop(key)
 
     def ensure_ready(self, key: str, ctx=None, timeout: float = 1500) -> str:
-        """Start the server if it is down and wait until /health says ready. Returns its URL. ProviderError says what is missing."""
+        """اگر سرور خاموش است شروعش می‌کند و صبر می‌کند تا `/health` بگوید آماده است.
+
+        Start the server if it is down and wait until /health says ready. Returns its URL. ProviderError says what is missing."""
         from instai.providers.base import ProviderError
 
         h = health(key)
@@ -222,5 +234,7 @@ MANAGER = ServiceManager()
 
 
 def unload_voice() -> None:
-    """Arbiter hook: stop the voice servers this process started."""
+    """قلابِ داور: سرورهای صدایی را که این پردازه شروع کرده متوقف می‌کند.
+
+    Arbiter hook: stop the voice servers this process started."""
     MANAGER.stop_all()

@@ -2,7 +2,10 @@
 import { random } from "remotion";
 import type { Pal } from "./types";
 
-/** palette name ("accent") or a literal colour ("#fff", "rgba(...)", "transparent") -> CSS colour */
+/**
+ * نامِ پالت («accent») یا رنگِ ثابت («#fff»، «rgba(...)»، «transparent») ⇒ رنگِ CSS.
+ * palette name ("accent") or a literal colour ("#fff", "rgba(...)", "transparent") -> CSS colour
+ */
 export function col(pal: Pal, name: string | undefined, fallback = "#000"): string {
   if (!name) return fallback;
   return (pal as any)[name] ?? name;
@@ -55,7 +58,10 @@ export function contrast(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
-/** readable text colour on a background */
+/**
+ * رنگِ متنِ خوانا روی یک پس‌زمینه.
+ * readable text colour on a background
+ */
 export function onColor(bg: string, light = "#ffffff", dark = "#111111"): string {
   return lum(bg) > 0.42 ? dark : light;
 }
@@ -100,7 +106,10 @@ export function fmtNumber(n: number, fa: boolean, decimals = 0): string {
   return fa ? toFaDigits(out) : out;
 }
 
-/** font size that keeps a long line inside the frame: base for <= ok chars, shrinking above */
+/**
+ * اندازهٔ فونتی که یک خطِ بلند را در کادر نگه دارد: تا ok نویسه پایه، بیشتر از آن کوچک می‌شود.
+ * font size that keeps a long line inside the frame: base for <= ok chars, shrinking above
+ */
 export function fitSize(text: string, base: number, ok: number, min = 0.55): number {
   const len = Array.from(text || "").length;
   if (len <= ok) return base;
@@ -112,7 +121,10 @@ export function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
-/** the candidate colour with the best contrast on `bg` */
+/**
+ * رنگِ نامزدی که روی `bg` بهترین کنتراست را دارد.
+ * the candidate colour with the best contrast on `bg`
+ */
 export function bestText(bg: string, cands: string[]): string {
   // the first candidate that is comfortably readable (style colours come first); else the best contrast
   let best = cands[0], bc = 0;

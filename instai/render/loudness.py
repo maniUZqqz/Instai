@@ -46,7 +46,9 @@ PROFILES: dict[str, dict] = {
 
 
 def profile_for(lufs: float | None) -> str:
-    """The profile key of a stored target (`custom` when it is none of the named ones)."""
+    """کلیدِ پروفایلِ یک هدفِ ذخیره‌شده («custom» اگر هیچ‌کدام از نام‌دارها نباشد).
+
+    The profile key of a stored target (`custom` when it is none of the named ones)."""
     for key, p in PROFILES.items():
         if lufs is not None and abs(float(lufs) - p["lufs"]) < 0.05:
             return key
@@ -73,7 +75,9 @@ def _run(cmd: list[str], timeout: float):
 
 
 def measure(path) -> dict | None:
-    """What the platforms measure on a file, in ONE pass of ffmpeg's ebur128 (4x oversampled true peak included): `{"lufs": integrated loudness or None,
+    """آنچه پلتفرم‌ها روی یک فایل اندازه می‌گیرند، در یک گذرِ ebur128ِ ffmpeg (با true peakِ چهاربرابر نمونه‌برداری).
+
+    What the platforms measure on a file, in ONE pass of ffmpeg's ebur128 (4x oversampled true peak included): `{"lufs": integrated loudness or None,
     "tp": true peak in dBTP or None}`; None when the file cannot be measured.
 
     The true peak is read from the DECODED file (an AAC file decodes to floats that can be above full scale), which is exactly what the platforms' meters see."""
@@ -100,7 +104,9 @@ def measure(path) -> dict | None:
 
 
 def _encode_audio(src: Path, dst: Path, gain_db: float, ceiling_db: float) -> bool:
-    """The picture copied untouched, the sound re-encoded with `gain_db` and a peak limiter at `ceiling_db` dBFS. True when `dst` is a real file."""
+    """تصویر دست‌نخورده کپی می‌شود و صدا با `gain_db` و محدودکنندهٔ قله در `ceiling_db` dBFS دوباره رمز می‌شود.
+
+    The picture copied untouched, the sound re-encoded with `gain_db` and a peak limiter at `ceiling_db` dBFS. True when `dst` is a real file."""
     limit = min(0.99, max(0.0625, 10 ** (float(ceiling_db) / 20)))
     chain = (f"volume={gain_db:.2f}dB," if abs(gain_db) > 0.005 else "") + f"alimiter=limit={limit:.3f}:level=disabled:attack=3:release=40,aresample=48000"
     try:
@@ -118,7 +124,9 @@ def _encode_audio(src: Path, dst: Path, gain_db: float, ceiling_db: float) -> bo
 
 
 def _badness(lufs: float | None, tp: float | None, target: float | None, tp_ceiling: float) -> float:
-    """Lower is better: a peak above the ceiling costs 10x what the same distance of loudness costs (a clipped file is a defect, a file 0.5 LU quiet is not)."""
+    """کمتر بهتر است: قله‌ای بالاتر از سقف ۱۰ برابرِ همان فاصله از بلندی هزینه دارد (فایلِ clip‌شده بدتر است).
+
+    Lower is better: a peak above the ceiling costs 10x what the same distance of loudness costs (a clipped file is a defect, a file 0.5 LU quiet is not)."""
     over = max(0.0, (tp if tp is not None else tp_ceiling) - tp_ceiling)
     off = abs(target - lufs) if (target is not None and lufs is not None) else 0.0
     return 10.0 * over + off
@@ -126,7 +134,9 @@ def _badness(lufs: float | None, tp: float | None, target: float | None, tp_ceil
 
 def settle(path, *, target: float | None = -14.0, tp: float = TP_CEILING_DB, tolerance: float = TOLERANCE_LU, max_rounds: int = MAX_ROUNDS,
            peak_trigger: float | None = None) -> dict:
-    """Bring a finished mp4 to the target loudness AND under the true-peak ceiling, both measured on the decoded FILE.
+    """یک mp4 تمام‌شده را به بلندیِ هدف و زیرِ سقفِ true-peak می‌رساند، هر دو روی خودِ فایلِ رمزگشایی‌شده سنجیده می‌شوند.
+
+    Bring a finished mp4 to the target loudness AND under the true-peak ceiling, both measured on the decoded FILE.
 
     Measure -> when off by more than `tolerance` (or the true peak is above the ceiling) re-encode the sound with the missing gain and a limiter ->
     measure again, at most `max_rounds` times. Every candidate is DECODED and measured: if it still peaks above `tp` the limiter ceiling is lowered by the

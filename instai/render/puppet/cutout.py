@@ -17,7 +17,9 @@ SENTINEL = (255, 0, 255)
 
 
 def trim(img: Image.Image, pad: int = 2) -> tuple[Image.Image, tuple[int, int]]:
-    """Crop to the non-transparent area. Returns (image, (left, top) in the original)."""
+    """به ناحیهٔ غیرشفاف برش می‌دهد.
+
+    Crop to the non-transparent area. Returns (image, (left, top) in the original)."""
     bb = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
     if not bb:
         return img, (0, 0)
@@ -26,7 +28,9 @@ def trim(img: Image.Image, pad: int = 2) -> tuple[Image.Image, tuple[int, int]]:
 
 
 def remove_background(img: Image.Image, tolerance: int = 38, feather: float = 1.2) -> Image.Image:
-    """RGBA with the border-connected background made transparent."""
+    """RGBA با پس‌زمینهٔ متصل به حاشیه شفاف‌شده.
+
+    RGBA with the border-connected background made transparent."""
     rgb = img.convert("RGB")
     if rgb.getpixel((0, 0)) == SENTINEL:
         raise ValueError("unexpected sentinel colour in the corner")
@@ -59,7 +63,9 @@ def birefnet_available() -> tuple[bool, str]:
 
 
 def birefnet_alpha(img: Image.Image, session=None) -> Image.Image:
-    """RGBA from the BiRefNet-lite saliency mask. `session` is injectable for tests (an object with .run and .get_inputs)."""
+    """RGBA از ماسکِ برجستگیِ BiRefNet-lite.
+
+    RGBA from the BiRefNet-lite saliency mask. `session` is injectable for tests (an object with .run and .get_inputs)."""
     import numpy as np
 
     if session is None:
@@ -82,7 +88,9 @@ def birefnet_alpha(img: Image.Image, session=None) -> Image.Image:
 
 
 def cut_part(img: Image.Image, method: str = "auto") -> Image.Image:
-    """auto = BiRefNet when available, else flood fill. Returns a trimmed RGBA part."""
+    """auto = BiRefNet وقتی هست، وگرنه flood fill.
+
+    auto = BiRefNet when available, else flood fill. Returns a trimmed RGBA part."""
     if method in ("auto", "birefnet") and birefnet_available()[0]:
         try:
             return trim(birefnet_alpha(img))[0]

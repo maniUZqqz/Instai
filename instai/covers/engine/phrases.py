@@ -61,7 +61,9 @@ _PAREN = re.compile(r"\(([^()]*)\)|（([^()]*)）")
 
 
 def norm(word: str) -> str:
-    """A word without vowel marks / the ezafe mark and without punctuation on its sides (for comparing)."""
+    """واژه بدونِ اعراب / نشانهٔ اضافه و بدونِ نقطه‌گذاریِ دو سمتش (برای مقایسه).
+
+    A word without vowel marks / the ezafe mark and without punctuation on its sides (for comparing)."""
     return _MARKS.sub("", word).strip(_EDGE)
 
 
@@ -71,7 +73,9 @@ def is_func(word: str) -> bool:
 
 
 def dangling(word: str) -> bool:
-    """The phrase would stay unfinished on this word: a preposition / conjunction, "+", a word that comes before a noun, or a word carrying the ezafe vowel."""
+    """عبارت روی این واژه ناتمام می‌ماند.
+
+    The phrase would stay unfinished on this word: a preposition / conjunction, "+", a word that comes before a noun, or a word carrying the ezafe vowel."""
     w = word.strip(_EDGE)
     n = norm(w)
     return (n in FUNC or n in DETERMINERS or w in ("+", "&") or word.strip().endswith(("\u0650", "\u0654", "\u06c0")) or not n)
@@ -89,7 +93,9 @@ _CLAUSE_SPLIT = re.compile(r"\s*[؛;]\s*|(?<![0-9۰-۹])\s*[:：]\s+")
 
 
 def split_paren(text, clause: bool = True) -> tuple[str, str]:
-    """"A (B) - C" -> ("A", "B C"): the parenthesis and the part after a dash are split from the main phrase (for the subtitle)."""
+    """جدا کردنِ توضیحِ پرانتزی و بعد از خط‌تیره از عبارتِ اصلی (برای زیرعنوان): «A (B) - C» ⇐ `("A", "B C")`.
+
+    "A (B) - C" -> ("A", "B C"): the parenthesis and the part after a dash are split from the main phrase (for the subtitle)."""
     t = _clean(text)
     inner: list[str] = []
 
@@ -119,7 +125,9 @@ def _chars(ws: list[str]) -> int:
 
 
 def clip(text: str, max_words: int, max_chars: int = 0) -> tuple[str, str]:
-    """-> (the head of the phrase, the rest). The head never ends on an unfinished word; cutting before the start of a preposition is preferred
+    """⇐ `(سرِ عبارت، بقیه)`.
+
+    -> (the head of the phrase, the rest). The head never ends on an unfinished word; cutting before the start of a preposition is preferred
     ("a long noun phrase | for beginners at home") and a coordinated group is never cut in half (up to 2 words over the cap are allowed to keep it whole).
 
     ``max_words`` caps the number of words and ``max_chars`` (optional) the number of letters; when the whole text fits, the rest is empty."""
@@ -139,7 +147,9 @@ def clip(text: str, max_words: int, max_chars: int = 0) -> tuple[str, str]:
         return 1 <= k <= len(ws) and not dangling(ws[k - 1])
 
     def klass(k: int) -> int:
-        """0 = the end of the text or before a preposition (best), 1 = the middle of a group, 2 = before a conjunction (breaks a coordinated group), 3 = before a verb."""
+        """۰ = پایانِ متن یا پیش از حرفِ اضافه (بهترین)، ۱ = میانِ یک گروه، ۲ = پیش از حرفِ ربط (بد).
+
+        0 = the end of the text or before a preposition (best), 1 = the middle of a group, 2 = before a conjunction (breaks a coordinated group), 3 = before a verb."""
         if k >= len(ws):
             return 0
         nxt = norm(ws[k])
@@ -173,7 +183,9 @@ def clip(text: str, max_words: int, max_chars: int = 0) -> tuple[str, str]:
 
 
 def tail_phrase(rest: str, max_words: int = 6) -> str:
-    """The rest of a cut sentence (e.g. "for beginners at home") for the subtitle; complete (no unfinished word), at least two words and without a leading "and"."""
+    """باقیِ یک جملهٔ بریده‌شده.
+
+    The rest of a cut sentence (e.g. "for beginners at home") for the subtitle; complete (no unfinished word), at least two words and without a leading "and"."""
     first = norm((rest or "").split()[0]) if (rest or "").split() else ""
     if not first or first in COORD or (rest or "").split()[0] in COORD:
         return ""
@@ -185,7 +197,9 @@ _STRONG = re.compile(r"\s*[.!؟?؛;\n]+\s*|\s+[—–]\s+|\s*—\s*|[:：]\s+|،
 
 
 def first_clause(text, max_words: int = 10, max_chars: int = 64) -> str:
-    """From a long description (e.g. the series premise) take the shortest complete and harmless part: the first clause (up to a full stop, a semicolon, a dash, a comma)
+    """از یک توضیحِ بلند، اولین بندِ کامل.
+
+    From a long description (e.g. the series premise) take the shortest complete and harmless part: the first clause (up to a full stop, a semicolon, a dash, a comma)
     and, when it is still long, up to the nearest natural boundary. A clause with a price / percentage / discount / guarantee is skipped (we make no claims)."""
     body = split_paren(text, clause=False)[0]
     for part in _STRONG.split(body):
@@ -245,7 +259,9 @@ def parse_topic(topic: str) -> Topic:
 
 
 def mark_key(phrase: str) -> str:
-    """Mark only ONE key word of the phrase to be coloured ("a b c" -> "a *b* c"): the longest meaningful word."""
+    """فقط یک واژهٔ کلیدیِ عبارت را برای رنگ‌شدن علامت می‌زند («a b c» ⇐ «a *b* c»).
+
+    Mark only ONE key word of the phrase to be coloured ("a b c" -> "a *b* c"): the longest meaningful word."""
     words = _clean(phrase).split()
     if not words:
         return ""

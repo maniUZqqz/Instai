@@ -15,7 +15,10 @@ export interface Query<T> {
   setData: (d: T | undefined | ((prev: T | undefined) => T | undefined)) => void
 }
 
-/** GET a path; optional polling (the next request starts only after the previous one ended). `path = null` disables it. */
+/**
+ * یک مسیر را GET می‌کند؛ با تازه‌سازیِ دوره‌ای اختیاری (درخواستِ بعدی فقط پس از پایانِ قبلی شروع می‌شود)؛ `path = null` آن را غیرفعال می‌کند.
+ * GET a path; optional polling (the next request starts only after the previous one ended). `path = null` disables it.
+ */
 export function useQuery<T>(path: string | null, opts: { interval?: number | ((d: T | undefined) => number | false) } = {}): Query<T> {
   const [state, setState] = useState<{ path: string | null; data: T | undefined; error: ApiError | null; loading: boolean }>({
     path,
@@ -80,7 +83,19 @@ export function useQuery<T>(path: string | null, opts: { interval?: number | ((d
   return { data: same ? state.data : undefined, error: same ? state.error : null, loading: path !== null && (!same || state.loading), reload, setData }
 }
 
-/** Run one async action with busy/error state; errors become Persian toasts. */
+/**
+ * آیا این سرور در «حالتِ سبک» (بدونِ کارت گرافیک و کارگرِ صف) کار می‌کند؟ از `/api/system/mode` می‌خواند و تا رسیدنِ پاسخ `false` می‌دهد.
+ * اثر جانبی: یک درخواستِ GET. برای جملهٔ درست در بخش‌هایی که روی سرورِ سبک هرگز اجرا نمی‌شوند (خودآزمون).
+ */
+export function useLightMode(): boolean {
+  const q = useQuery<{ light?: boolean }>('/system/mode')
+  return !!q.data?.light
+}
+
+/**
+ * یک عملِ ناهمگام را با وضعیتِ «در حال کار» و خطا اجرا می‌کند؛ خطاها به اعلانِ فارسی تبدیل می‌شوند.
+ * Run one async action with busy/error state; errors become Persian toasts.
+ */
 export function useAction() {
   const toast = useToast()
   const [busy, setBusy] = useState(false)
@@ -113,7 +128,10 @@ const TERMINAL = ['succeeded', 'failed', 'cancelled']
 /** True اگر وضعیتِ کار پایانی است (موفق، ناموفق، لغو). */
 export const isTerminal = (j: Pick<Job, 'status'> | null | undefined) => !!j && TERMINAL.includes(j.status)
 
-/** Poll one job every ~1.5 s until it is finished. */
+/**
+ * یک کار را تقریباً هر ۱٫۵ ثانیه می‌پرسد تا تمام شود.
+ * Poll one job every ~1.5 s until it is finished.
+ */
 export function useJobPoll(jobId: number | null, onDone?: (j: Job) => void, intervalMs = 1500) {
   const [job, setJob] = useState<Job | null>(null)
   const [offline, setOffline] = useState(false)
@@ -155,7 +173,10 @@ export function useJobPoll(jobId: number | null, onDone?: (j: Job) => void, inte
   return { job, offline }
 }
 
-/** Start a long operation that returns `{job}` and follow it to the end. `result` is `job.result` once it has succeeded. */
+/**
+ * عملیاتِ بلندی که `{job}` برمی‌گرداند را شروع و تا پایان دنبال می‌کند؛ پس از موفقیت `result` همان `job.result` است.
+ * Start a long operation that returns `{job}` and follow it to the end. `result` is `job.result` once it has succeeded.
+ */
 export function useJobRunner<R = Record<string, any>>(opts: { onSucceeded?: (j: Job) => void; onFinished?: (j: Job) => void } = {}) {
   const [jobId, setJobId] = useState<number | null>(null)
   const [seed, setSeed] = useState<Job | null>(null)
@@ -221,7 +242,10 @@ export function useJobRunner<R = Record<string, any>>(opts: { onSucceeded?: (j: 
   }
 }
 
-/** Remember a UI choice (tab, filter...) per browser. Never required: falls back silently when storage is blocked. */
+/**
+ * انتخابِ رابط (زبانه، فیلتر ...) را برای هر مرورگر به خاطر می‌سپارد؛ اجباری نیست و اگر ذخیره‌سازی بسته باشد بی‌صدا کنار می‌آید.
+ * Remember a UI choice (tab, filter...) per browser. Never required: falls back silently when storage is blocked.
+ */
 export function useStored<T extends string>(key: string, initial: T): [T, (v: T) => void] {
   const [v, setV] = useState<T>(() => {
     try {
@@ -245,14 +269,20 @@ export function useStored<T extends string>(key: string, initial: T): [T, (v: T)
   return [v, set]
 }
 
-/** Keep the document title in sync with the page. */
+/**
+ * عنوانِ برگهٔ مرورگر را با صفحه هماهنگ نگه می‌دارد.
+ * Keep the document title in sync with the page.
+ */
 export function useTitle(title: string | undefined) {
   useEffect(() => {
     document.title = title ? `${title} · InstAI` : 'InstAI'
   }, [title])
 }
 
-/** A tab kept in the URL hash (#arcs) so reload and the back button keep it. */
+/**
+ * زبانه‌ای که در hashِ آدرس (#arcs) نگه داشته می‌شود تا بارگذاریِ دوباره و دکمهٔ برگشت آن را حفظ کنند.
+ * A tab kept in the URL hash (#arcs) so reload and the back button keep it.
+ */
 export function useHashTab<T extends string>(keys: readonly T[], def: T): [T, (k: T) => void] {
   /** مقدار را می‌خواند. */
   const read = (): T => {
@@ -275,7 +305,10 @@ export function useHashTab<T extends string>(keys: readonly T[], def: T): [T, (k
   return [tab, set]
 }
 
-/** Like useHashTab but returns null when the URL has no (valid) hash, so the caller can pick a smart default. */
+/**
+ * مثلِ useHashTab ولی اگر آدرس hashِ معتبر نداشته باشد null می‌دهد تا فراخواننده پیش‌فرضِ هوشمندی بگذارد.
+ * Like useHashTab but returns null when the URL has no (valid) hash, so the caller can pick a smart default.
+ */
 export function useHashTabOpt<T extends string>(keys: readonly T[]): [T | null, (k: T) => void] {
   /** مقدار را می‌خواند. */
   const read = (): T | null => {

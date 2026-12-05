@@ -30,7 +30,10 @@ const PANELS: Record<string, (p: StepProps) => JSX.Element> = {
   gate: GateStep,
 }
 
-/** The development room of a series: the template's steps (source, research, brainstorm, map, bible, composition ...) and the approval gate. */
+/**
+ * اتاقِ توسعهٔ یک سریال: گام‌های قالب (منبع، پژوهش، طوفانِ فکری، نقشه، کتابِ سریال، ترکیب ...) و دروازهٔ تأیید.
+ * The development room of a series: the template's steps (source, research, brainstorm, map, bible, composition ...) and the approval gate.
+ */
 export default function Develop({ seriesId }: { seriesId: number }) {
   const { t, lang } = useI18n()
   /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */

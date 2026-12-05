@@ -13,7 +13,10 @@ const LEVEL_TONE: Record<GpuLevel, Four> = { ok: 'ok', warn: 'warn', bad: 'err',
 const PLACEMENT_TONE: Record<LoadedModel['placement'], Four> = { gpu: 'ok', mixed: 'warn', cpu: 'err' }
 const CHECK_TONE: Record<GpuCheckItem['level'], Four> = { ok: 'ok', warn: 'warn', bad: 'err', info: 'info' }
 
-/** A horizontal meter (the `gpu-bar` look); `frac` is 0..1. */
+/**
+ * نوارِ افقیِ سنجه (ظاهرِ `gpu-bar`)؛ `frac` عددی بینِ ۰ و ۱ است.
+ * A horizontal meter (the `gpu-bar` look); `frac` is 0..1.
+ */
 function Bar({ frac, tone, label }: { frac: number; tone?: 'ok' | 'warn' | 'err' | 'hot'; label: string }) {
   const pct = Math.max(0, Math.min(1, Number.isFinite(frac) ? frac : 0)) * 100
   return (
@@ -36,7 +39,10 @@ function VerdictBanner({ v, big }: { v: GpuVerdict; big?: boolean }) {
   )
 }
 
-/** Live view of the graphics card and of what runs on it (polled every 2.5 s while mounted). */
+/**
+ * نمای زندهٔ کارت گرافیک و آنچه روی آن اجرا می‌شود (تا وقتی نمایش داده می‌شود هر ۲٫۵ ثانیه تازه می‌شود).
+ * Live view of the graphics card and of what runs on it (polled every 2.5 s while mounted).
+ */
 export function GpuPanel({ compact, extra }: { compact?: boolean; extra?: ReactNode }) {
   const { t, f } = useI18n()
   const q = useQuery<GpuLive>('/gpu/live', { interval: 2500 })
@@ -184,7 +190,10 @@ function ComfyBlock({ c }: { c: GpuLive['comfy'] }) {
   )
 }
 
-/** The button that runs the slow "why is the GPU not used" check and shows its result below. */
+/**
+ * دکمه‌ای که بررسیِ کُندِ «چرا GPU استفاده نمی‌شود» را اجرا می‌کند و نتیجه را زیرِ خود نشان می‌دهد.
+ * The button that runs the slow "why is the GPU not used" check and shows its result below.
+ */
 function DeepCheck() {
   const { t } = useI18n()
   const act = useAction()
@@ -206,7 +215,10 @@ function DeepCheck() {
   )
 }
 
-/** Result of the deep check: the verdict (big, coloured), then one row per finding with its fix. */
+/**
+ * نتیجهٔ بررسیِ عمیق: حکمِ کلی (درشت و رنگی) و سپس یک ردیف برای هر یافته همراه با راهِ رفعش.
+ * Result of the deep check: the verdict (big, coloured), then one row per finding with its fix.
+ */
 export function GpuCheckView({ check }: { check: GpuCheck }) {
   const { t, tr, f, lang } = useI18n()
   /** از دو متن، متنِ زبانِ فعلیِ رابط را برمی‌گرداند. */

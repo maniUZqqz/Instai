@@ -13,7 +13,9 @@ describe.KIND_TEXT.update({
 
 
 def _resource(payload: dict) -> str:
-    """The cover itself is CPU work; only the AI background is GPU work, and only when the image model is a real one."""
+    """خودِ کاور کارِ CPU است.
+
+    The cover itself is CPU work; only the AI background is GPU work, and only when the image model is a real one."""
     from instai.core import settings_store
 
     if not payload.get("ai_background") or str(settings_store.effective("image_engine")) == "placeholder":

@@ -56,7 +56,9 @@ def _text(v, field: str, *, required: bool = False) -> str:
 
 
 def clean_props(composition: str, raw: dict) -> dict:
-    """Only the fields a composition knows, each checked: texts are limited, lists are bounded (a render's length grows with the text)."""
+    """فقط فیلدهایی که یک ترکیب می‌شناسد، هرکدام بررسی‌شده.
+
+    Only the fields a composition knows, each checked: texts are limited, lists are bounded (a render's length grows with the text)."""
     raw = raw if isinstance(raw, dict) else {}
     if composition == "TitleCard":
         anim = raw.get("animation") or "auto"

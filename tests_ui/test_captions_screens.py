@@ -28,7 +28,9 @@ def catalogue(seeded) -> dict:
 
 
 def wait_pictures(page, scope, count: int):
-    """Every preview <img> of the picker has been decoded by the browser (a real picture, not an empty box). The pictures load lazily, so each one is scrolled to first."""
+    """همهٔ `<img>`های پیش‌نمایشِ انتخابگر را مرورگر رمزگشایی کرده است (تصویرِ واقعی، نه جعبهٔ خالی).
+
+    Every preview <img> of the picker has been decoded by the browser (a real picture, not an empty box). The pictures load lazily, so each one is scrolled to first."""
     imgs = page.locator(scope + " .cap-thumb img")
     page.wait_for_function("([sel, n]) => document.querySelectorAll(sel + ' .cap-thumb img').length >= n", arg=[scope, count], timeout=60000)
     for i in range(count):

@@ -38,7 +38,10 @@ export function useNodeName() {
   return (n: NodeBrief) => (lang === 'en' ? n.name_en : n.name)
 }
 
-/** The computers: this PC and every paired PC, online or not. */
+/**
+ * رایانه‌ها: این رایانه و هر رایانهٔ جفت‌شده، روشن یا خاموش.
+ * The computers: this PC and every paired PC, online or not.
+ */
 function Computers({ nodes }: { nodes: NodeBrief[] }) {
   const { t, f } = useI18n()
   const name = useNodeName()
@@ -97,7 +100,10 @@ export function JobLogsModal({ job, onClose }: { job: { id: number; title: strin
   )
 }
 
-/** One row of the queue: what it is, the plain state (why it waits), where, how many tries, and what can be done. */
+/**
+ * یک ردیفِ صف: چیست، وضعیتِ ساده (چرا منتظر است)، کجا، چند بار تلاش شده و چه کاری ممکن است.
+ * One row of the queue: what it is, the plain state (why it waits), where, how many tries, and what can be done.
+ */
 function Row({ r, onChanged, onLogs, finished }: { r: QueueRow; onChanged: () => void; onLogs: () => void; finished?: boolean }) {
   const { t, lang, f } = useI18n()
   const confirm = useConfirm()

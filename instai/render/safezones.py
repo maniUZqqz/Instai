@@ -59,7 +59,9 @@ def catalogue() -> list[dict]:
 
 
 def zone_for(width: int, height: int, platform: str = "instagram", choice: str = AUTO) -> str:
-    """The zone key for a frame: the named one, or (auto) from the frame shape and the platform the page publishes to."""
+    """کلیدِ ناحیه برای یک کادر.
+
+    The zone key for a frame: the named one, or (auto) from the frame shape and the platform the page publishes to."""
     if choice in ZONES:
         return choice
     plat = (platform or "instagram").strip().lower()
@@ -77,6 +79,8 @@ def margins(key: str) -> dict:
 
 
 def inside(key: str, y: float, pad: float = 0.0) -> bool:
-    """Is a vertical centre `y` (0..1 of the height) clear of the top and bottom bands?"""
+    """آیا مرکزِ عمودیِ `y` (۰ تا ۱ ارتفاع) از نوارهای بالا و پایین دور است؟
+
+    Is a vertical centre `y` (0..1 of the height) clear of the top and bottom bands?"""
     m = margins(key)
     return m["top"] + pad <= y <= 1 - m["bottom"] - pad

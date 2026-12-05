@@ -26,7 +26,9 @@ _ESC = re.compile(r"\\(.)")
 
 
 def decode(raw: str) -> str:
-    """The text of a dictionary line's right-hand side: 'a text',  ->  a text (escapes resolved; anything odd is returned as it is)."""
+    """متنِ سمتِ راستِ یک خطِ فرهنگ.
+
+    The text of a dictionary line's right-hand side: 'a text',  ->  a text (escapes resolved; anything odd is returned as it is)."""
     m = _VALUE.match(raw)
     return _ESC.sub(r"\1", m.group(1)) if m else raw
 
@@ -154,7 +156,9 @@ def test_english_texts_are_not_persian_and_persian_texts_are_not_english_only():
 
 
 def test_every_comfyui_workflow_has_a_name_in_both_languages():
-    """The Models page lists each feature by its workflow id and looks the name up as `mdl.use.<id>`; a workflow without one showed its raw id as the title
+    """صفحهٔ «مدل‌ها» هر قابلیت را با شناسهٔ workflow فهرست می‌کند و نامش را از `mdl.use.<id>` می‌خواند.
+
+    The Models page lists each feature by its workflow id and looks the name up as `mdl.use.<id>`; a workflow without one showed its raw id as the title
     (`qwen_image_edit_multiref` in 0.9.0)."""
     from instai.providers.comfy.workflows import WORKFLOWS
 

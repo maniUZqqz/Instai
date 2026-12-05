@@ -9,7 +9,9 @@ from typing import Any
 
 
 class ProviderError(Exception):
-    """A provider could not do its job. `retryable` tells the job queue whether trying again can help.
+    """یک ارائه‌دهنده نتوانست کارش را بکند.
+
+    A provider could not do its job. `retryable` tells the job queue whether trying again can help.
 
     `fa` is an optional plain-Persian explanation that says what to do; the job shows it first and keeps the English technical
     text below it (see `user_text`)."""
@@ -25,7 +27,9 @@ class ProviderError(Exception):
         self.wait = wait
 
     def user_text(self) -> str:
-        """Persian line first (when there is one), then the English technical text: what a failed job stores."""
+        """اول خطِ فارسی (اگر هست) و بعد متنِ فنیِ انگلیسی.
+
+        Persian line first (when there is one), then the English technical text: what a failed job stores."""
         return f"{self.fa}\n{self}" if self.fa else str(self)
 
 
@@ -44,7 +48,9 @@ class LLMResult:
 
 
 class TextProvider(abc.ABC):
-    """Text generation. `resource` says what the call occupies: "gpu" (local model), "net" (remote API) or "cpu"."""
+    """تولیدِ متن؛ `resource` می‌گوید فراخوانی چه چیزی را اشغال می‌کند.
+
+    Text generation. `resource` says what the call occupies: "gpu" (local model), "net" (remote API) or "cpu"."""
 
     name = "base"
     resource = "net"
@@ -54,7 +60,9 @@ class TextProvider(abc.ABC):
     def generate(self, messages: list[dict], *, schema: dict | None = None, temperature: float = 0.4,
                  max_tokens: int = 4096, task: str | None = None, meta: dict | None = None,
                  model: str | None = None, timeout: float = 600) -> LLMResult:
-        """messages: [{"role": "system"|"user"|"assistant", "content": str}].
+        """`messages` فهرستی از `{"role": "system"|"user"|"assistant", "content": ...}`؛ متنِ تولیدی را برمی‌گرداند.
+
+        messages: [{"role": "system"|"user"|"assistant", "content": str}].
 
         `schema` is a JSON schema the answer should follow (used natively when the backend supports it).
         `task` / `meta` are only read by the fake provider; real providers ignore them.
@@ -62,14 +70,18 @@ class TextProvider(abc.ABC):
 
     @abc.abstractmethod
     def health(self) -> dict:
-        """{"ok": bool, "detail": str, "models": [str]}  - never raises."""
+        """`{"ok": bool, "detail": ...}` سلامتِ ارائه‌دهنده.
+
+        {"ok": bool, "detail": str, "models": [str]}  - never raises."""
 
     def list_models(self) -> list[str]:
         """فهرستِ مدل‌های در دسترس (از `health()`)."""
         return self.health().get("models", [])
 
     def unload(self) -> None:
-        """Free GPU memory if this provider holds any."""
+        """اگر این ارائه‌دهنده حافظهٔ GPU نگه داشته آزادش می‌کند.
+
+        Free GPU memory if this provider holds any."""
 
     @property
     def model(self) -> str:

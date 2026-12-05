@@ -13,7 +13,10 @@ import { COMPONENT_DEFS } from '../../../remotion/src/components/defs'
 import type { StyleKit } from '../../../remotion/src/kit/theme'
 import type { MotionPlanDto, MotionRound, MotionShotState } from './types'
 
-/** the label of a component of the plan in the UI language */
+/**
+ * برچسبِ یک مؤلفهٔ طرح به زبانِ رابط.
+ * the label of a component of the plan in the UI language
+ */
 const labelOf = (type: string, lang: 'fa' | 'en') => {
   const d = COMPONENT_DEFS.find((c) => c.type === type)
   return d ? (lang === 'en' ? d.en : d.fa) : type
@@ -56,7 +59,9 @@ function Rounds({ rounds, lang }: { rounds: MotionRound[]; lang: 'fa' | 'en' }) 
   )
 }
 
-/** The scene plan of ONE motion-graphics shot, inside the storyboard: its scenes, a live preview in the series' own look, a request box («make the title bigger»),
+/**
+ * برنامهٔ صحنهٔ یک شاتِ موشن‌گرافیک درونِ استوری‌بورد: صحنه‌ها، پیش‌نمایشِ زنده با ظاهرِ همان سریال و کادرِ درخواست.
+ * The scene plan of ONE motion-graphics shot, inside the storyboard: its scenes, a live preview in the series' own look, a request box («make the title bigger»),
  *  the versions (undo / redo), the checks on real frames and the visual critique by the vision model. */
 export function MotionPlanBlock({ shotId, editable, dirty }: { shotId: number; editable: boolean; dirty: boolean }) {
   const { t, tr, lang } = useI18n()

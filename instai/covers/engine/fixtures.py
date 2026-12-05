@@ -106,7 +106,9 @@ CHAGHER_COLORS = ["#126F85", "#163F75"]
 
 
 def sample_context(lang: str = "fa") -> dict:
-    """A made-up mini-series in the style of the owner's product: NO price, statistic or claim; the people are invented. The facts a cover reads (``hooks.make_ctx``)."""
+    """یک مینی‌سریالِ ساختگی به سبکِ محصولِ مالک (برای آزمون).
+
+    A made-up mini-series in the style of the owner's product: NO price, statistic or claim; the people are invented. The facts a cover reads (``hooks.make_ctx``)."""
     if lang == "en":
         return {"lang": "en", "kind": "episode", "series": "Chagher Adventures", "episode_number": 1, "episode_title": "The Coach and the Missing Bag",
                 "logline": "A coach has to find a lost sports bag before the class starts", "hook": "Where is the coach's bag?", "cliffhanger": "And suddenly the gym door opened",
@@ -119,7 +121,9 @@ def sample_context(lang: str = "fa") -> dict:
 
 
 def sample_content(lang: str = "fa") -> dict:
-    """Every content field filled (what the matrix tests give each layout)."""
+    """هر فیلدِ محتوا پر شده (آنچه آزمون‌های ماتریسی به هر چیدمان می‌دهند).
+
+    Every content field filled (what the matrix tests give each layout)."""
     if lang == "en":
         return {"title": "The *Coach* and the Missing Bag", "subtitle": "The first workout", "kicker": "Chagher Adventures", "number": "1", "badge": "NEW", "tagline": "A sporty adventure",
                 "credits": "Voice: Sample Name | Writer: Sample Name", "channel": "Chagher Channel", "label_a": "Go to the gym", "label_b": "Go outside"}

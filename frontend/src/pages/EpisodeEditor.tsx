@@ -181,6 +181,7 @@ export default function EpisodeEditor() {
 }
 
 // ---------------------------------------------------------------- title
+/** بخشِ عنوان در ویرایشگرِ قسمت. */
 function TitleEditor({ ep, onSaved }: { ep: Episode; onSaved: () => void }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
@@ -203,6 +204,7 @@ function TitleEditor({ ep, onSaved }: { ep: Episode; onSaved: () => void }) {
 }
 
 // ---------------------------------------------------------------- state machine stepper
+/** گام‌نمای ماشینِ وضعیتِ قسمت. */
 function Stepper({ ep, onChanged }: { ep: Episode; onChanged: () => void }) {
   const { t, tr } = useI18n()
   const confirm = useConfirm()
@@ -266,6 +268,7 @@ function Stepper({ ep, onChanged }: { ep: Episode; onChanged: () => void }) {
 }
 
 // ---------------------------------------------------------------- "what to do next"
+/** بخشِ «بعد چه کار کنم؟» در ویرایشگرِ قسمت. */
 function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, onRebuild, onEpisode, jobsActive }: {
   ep: Episode
   hasShots: boolean

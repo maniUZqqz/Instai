@@ -117,7 +117,9 @@ def preferred_styles(fmt: str) -> tuple[str, ...]:
 
 
 def bg_prompt(style: str, look: str = "", scene: str = "") -> str:
-    """The background prompt: the layout's scene + the series look's image prompt + an optional scene line, then the "no text / no people" suffix."""
+    """پرامپتِ پس‌زمینه.
+
+    The background prompt: the layout's scene + the series look's image prompt + an optional scene line, then the "no text / no people" suffix."""
     base = BG_PROMPTS.get(style) or BG_PROMPTS["character_face"]
     extra = "".join(", " + x.strip(" ,") for x in (scene, look) if x and x.strip(" ,"))
     return base + extra + BG_SUFFIX
@@ -131,7 +133,9 @@ def _rot(seed: str, n: int) -> int:
 # ───────────────────────────── words (both languages)
 
 def en_clip(text: str, max_words: int, max_chars: int = 0) -> tuple[str, str]:
-    """English: (the head, the rest). The head never ends on an article / preposition / conjunction."""
+    """انگلیسی: `(سر، بقیه)`.
+
+    English: (the head, the rest). The head never ends on an article / preposition / conjunction."""
     ws = re.sub(r"\s+", " ", re.sub(r"[*|]", " ", str(text or ""))).strip(STOP_TAIL).split()
     if not ws:
         return "", ""
@@ -144,7 +148,9 @@ def en_clip(text: str, max_words: int, max_chars: int = 0) -> tuple[str, str]:
 
 
 def en_mark(phrase: str) -> str:
-    """English: mark ONE key word (the longest that is not a stop word) for the highlight colour."""
+    """انگلیسی: یک واژهٔ کلیدی (بلندترینِ غیرِ ایست‌واژه) را برای رنگِ هایلایت علامت می‌زند.
+
+    English: mark ONE key word (the longest that is not a stop word) for the highlight colour."""
     ws = phrase.split()
     if not ws:
         return ""
@@ -166,14 +172,18 @@ def mark(text: str, lang: str) -> str:
 
 
 def short_topic(topic: str, max_words: int = 4, lang: str = "fa") -> str:
-    """The topic shortened without ever cutting on an unfinished word."""
+    """موضوعِ کوتاه‌شده که هرگز روی واژهٔ ناتمام نمی‌برد.
+
+    The topic shortened without ever cutting on an unfinished word."""
     if lang == "fa":
         return phrases.clip(phrases.split_paren(topic)[0], max_words)[0]
     return en_clip(topic, max_words)[0]
 
 
 def first_clause(text: str, lang: str, words: int = 9, chars: int = 60) -> str:
-    """The shortest complete and harmless clause of a longer text (a clause with a risky word is skipped)."""
+    """کوتاه‌ترین بندِ کامل و بی‌خطرِ یک متنِ بلندتر (بندی با واژهٔ پرخطر رد می‌شود).
+
+    The shortest complete and harmless clause of a longer text (a clause with a risky word is skipped)."""
     if lang == "fa":
         return phrases.first_clause(text, words, chars)
     for part in re.split(r"\s*[.!?;\n]+\s*|\s+[—–-]\s+|:\s+|,\s*", str(text or "")):
@@ -187,7 +197,9 @@ def first_clause(text: str, lang: str, words: int = 9, chars: int = 60) -> str:
 
 
 def fit_text(raw: str, limit: int) -> str:
-    """Shorten the text to ``limit`` letters WITHOUT cutting a word: complete clauses first (up to ";" / "." / a dash), then the nearest word boundary (and then "...")."""
+    """متن را بدونِ بریدنِ واژه تا `limit` حرف کوتاه می‌کند.
+
+    Shorten the text to ``limit`` letters WITHOUT cutting a word: complete clauses first (up to ";" / "." / a dash), then the nearest word boundary (and then "...")."""
     s = re.sub(r"\s+", " ", str(raw or "")).strip()
     if len(s) <= limit:
         return s
@@ -252,7 +264,9 @@ class Ctx:
 
 
 def make_ctx(d: dict) -> Ctx:
-    """A dict -> a clean Ctx (missing keys are empty; text is trimmed; at most 6 characters / 4 dialogue lines)."""
+    """دیکشنری ⇐ `Ctx`ِ پاک (کلیدهای ناموجود خالی).
+
+    A dict -> a clean Ctx (missing keys are empty; text is trimmed; at most 6 characters / 4 dialogue lines)."""
     def s(v, n=300):
         """رشته را فشرده و کوتاه می‌کند."""
         return re.sub(r"\s+", " ", str(v or "")).strip()[:n]
@@ -290,12 +304,16 @@ def _base(c: Ctx) -> dict:
 
 
 def _head(c: Ctx, text: str, words: int = MAX_TITLE_WORDS) -> str:
-    """The head of a phrase that fits a title (English needs about two more words than Persian for the same meaning)."""
+    """سرِ یک عبارت که در عنوان جا شود (انگلیسی برای همان معنی حدودِ دو واژه بیشتر از فارسی می‌خواهد).
+
+    The head of a phrase that fits a title (English needs about two more words than Persian for the same meaning)."""
     return clip(text, words + (0 if c.fa else 2), c.lang, 70)[0]
 
 
 def _hook_line(c: Ctx) -> str:
-    """The hook line for a subtitle: the script's hook, else the first clause of the logline."""
+    """خطِ قلاب برای زیرعنوان.
+
+    The hook line for a subtitle: the script's hook, else the first clause of the logline."""
     src = c.hook or c.logline
     return first_clause(src, c.lang, 9, 62) if src else ""
 
@@ -464,7 +482,9 @@ def _available(f: Formula, c: Ctx) -> bool:
 
 
 def rule_ideas(ctx: dict | Ctx, *, fmt: str = "youtube", count: int = 6, variation: int = 0) -> list[dict]:
-    """The deterministic ideas (no AI): a list of idea dicts with different layouts, best first for the format."""
+    """ایده‌های قطعی (بدونِ هوش مصنوعی).
+
+    The deterministic ideas (no AI): a list of idea dicts with different layouts, best first for the format."""
     c = ctx if isinstance(ctx, Ctx) else make_ctx(ctx)
     if not c.topic:
         return []

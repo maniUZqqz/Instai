@@ -45,7 +45,9 @@ STATE: dict = {"released_at": 0.0}
 # ------------------------------------------------------------------ processes (Windows: PowerShell CIM; tests inject a list)
 
 def processes(max_age: float = 5.0) -> list[dict]:
-    """[{pid, name, cmd}] of the python / node / ollama processes of this PC (cached 5 s). Empty where it cannot be read."""
+    """`[{pid, name, cmd}]` پردازه‌های python / node / ollamaِ این رایانه (۵ ثانیه کش).
+
+    [{pid, name, cmd}] of the python / node / ollama processes of this PC (cached 5 s). Empty where it cannot be read."""
     injected = os.environ.get("INSTAI_COEXIST_PROCS")
     if injected:
         try:
@@ -72,7 +74,9 @@ def processes(max_age: float = 5.0) -> list[dict]:
 
 
 def nm_agent() -> dict | None:
-    """The NMarketing node agent on this PC (a python process running processing-server's agent.py), or None."""
+    """عاملِ گرهٔ NMarketing روی این رایانه (پردازهٔ python که agent.py سرورِ پردازش را اجرا می‌کند) یا None.
+
+    The NMarketing node agent on this PC (a python process running processing-server's agent.py), or None."""
     for r in processes(max_age=20.0):                  # polled by the page every 10 s: one PowerShell call per 20 s is enough
         cmd = (r.get("cmd") or "").lower().replace("/", "\\")
         if "agent.py" in cmd and any(m.replace("/", "\\") in cmd for m in NM_MARKERS):
@@ -81,7 +85,9 @@ def nm_agent() -> dict | None:
 
 
 def comfy_booting(comfy_root: str, url: str) -> dict | None:
-    """A ComfyUI of this folder that is starting (its main.py process exists) while its port does not answer yet - started by another program.
+    """ComfyUIِ این پوشه که در حالِ شروع است (پردازهٔ main.py هست) ولی پورتش هنوز جواب نمی‌دهد.
+
+    A ComfyUI of this folder that is starting (its main.py process exists) while its port does not answer yet - started by another program.
     InstAI waits for it instead of starting a second copy. Returns the process row or None."""
     if not comfy_root:
         return None
@@ -109,7 +115,9 @@ def port_open(port: int, host: str = "127.0.0.1", timeout: float = 0.4) -> bool:
 
 
 def ports_report() -> list[dict]:
-    """Every port InstAI and its neighbours use: {port, name, owner, open}. `owner` = shared | nmarketing | instai."""
+    """همهٔ پورت‌هایی که InstAI و همسایه‌هایش به کار می‌برند و کدام آزاد/اشغال است.
+
+    Every port InstAI and its neighbours use: {port, name, owner, open}. `owner` = shared | nmarketing | instai."""
     from django.conf import settings
 
     rows = [{"port": int(settings.PORT), "name": "InstAI", "owner": "instai", "open": port_open(int(settings.PORT))}]
@@ -121,7 +129,9 @@ def ports_report() -> list[dict]:
 # ------------------------------------------------------------------ VRAM: who holds what
 
 def vram_report() -> dict:
-    """{total_mb, used_mb, free_mb, apps: [{pid, name, mb, who}]} from nvidia-smi; `who` tells InstAI's shared services (Ollama, ComfyUI) from others.
+    """`{total_mb, used_mb, free_mb, apps: ...}` حافظهٔ کارت و اینکه چه برنامه‌ای چقدر دارد.
+
+    {total_mb, used_mb, free_mb, apps: [{pid, name, mb, who}]} from nvidia-smi; `who` tells InstAI's shared services (Ollama, ComfyUI) from others.
     Empty dict without a GPU."""
     from instai.core import hardware
 
@@ -158,7 +168,9 @@ def _which(name: str) -> str | None:
 # ------------------------------------------------------------------ giving the card back
 
 def release_idle(*, now: float | None = None, idle_for: float | None = None) -> dict:
-    """When InstAI has been without GPU work for IDLE_RELEASE_SECONDS: free ComfyUI's models (POST /free) so another program (the NMarketing
+    """وقتی InstAI به‌اندازهٔ IDLE_RELEASE_SECONDS کارِ GPU نداشته، حافظهٔ کارت را آزاد می‌کند.
+
+    When InstAI has been without GPU work for IDLE_RELEASE_SECONDS: free ComfyUI's models (POST /free) so another program (the NMarketing
     agent) gets the whole card. Ollama needs no help: InstAI asks it to keep a model only 3 minutes. Does nothing while a GPU job of InstAI runs or waits.
     `idle_for` is how long the GPU has been unused (None = measured from the job table). Returns {freed: bool, reason}."""
     from instai.jobs.models import Job
@@ -201,7 +213,9 @@ def release_idle(*, now: float | None = None, idle_for: float | None = None) -> 
 
 
 def _release_voice(idle_for: int) -> bool:
-    """The speech / effects / music servers THIS worker started keep their models in VRAM until they are stopped (the idle reaper waits 15 minutes):
+    """سرورهای گفتار/افکت/موسیقی که همین کارگر شروع کرده تا متوقف نشوند مدل‌هایشان را در VRAM نگه می‌دارند؛ این تابع آن‌ها را متوقف می‌کند.
+
+    The speech / effects / music servers THIS worker started keep their models in VRAM until they are stopped (the idle reaper waits 15 minutes):
     the NMarketing agent cannot stop a server it did not start, so a quiet InstAI stops its own. Never a server another program runs."""
     try:
         from instai.providers.audio import services
@@ -219,7 +233,9 @@ def _release_voice(idle_for: int) -> bool:
 # ------------------------------------------------------------------ the page's report
 
 def report() -> dict:
-    """Everything the 'Coexistence' card shows: the neighbours, the ports, the card, the Ollama settings, and plain-language advice."""
+    """همهٔ آنچه کارتِ «همزیستی» نشان می‌دهد.
+
+    Everything the 'Coexistence' card shows: the neighbours, the ports, the card, the Ollama settings, and plain-language advice."""
     from instai.core import runtime
     from instai.gpu import ollama_tune
 

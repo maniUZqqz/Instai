@@ -49,7 +49,9 @@ TEMPLATES = [
 
 
 class SpecError(ValueError):
-    """A validation error; `str(e)` is Persian, `e.en` the English text."""
+    """خطای اعتبارسنجی؛ `str(e)` فارسی و `e.en` متنِ انگلیسی است.
+
+    A validation error; `str(e)` is Persian, `e.en` the English text."""
 
     def __init__(self, fa: str, en: str = ""):
         """پیامِ فارسی/انگلیسیِ خطای برنامه را نگه می‌دارد."""
@@ -59,7 +61,9 @@ class SpecError(ValueError):
 
 
 def note(notes, fa: str, en: str) -> None:
-    """Append a silent correction to `notes` ([{fa, en}]) once."""
+    """یک اصلاحِ بی‌صدا را یک بار به `notes` (`[{fa, en}]`) می‌افزاید.
+
+    Append a silent correction to `notes` ([{fa, en}]) once."""
     if notes is not None and not any(n["fa"] == fa for n in notes):
         notes.append({"fa": fa, "en": en})
 
@@ -111,7 +115,9 @@ def _hex(v) -> str | None:
 # ───────────────────────────────────────────── one field of a component
 
 def _field(spec: dict, v, name: str, notes=None):
-    """The cleaned value, or None = leave this field out."""
+    """مقدارِ پاک، یا None = این فیلد کنار گذاشته شود.
+
+    The cleaned value, or None = leave this field out."""
     k = spec["kind"]
     if k == "str":
         return _s(v, spec["max"], name)
@@ -191,7 +197,9 @@ def _check_need(comp: dict, out: dict, where: str, where_en: str) -> None:
 
 
 def _honesty(comp_id: str, out: dict, allowed_sources) -> None:
-    """InstAI's explainer rule: a number on screen is an «example» unless the scene names a verified source. A source that is not in the episode's verified
+    """قاعدهٔ توضیحیِ InstAI (عددِ روی صفحه باید منبعِ راستی‌آزمایی‌شده داشته باشد).
+
+    InstAI's explainer rule: a number on screen is an «example» unless the scene names a verified source. A source that is not in the episode's verified
     sources (when the caller knows them) is dropped; with no source the scene is marked example (the renderer cannot switch the chip off)."""
     if comp_id not in components.DATA_IDS:
         return
@@ -337,7 +345,9 @@ def normalize_scene(sc: dict, idx: int = 0, notes=None, allowed_sources=None) ->
 # ───────────────────────────────────────────── the series context
 
 def normalize_series(s) -> dict:
-    """{title, episode, episode_title, channel, characters[]}: who the episode is about. Always the same keys: normalisation is idempotent."""
+    """`{title, episode, episode_title, channel, characters[]}` مشخصاتِ سریال.
+
+    {title, episode, episode_title, channel, characters[]}: who the episode is about. Always the same keys: normalisation is idempotent."""
     out: dict = {"title": "", "episode": 0, "episode_title": "", "channel": "", "characters": []}
     if not isinstance(s, dict):
         return out
@@ -359,7 +369,9 @@ def total_seconds(spec: dict, kit: dict | None = None) -> float:
 
 
 def normalize_spec(spec: dict, *, max_total: float = MAX_TOTAL_S, notes: list | None = None, allowed_sources=None, kit: dict | None = None) -> dict:
-    """spec => the cleaned spec; a problem => SpecError. `notes` (a list) receives {fa, en} for every silent correction.
+    """spec ⇐ مشخصاتِ پاک‌شده.
+
+    spec => the cleaned spec; a problem => SpecError. `notes` (a list) receives {fa, en} for every silent correction.
     `allowed_sources`: the titles of the episode's VERIFIED sources (None = trust a named source, as on the Remotion page)."""
     if not isinstance(spec, dict):
         raise SpecError("پارامترهای ویدیو معتبر نیستند.", "The video parameters are not valid.")
@@ -429,12 +441,16 @@ def normalize_spec(spec: dict, *, max_total: float = MAX_TOTAL_S, notes: list | 
 
 
 def upgrade(spec: dict) -> dict:
-    """Any older plan => the current version (only the version changes; every newer key is optional)."""
+    """هر طرحِ قدیمی ⇐ نسخهٔ جاری (فقط شمارهٔ نسخه عوض می‌شود).
+
+    Any older plan => the current version (only the version changes; every newer key is optional)."""
     return normalize_spec(spec)
 
 
 def asset_refs(spec: dict) -> list:
-    """Every picture reference of a plan (without repeats)."""
+    """هر ارجاعِ تصویرِ یک طرح (بدونِ تکرار).
+
+    Every picture reference of a plan (without repeats)."""
     refs: list = []
     for sc in spec.get("scenes") or []:
         for holder in [sc, *(sc.get("overlays") or [])]:

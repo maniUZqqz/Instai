@@ -89,7 +89,9 @@ def toolchain_stub(tmp_path, monkeypatch, ffmpeg_available):
 
 
 def motion_episode(api, worker, which=(0, 2)):
-    """An explainer episode whose shots `which` are motion-graphics shots (the others keep their technique)."""
+    """قسمتِ توضیحی که شات‌های `which` آن موشن‌گرافیک‌اند (بقیه تکنیکشان را نگه می‌دارند).
+
+    An explainer episode whose shots `which` are motion-graphics shots (the others keep their technique)."""
     from instai.story.models import Shot
 
     page, sid, ep_id = build_episode(api, worker, fmt="concept_explainer")
@@ -107,7 +109,9 @@ def motion_episode(api, worker, which=(0, 2)):
 
 
 def why_failed() -> list:
-    """What the failed jobs said (a failing episode state alone says nothing)."""
+    """آنچه کارهای ناموفق گفتند (وضعِ شکستِ خودِ قسمت چیزی نمی‌گوید).
+
+    What the failed jobs said (a failing episode state alone says nothing)."""
     from instai.jobs.models import Job
 
     return [(j.kind, (j.error or "")[-500:]) for j in Job.objects.filter(status=Job.FAILED)]
@@ -246,7 +250,9 @@ REAL = os.environ.get("INSTAI_REMOTION_REAL") == "1"
 
 @pytest.fixture
 def real_toolchain(monkeypatch, tmp_path):
-    """The REAL toolchain: on a PC that has run scripts/setup_remotion.py nothing is replaced; on a bare server INSTAI_REAL_NODE / INSTAI_REAL_BROWSER name the Node.js and the browser."""
+    """زنجیرهٔ ابزارِ «واقعی»: روی رایانه‌ای که `scripts/setup_remotion.py` را اجرا کرده چیزی جایگزین نمی‌شود.
+
+    The REAL toolchain: on a PC that has run scripts/setup_remotion.py nothing is replaced; on a bare server INSTAI_REAL_NODE / INSTAI_REAL_BROWSER name the Node.js and the browser."""
     from instai.remotion import toolchain
 
     node, browser = os.environ.get("INSTAI_REAL_NODE"), os.environ.get("INSTAI_REAL_BROWSER")
@@ -260,7 +266,9 @@ def real_toolchain(monkeypatch, tmp_path):
 
 @pytest.mark.skipif(not REAL, reason="set INSTAI_REMOTION_REAL=1 on a PC that has run scripts/setup_remotion.py")
 def test_real_toolchain_every_component_in_three_sizes(real_toolchain, tmp_path):
-    """The acceptance run: ONE frame of every component of the library in landscape, vertical and square, through the real toolchain (render.mjs QA mode: one browser, 57
+    """اجرای پذیرش: یک فریم از هر مؤلفهٔ کتابخانه در افقی، عمودی و مربع از زنجیرهٔ ابزارِ واقعی.
+
+    The acceptance run: ONE frame of every component of the library in landscape, vertical and square, through the real toolchain (render.mjs QA mode: one browser, 57
     stills), then the rule checks of qa.py over the geometry of every frame. No error-level finding may remain. The pictures are tiled into a montage per size
     (INSTAI_MOTION_OUT, default the temp folder) for the owner's eyes."""
     from instai.motion_plan import selftest
@@ -276,7 +284,9 @@ def test_real_toolchain_every_component_in_three_sizes(real_toolchain, tmp_path)
 
 @pytest.mark.skipif(not REAL, reason="set INSTAI_REMOTION_REAL=1 on a PC that has run scripts/setup_remotion.py")
 def test_real_toolchain_an_explainer_episode_assembles_with_drawn_clips(api, worker, ffmpeg_available, real_toolchain, tmp_path):
-    """The acceptance run of the pipeline: an explainer episode with motion-graphics shots is produced with the REAL Remotion (preview size), the clips are registered, and the assembled
+    """اجرای پذیرشِ خط لوله: قسمتِ توضیحی با کلیپ‌های کشیده‌شده مونتاژ می‌شود.
+
+    The acceptance run of the pipeline: an explainer episode with motion-graphics shots is produced with the REAL Remotion (preview size), the clips are registered, and the assembled
     video has no Ken Burns note for them. On a PC that has run setup_remotion.py nothing is faked; on a bare server INSTAI_REAL_NODE / INSTAI_REAL_BROWSER name the Node.js and the browser."""
     import subprocess
 

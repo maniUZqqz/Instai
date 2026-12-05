@@ -73,7 +73,9 @@ def clean_colors(values) -> list[str]:
 
 
 def brand_colors_of(page_palette=None, series_palette=None) -> list[str]:
-    """Brand colours of a cover: the series' own look first, then the page's visual profile (both are lists of ``#rrggbb``).
+    """رنگ‌های برندِ یک کاور.
+
+    Brand colours of a cover: the series' own look first, then the page's visual profile (both are lists of ``#rrggbb``).
 
     A colour theme lists its roles as background, primary, secondary, accent, shadow, highlight; the brand pair is (primary, secondary)."""
     for pal in (series_palette, page_palette):
@@ -84,7 +86,9 @@ def brand_colors_of(page_palette=None, series_palette=None) -> list[str]:
 
 
 def theme_roles(roles) -> dict | None:
-    """The 6 roles of a colour theme (background, primary, secondary, accent, shadow, highlight) -> a dict, or None when it is not a valid list."""
+    """شش نقشِ یک تمِ رنگ (پس‌زمینه، اصلی، فرعی، تأکید، سایه، هایلایت) ⇐ دیکشنری، یا None.
+
+    The 6 roles of a colour theme (background, primary, secondary, accent, shadow, highlight) -> a dict, or None when it is not a valid list."""
     vals = [_norm(v) for v in (roles or [])]
     if len(vals) < 4 or not all(vals[:4]):
         return None
@@ -93,7 +97,9 @@ def theme_roles(roles) -> dict | None:
 
 
 def ensure_contrast(fg: str, bg: str, minimum: float = 3.0, *, light: str = "#ffffff", dark: str = "#0b1020") -> str:
-    """If fg does not have enough contrast on bg it becomes the white / black that does."""
+    """اگر fg روی bg کنتراستِ کافی ندارد به سفید/سیاهی که دارد تبدیل می‌شود.
+
+    If fg does not have enough contrast on bg it becomes the white / black that does."""
     if colorx.contrast(fg, bg) >= minimum:
         return fg
     return light if colorx.contrast(light, bg) >= colorx.contrast(dark, bg) else dark
@@ -106,7 +112,9 @@ def _rot(color: str, deg: float, s: float | None = None, l: float | None = None)
 
 
 def build(mood: str, brand: list[str] | None = None, overrides: dict | None = None, variation: int = 0) -> Palette:
-    """The full palette. ``variation`` (0, 1, 2 ...) makes the A/B versions: the main / second colour swap and a gentle hue turn for the default colours."""
+    """پالتِ کامل؛ `variation` (۰، ۱، ۲ ...) نسخه‌های A/B را می‌سازد.
+
+    The full palette. ``variation`` (0, 1, 2 ...) makes the A/B versions: the main / second colour swap and a gentle hue turn for the default colours."""
     mood = mood if mood in MOODS else "vivid"
     brand = clean_colors(brand)
     ov = overrides or {}
@@ -173,12 +181,16 @@ def build(mood: str, brand: list[str] | None = None, overrides: dict | None = No
 
 
 def on(color: str, light: str = "#ffffff", dark: str = "#0b1020") -> str:
-    """Readable text on any colour (white or dark, whichever has more contrast)."""
+    """متنِ خوانا روی هر رنگ (سفید یا تیره، هرکدام کنتراستِ بیشتری دارد).
+
+    Readable text on any colour (white or dark, whichever has more contrast)."""
     return light if colorx.contrast(light, color) >= colorx.contrast(dark, color) else dark
 
 
 def from_theme(roles, mood: str = "vivid", overrides: dict | None = None, variation: int = 0) -> Palette:
-    """A palette from the 6 roles of a colour theme: primary and secondary drive the build, the theme's accent is kept when it reads on the
+    """پالت از شش نقشِ یک تمِ رنگ.
+
+    A palette from the 6 roles of a colour theme: primary and secondary drive the build, the theme's accent is kept when it reads on the
     background, ``shadow`` becomes the ink (outline / text on the accent) and ``highlight`` the paper, each only when it keeps enough contrast."""
     r = theme_roles(roles)
     if not r:

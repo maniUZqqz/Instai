@@ -20,7 +20,9 @@ def h(data) -> str:
 
 
 def json_safe(data):
-    """A copy of `data` that a JSONField can store: datetimes become ISO strings, anything else unknown becomes its text.
+    """رونوشتی از `data` که یک JSONField می‌تواند ذخیره کند.
+
+    A copy of `data` that a JSONField can store: datetimes become ISO strings, anything else unknown becomes its text.
 
     The live snapshots reuse the dicts of the older screens (design sheets, the animatic asset) and those carry datetimes; one of them
     in a version crashed the whole ladder with a 500 ("Object of type datetime is not JSON serializable")."""
@@ -95,7 +97,9 @@ def live_storyboard(series, ep):
 
 
 def live_animatic(series, ep):
-    """The animatic is a timing check: it is current while the shots, their words and lengths are the ones it was built from. Real keyframes arriving after production
+    """انیماتیک یک بررسیِ زمان‌بندی است.
+
+    The animatic is a timing check: it is current while the shots, their words and lengths are the ones it was built from. Real keyframes arriving after production
     (placeholders -> pictures) do NOT make it stale here - the owner used to be asked for an extra approval that refreshed nothing (review of 0.11.0); the Pre-production
     tab still offers a rebuild with the real pictures (`newer_pictures`)."""
     info = preprod.animatic_info(ep)
@@ -130,7 +134,9 @@ def live_key_art(series, ep):
 
 
 def live_animation(series, ep):
-    """Motion of every shot. A shot that asks for a model clip (Wan) and has none is covered by the Ken Burns / parallax fallback ONLY once production has really assembled
+    """حرکتِ هر شات.
+
+    Motion of every shot. A shot that asks for a model clip (Wan) and has none is covered by the Ken Burns / parallax fallback ONLY once production has really assembled
     the episode without it (a preview or final video exists): on a PC with no ComfyUI the production run finishes that way, and the ladder must not stay stuck at "animation"
     - with compositing, edit, grade and delivery behind it - for work that was already done. Before any production run, and while ComfyUI could still make the clip, it is not ready."""
     shots = story_services.all_shots(ep)

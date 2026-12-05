@@ -38,7 +38,9 @@ export function JobStatusBadge({ status }: { status: string }) {
 
 const PERSIAN = /[؀-ۿ]/
 
-/** The one line to show for an error text. The server writes a Persian first line (what to do) followed by English technical
+/**
+ * تک‌خطی که برای یک متنِ خطا نشان داده می‌شود؛ سرور سطرِ اولِ فارسی (کارِ لازم) و بعد سطرهای فنیِ انگلیسی می‌نویسد و رابطِ انگلیسی از سطرِ مناسب می‌خواند.
+ * The one line to show for an error text. The server writes a Persian first line (what to do) followed by English technical
  *  lines; the English UI shows the first English line instead (when there is one). */
 export function errorHeadline(text: string, lang: 'fa' | 'en'): string {
   const lines = text.split('\n')
@@ -49,7 +51,10 @@ export function errorHeadline(text: string, lang: 'fa' | 'en'): string {
   return lines[0]
 }
 
-/** An error text that may be a long technical trace: show a short first line and keep the rest behind "technical details". */
+/**
+ * متنِ خطایی که ممکن است ردِ فنیِ بلند باشد: سطرِ اول را نشان می‌دهد و بقیه را پشتِ «جزئیاتِ فنی» نگه می‌دارد.
+ * An error text that may be a long technical trace: show a short first line and keep the rest behind "technical details".
+ */
 export function ErrorText({ text }: { text: string }) {
   const { t, lang } = useI18n()
   const first = errorHeadline(text, lang)
@@ -68,7 +73,10 @@ export function ErrorText({ text }: { text: string }) {
   )
 }
 
-/** Re-render every second while `active` (for elapsed-time displays). */
+/**
+ * تا وقتی `active` است هر ثانیه دوباره رندر می‌کند (برای نمایشِ زمانِ سپری‌شده).
+ * Re-render every second while `active` (for elapsed-time displays).
+ */
 export function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -79,19 +87,28 @@ export function useNow(active: boolean): number {
   return now
 }
 
-/** The text of a job's activity in the active language ('' when there is none). */
+/**
+ * متنِ فعالیتِ یک کار به زبانِ فعال (اگر نداشت رشتهٔ خالی).
+ * The text of a job's activity in the active language ('' when there is none).
+ */
 export function activityText(a: JobActivity | undefined | null, field: 'title' | 'for' | 'line' | 'device' | 'note', lang: 'fa' | 'en'): string {
   if (!a) return ''
   const v = (a as unknown as Record<string, unknown>)[`${field}_${lang}`]
   return typeof v === 'string' ? v : ''
 }
 
-/** The short progress line of a job («shot clip 3/5») in the active language: the stored text is English, the activity carries the Persian twin. */
+/**
+ * خطِ کوتاهِ پیشرفتِ یک کار («کلیپ شات ۳/۵») به زبانِ فعال: متنِ ذخیره‌شده انگلیسی است و همتای فارسی در «فعالیت» می‌آید.
+ * The short progress line of a job («shot clip 3/5») in the active language: the stored text is English, the activity carries the Persian twin.
+ */
 export function jobNote(j: Pick<Job, 'progress_text' | 'activity'>, lang: 'fa' | 'en'): string {
   return activityText(j.activity, 'note', lang) || j.progress_text || ''
 }
 
-/** A job's title in the active language: the activity title (what this step is) or else the title of its kind. */
+/**
+ * عنوانِ یک کار به زبانِ فعال: عنوانِ فعالیت (این گام چیست) وگرنه عنوانِ نوعِ کار.
+ * A job's title in the active language: the activity title (what this step is) or else the title of its kind.
+ */
 export function useJobTitle() {
   const { tr, lang } = useI18n()
   return (j: Pick<Job, 'kind' | 'title' | 'activity'>): string => activityText(j.activity, 'title', lang) || tr('job.kind.' + j.kind, j.title || j.kind)
@@ -99,7 +116,10 @@ export function useJobTitle() {
 
 const DEVICE_TONE: Record<string, Tone> = { gpu: 'ok', mixed: 'warn', cpu: 'warn', net: 'info' }
 
-/** The "model" and "device" chips of a job (nothing when the job reports neither). */
+/**
+ * چیپ‌های «مدل» و «دستگاه» یک کار (اگر کار هیچ‌کدام را گزارش نکرده باشد چیزی نشان نمی‌دهد).
+ * The "model" and "device" chips of a job (nothing when the job reports neither).
+ */
 export function JobChips({ job }: { job: Job }) {
   const { t, lang } = useI18n()
   const a = job.activity
@@ -118,7 +138,10 @@ export function JobChips({ job }: { job: Job }) {
   )
 }
 
-/** Progress of one background job: title, what it is for, model/device chips, live line, bar, GPU wait reason, ETA (estimate, elapsed, time left), error. */
+/**
+ * پیشرفتِ یک کارِ پس‌زمینه: عنوان، هدف، چیپ‌های مدل/دستگاه، خطِ زنده، نوار، دلیلِ انتظارِ GPU، زمانِ تخمینی/سپری‌شده/مانده و خطا.
+ * Progress of one background job: title, what it is for, model/device chips, live line, bar, GPU wait reason, ETA (estimate, elapsed, time left), error.
+ */
 export function JobView({ job, offline, onCancel, compact, extra }: { job: Job; offline?: boolean; onCancel?: () => void; compact?: boolean; extra?: ReactNode }) {
   const { t, f, lang } = useI18n()
   const jobTitle = useJobTitle()

@@ -67,7 +67,9 @@ def _resource(payload: dict) -> str:
 
 @handler("identity.sheets", resource=_resource, timeout=3 * 3600)
 def sheets(ctx):
-    """Two pictures per character through the GPU router (the same image workflow as the keyframes): a turnaround and an expression sheet. They are DRAFT
+    """دو تصویر برای هر شخصیت از راهِ مسیریابِ GPU (همان workflowِ تصویرِ کی‌فریم‌ها).
+
+    Two pictures per character through the GPU router (the same image workflow as the keyframes): a turnaround and an expression sheet. They are DRAFT
     references: the owner looks at them, picks the best and locks the identity."""
     from instai.gpu import compute
     from instai.production import hero

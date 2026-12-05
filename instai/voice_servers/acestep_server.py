@@ -27,7 +27,9 @@ from _common import parent_alive  # noqa: E402
 
 
 def run_fake(port, parent_pid):
-    """ACE-Step's REST protocol (release_task / query_result / v1/audio / health) answered with a test tone: tests and smoke checks."""
+    """پروتکلِ REST ِ ACE-Step (release_task / query_result / v1/audio / health) را با یک صدای آزمونی جواب می‌دهد.
+
+    ACE-Step's REST protocol (release_task / query_result / v1/audio / health) answered with a test tone: tests and smoke checks."""
     import json
     import tempfile
     import uuid

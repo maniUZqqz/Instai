@@ -48,7 +48,9 @@ def to_utc(local: datetime, offset_min: int) -> datetime:
 
 
 def _intervals_around(windows: list[dict], local: datetime) -> list[tuple[datetime, datetime]]:
-    """Window instances (local naive datetimes) that could contain or follow `local`: yesterday .. 8 days ahead."""
+    """نمونه‌های بازه (datetimeِ ساده‌ی محلی) که می‌توانند `local` را در بر بگیرند یا بعد از آن باشند.
+
+    Window instances (local naive datetimes) that could contain or follow `local`: yesterday .. 8 days ahead."""
     out = []
     for back in range(-1, 9):
         day = (local + timedelta(days=back)).date()
@@ -71,7 +73,9 @@ def window_open(windows: list[dict], now: datetime, offset_min: int = 210) -> bo
 
 
 def next_window_open(windows: list[dict], now: datetime, offset_min: int = 210) -> datetime:
-    """The moment a render may start: now when a window is open (or none is defined), else the next window's start (UTC)."""
+    """لحظه‌ای که رندر می‌تواند شروع شود.
+
+    The moment a render may start: now when a window is open (or none is defined), else the next window's start (UTC)."""
     if window_open(windows, now, offset_min):
         return now
     local = to_local(now, offset_min)
@@ -82,7 +86,9 @@ def next_window_open(windows: list[dict], now: datetime, offset_min: int = 210) 
 
 
 def publication_slots(per_week: int, days: list[str], at: str, after: datetime, n: int, offset_min: int = 210) -> list[datetime]:
-    """The next `n` publication times (UTC) after `after`: `per_week` posts a week on the chosen weekdays at `at` (local HH:MM)."""
+    """`n` زمانِ انتشارِ بعدی (UTC) پس از `after`.
+
+    The next `n` publication times (UTC) after `after`: `per_week` posts a week on the chosen weekdays at `at` (local HH:MM)."""
     per_week = max(1, min(21, int(per_week or 1)))
     chosen = [d for d in dict.fromkeys(days or []) if d in WEEKDAYS] or ["sat", "mon", "wed"]      # the owner's order decides which days stay when fewer posts are wanted
     if per_week < len(chosen):
@@ -108,7 +114,9 @@ def publication_slots(per_week: int, days: list[str], at: str, after: datetime, 
 
 
 def week_start(now: datetime, offset_min: int = 210) -> datetime:
-    """Start (UTC) of the owner's current week (Saturday 00:00 local, the Persian week) - the period of the weekly budgets."""
+    """آغازِ (UTC) هفتهٔ جاریِ مالک (شنبه ۰۰:۰۰ محلی، هفتهٔ ایرانی) — بازهٔ بودجه‌های هفتگی.
+
+    Start (UTC) of the owner's current week (Saturday 00:00 local, the Persian week) - the period of the weekly budgets."""
     local = to_local(now, offset_min)
     back = (local.weekday() - 5) % 7                               # Saturday = weekday 5
     return to_utc(datetime.combine((local - timedelta(days=back)).date(), time(0, 0)), offset_min)

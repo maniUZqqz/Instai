@@ -29,7 +29,9 @@ def _fa(n) -> str:
 
 
 def parse_id(test_id: str) -> tuple[str, str] | None:
-    """('ollama', model) | ('comfy', file) | ('voice', key) for a valid test id, else None."""
+    """برای شناسهٔ آزمونِ معتبر `('ollama', مدل)` یا `('comfy', فایل)` یا `('voice', کلید)`، وگرنه None.
+
+    ('ollama', model) | ('comfy', file) | ('voice', key) for a valid test id, else None."""
     from instai.providers.audio import services
 
     tid = str(test_id or "").strip()
@@ -165,7 +167,9 @@ def _register_media(ctx, src: Path, kind: str, test_id: str, extra: dict) -> dic
 
 
 def pick_workflow(file: str) -> tuple[str | None, str, str]:
-    """(workflow id, '', '') for the cheapest READY image/video workflow that loads this file; (None, reason_fa, reason_en) otherwise."""
+    """`(شناسهٔ workflow، '', '')` برای ارزان‌ترین workflowِ آمادهٔ تصویر/ویدئو که این فایل را بار می‌کند.
+
+    (workflow id, '', '') for the cheapest READY image/video workflow that loads this file; (None, reason_fa, reason_en) otherwise."""
     from instai.providers.comfy.workflows import WORKFLOWS
 
     from . import model_status
@@ -332,7 +336,9 @@ def run_voice(ctx, key: str) -> dict:
 # ------------------------------------------------------------------ entry point (the job handler)
 
 def run(ctx, test_id: str) -> dict:
-    """Run one test and return its result dict (stored as the job result). A failed test is a result, not an exception."""
+    """یک آزمون را اجرا و دیکشنریِ نتیجه را برمی‌گرداند (به‌عنوان نتیجهٔ کار ذخیره می‌شود).
+
+    Run one test and return its result dict (stored as the job result). A failed test is a result, not an exception."""
     from instai.jobs.context import JobCancelled, JobTimeout
 
     p = parse_id(test_id)

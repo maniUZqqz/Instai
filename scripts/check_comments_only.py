@@ -34,7 +34,9 @@ CR = chr(13)
 
 
 def git(*args: str, check: bool = True) -> bytes:
-    """Run a git command in the repo root and return its stdout bytes."""
+    """یک فرمانِ git را در ریشهٔ مخزن اجرا و بایت‌های stdout را برمی‌گرداند.
+
+    Run a git command in the repo root and return its stdout bytes."""
     r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True)
     if check and r.returncode != 0:
         raise RuntimeError(f"git {' '.join(args)}: {r.stderr.decode('utf-8', 'replace')[:300]}")
@@ -44,7 +46,9 @@ def git(*args: str, check: bool = True) -> bytes:
 # ---------------------------------------------------------------- Python
 
 def py_fingerprint(src: str) -> str:
-    """ast.dump of a module after all docstrings are removed (a function / class body that becomes empty gets a `pass`; an empty module stays empty)."""
+    """`ast.dump` یک ماژول بعد از برداشتنِ همهٔ docstringها (بدنهٔ تابع/کلاسی که خالی شود `pass` می‌گیرد).
+
+    ast.dump of a module after all docstrings are removed (a function / class body that becomes empty gets a `pass`; an empty module stays empty)."""
     tree = ast.parse(src)
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -57,7 +61,9 @@ def py_fingerprint(src: str) -> str:
 
 
 def check_py(old: str, new: str) -> str | None:
-    """None when the two Python sources differ only in docstrings / comments, else the reason."""
+    """None اگر دو منبعِ پایتون فقط در docstring/کامنت فرق دارند، وگرنه دلیلش.
+
+    None when the two Python sources differ only in docstrings / comments, else the reason."""
     try:
         a = py_fingerprint(old)
     except SyntaxError as e:  # the old file was not valid for this Python: nothing to prove against
@@ -72,7 +78,9 @@ def check_py(old: str, new: str) -> str | None:
 # ---------------------------------------------------------------- JS / TS
 
 def find_esbuild(explicit: str | None) -> str:
-    """Locate an esbuild binary (explicit path, $ESBUILD, this repo's node_modules, a sibling worktree's, PATH)."""
+    """فایلِ esbuild را پیدا می‌کند (مسیرِ صریح، `$ESBUILD`، node_modulesِ همین مخزن، worktreeِ همسایه، PATH).
+
+    Locate an esbuild binary (explicit path, $ESBUILD, this repo's node_modules, a sibling worktree's, PATH)."""
     cands = [explicit, os.environ.get("ESBUILD"), os.path.join(ROOT, "frontend", "node_modules", ".bin", "esbuild")]
     cands += sorted(glob.glob(os.path.join(os.path.dirname(ROOT), "*", "frontend", "node_modules", ".bin", "esbuild")))
     cands.append(shutil.which("esbuild"))
@@ -83,7 +91,9 @@ def find_esbuild(explicit: str | None) -> str:
 
 
 def esbuild_min(esbuild: str, text: str, loader: str) -> str:
-    """Minified output of one source text (comments are not part of it)."""
+    """خروجیِ minifyشدهٔ یک متنِ منبع (کامنت‌ها جزوش نیستند).
+
+    Minified output of one source text (comments are not part of it)."""
     r = subprocess.run([esbuild, f"--loader={loader}", "--minify", "--legal-comments=none", "--charset=utf8", "--log-level=error"],
                        input=text.encode("utf-8"), capture_output=True)
     if r.returncode != 0:
@@ -92,7 +102,9 @@ def esbuild_min(esbuild: str, text: str, loader: str) -> str:
 
 
 def check_js(esbuild: str, loader: str, old: str, new: str) -> str | None:
-    """None when esbuild's minified output of both sources is identical."""
+    """None اگر خروجیِ minifyشدهٔ esbuild برای هر دو منبع یکی است.
+
+    None when esbuild's minified output of both sources is identical."""
     try:
         a = esbuild_min(esbuild, old, loader)
     except ValueError as e:
@@ -111,12 +123,16 @@ BAT_ADDED_OK = re.compile(r"^REM( [A-Za-z0-9 .,/_:'\-]*)?$")
 
 
 def _lines(text: str) -> list[str]:
-    """Lines without line endings."""
+    """خط‌ها بدونِ پایانِ خط.
+
+    Lines without line endings."""
     return text.replace(CR + NL, NL).split(NL)
 
 
 def check_bat(old: str, new: str) -> str | None:
-    """.bat: the non-comment lines must be the same, and every added line must be a plain ASCII REM line."""
+    """برای .bat: خط‌های غیرِ کامنت باید یکی باشند و هر خطِ افزوده باید یک خطِ `REM`ِ ASCII باشد.
+
+    .bat: the non-comment lines must be the same, and every added line must be a plain ASCII REM line."""
     o, n = _lines(old), _lines(new)
     if [l for l in o if not BAT_REM.match(l)] != [l for l in n if not BAT_REM.match(l)]:
         return "a non-comment line of the .bat file changed"
@@ -130,13 +146,17 @@ def check_bat(old: str, new: str) -> str | None:
 
 
 def check_ps1(old: str, new: str) -> str | None:
-    """.ps1: lines that are not whole-line # comments must be identical."""
+    """برای .ps1: خط‌هایی که کاملاً کامنتِ `#` نیستند باید یکی باشند.
+
+    .ps1: lines that are not whole-line # comments must be identical."""
     strip = lambda t: [l for l in _lines(t) if not l.lstrip().startswith("#")]  # noqa: E731
     return None if strip(old) == strip(new) else "a non-comment line of the .ps1 file changed"
 
 
 def check_css(old: str, new: str) -> str | None:
-    """.css: identical once /* */ comments are removed."""
+    """برای .css: بعد از برداشتنِ کامنت‌های `/* */` یکی باشد.
+
+    .css: identical once /* */ comments are removed."""
     strip = lambda t: re.sub(r"/\*.*?\*/", "", t, flags=re.S).replace(CR + NL, NL).strip()  # noqa: E731
     return None if strip(old) == strip(new) else "the CSS differs outside comments"
 
@@ -144,20 +164,26 @@ def check_css(old: str, new: str) -> str | None:
 # ---------------------------------------------------------------- driver
 
 def changed_files(base: str, paths: list[str]) -> list[str]:
-    """Files that differ from `base` (tracked changes plus untracked files), limited to `paths` when given."""
+    """فایل‌هایی که با `base` فرق دارند (تغییرهای ردیابی‌شده و فایل‌های ردیابی‌نشده)، در صورتِ دادنِ `paths` محدود به آن.
+
+    Files that differ from `base` (tracked changes plus untracked files), limited to `paths` when given."""
     names = set(git("diff", "--name-only", "-z", base, "--", *paths).decode("utf-8").split(chr(0)))
     names |= set(git("ls-files", "--others", "--exclude-standard", "-z", "--", *paths).decode("utf-8").split(chr(0)))
     return sorted(n for n in names if n)
 
 
 def old_text(base: str, rel: str) -> str | None:
-    """Content of `rel` at `base`, or None when the file did not exist there."""
+    """محتوای `rel` در `base`، یا None اگر آنجا نبوده.
+
+    Content of `rel` at `base`, or None when the file did not exist there."""
     r = subprocess.run(["git", "show", f"{base}:{rel}"], cwd=ROOT, capture_output=True)
     return r.stdout.decode("utf-8") if r.returncode == 0 else None
 
 
 def main() -> int:
-    """Check every changed file; print PASS / FAIL lines and a summary; optionally revert the failures."""
+    """هر فایلِ تغییرکرده را بررسی می‌کند و نتیجه را چاپ می‌کند.
+
+    Check every changed file; print PASS / FAIL lines and a summary; optionally revert the failures."""
     ap = argparse.ArgumentParser(description=__doc__.split(NL)[0])
     ap.add_argument("paths", nargs="*")
     ap.add_argument("--base", default="HEAD")

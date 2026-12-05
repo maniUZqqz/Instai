@@ -116,7 +116,9 @@ def ensure_memory(series: Series) -> StoryMemory:
 
 @transaction.atomic
 def apply_plan(series: Series, plan: dict, *, overwrite_header: bool = True) -> Series:
-    """Write a (possibly user-edited) series plan: header fields, arcs, episodes. Episodes that already have work are kept."""
+    """یک طرحِ سریالِ (احتمالاً ویرایش‌شدهٔ کاربر) را می‌نویسد.
+
+    Write a (possibly user-edited) series plan: header fields, arcs, episodes. Episodes that already have work are kept."""
     if overwrite_header:
         for f in ("title", "premise", "branch_point", "alternative_timeline"):
             if plan.get(f):
@@ -183,7 +185,9 @@ def _guard(ep: Episode, to: str) -> None:
 
 
 def transition(ep: Episode, to: str, *, reason: str = "", actor: str = "user", error: str = "") -> Episode:
-    """Validated state change. Atomic compare-and-set so two workers cannot both move the same episode."""
+    """تغییرِ وضعیتِ اعتبارسنجی‌شده.
+
+    Validated state change. Atomic compare-and-set so two workers cannot both move the same episode."""
     ep.refresh_from_db(fields=["state", "failed_state"])
     frm = ep.state
     if frm == to:
@@ -203,7 +207,9 @@ def transition(ep: Episode, to: str, *, reason: str = "", actor: str = "user", e
 
 
 def release_scripting(ep: Episode, prev: str = "", *, reason: str = "script generation did not finish") -> str:
-    """Take an episode out of `scripting` when its script job ended WITHOUT a script (the language model is off, the job was cancelled or
+    """قسمت را وقتی کارِ فیلم‌نامه‌اش بدونِ فیلم‌نامه تمام شد (مدلِ زبانی خاموش است ...) از `scripting` بیرون می‌آورد.
+
+    Take an episode out of `scripting` when its script job ended WITHOUT a script (the language model is off, the job was cancelled or
     deferred, the job crashed). A direct compare-and-set - never `transition()`, whose rules forbid going back - and it NEVER raises, so the
     original error of the job (a wait, a cancel, a real failure) always reaches the worker. Goes back to `prev` when that was a reviewable
     state with a script, else to `planned`. Returns the state the episode is in now."""
@@ -221,7 +227,9 @@ def release_scripting(ep: Episode, prev: str = "", *, reason: str = "script gene
 
 
 def heal_stuck_scripting(ep: Episode | None = None) -> int:
-    """An episode in `scripting` whose script job is gone (no queued or running `story.script` job) can never leave that state by itself,
+    """قسمتی در `scripting` که کارِ فیلم‌نامه‌اش نیست (کارِ `story.script`ِ صف/در حال اجرا ندارد) هرگز از آن وضع بیرون نمی‌آید؛ این تابع آن را رها می‌کند.
+
+    An episode in `scripting` whose script job is gone (no queued or running `story.script` job) can never leave that state by itself,
     e.g. rows left by an older version that did not release it. Put it back (`release_scripting`). One episode, or every episode when
     `ep` is None (the worker's tick). Returns how many were healed."""
     from instai.jobs.models import Job
@@ -289,7 +297,9 @@ def storyboard_dict(ep: Episode) -> dict:
 
 @transaction.atomic
 def save_storyboard(ep: Episode, sb: dict, *, note: str = "") -> Episode:
-    """Replace the episode's scenes/shots with `sb` (the old storyboard is kept as a version)."""
+    """صحنه‌ها/شات‌های قسمت را با `sb` جایگزین می‌کند (استوری‌بوردِ قدیمی به‌صورتِ نسخه می‌ماند).
+
+    Replace the episode's scenes/shots with `sb` (the old storyboard is kept as a version)."""
     snapshot(ep, "storyboard", note or "before replace")
     names = {c.name: c for c in ep.series.page.characters.all()}
     ep.scenes.all().delete()
@@ -322,7 +332,9 @@ def refresh_estimate(ep: Episode) -> dict:
 
 
 def update_shot(shot: Shot, data: dict) -> Shot:
-    """Edit one shot. Only this shot becomes stale (its asset hash changes); approval is cleared."""
+    """یک شات را ویرایش می‌کند؛ فقط همین شات کهنه می‌شود (هشِ دارایی‌اش عوض می‌شود).
+
+    Edit one shot. Only this shot becomes stale (its asset hash changes); approval is cleared."""
     allowed = {"description", "image_prompt", "negative_prompt", "technique", "camera", "duration_sec", "narration", "speaker", "sfx",
                "transition", "seed"}
     from instai.assets.models import Asset
@@ -352,7 +364,9 @@ def update_shot(shot: Shot, data: dict) -> Shot:
 
 
 def regenerate_shot(shot: Shot, what: str = "keyframe", mode: str = "preview") -> list:
-    """Send ONE shot back: new seed (keyframe) and/or narration; the rest of the episode is untouched. Returns the production jobs started."""
+    """فقط یک شات را برمی‌گرداند: seedِ تازه (کی‌فریم) و/یا روایت.
+
+    Send ONE shot back: new seed (keyframe) and/or narration; the rest of the episode is untouched. Returns the production jobs started."""
     import random
 
     from instai.assets.models import Asset
@@ -385,7 +399,9 @@ def _key(kind: str, subject: str, text: str) -> str:
 
 @transaction.atomic
 def apply_continuity(ep: Episode, data: dict) -> int:
-    """Add what the episode established to the series' StoryMemory. Re-running replaces this episode's entries."""
+    """آنچه قسمت برقرار کرد را به StoryMemoryِ سریال می‌افزاید.
+
+    Add what the episode established to the series' StoryMemory. Re-running replaces this episode's entries."""
     mem = ensure_memory(ep.series)
     mem.entries.filter(episode=ep).delete()
     rows: list[StoryMemoryEntry] = []
@@ -421,7 +437,9 @@ def apply_continuity(ep: Episode, data: dict) -> int:
 
 
 def memory_digest(series: Series, *, before_episode: int | None = None) -> dict:
-    """Compact, current view of the memory for prompts: latest state per subject, still-open threads, last summaries."""
+    """نمای فشرده و جاریِ حافظه برای پرامپت‌ها.
+
+    Compact, current view of the memory for prompts: latest state per subject, still-open threads, last summaries."""
     mem = ensure_memory(series)
     qs = mem.entries.select_related("episode").order_by("id")
     if before_episode is not None:
@@ -455,7 +473,9 @@ def models_q_before(n: int):
 
 @transaction.atomic
 def store_research(ep: Episode, topic: str, queries: list[str], fetched: list[dict], claims: dict) -> dict:
-    """Save fetched sources (verified=True: the system retrieved them) and the claims that cite them."""
+    """منبع‌های واکشی‌شده را ذخیره می‌کند (`verified=True` فقط برای واکشیِ خودِ سیستم).
+
+    Save fetched sources (verified=True: the system retrieved them) and the claims that cite them."""
     page = ep.series.page
     id_map: dict[int, int] = {}
     ep.sources.filter(added_by="system").delete()
@@ -485,7 +505,9 @@ _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890
 
 
 def unsupported_numbers(ep: Episode) -> list[str]:
-    """Explainers: numbers/years in the script that no research claim or source extract contains (flagged, not blocked)."""
+    """توضیحی‌ها: عدد/سال‌هایی در فیلم‌نامه که هیچ ادعا یا خلاصهٔ منبعی ندارد (علامت می‌خورد، مسدود نمی‌شود).
+
+    Explainers: numbers/years in the script that no research claim or source extract contains (flagged, not blocked)."""
     if not ep.script or not ep.research:
         return []
     corpus = " ".join([c["claim"] for c in ep.research.get("claims", [])] + [s.extract for s in ep.sources.all()]).translate(_DIGITS)

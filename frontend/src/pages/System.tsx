@@ -27,6 +27,7 @@ export default function System() {
 }
 
 // ---------------------------------------------------------------- hardware and model detection
+/** بخشِ سخت‌افزار و تشخیصِ مدل‌ها در صفحهٔ سیستم. */
 function HardwareSection() {
   const { t, f, tr } = useI18n()
   const [forced, setForced] = useState(false)

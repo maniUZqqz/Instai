@@ -45,7 +45,10 @@ export function useCtx(): Ctx {
   return c;
 }
 
-/** frame of the current scene, quantised for "on twos / on fours" styles (stepFps) */
+/**
+ * فریمِ صحنهٔ جاری، گسسته‌شده برای سبک‌های «دوتا دوتا / چهارتا چهارتا» (stepFps).
+ * frame of the current scene, quantised for "on twos / on fours" styles (stepFps)
+ */
 export function useQF(): number {
   const f = useCurrentFrame();
   const { style, fps } = useCtx();
@@ -63,7 +66,10 @@ const PERSONALITIES = (ADAPTER as any).personalities as { [k: string]: Personali
 const FAMILIES = (ADAPTER as any).families as { [k: string]: Family };
 const HARD_ANIMATIONS: string[] = (ADAPTER as any).hard_animations;
 
-/** The kit's typed title animation wins when the theme asks for something specific; the "fade" default leaves the way of moving to the style's personality. */
+/**
+ * وقتی تم چیزِ مشخصی بخواهد انیمیشنِ تایپیِ عنوانِ کیت برنده است؛ پیش‌فرضِ «fade» شیوهٔ حرکت را به شخصیتِ سبک واگذار می‌کند.
+ * The kit's typed title animation wins when the theme asks for something specific; the "fade" default leaves the way of moving to the style's personality.
+ */
 function enterOf(kit: StyleKit, pers: Personality): string {
   switch (kit.typography.title_animation) {
     case "pop": return "pop";
@@ -73,7 +79,9 @@ function enterOf(kit: StyleKit, pers: Personality): string {
   }
 }
 
-/** The eight palette roles from the six of the kit. `ink` is the text colour that reads on `bg`; the accents are pulled until they read on `bg` too
+/**
+ * هشت نقشِ پالت از شش رنگِ کیت؛ `ink` رنگِ متنِ خوانا روی `bg` است و رنگ‌های تأکید آن‌قدر کشیده می‌شوند که روی `bg` هم خوانا باشند.
+ * The eight palette roles from the six of the kit. `ink` is the text colour that reads on `bg`; the accents are pulled until they read on `bg` too
  *  (accentOn); `paper` is the surface of cards (a step toward the primary colour), and every text on a card picks its own tone from it (Card). */
 export function paletteFromKit(kit: StyleKit): Pal {
   const p = kit.palette;
@@ -128,12 +136,17 @@ export function fontFamily(_key: string): string {
 export function fontStack(_latin: string, _fa: string): string {
   return `"Vazirmatn", "Segoe UI", Tahoma, Arial, sans-serif`;
 }
-/** the display font stack of the current style (for pieces that draw their own text: captions) */
+/**
+ * پشتهٔ فونتِ نمایشیِ سبکِ جاری (برای قطعه‌هایی که متنِ خودشان را می‌کشند: زیرنویس).
+ * the display font stack of the current style (for pieces that draw their own text: captions)
+ */
 export function fontStackOf(_ctx: Ctx, _role: "display" | "body" = "display"): string {
   return fontStack("vazirmatn", "vazirmatn");
 }
 
-/** Blocks the frame until Vazirmatn is in the page, then returns true (the tree has re-rendered with the real font: text measured before that
+/**
+ * فریم را نگه می‌دارد تا Vazirmatn در صفحه بار شود و بعد true می‌دهد (درخت با فونتِ واقعی دوباره رندر شده است؛ متنِ اندازه‌گیری‌شده پیش از آن با فونتِ دیگری اندازه شده بود).
+ * Blocks the frame until Vazirmatn is in the page, then returns true (the tree has re-rendered with the real font: text measured before that
  *  was measured with a fallback). `fontBase === 'page'` (the InstAI page's player) means the page's own @font-face is already there. */
 export function useFontsReady(fontBase?: string): boolean {
   const page = fontBase === "page";
@@ -179,7 +192,10 @@ export function useFontsReady(fontBase?: string): boolean {
 
 // ───────────────────────────────────────────── context builder
 
-/** the platform's UI bars in px of this frame */
+/**
+ * سازندهٔ زمینه: نوارهای رابطِ پلتفرم به پیکسلِ این فریم (ناحیهٔ امن).
+ * the platform's UI bars in px of this frame
+ */
 export function safePx(spec: Spec, W: number, H: number): { top: number; right: number; bottom: number; left: number } {
   const s = spec.safe;
   if (!s) return { top: 0, right: 0, bottom: 0, left: 0 };
@@ -226,7 +242,10 @@ function captionBand(base: Omit<Ctx, "scene">, sc: any, nCues: number): { top: n
   return { top: pos === "upper" ? band : 0, bottom: pos === "lower" || pos === "bottom" ? band : 0 };
 }
 
-/** the context of ONE scene: the base context + the scene's own tokens (palette, text scale, enter / spring / ease presets, words of the narration) */
+/**
+ * زمینهٔ یک صحنه: زمینهٔ پایه + توکن‌های خودِ صحنه (پالت، مقیاسِ متن، پریست‌های ورود/فنر/آهنگ و واژه‌های روایت).
+ * the context of ONE scene: the base context + the scene's own tokens (palette, text scale, enter / spring / ease presets, words of the narration)
+ */
 export function sceneCtx(base: Omit<Ctx, "scene">, sc: Scene | any, frames: number, index: number, count: number, fonts: boolean): Ctx {
   const t = (sc && sc.tokens) || {};
   // رنگِ شش‌رقمیِ هگز را (با یا بدونِ #) می‌پذیرد و با # برمی‌گرداند؛ نامعتبر = null.
@@ -253,7 +272,10 @@ export function sceneCtx(base: Omit<Ctx, "scene">, sc: Scene | any, frames: numb
 
 export { easeOf };
 
-/** A picture of the plan: `data:` / `blob:` URIs as they are, a name (`keyframe`, `asset:12`) looked up in `spec.assets` (filled in by the server). */
+/**
+ * تصویرِ طرح: نشانی‌های `data:` / `blob:` همان‌طور که هستند، و نام (`keyframe`، `asset:12`) در `spec.assets` (که سرور پر می‌کند) جست‌وجو می‌شود.
+ * A picture of the plan: `data:` / `blob:` URIs as they are, a name (`keyframe`, `asset:12`) looked up in `spec.assets` (filled in by the server).
+ */
 export function useAsset(ref?: string | null): string | null {
   const { spec } = useCtx();
   if (!ref) return null;

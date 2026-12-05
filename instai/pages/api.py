@@ -159,7 +159,9 @@ def apply_template(request, pk):
 
 @api_view(["POST"])
 def apply_look(request, pk):
-    """Set the page's look in one call: style preset + theme (+ realism from the style). Writes the visual profile consistently:
+    """ظاهرِ صفحه را یک‌جا تنظیم می‌کند.
+
+    Set the page's look in one call: style preset + theme (+ realism from the style). Writes the visual profile consistently:
     style_key, realism, theme_key, the subtitle look from the theme's typography, the composed negative prompt and the palette."""
     from instai.styles import library, schema
 
@@ -172,7 +174,9 @@ def apply_look(request, pk):
 
 @api_view(["POST"])
 def strategy_proposal(request):
-    """Wizard step 'idea -> strategy' (page does not exist yet). Returns a job; the proposal is in job.result.strategy."""
+    """گامِ جادوگر «ایده ⇐ استراتژی» (صفحه هنوز نیست).
+
+    Wizard step 'idea -> strategy' (page does not exist yet). Returns a job; the proposal is in job.result.strategy."""
     meta = {k: request.data.get(k) for k in ("page_name", "format", "language", "idea", "niche", "audience", "tone", "episodes_count",
                                              "episode_length_sec") if request.data.get(k) not in (None, "")}
     meta.setdefault("format", formats.ANIME)
@@ -246,7 +250,9 @@ def character_references(request, pk):
 
 @api_view(["POST"])
 def character_reference_upload(request, pk):
-    """Upload a reference image (character sheet, pose, expression) as base64 JSON: {data, kind, label}. Stored as an Asset."""
+    """تصویرِ مرجع (برگهٔ شخصیت، ژست، حالتِ چهره) را به‌صورتِ JSON با base64 بارگذاری می‌کند.
+
+    Upload a reference image (character sheet, pose, expression) as base64 JSON: {data, kind, label}. Stored as an Asset."""
     import base64
     import io
     import tempfile

@@ -10,7 +10,10 @@ import { easeOf } from "./presets";
 import { T } from "./text";
 import { clamp, col, onColor } from "./util";
 
-/** the content area: the frame minus the style's margins minus the platform's UI bars (px of the composition) */
+/**
+ * ناحیهٔ محتوا: کادر منهای حاشیه‌های سبک منهای نوارهای رابطِ پلتفرم (پیکسلِ ترکیب).
+ * the content area: the frame minus the style's margins minus the platform's UI bars (px of the composition)
+ */
 export function area(ctx: Ctx, full = false): { x: number; y: number; w: number; h: number } {
   const { W, H, wide, safe, capBand } = ctx;
   const px = wide ? W * 0.09 : W * 0.085, py = wide ? H * 0.08 : H * 0.07;
@@ -34,7 +37,10 @@ export const Stage: React.FC<{ children?: React.ReactNode; gap?: number; row?: b
   );
 };
 
-/** a small element that enters with the scene's motion (bars, badges, rings) */
+/**
+ * المانِ کوچکی که با حرکتِ صحنه وارد می‌شود (میله‌ها، نشان‌ها، حلقه‌ها).
+ * a small element that enters with the scene's motion (bars, badges, rings)
+ */
 export const Pop: React.FC<{ delay?: number; children?: React.ReactNode; style?: CSSProperties; i?: number; kind?: string }> = ({ delay = 0, children, style, i = 0, kind }) => {
   const ctx = useCtx();
   const qf = useQF();
@@ -65,7 +71,10 @@ export const Badge: React.FC<{ n: string; size?: number }> = ({ n, size = 76 }) 
 
 // ───────────────────────────────────────────── timing helpers
 
-/** frames the i-th of n elements waits: stepped by the style's stagger, or - when the scene has word timings - the moment the matching word is spoken */
+/**
+ * فریم‌هایی که المانِ iام از n المان منتظر می‌ماند: پله‌ای با تأخیرِ سبک، یا وقتی صحنه زمان‌بندیِ واژه‌ها را دارد لحظهٔ گفته‌شدنِ واژهٔ متناظر.
+ * frames the i-th of n elements waits: stepped by the style's stagger, or - when the scene has word timings - the moment the matching word is spoken
+ */
 export function itemDelay(ctx: Ctx, i: number, n: number, base: number, step: number): number {
   const fallback = base + i * step;
   const cues = ctx.cues;
@@ -74,7 +83,10 @@ export function itemDelay(ctx: Ctx, i: number, n: number, base: number, step: nu
   return Math.max(0, Math.round((cues[idx].s - 0.1) * ctx.fps));
 }
 
-/** 0..1 progress of a growing thing (bar, line, ring) that starts after `delay` frames and takes `len` frames, with the scene's easing preset */
+/**
+ * پیشرفتِ ۰ تا ۱ برای چیزِ در حالِ رشد (میله، خط، حلقه) که بعد از `delay` فریم شروع می‌شود و `len` فریم طول می‌کشد، با پریستِ آهنگِ صحنه.
+ * 0..1 progress of a growing thing (bar, line, ring) that starts after `delay` frames and takes `len` frames, with the scene's easing preset
+ */
 export function useGrow(delay: number, len: number): number {
   const ctx = useCtx();
   const qf = useQF();
@@ -99,7 +111,10 @@ export const Icon: React.FC<{ name: string; size: number; color?: string; stroke
   );
 };
 
-/** a rounded tile with an icon: the unit of icon grids and feature cards */
+/**
+ * کاشیِ گردگوشه با یک آیکون: واحدِ شبکه‌های آیکون و کارت‌های ویژگی.
+ * a rounded tile with an icon: the unit of icon grids and feature cards
+ */
 export const IconTile: React.FC<{ name: string; size?: number; fill?: string }> = ({ name, size = 110, fill }) => {
   const { pal, u, style } = useCtx();
   const bg = fill ?? col(pal, "accent");
@@ -111,7 +126,10 @@ export const IconTile: React.FC<{ name: string; size?: number; fill?: string }> 
   );
 };
 
-/** the colour i of the style's accent cycle */
+/**
+ * رنگِ iام از چرخهٔ رنگ‌های تأکیدِ سبک.
+ * the colour i of the style's accent cycle
+ */
 export const accentAt = (ctx: Ctx, i: number): string => col(ctx.pal, ["accent", "accent2", "accent3"][i % 3]);
 
 export const PLATFORM_ICON: { [k: string]: string } = {

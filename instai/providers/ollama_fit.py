@@ -27,7 +27,9 @@ REASONER_HINTS = ("qwq", "deepseek-r1", "thinking", "magistral", "r1-", "reasone
 
 
 def parse_params_b(text) -> float | None:
-    """'8.2B' -> 8.2, '566M' -> 0.566, '7B' -> 7.0."""
+    """«8.2B» ⇐ ۸٫۲، «566M» ⇐ ۰٫۵۶۶، «7B» ⇐ ۷٫۰ (تعدادِ پارامتر به میلیارد).
+
+    '8.2B' -> 8.2, '566M' -> 0.566, '7B' -> 7.0."""
     m = re.match(r"^\s*([\d.]+)\s*([BbMmKk]?)", str(text or ""))
     if not m:
         return None
@@ -40,7 +42,9 @@ def parse_params_b(text) -> float | None:
 
 
 def kind_of(name: str, details: dict | None = None) -> str:
-    """text | vision | embedding | special (translation / coding / guard models are not general story writers)."""
+    """نوعِ مدل: text | vision | embedding | special (مدل‌های ترجمه/کدنویسی/نگهبان نویسندهٔ داستانِ عمومی نیستند).
+
+    text | vision | embedding | special (translation / coding / guard models are not general story writers)."""
     low = name.lower()
     details = details or {}
     fam = str(details.get("family") or "").lower()
@@ -61,12 +65,16 @@ def is_reasoner(name: str) -> bool:
 
 
 def kv_cache_mb(ctx: int, params_b: float | None) -> float:
-    """Rough KV-cache size: ~0.14 MB per token for an 8B model, ~0.26 for a 32B one (grouped-query attention)."""
+    """اندازهٔ تقریبیِ KV-cache: حدود ۰٫۱۴ مگ برای هر توکنِ مدلِ ۸B و ۰٫۲۶ برای ۳۲B (grouped-query attention).
+
+    Rough KV-cache size: ~0.14 MB per token for an 8B model, ~0.26 for a 32B one (grouped-query attention)."""
     return ctx * (0.1 + 0.005 * (params_b or 8.0))
 
 
 def fit_model(size_mb: float, params_b: float | None, ctx: int, vram_mb: float | None) -> dict:
-    """{fit: gpu|partial|cpu|unknown, est_gpu_pct, comfortable}. `partial` = at least half of the weights on the GPU; `cpu` = mostly CPU."""
+    """`{fit: gpu|partial|cpu|unknown, est_gpu_pct, comfortable}` آیا مدل روی کارت جا می‌شود.
+
+    {fit: gpu|partial|cpu|unknown, est_gpu_pct, comfortable}. `partial` = at least half of the weights on the GPU; `cpu` = mostly CPU."""
     if not vram_mb or not size_mb:
         return {"fit": "unknown", "est_gpu_pct": None, "comfortable": False}
     kv = kv_cache_mb(ctx, params_b)
@@ -79,7 +87,9 @@ def fit_model(size_mb: float, params_b: float | None, ctx: int, vram_mb: float |
 
 
 def fetch_models(base_url: str, ctx: int, vram_mb: float | None, timeout: float = 2.0) -> list[dict] | None:
-    """Every installed model with size and fit (None when Ollama does not answer)."""
+    """هر مدلِ نصب‌شده با اندازه و جاشدن (اگر Ollama جواب ندهد None).
+
+    Every installed model with size and fit (None when Ollama does not answer)."""
     try:
         r = requests.get(base_url.rstrip("/") + "/api/tags", timeout=timeout)
         r.raise_for_status()
@@ -100,7 +110,9 @@ def fetch_models(base_url: str, ctx: int, vram_mb: float | None, timeout: float 
 
 
 def pick_default(models: list[dict], vram_mb: float | None) -> dict | None:
-    """The model InstAI uses when the owner chose none: {model, partial, reason_fa, reason_en}; None when nothing can chat.
+    """مدلی که وقتی مالک چیزی انتخاب نکرده InstAI به کار می‌برد.
+
+    The model InstAI uses when the owner chose none: {model, partial, reason_fa, reason_en}; None when nothing can chat.
 
     A general text model that fits the GPU with room to spare wins (the biggest of them; thinking models last, because they spend minutes
     "thinking" before the first word). When none fits, the one with the largest share on the GPU, and `partial` is set."""
@@ -140,7 +152,9 @@ def _fa(n) -> str:
 
 
 def placement_of(size: int | float | None, size_vram: int | float | None) -> dict:
-    """{gpu_pct, placement} of a loaded model from Ollama's /api/ps numbers (bytes)."""
+    """`{gpu_pct, placement}` یک مدلِ بارشده از عددهای `/api/ps`ِ Ollama (بایت).
+
+    {gpu_pct, placement} of a loaded model from Ollama's /api/ps numbers (bytes)."""
     if not size:
         return {"gpu_pct": None, "placement": "unknown"}
     pct = int(round(100.0 * float(size_vram or 0) / float(size)))
@@ -149,7 +163,9 @@ def placement_of(size: int | float | None, size_vram: int | float | None) -> dic
 
 
 def loaded(base_url: str, timeout: float = 2.0) -> list[dict] | None:
-    """The models Ollama holds in memory right now with their GPU share (None when Ollama does not answer)."""
+    """مدل‌هایی که Ollama همین حالا در حافظه دارد با سهمِ GPUشان (اگر Ollama جواب ندهد None).
+
+    The models Ollama holds in memory right now with their GPU share (None when Ollama does not answer)."""
     try:
         r = requests.get(base_url.rstrip("/") + "/api/ps", timeout=timeout)
         r.raise_for_status()
@@ -168,7 +184,9 @@ def loaded(base_url: str, timeout: float = 2.0) -> list[dict] | None:
 
 
 def same_model(a: str, b: str) -> bool:
-    """'qwen3' and 'qwen3:latest' are the same model."""
+    """«qwen3» و «qwen3:latest» یک مدل‌اند.
+
+    'qwen3' and 'qwen3:latest' are the same model."""
     a, b = a.strip(), b.strip()
     return a == b or (a if ":" in a else a + ":latest") == (b if ":" in b else b + ":latest")
 

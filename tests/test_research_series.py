@@ -134,7 +134,9 @@ def test_jikan_is_off_by_default_and_parses_when_asked(monkeypatch):
 
 @pytest.mark.django_db(transaction=True)
 def test_whatif_chain_with_mocked_internet_to_animatic(api, worker, monkeypatch, ffmpeg_available):
-    """What-If: search (AniList + Wikipedia, mocked) -> choose -> canon -> ideas -> approve -> map -> timeline -> bible -> approve -> composition ->
+    """«اگر… چه می‌شد»: جست‌وجو (AniList و Wikipedia، جعلی) ⇐ انتخاب ⇐ canon ⇐ ایده‌ها ⇐ تأیید ⇐ نقشه ⇐ خطِ زمانی ⇐ کتابِ سریال ⇐ انیماتیک.
+
+    What-If: search (AniList + Wikipedia, mocked) -> choose -> canon -> ideas -> approve -> map -> timeline -> bible -> approve -> composition ->
     approval -> episode script -> storyboard -> animatic. The bible's characters and the canon text reach the prompts of later steps."""
     from instai.core import settings_store
     from instai.providers.fake import FakeProvider

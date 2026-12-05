@@ -36,7 +36,9 @@ _module = None
 
 
 def _su():
-    """`scripts/self_update.py` as a module (it is a script, not a package)."""
+    """`scripts/self_update.py` به‌عنوان ماژول (اسکریپت است، نه بسته).
+
+    `scripts/self_update.py` as a module (it is a script, not a package)."""
     global _module
     if _module is None:
         spec = importlib.util.spec_from_file_location("instai_self_update", ROOT / "scripts" / "self_update.py")
@@ -78,7 +80,9 @@ def disabled() -> bool:
 
 
 def _remote() -> dict:
-    """{"commit", "version"} of GitHub's main. Two small requests; either may fail (a blocked API still lets the raw file through)."""
+    """`{"commit", "version"}` شاخهٔ main در GitHub.
+
+    {"commit", "version"} of GitHub's main. Two small requests; either may fail (a blocked API still lets the raw file through)."""
     su = _su()
     repo, branch = su.setting("INSTAI_UPDATE_REPO", su.DEFAULT_REPO), su.setting("INSTAI_UPDATE_BRANCH", su.DEFAULT_BRANCH)
     commit = su.remote_commit(repo, branch)
@@ -92,7 +96,9 @@ def _remote() -> dict:
 
 
 def _decide(remote: dict, current: str, known_commit: str) -> bool:
-    """Newer version number on GitHub; or the same-or-higher number with a commit this PC has never installed (only when this PC installed one before)."""
+    """آیا نسخه‌ای تازه‌تر در GitHub هست؛ تصمیمِ «به‌روزرسانی لازم است».
+
+    Newer version number on GitHub; or the same-or-higher number with a commit this PC has never installed (only when this PC installed one before)."""
     su = _su()
     rv, cv = su.parse_version(remote.get("version") or ""), su.parse_version(current)
     if remote.get("version") and rv > cv:
@@ -101,7 +107,9 @@ def _decide(remote: dict, current: str, known_commit: str) -> bool:
 
 
 def _applying(d: dict) -> bool:
-    """An update was started in the last 30 minutes for THIS version (once the new version runs, it is over)."""
+    """آیا در ۳۰ دقیقهٔ اخیر برای همین نسخه به‌روزرسانی شروع شده (وقتی نسخهٔ تازه اجرا شود تمام است).
+
+    An update was started in the last 30 minutes for THIS version (once the new version runs, it is over)."""
     ts = d.get("applying_ts")
     return bool(ts and time.time() - float(ts) < 1800 and d.get("current", ver.read_version()) == ver.read_version())
 
@@ -128,7 +136,9 @@ def _shape(d: dict) -> dict:
 
 
 def check(force: bool = False) -> dict:
-    """The update status, from the six-hour memory unless `force`. Never raises: an unreachable GitHub is `error`, not a crash."""
+    """وضعیتِ به‌روزرسانی، از حافظهٔ شش‌ساعته مگر `force`.
+
+    The update status, from the six-hour memory unless `force`. Never raises: an unreachable GitHub is `error`, not a crash."""
     old = _read()
     if disabled():
         return _shape({"disabled": True})
@@ -162,7 +172,9 @@ def in_night_window(now: datetime | None = None) -> bool:
 
 
 def night_check() -> bool:
-    """The worker's upkeep step: in the idle night window (no job running) refresh the answer once. True when it asked GitHub."""
+    """گامِ نگهداریِ کارگر (بررسیِ شبانهٔ به‌روزرسانی).
+
+    The worker's upkeep step: in the idle night window (no job running) refresh the answer once. True when it asked GitHub."""
     if disabled() or not in_night_window() or running_jobs():
         return False
     old = _read()
@@ -175,7 +187,9 @@ def night_check() -> bool:
 # ------------------------------------------------------------------ the button
 
 def _spawn(cmd: list[str]) -> None:
-    """Start the helper so that it survives the server being stopped (on Windows through `cmd /c start`: its parent is a process that is already
+    """برنامهٔ کمکی را طوری شروع می‌کند که با توقفِ سرور نمیرد (در ویندوز با `cmd /c start`).
+
+    Start the helper so that it survives the server being stopped (on Windows through `cmd /c start`: its parent is a process that is already
     gone, so `taskkill /t` of the server window cannot reach it)."""
     if sys.platform.startswith("win"):
         subprocess.Popen(["cmd", "/c", "start", "", "/min", *cmd], cwd=str(ROOT), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), close_fds=True)

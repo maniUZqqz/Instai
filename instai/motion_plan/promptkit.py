@@ -72,7 +72,9 @@ def _tokens(text: str) -> set:
 
 
 def pick_components(idea: str, *, limit: int = MAX_COMPONENTS, must=("kinetic_title",)) -> list:
-    """The components that fit the request (word overlap with each component's `use` keywords); always one headline; the rest for variety."""
+    """مؤلفه‌هایی که با درخواست می‌خوانند (هم‌پوشانیِ واژه با کلیدواژه‌های `use` هر مؤلفه).
+
+    The components that fit the request (word overlap with each component's `use` keywords); always one headline; the rest for variety."""
     words = _tokens(idea)
     has_numbers = bool(re.search(r"[\d۰-۹]", idea or ""))
     scored = []
@@ -145,7 +147,9 @@ def _prop(spec: dict) -> dict:
 
 
 def json_schema(ids: list, *, max_scenes: int = 5) -> dict:
-    """One schema for the model: the union of the fields of the chosen components (a field with two different types is left unconstrained)."""
+    """یک schema برای مدل.
+
+    One schema for the model: the union of the fields of the chosen components (a field with two different types is left unconstrained)."""
     props: dict = {}
     for cid in ids:
         for n, f in components.COMPONENTS[cid]["fields"].items():
@@ -189,7 +193,9 @@ def patch_schema() -> dict:
 
 def build_prompt(narration: str, *, kit: dict, size: str = "vertical", lang: str = "fa", seconds: float = 6.0, series: dict | None = None, platform: str = "",
                  ids: list | None = None) -> dict:
-    """=> {system, user, schema, ids, chars}. ids = the components allowed (default: pick_components)."""
+    """⇐ `{system, user, schema, ids, chars}` پرامپتِ کامل.
+
+    => {system, user, schema, ids, chars}. ids = the components allowed (default: pick_components)."""
     narration = (narration or "").strip()[:MAX_IDEA_CHARS]
     ids = [i for i in (ids or pick_components(narration)) if i in components.COMPONENTS][:MAX_COMPONENTS]
     ex = _examples_for(ids)

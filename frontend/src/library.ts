@@ -74,7 +74,10 @@ export function useTemplates() {
   return { ...r, byKey: (key: string) => r.data?.templates.find((t) => t.key === key) }
 }
 
-/** Name / description of a library item or template in the interface language (falls back to the other language). */
+/**
+ * نام / توضیحِ یک موردِ کتابخانه یا قالب به زبانِ رابط (اگر نبود از زبانِ دیگر).
+ * Name / description of a library item or template in the interface language (falls back to the other language).
+ */
 export function nm(x: { name_fa: string; name_en: string } | undefined, lang: Lang): string {
   if (!x) return ''
   return (lang === 'fa' ? x.name_fa || x.name_en : x.name_en || x.name_fa) || ''
@@ -90,7 +93,10 @@ export function vocab(list: { key: string; fa: string; en: string }[] | undefine
   return v ? (lang === 'fa' ? v.fa : v.en) : key
 }
 
-/** The picture of a style card: the GPU-made sample when there is one, else the built-in swatch drawing. */
+/**
+ * تصویرِ کارتِ یک سبک: اگر نمونهٔ ساخته‌شده با GPU هست همان، وگرنه نقشِ آماده.
+ * The picture of a style card: the GPU-made sample when there is one, else the built-in swatch drawing.
+ */
 export function styleImage(s: Pick<StylePreset, 'thumbnail_url' | 'preview_url'>): string | null {
   return s.thumbnail_url || s.preview_url || null
 }
@@ -111,7 +117,10 @@ export function fold(text: string): string {
     .replace(/-/g, ' ')
     .replace(/[\u0660-\u0669\u06f0-\u06f9]/g, (c) => String(c.charCodeAt(0) - (c.charCodeAt(0) >= 0x06f0 ? 0x06f0 : 0x0660)))
 }
-/** The words of a search: folded, without the filler words unless nothing else is left. */
+/**
+ * واژه‌های یک جست‌وجو: یکسان‌سازی‌شده و بدونِ واژه‌های پرکننده مگر اینکه چیزِ دیگری نماند.
+ * The words of a search: folded, without the filler words unless nothing else is left.
+ */
 export function queryWords(q: string): string[] {
   const words = fold(q).split(/\s+/).filter(Boolean)
   const kept = words.filter((w) => !FILLER.has(w))
@@ -123,7 +132,10 @@ export function allWordsIn(words: string[], hay: string): boolean {
   const compact = hay.replace(/\s+/g, '')
   return words.every((w) => hay.includes(w) || (w.length >= 3 && compact.includes(w)))
 }
-/** Does a style answer this search? Every word must be in its names, descriptions, tags or search-only names. */
+/**
+ * آیا یک سبک به این جست‌وجو جواب می‌دهد؟ هر واژه باید در نام‌ها، توضیح‌ها، برچسب‌ها یا نام‌های مخصوصِ جست‌وجوی آن باشد.
+ * Does a style answer this search? Every word must be in its names, descriptions, tags or search-only names.
+ */
 export function styleMatches(s: StylePreset, q: string): boolean {
   const words = queryWords(q)
   if (!words.length) return true
@@ -131,7 +143,10 @@ export function styleMatches(s: StylePreset, q: string): boolean {
   return allWordsIn(words, hay)
 }
 
-/** A CSS gradient made from a palette (swatch of a style / theme card). */
+/**
+ * گرادیانِ CSS که از یک پالت ساخته می‌شود (نمونهٔ رنگیِ کارتِ سبک / تم).
+ * A CSS gradient made from a palette (swatch of a style / theme card).
+ */
 export function paletteGradient(p: string[] | undefined): string {
   const c = (p ?? []).slice(0, 5)
   if (c.length === 0) return 'linear-gradient(135deg, #d0d7ea, #8d9bd0)'
@@ -144,7 +159,10 @@ export function useLang() {
   return useI18n().lang
 }
 
-/** The subtitle look of a theme in the shape the visual profile (and the renderer) uses. */
+/**
+ * ظاهرِ زیرنویسِ یک تم به شکلی که پروفایلِ تصویری (و رندرکننده) می‌خواند.
+ * The subtitle look of a theme in the shape the visual profile (and the renderer) uses.
+ */
 export function schemaSubtitle(th: ThemePreset) {
   const ty = th.typography
   return { font: 'Vazirmatn', size: ty.subtitle_size, color: ty.subtitle_color, outline: ty.subtitle_outline, position: ty.subtitle_position }

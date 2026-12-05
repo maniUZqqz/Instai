@@ -26,7 +26,9 @@ pytestmark = [pytest.mark.django_db(transaction=True), pytest.mark.slow]
 
 
 def build(tmp_path, *, targets=(), caption="سلام؛ قسمت اول", tags=("سریالکوتاه", "#انیمیشن"), size="270x480", role="final", ai_label=True):
-    """A page, a series, an episode with a real tiny final video, and a publication whose page targets the given `(platform, enabled, fit)` rows."""
+    """صفحه‌ای، سریالی، قسمتی با ویدئوی نهایی واقعیِ کوچک و انتشاری که هدف‌های صفحه‌اش `(پلتفرم ...)` داده‌شده‌اند.
+
+    A page, a series, an episode with a real tiny final video, and a publication whose page targets the given `(platform, enabled, fit)` rows."""
     page = ContentPage.objects.create(name="کانال آزمون", languages=["fa"])
     page.set_profile("audio", {"target_lufs": -14})
     series = Series.objects.create(page=page, title="ماجراهای آزمون")

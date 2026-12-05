@@ -68,7 +68,9 @@ def test_every_console_window_shows_the_version():
 
 
 def test_bat_files_read_the_same_file_the_server_reads(tmp_path):
-    """`set /p IVER=<VERSION` takes the first line: the file must be exactly one clean line."""
+    """`set /p IVER=<VERSION` خطِ اولِ فایل را می‌گیرد؛ .batها همان فایلِ سرور را می‌خوانند.
+
+    `set /p IVER=<VERSION` takes the first line: the file must be exactly one clean line."""
     raw = (ROOT / "VERSION").read_bytes()
     assert raw.strip() == raw.rstrip(b"\r\n") and b"\n" not in raw.rstrip(b"\r\n")
 
@@ -90,7 +92,9 @@ def test_the_badge_is_in_the_shell_so_it_shows_on_every_screen():
 
 
 def test_the_built_ui_contains_the_badge_and_the_new_pages():
-    """The committed build is what the GPU PC serves (no Node there): it must contain the new screens."""
+    """ساختِ commitشده همان است که رایانهٔ GPU سرو می‌کند (آنجا Node نیست).
+
+    The committed build is what the GPU PC serves (no Node there): it must contain the new screens."""
     app = ROOT / "instai" / "static" / "app"
     js = "".join(p.read_text(encoding="utf-8", errors="replace") for p in (app / "assets").glob("*.js"))
     for marker in ("version-badge", "/api/version", "whats-new", "/queue", "/report", "/downloads"):

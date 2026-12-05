@@ -11,7 +11,9 @@ import re
 
 
 def parse(c: str):
-    """'#rrggbb' / 'rgb(r, g, b)' / 'rgba(r, g, b, a)' => (r, g, b, a) or None."""
+    """«#rrggbb» / «rgb(r, g, b)» / «rgba(r, g, b, a)» ⇐ `(r, g, b, a)` یا None.
+
+    '#rrggbb' / 'rgb(r, g, b)' / 'rgba(r, g, b, a)' => (r, g, b, a) or None."""
     if not c:
         return None
     c = c.strip().lower()
@@ -61,7 +63,9 @@ def _rgb(c):
 
 
 def readable_on(bg, preferred=()) -> str:
-    """The text colour that reads on `bg`: the first preferred colour with contrast >= 4.5, else white or black."""
+    """رنگِ متنِ خوانا روی `bg`.
+
+    The text colour that reads on `bg`: the first preferred colour with contrast >= 4.5, else white or black."""
     b = _rgb(bg)
     for c in preferred:
         if contrast(_rgb(c), b) >= 4.5:
@@ -70,7 +74,9 @@ def readable_on(bg, preferred=()) -> str:
 
 
 def accent_on(bg, accent, minimum: float = 3.0) -> str:
-    """The accent as it is when it reads on `bg` (contrast >= minimum), else the accent pulled toward the readable text colour until it does."""
+    """رنگِ تأکید همان‌طور که هست وقتی روی `bg` می‌خواند (کنتراست ≥ کمینه)، وگرنه به سمتِ رنگِ متنِ خوانا کشیده می‌شود.
+
+    The accent as it is when it reads on `bg` (contrast >= minimum), else the accent pulled toward the readable text colour until it does."""
     b, a = _rgb(bg), _rgb(accent)
     if contrast(a, b) >= minimum:
         return hexof(a)
@@ -83,14 +89,18 @@ def accent_on(bg, accent, minimum: float = 3.0) -> str:
 
 
 def best_text_color(bg, candidates=("#ffffff", "#111111")) -> tuple:
-    """The most readable colour on `bg` => (hex, contrast ratio)."""
+    """خواناترین رنگ روی `bg` ⇐ `(hex، نسبتِ کنتراست)`.
+
+    The most readable colour on `bg` => (hex, contrast ratio)."""
     b = _rgb(bg)
     best = max(candidates, key=lambda h: contrast(_rgb(h), b))
     return best, contrast(_rgb(best), b)
 
 
 def palette_from_kit(kit: dict) -> dict:
-    """The eight colour roles the components draw with, from the kit's six (the mirror of ctx.tsx `paletteFromKit`)."""
+    """هشت نقشِ رنگی که مؤلفه‌ها با آن می‌کشند، از شش رنگِ کیت (آینهٔ `paletteFromKit` در ctx.tsx).
+
+    The eight colour roles the components draw with, from the kit's six (the mirror of ctx.tsx `paletteFromKit`)."""
     p = (kit or {}).get("palette") or {}
     bg = p.get("background", "#14181F")
     ink = readable_on(bg, [p.get("highlight", "#F3E9D8"), "#FFFFFF"])

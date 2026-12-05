@@ -8,6 +8,7 @@ import { DEFAULT_KIT } from './kit/theme'
 
 // Every composition of the catalog, registered with Remotion. The length and the size are decided from the props (`size`, the content, the
 // style's motion), exactly as the preview in the InstAI page decides them.
+/** همهٔ ترکیب‌های فهرست که در Remotion ثبت می‌شوند؛ طول و اندازه از props تعیین می‌شود (`size`، محتوا و حرکتِ سبک). */
 export const Root: React.FC = () => (
   <>
     {COMPOSITIONS.map((c) => (

@@ -7,7 +7,9 @@ from django.db import models
 
 
 class Asset(models.Model):
-    """A file with explicit metadata and provenance (which workflow, model, seed and prompt made it).
+    """فایلی با فراداده و منشأ صریح (کدام workflow، مدل، seed و پرامپت ساختش).
+
+    A file with explicit metadata and provenance (which workflow, model, seed and prompt made it).
 
     Versions: regenerating creates a new row whose `parent` is the previous one; `is_current` marks the latest.
     """

@@ -44,7 +44,9 @@ class Box:
 
 @pytest.fixture()
 def repo(tmp_path, monkeypatch):
-    """A temporary 'repo root' that docs_tool reads and writes."""
+    """یک «ریشهٔ مخزنِ» موقت که docs_tool می‌خواند و می‌نویسد.
+
+    A temporary 'repo root' that docs_tool reads and writes."""
     monkeypatch.setattr(docs_tool, "ROOT", str(tmp_path))
     (tmp_path / "pkg").mkdir()
     (tmp_path / "pkg" / "m.py").write_text(SAMPLE, encoding="utf-8")
@@ -52,7 +54,9 @@ def repo(tmp_path, monkeypatch):
 
 
 def test_parse_map_joins_continuation_lines_and_ignores_comments(tmp_path):
-    """Persian text needs no escaping; a line that starts with a space continues the previous entry."""
+    """متنِ فارسی به فرار نیاز ندارد؛ خطِ ادامه می‌چسبد و کامنت‌ها نادیده‌اند.
+
+    Persian text needs no escaping; a line that starts with a space continues the previous entry."""
     m = tmp_path / "map.txt"
     m.write_text("## comment\n@@ pkg/m.py\n__module__: خط اول\n  خط دوم\nBox.method: متد\n", encoding="utf-8")
     got = docs_tool.parse_map(str(m))
@@ -60,7 +64,9 @@ def test_parse_map_joins_continuation_lines_and_ignores_comments(tmp_path):
 
 
 def test_apply_inserts_docstrings_and_keeps_the_ast(repo):
-    """Every kind of def (plain, one-liner, class, method, multi-line signature, module) gets its docstring; the code is the same."""
+    """هر نوع تعریف (ساده، یک‌خطی، کلاس، متد، امضای چندخطی، ماژول) docstring می‌گیرد و AST عوض نمی‌شود.
+
+    Every kind of def (plain, one-liner, class, method, multi-line signature, module) gets its docstring; the code is the same."""
     m = repo / "map.txt"
     m.write_text("@@ pkg/m.py\n__module__: ماژول نمونه\nplain: تابع ساده\none_liner: تک‌خطی\nBox: کلاس\nBox.method: متد\nBox.other: متد چندخطی\n", encoding="utf-8")
     done, unknown, skipped = docs_tool.apply_py("pkg/m.py", docs_tool.parse_map(str(m))["pkg/m.py"])
@@ -75,7 +81,9 @@ def test_apply_inserts_docstrings_and_keeps_the_ast(repo):
 
 
 def test_apply_never_touches_an_existing_docstring_and_reports_unknown_keys(repo):
-    """A def that already has a docstring is skipped; a key that matches nothing is reported, not invented."""
+    """تعریفی که docstring دارد رد می‌شود و کلیدِ ناشناخته گزارش می‌شود.
+
+    A def that already has a docstring is skipped; a key that matches nothing is reported, not invented."""
     (repo / "pkg" / "m.py").write_text('def f():\n    """old"""\n    return 1\n', encoding="utf-8")
     done, unknown, skipped = docs_tool.apply_py("pkg/m.py", {"f": "new", "ghost": "x"})
     assert done == 0 and unknown == ["ghost"] and skipped == ["f"]
@@ -83,7 +91,9 @@ def test_apply_never_touches_an_existing_docstring_and_reports_unknown_keys(repo
 
 
 def test_a_module_that_has_a_docstring_gets_the_new_text_above_the_old_one(repo):
-    """The English original stays (below the Persian text)."""
+    """اصلِ انگلیسی می‌ماند (زیرِ متنِ فارسی).
+
+    The English original stays (below the Persian text)."""
     (repo / "pkg" / "m.py").write_text('"""English original."""\nimport os\n', encoding="utf-8")
     docs_tool.apply_py("pkg/m.py", {"__module__": "متن فارسی"})
     doc = ast.get_docstring(ast.parse((repo / "pkg" / "m.py").read_text(encoding="utf-8")))
@@ -91,7 +101,9 @@ def test_a_module_that_has_a_docstring_gets_the_new_text_above_the_old_one(repo)
 
 
 def test_a_frozen_module_keeps_its_docstring_and_gets_comments(repo, monkeypatch):
-    """A module whose __doc__ is used at run time (argparse usage) must keep it byte for byte: the Persian text goes into # comments."""
+    """ماژولی که `__doc__`اش در زمانِ اجرا خوانده می‌شود (usageِ argparse) باید بایت‌به‌بایت بماند.
+
+    A module whose __doc__ is used at run time (argparse usage) must keep it byte for byte: the Persian text goes into # comments."""
     monkeypatch.setattr(docs_tool, "FROZEN_DOCS", {"pkg/m.py"})
     (repo / "pkg" / "m.py").write_text('"""Usage text."""\nimport os\n', encoding="utf-8")
     docs_tool.apply_py("pkg/m.py", {"__module__": "توضیح فارسی"})
@@ -101,7 +113,9 @@ def test_a_frozen_module_keeps_its_docstring_and_gets_comments(repo, monkeypatch
 
 
 def test_render_doc_wraps_long_lines_and_rejects_triple_quotes():
-    """Long single lines are wrapped; text that would close the docstring is refused."""
+    """خط‌های تکیِ بلند شکسته می‌شوند و سه‌نقل‌قول رد می‌شود.
+
+    Long single lines are wrapped; text that would close the docstring is refused."""
     long = "کلمه " * 60
     lines = docs_tool.render_doc(long, "    ")
     assert len(lines) > 2 and lines[0].startswith('    """') and lines[-1] == '    """'
@@ -110,7 +124,9 @@ def test_render_doc_wraps_long_lines_and_rejects_triple_quotes():
 
 
 def test_checker_passes_docstring_and_comment_changes_but_catches_code_changes():
-    """The AST proof: docstrings and comments may change, nothing else may."""
+    """اثباتِ AST: docstring و کامنت می‌تواند عوض شود و هیچ چیزِ دیگری نه.
+
+    The AST proof: docstrings and comments may change, nothing else may."""
     old = 'def f(x):\n    return x + 1\n'
     assert checker.check_py(old, '"""Mod."""\n\ndef f(x):\n    """Add one."""\n    # note\n    return x + 1\n') is None
     assert checker.check_py(old, 'def f(x):\n    return x + 2\n') is not None
@@ -120,7 +136,9 @@ def test_checker_passes_docstring_and_comment_changes_but_catches_code_changes()
 
 
 def test_checker_bat_rules():
-    """.bat: only plain-ASCII REM lines may be added; any other line must stay the same."""
+    """.bat: فقط خط‌های REMِ ASCIIِ ساده می‌توانند اضافه شوند.
+
+    .bat: only plain-ASCII REM lines may be added; any other line must stay the same."""
     old = "@echo off\r\necho hi\r\n"
     assert checker.check_bat(old, "@echo off\r\nREM What this file does.\r\necho hi\r\n") is None
     assert checker.check_bat(old, "@echo off\r\necho changed\r\n") is not None
@@ -129,7 +147,9 @@ def test_checker_bat_rules():
 
 
 def test_checker_css_and_ps1_rules():
-    """.css: only comments may change; .ps1: only whole-line # comments."""
+    """.css: فقط کامنت‌ها می‌توانند عوض شوند.
+
+    .css: only comments may change; .ps1: only whole-line # comments."""
     assert checker.check_css("a { color: red }", "/* header */\na { color: red }") is None
     assert checker.check_css("a { color: red }", "a { color: blue }") is not None
     assert checker.check_ps1("$x = 1\n", "# note\n$x = 1\n") is None
@@ -137,7 +157,9 @@ def test_checker_css_and_ps1_rules():
 
 
 def test_header_comment_for_bat_is_ascii_only_and_goes_after_echo_off(repo):
-    """apply_header: REM lines after `@echo off`, CRLF kept; a non-ASCII text is refused (the Windows console garbles it)."""
+    """`apply_header`: خط‌های REM بعد از `@echo off` و CRLF حفظ می‌شود.
+
+    apply_header: REM lines after `@echo off`, CRLF kept; a non-ASCII text is refused (the Windows console garbles it)."""
     (repo / "t.bat").write_bytes(b"@echo off\r\necho hi\r\n")
     docs_tool.apply_header("t.bat", "Starts the thing.\nSecond line.")
     assert (repo / "t.bat").read_bytes() == b"@echo off\r\nREM Starts the thing.\r\nREM Second line.\r\necho hi\r\n"
@@ -146,7 +168,9 @@ def test_header_comment_for_bat_is_ascii_only_and_goes_after_echo_off(repo):
 
 
 def test_files_doc_description_comes_from_the_persian_header(repo, monkeypatch):
-    """gen_files_doc: the first Persian paragraph of a module docstring (cut at a sentence end) is the file's line; an English-only file has none."""
+    """gen_files_doc: بندِ اولِ فارسیِ docstringِ ماژول (بریده در پایانِ جمله) سطرِ آن فایل است.
+
+    gen_files_doc: the first Persian paragraph of a module docstring (cut at a sentence end) is the file's line; an English-only file has none."""
     monkeypatch.setattr(files_doc, "ROOT", str(repo))
     (repo / "pkg" / "fa.py").write_text('"""این فایل کاری می‌کند. جملهٔ دوم.\n\nبند دوم."""\n', encoding="utf-8")
     (repo / "pkg" / "en.py").write_text('"""Only English."""\n', encoding="utf-8")

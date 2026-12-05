@@ -26,23 +26,31 @@ WORKER_EN = "Light server mode: no worker runs here; this part runs on the graph
 
 
 def is_light() -> bool:
-    """True when this process runs in the light server mode (the setting `LIGHT_MODE`, from `INSTAI_LIGHT_MODE=1`)."""
+    """آیا این پردازه در حالتِ سبکِ سرور کار می‌کند (تنظیمِ `LIGHT_MODE` از `INSTAI_LIGHT_MODE=1`).
+
+    True when this process runs in the light server mode (the setting `LIGHT_MODE`, from `INSTAI_LIGHT_MODE=1`)."""
     return bool(getattr(settings, "LIGHT_MODE", False))
 
 
 def gpu_pc_error() -> DomainError:
-    """The standard refusal: HTTP 503, code `gpu_pc_only`, the Persian sentence (and its English twin for the English UI)."""
+    """خطای استانداردِ «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود» (۵۰۳، کدِ `gpu_pc_only`).
+
+    The standard refusal: HTTP 503, code `gpu_pc_only`, the Persian sentence (and its English twin for the English UI)."""
     return DomainError("gpu_pc_only", MESSAGE_FA, http_status=503, message_en=MESSAGE_EN)
 
 
 def refuse() -> None:
-    """Raise `gpu_pc_error()` when (and only when) the light mode is on; otherwise do nothing. Call it at the top of anything that generates."""
+    """اگر (و فقط اگر) حالتِ سبک روشن است `gpu_pc_error()` را بالا می‌برد؛ بالای هر کاری که چیزی می‌سازد صدا بزنید.
+
+    Raise `gpu_pc_error()` when (and only when) the light mode is on; otherwise do nothing. Call it at the top of anything that generates."""
     if is_light():
         raise gpu_pc_error()
 
 
 def mode_payload() -> dict:
-    """The body of `GET /api/system/mode`: the two switches and the bilingual texts the top banner shows."""
+    """بدنهٔ `GET /api/system/mode`: دو کلید و متن‌های دوزبانهٔ نوارِ بالا.
+
+    The body of `GET /api/system/mode`: the two switches and the bilingual texts the top banner shows."""
     return {
         "light": is_light(),
         "insight": bool(getattr(settings, "INSIGHT_ENABLED", False)),

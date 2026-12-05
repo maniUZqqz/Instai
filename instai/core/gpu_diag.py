@@ -60,7 +60,9 @@ def _comfy_info(url: str) -> dict | None:
 
 
 def _threaded(fn, *args):
-    """Run in a helper thread and close that thread's database connection afterwards (settings live in the database)."""
+    """در یک نخِ کمکی اجرا می‌کند و بعد اتصالِ دیتابیسِ همان نخ را می‌بندد (تنظیم‌ها در دیتابیس‌اند).
+
+    Run in a helper thread and close that thread's database connection afterwards (settings live in the database)."""
     from django.db import connections
 
     try:
@@ -82,7 +84,9 @@ def cpu_reason_en(info: dict) -> str:
 
 
 def live() -> dict:
-    """What is on the GPU right now (nvidia-smi + Ollama /api/ps + ComfyUI /system_stats). Fast (about a second), never raises."""
+    """آنچه همین حالا روی GPU است (nvidia-smi + Ollama `/api/ps` + ComfyUI `/system_stats`).
+
+    What is on the GPU right now (nvidia-smi + Ollama /api/ps + ComfyUI /system_stats). Fast (about a second), never raises."""
     ollama_url, comfy_url = runtime.ollama_url(), runtime.comfyui_url()          # settings are read here, in the calling thread
     with ThreadPoolExecutor(max_workers=3) as ex:
         f_gpu, f_ol, f_cf = ex.submit(hardware.gpu_status), ex.submit(_ollama_loaded, ollama_url), ex.submit(_comfy_info, comfy_url)
@@ -136,7 +140,9 @@ def _live_verdict(gpu: dict | None, ollama: dict, comfy: dict) -> dict:
 # ------------------------------------------------------------------ deep check
 
 def win_env(name: str) -> dict:
-    """{process, user, machine}: the value of an environment variable in this process and in the Windows user / system environment
+    """متغیرِ محیطیِ ویندوز در سه سطحِ process / user / machine.
+
+    {process, user, machine}: the value of an environment variable in this process and in the Windows user / system environment
     (what a program started later, such as the Ollama service, inherits). Missing = None."""
     out = {"process": os.environ.get(name), "user": None, "machine": None}
     if sys.platform.startswith("win"):
@@ -222,7 +228,9 @@ def check_comfy_launcher() -> tuple[dict, dict | None]:
 
 
 def probe_torch(py: str, timeout: float = 90.0) -> dict:
-    """Ask ComfyUI's OWN python whether PyTorch sees the graphics card: {torch, cuda_build, available, name, vram_mb} or {error}."""
+    """از پایتونِ خودِ ComfyUI می‌پرسد PyTorch کارت گرافیک را می‌بیند یا نه.
+
+    Ask ComfyUI's OWN python whether PyTorch sees the graphics card: {torch, cuda_build, available, name, vram_mb} or {error}."""
     from instai.providers.comfy import launcher
 
     try:
@@ -296,7 +304,9 @@ RE_LAYERS = re.compile(r"offloaded (\d+)/(\d+) layers to GPU", re.I)
 
 
 def scan_ollama_log(text: str) -> dict:
-    """What Ollama's own log says about the GPU: {library: cuda|cpu|None, none_found: bool, offloaded: (n, total)|None}, the LAST statements win."""
+    """آنچه لاگِ خودِ Ollama دربارهٔ GPU می‌گوید.
+
+    What Ollama's own log says about the GPU: {library: cuda|cpu|None, none_found: bool, offloaded: (n, total)|None}, the LAST statements win."""
     found = None
     none_at = found_at = -1
     layers = None
@@ -397,7 +407,9 @@ def check_voice() -> dict | None:
 
 
 def probe_ollama() -> dict | None:
-    """Really run the chosen model for a few tokens and read where it ran (Ollama /api/ps) and how busy the GPU got (nvidia-smi sampled during
+    """مدلِ انتخاب‌شده را واقعاً برای چند توکن اجرا می‌کند و می‌خواند کجا اجرا شد (Ollama `/api/ps`) و GPU چقدر مشغول شد.
+
+    Really run the chosen model for a few tokens and read where it ran (Ollama /api/ps) and how busy the GPU got (nvidia-smi sampled during
     the run): the proof that does not depend on logs or estimates. None when Ollama is not usable (the other checks say why)."""
     import threading
 
@@ -451,7 +463,9 @@ def probe_ollama() -> dict | None:
 
 
 def deep_check(probe: bool = True) -> dict:
-    """The full 'why is the GPU not used' report. `probe` runs ComfyUI's python once (about 5-20 s)."""
+    """گزارشِ کاملِ «چرا GPU استفاده نمی‌شود».
+
+    The full 'why is the GPU not used' report. `probe` runs ComfyUI's python once (about 5-20 s)."""
     t0 = time.time()
     gpu = hardware.gpu_status()
     comfy_url = runtime.comfyui_url()
@@ -476,7 +490,9 @@ def deep_check(probe: bool = True) -> dict:
 
 
 def summarize(checks: list[dict]) -> dict:
-    """gpu_used: yes | partial | no | unknown, the verdict sentence and the checks."""
+    """`gpu_used` (yes / partial / no / unknown)، جملهٔ حکم و بررسی‌ها.
+
+    gpu_used: yes | partial | no | unknown, the verdict sentence and the checks."""
     bad = [c for c in checks if c["level"] == "bad"]
     warn = [c for c in checks if c["level"] == "warn"]
     nv = next((c for c in checks if c["id"] == "nvidia"), None)
@@ -496,7 +512,9 @@ def summarize(checks: list[dict]) -> dict:
 
 
 def ascii_report(result: dict, width: int = 100) -> str:
-    """The deep check as plain ASCII text (Test-GPU.bat prints it; the Windows console garbles Persian)."""
+    """بررسیِ عمیق به‌صورتِ متنِ سادهٔ ASCII (Test-GPU.bat آن را چاپ می‌کند).
+
+    The deep check as plain ASCII text (Test-GPU.bat prints it; the Windows console garbles Persian)."""
     mark = {"ok": "[ OK ]", "warn": "[WARN]", "bad": "[ NO ]", "info": "[ .. ]"}
     lines = []
     for c in result["checks"]:

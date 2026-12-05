@@ -249,7 +249,9 @@ def draw(key: str, w: int = 1080, h: int = 1350) -> Image.Image:
 
 
 def render_file(key: str, folder: Path, w: int, h: int) -> Path:
-    """The background as a PNG file (cached by key and size), for the puppet renderer's layers."""
+    """پس‌زمینه به‌صورتِ فایلِ PNG (کش با کلید و اندازه) برای لایه‌های رندرِ عروسک.
+
+    The background as a PNG file (cached by key and size), for the puppet renderer's layers."""
     folder.mkdir(parents=True, exist_ok=True)
     p = folder / f"bg_{key}_{w}x{h}.png"
     if not p.exists():

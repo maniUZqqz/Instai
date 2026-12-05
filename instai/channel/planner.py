@@ -21,13 +21,17 @@ LOCS = ["cell", "corridor", "yard", "street", "forest", "rooftop", "cave", "lab"
 
 
 def _again(i: int, n: int) -> str:
-    """A stable suffix so that a season longer than the template list never repeats a hook or a cliffhanger word for word."""
+    """پسوندِ پایدار تا فصلی بلندتر از فهرستِ قالب هیچ قلاب یا واژهٔ کلیف‌هنگری را عیناً تکرار نکند.
+
+    A stable suffix so that a season longer than the template list never repeats a hook or a cliffhanger word for word."""
     k = (i - 1) // n
     return f" ({k + 1})" if k else ""
 
 
 def skeleton_season(n: int, runtime: int, *, fa: bool = True, characters: list[str] | None = None, title: str = "", tag: str = "") -> dict:
-    """A valid season of exactly `n` episodes (2..60): hook, escalation, twist, cliffhanger, payoff of the previous cliffhanger, threads opened and closed (never open
+    """یک فصلِ معتبر با دقیقاً `n` قسمت (۲ تا ۶۰).
+
+    A valid season of exactly `n` episodes (2..60): hook, escalation, twist, cliffhanger, payoff of the previous cliffhanger, threads opened and closed (never open
     more than 3 episodes, all closed by the finale). Generic placeholder text marked with `tag`; a model or the author rewrites it. Deterministic."""
     n = max(2, min(60, int(n)))
     names = [c for c in (characters or []) if c][:5]
@@ -48,7 +52,9 @@ def skeleton_season(n: int, runtime: int, *, fa: bool = True, characters: list[s
 
 
 def threads(slate: list[dict]) -> list[dict]:
-    """[{id, opened, closed, span}] computed from each episode's `opens` / `closes` (closed = None while still open)."""
+    """`[{id, opened, closed, span}]` رشته‌های داستان از `opens` / `closes` هر قسمت (closed = None تا وقتی باز است).
+
+    [{id, opened, closed, span}] computed from each episode's `opens` / `closes` (closed = None while still open)."""
     opened: dict[str, int] = {}
     closed: dict[str, int] = {}
     for e in sorted(slate, key=lambda e: e.get("number", 0)):
@@ -72,7 +78,9 @@ def issue(code: str, episode: int = 0, **detail) -> dict:
 
 
 def validate(slate: list[dict], *, rules: dict | None = None, cast_names: list[str] | None = None, runtime: int = 30, genre_runtime: tuple[int, int] = (15, 60)) -> dict:
-    """{ok, errors[], warnings[], threads[]}; codes are translated by the UI (channel.issue.<code>)."""
+    """`{ok, errors[], warnings[], threads[]}` اعتبارسنجیِ فصل.
+
+    {ok, errors[], warnings[], threads[]}; codes are translated by the UI (channel.issue.<code>)."""
     rules = {"max_open_threads": 4, "max_thread_span": 4, **(rules or {})}
     errors: list[dict] = []
     warnings: list[dict] = []
@@ -131,7 +139,9 @@ def validate(slate: list[dict], *, rules: dict | None = None, cast_names: list[s
 
 
 def schedule(start: str, days: list[str], time: str, count: int, *, utc_offset_minutes: int = 210) -> list[dict]:
-    """The posting dates of `count` episodes: the chosen weekdays from `start` at `time` (local time of the page); [{number, local, utc}]."""
+    """تاریخ‌های انتشارِ `count` قسمت.
+
+    The posting dates of `count` episodes: the chosen weekdays from `start` at `time` (local time of the page); [{number, local, utc}]."""
     days = [d for d in days if d in DAYS] or ["sat", "mon", "wed"]
     day = dt.date.fromisoformat(start)
     hh, mm = (str(time or "20:00") + ":00").split(":")[:2]

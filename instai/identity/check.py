@@ -40,7 +40,9 @@ def _rgb(hx: str) -> tuple[int, int, int]:
 
 
 def signature_colours(palette: list[dict]) -> list[dict]:
-    """The palette entries that identify the character: not near-white, not near-black, not grey."""
+    """مدخل‌های پالت که شخصیت را مشخص می‌کنند.
+
+    The palette entries that identify the character: not near-white, not near-black, not grey."""
     out = []
     for p in palette or []:
         try:
@@ -54,7 +56,9 @@ def signature_colours(palette: list[dict]) -> list[dict]:
 
 
 def colour_shares(img: Image.Image, palette: list[dict], tol: int = COLOUR_TOL) -> list[dict]:
-    """For every palette colour the share of pixels within `tol` of it."""
+    """برای هر رنگِ پالت سهمِ پیکسل‌های نزدیک به آن (در `tol`).
+
+    For every palette colour the share of pixels within `tol` of it."""
     im = img.convert("RGB")
     im.thumbnail((320, 320))
     px = list(im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata())
@@ -68,7 +72,9 @@ def colour_shares(img: Image.Image, palette: list[dict], tol: int = COLOUR_TOL) 
 
 
 def check_image(image_path: Path, lock: CharacterLock, sheet_path: Path | None = None) -> dict:
-    """{palette_score, structure_score, ok, colours[], notes[{code, ...}], thresholds}"""
+    """`{palette_score, structure_score, ok, colours[], notes[{code, ...}], thresholds}` سنجشِ هماهنگیِ یک تصویر با هویتِ شخصیت.
+
+    {palette_score, structure_score, ok, colours[], notes[{code, ...}], thresholds}"""
     with Image.open(image_path) as im:
         img = im.convert("RGB").copy()
     notes: list[dict] = []
@@ -126,7 +132,9 @@ def _vision_model(url: str) -> str:
 
 
 def vision_call(sheet: Path, image: Path, name: str, url: str, model: str) -> dict | None:
-    """Ask the vision model; {"same": bool, "score": 0-10, "differences": [str]} or None when it cannot answer."""
+    """از مدلِ بینایی می‌پرسد.
+
+    Ask the vision model; {"same": bool, "score": 0-10, "differences": [str]} or None when it cannot answer."""
     import requests
 
     prompt = (f"Image 1 is the approved model sheet of the character '{name}'. Image 2 is a new picture. Is the character in image 2 the same character "
@@ -165,7 +173,9 @@ def current_keyframe(shot) -> Asset | None:
 
 
 def check_shot(shot, ep, *, deep: bool = False) -> list[ConsistencyCheck]:
-    """Check the current keyframe of `shot` against every locked character that appears in it. Stores one ConsistencyCheck per character."""
+    """کی‌فریمِ جاریِ `shot` را با هر شخصیتِ قفل‌شده‌ای که در آن است می‌سنجد.
+
+    Check the current keyframe of `shot` against every locked character that appears in it. Stores one ConsistencyCheck per character."""
     kf = current_keyframe(shot)
     if kf is None:
         return []
@@ -202,7 +212,9 @@ def check_dict(c: ConsistencyCheck) -> dict:
 
 
 def episode_report(ep) -> dict:
-    """The newest check of every (shot, character) of the episode, grouped by character, with the list of flagged shots."""
+    """تازه‌ترین بررسیِ هر (شات، شخصیت) قسمت، دسته‌بندی بر شخصیت، با فهرستِ شات‌های علامت‌خورده.
+
+    The newest check of every (shot, character) of the episode, grouped by character, with the list of flagged shots."""
     from instai.story import services as story_services
 
     shots = story_services.all_shots(ep)
@@ -238,7 +250,9 @@ def run_episode(ep, *, deep: bool = False) -> dict:
 
 
 def open_retakes(ep, shot_ids: list[int] | None = None, *, mode: str = "preview") -> list:
-    """A retake request (keyframe) for every flagged shot (or the given ones): the director's note says what was wrong. Existing open requests are not repeated."""
+    """برای هر شاتِ علامت‌خورده (یا شات‌های داده‌شده) یک درخواستِ بازسازی (کی‌فریم) باز می‌کند.
+
+    A retake request (keyframe) for every flagged shot (or the given ones): the director's note says what was wrong. Existing open requests are not repeated."""
     from instai.studio import preprod
     from instai.studio.models import RetakeRequest
     from instai.story.models import Shot

@@ -57,7 +57,9 @@ MAX_WORDS_PER_SCENE = 38        # a scene with more words is split
 
 
 def platform_safe(platform: str, size: str = "") -> dict:
-    """The safe-area fractions; an unknown platform = zero (the engine's default layout)."""
+    """کسرهای ناحیهٔ امن.
+
+    The safe-area fractions; an unknown platform = zero (the engine's default layout)."""
     return dict((PLATFORMS.get(platform or "") or PLATFORMS[""])["safe"])
 
 
@@ -71,7 +73,9 @@ def platform_label(platform: str, lang: str = "fa") -> str:
 # computes (transition overlaps) is the one the renderer draws.
 
 def personality(kit: dict) -> dict:
-    """{enter, spring, trans: {kind, frames}} of the kit's animation style."""
+    """`{enter, spring, trans, ...}` شخصیتِ حرکتیِ یک سبک.
+
+    {enter, spring, trans: {kind, frames}} of the kit's animation style."""
     return ADAPTER["personalities"].get((kit or {}).get("animation") or "", ADAPTER["personalities"]["motion_graphics"])
 
 

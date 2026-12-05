@@ -32,7 +32,9 @@ class AudioResult:
 
 
 def write_tone(path: Path, seconds: float, freq: float = 220.0, rate: int = 24000) -> Path:
-    """Deterministic test audio (demo mode / fake engines): a slow pulsing tone."""
+    """صدای آزمونیِ قطعی (حالتِ دمو / موتورهای جعلی).
+
+    Deterministic test audio (demo mode / fake engines): a slow pulsing tone."""
     path.parent.mkdir(parents=True, exist_ok=True)
     n = int(max(0.2, seconds) * rate)
     frames = bytearray()
@@ -90,7 +92,9 @@ class FakeAudio(AudioGenerator):
 
 
 class MossSFX(AudioGenerator):
-    """MOSS-SoundEffect v2.0 (Apache-2.0): POST /run {prompt (English), seconds 0.5-30, out, seed, ...} -> wav."""
+    """MOSS-SoundEffect v2.0 (Apache-2.0): افکتِ صوتی.
+
+    MOSS-SoundEffect v2.0 (Apache-2.0): POST /run {prompt (English), seconds 0.5-30, out, seed, ...} -> wav."""
 
     id, label, kind, licence = "moss-sfx", "MOSS-SoundEffect v2.0", "sfx", "Apache-2.0"
     max_seconds = 30.0
@@ -123,7 +127,9 @@ class MossSFX(AudioGenerator):
 
 
 class AceStepMusic(AudioGenerator):
-    """ACE-Step 1.5 (MIT) through its own REST API: POST /release_task, POST /query_result, GET /v1/audio?path=..."""
+    """ACE-Step 1.5 (MIT) از راهِ REST خودش: موسیقی.
+
+    ACE-Step 1.5 (MIT) through its own REST API: POST /release_task, POST /query_result, GET /v1/audio?path=..."""
 
     id, label, kind, licence = "acestep", "ACE-Step 1.5 (turbo)", "music", "MIT"
     max_seconds = 240.0
@@ -194,7 +200,9 @@ class AceStepMusic(AudioGenerator):
 
 
 def get_generator(kind: str) -> AudioGenerator:
-    """kind: sfx | music. Setting `sfx_engine` / `music_engine`: auto | fake | the engine id."""
+    """`kind` یکی از sfx یا music؛ موتور از تنظیمِ `sfx_engine` / `music_engine` می‌آید.
+
+    kind: sfx | music. Setting `sfx_engine` / `music_engine`: auto | fake | the engine id."""
     key = "sfx_engine" if kind == "sfx" else "music_engine"
     eng = str(settings_store.effective(key) or "auto")
     if eng == "fake":

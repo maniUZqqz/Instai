@@ -24,7 +24,9 @@ def best_video(ep) -> Asset | None:
 
 
 def export_package(publication_id: int, ctx=None) -> dict:
-    """The package for manual upload. Always the finished episode, the caption (read by `caption_lint`, never rewritten), the hashtags and a README; plus, for every
+    """بسته برای بارگذاریِ دستی.
+
+    The package for manual upload. Always the finished episode, the caption (read by `caption_lint`, never rewritten), the hashtags and a README; plus, for every
     network the page's publishing targets name, that network's own file (`publishing/delivery_package.py`, docs/DELIVERY.md), the subtitles and the covers when they
     exist. A page with no target gets the package it always got."""
     from . import delivery_package as dp

@@ -112,7 +112,9 @@ def _waiting_fa(reason: str) -> str:
 
 
 def _lookups(job, cache: dict) -> dict:
-    """page name, series title, episode number/title of the job (memoised)."""
+    """نامِ صفحه، عنوانِ سریال، شمارهٔ/عنوانِ قسمتِ کار (حفظ‌شده در حافظه).
+
+    page name, series title, episode number/title of the job (memoised)."""
     out = {"page": "", "series": "", "episode": None, "episode_title": ""}
     ep = getattr(job, "episode", None) if job.episode_id else None
     page = getattr(job, "page", None) if job.page_id else None
@@ -164,7 +166,9 @@ def _for_text(info: dict, live: dict) -> tuple[str, str]:
 
 
 def _device(job, live: dict) -> tuple[str, str, str, bool]:
-    """(device, persian text, english text, warn). `device` is what the running code reported; before that it is the planned resource."""
+    """`(دستگاه، متنِ فارسی، متنِ انگلیسی، هشدار)`.
+
+    (device, persian text, english text, warn). `device` is what the running code reported; before that it is the planned resource."""
     dev = live.get("device") or ""
     pct = live.get("gpu_pct")
     if dev == "gpu":
@@ -198,7 +202,9 @@ def _title(job, live: dict) -> tuple[str, str]:
 
 
 def _line(job, live: dict, now) -> tuple[str, str, str]:
-    """(phase, persian live line, english live line)."""
+    """`(فاز، خطِ زندهٔ فارسی، خطِ زندهٔ انگلیسی)`.
+
+    (phase, persian live line, english live line)."""
     if job.status == "queued":
         if job.wait_code and job.waiting_reason:         # waiting for a computer / service / the night window: not a failure
             from .queue import WAIT_TEXT_EN
@@ -237,7 +243,9 @@ def _line(job, live: dict, now) -> tuple[str, str, str]:
 
 
 def activity(job, cache: dict | None = None) -> dict:
-    """The plain-language state of one job (see the module docstring); safe on every job, finished ones included."""
+    """وضعِ ساده‌زبانِ یک کار (به docstringِ ماژول نگاه کنید).
+
+    The plain-language state of one job (see the module docstring); safe on every job, finished ones included."""
     cache = {} if cache is None else cache
     live = job.live if isinstance(getattr(job, "live", None), dict) else {}
     now = timezone.now()

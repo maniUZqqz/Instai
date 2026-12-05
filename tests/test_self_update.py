@@ -46,7 +46,9 @@ def release(version: str, **extra) -> dict[str, str]:
 
 
 class Upstream:
-    """A fake GitHub: serves /main.zip and the commit sha (like api.github.com/repos/<repo>/commits/main)."""
+    """GitHubِ جعلی: `/main.zip` و shaِ commit را می‌دهد (مثلِ `api.github.com/repos/<repo>/commits/main`).
+
+    A fake GitHub: serves /main.zip and the commit sha (like api.github.com/repos/<repo>/commits/main)."""
 
     def __init__(self):
         """تابعِ کمکیِ آزمون: init."""
@@ -103,7 +105,9 @@ def up():
 
 @pytest.fixture
 def home(tmp_path, monkeypatch, up):
-    """The owner's folder: a name with spaces, parentheses and Persian letters, an old release, and everything that is HIS."""
+    """پوشهٔ مالک: نامی با فاصله، پرانتز و حروفِ فارسی، یک نسخهٔ قدیمی و هرچه مالِ اوست.
+
+    The owner's folder: a name with spaces, parentheses and Persian letters, an old release, and everything that is HIS."""
     h = tmp_path / "Instai-main (نسخه ۱)" / "V2 test"
     for rel, data in release("0.6.0").items():
         (h / rel).parent.mkdir(parents=True, exist_ok=True)

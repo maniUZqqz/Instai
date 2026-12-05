@@ -46,7 +46,9 @@ def gpu(monkeypatch):
 
 @pytest.fixture
 def running_job():
-    """A claimed job with its JobContext active in this thread, like a handler sees it."""
+    """یک کارِ برداشته‌شده با `JobContext` فعال در این نخ، مثلِ آنچه یک handler می‌بیند.
+
+    A claimed job with its JobContext active in this thread, like a handler sees it."""
     from instai.jobs import queue
     from instai.jobs.context import JobContext, set_current
 
@@ -201,7 +203,9 @@ def test_a_comfyui_on_the_cpu_stops_the_job_with_a_plain_message(monkeypatch, gp
 
 
 def test_unknown_device_or_no_gpu_does_not_block_comfyui(monkeypatch):
-    """No NVIDIA card on this PC (dev machine): a CPU ComfyUI is simply what there is. An old ComfyUI that names no device passes too."""
+    """رایانه کارتِ NVIDIA ندارد (رایانهٔ توسعه)؛ ComfyUI نباید مسدود شود.
+
+    No NVIDIA card on this PC (dev machine): a CPU ComfyUI is simply what there is. An old ComfyUI that names no device passes too."""
     from instai.core import hardware, settings_store
     from instai.providers.comfy import launcher
 
@@ -245,7 +249,9 @@ def test_ollama_streams_tokens_and_reports_model_device_to_the_queue(running_job
 
 
 def test_a_long_answer_survives_while_tokens_keep_coming():
-    """The old single read timeout (600 s) killed long generations. Now only silence counts: 1.8 s of answer passes a 0.6 s idle limit."""
+    """timeoutِ خوانشِ تکیِ قدیمی (۶۰۰ ثانیه) تولیدهای بلند را می‌کشت.
+
+    The old single read timeout (600 s) killed long generations. Now only silence counts: 1.8 s of answer passes a 0.6 s idle limit."""
     from instai.providers.ollama import OllamaProvider
 
     with fakes.ollama_server(models=("qwen3:8b",), pieces=12, chunk_delay=0.2) as srv:
@@ -423,7 +429,9 @@ def test_fit_estimate_on_a_12_gb_card():
 
 
 def test_loading_a_model_unloads_the_other_ollama_models_first(monkeypatch):
-    """A model another job (or another program) left in VRAM would push the new one onto the CPU."""
+    """مدلی که کارِ دیگر یا برنامهٔ دیگر در VRAM گذاشته مدلِ تازه را به CPU می‌راند.
+
+    A model another job (or another program) left in VRAM would push the new one onto the CPU."""
     from instai.gpu.arbiter import GPUArbiter
     from instai.core import settings_store
 
@@ -725,7 +733,9 @@ def test_voice_engine_test_goes_through_the_gpu_router_and_flags_a_cpu_engine(ap
 
 
 def test_design_sheet_image_is_rendered_by_comfyui_through_the_gpu_router(api, worker, gpu):
-    """studio.design_image called a function that no longer existed, so ComfyUI could never render a design sheet."""
+    """`studio.design_image` تابعی را صدا می‌زد که دیگر نبود و ComfyUI هرگز برگهٔ طراحی رندر نمی‌کرد.
+
+    studio.design_image called a function that no longer existed, so ComfyUI could never render a design sheet."""
     from instai.core import settings_store
     from instai.pages.models import ContentPage
     from instai.studio.models import DesignSheet

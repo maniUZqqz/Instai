@@ -14,7 +14,10 @@ const COMMERCIAL: Record<string, { tone: Tone; key: 'lic.yes' | 'lic.conditional
   unknown: { tone: 'neutral', key: 'lic.unknown' },
 }
 
-/** A closed card; the list (one request, a few seconds of work for the server) is fetched only when it is opened. */
+/**
+ * کارتِ بسته‌ای که فهرست (یک درخواست، چند ثانیه کارِ سرور) را فقط وقتی باز شود می‌خواند.
+ * A closed card; the list (one request, a few seconds of work for the server) is fetched only when it is opened.
+ */
 export function LicencesFold() {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)

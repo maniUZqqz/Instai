@@ -270,7 +270,9 @@ def test_comfyui_is_freed_only_after_a_quiet_period_and_only_once(monkeypatch):
 
 
 def test_comfyui_is_not_freed_while_another_program_has_a_prompt_in_it(monkeypatch):
-    """Review of 0.10.0: only InstAI's own job table was checked, so the models of a shared ComfyUI could be unloaded between two steps of an NMarketing job (a slowdown).
+    """بازبینیِ ۰٫۱۰٫۰: فقط جدولِ کارِ خودِ InstAI سنجیده می‌شد و مدل‌های ComfyUIِ مشترک می‌توانست خالی شود.
+
+    Review of 0.10.0: only InstAI's own job table was checked, so the models of a shared ComfyUI could be unloaded between two steps of an NMarketing job (a slowdown).
     Now a running or waiting prompt in ComfyUI's own queue keeps the models; the release is asked again at the next tick and happens once the queue is empty."""
     from instai.core import settings_store
     from instai.gpu import coexist

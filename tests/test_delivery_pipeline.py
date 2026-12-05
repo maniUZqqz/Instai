@@ -95,7 +95,9 @@ def test_the_switch_off_leaves_the_render_s_own_loudness_and_a_preview_is_not_se
 
 
 def test_music_and_effects_are_mixed_and_checked_with_real_stems(api, worker, ffmpeg_available):
-    """The fake engines' music bed and effect over the fake narration, through the real assembly: the stems of the episode are rendered and compared shot by shot. The
+    """بستر موسیقی و افکتِ موتورهای جعلی روی روایتِ جعلی، از مونتاژِ واقعی، با stemهای واقعی سنجیده می‌شوند.
+
+    The fake engines' music bed and effect over the fake narration, through the real assembly: the stems of the episode are rendered and compared shot by shot. The
     default plan (bed -22 dB ducked, effect -12 dB) must leave the voice above both: this is the calibration of the 6 dB line on InstAI's own mixes."""
     page, sid, ep_id = build_episode(api, worker, fmt="recurring_character")
     api.put(f"/api/episodes/{ep_id}/storyboard", SHORT_SHOTS, format="json")
@@ -115,7 +117,9 @@ def test_music_and_effects_are_mixed_and_checked_with_real_stems(api, worker, ff
 
 
 def test_the_qc_of_an_old_render_without_the_new_numbers_still_works(api, worker, ffmpeg_available):
-    """A render made before 0.16 has no `loudness` / `audio_qc` in its provenance: the panel keeps the old loose limit and the sound checks run on the file itself."""
+    """رندرِ پیش از ۰٫۱۶ در provenance «loudness» و «audio_qc» ندارد و QC همچنان کار می‌کند.
+
+    A render made before 0.16 has no `loudness` / `audio_qc` in its provenance: the panel keeps the old loose limit and the sound checks run on the file itself."""
     from instai.production import pipeline
     from instai.story.models import Episode
 

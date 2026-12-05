@@ -56,7 +56,9 @@ def gen(preset: str = "flux", **over) -> dict:
 
 def mk(key, group, realism, family, anim, fps, fa, en, dfa, den, pos, vid, pal, light, mood, tech, sample, theme, tags,
        *, s="ivc", motif="", g=None, neg=None, vneg=None) -> tuple[str, dict]:
-    """One style. `s` = suitability letters (i image, v video, c character); `g` = gen() hints; `neg` replaces the family negative."""
+    """یک سبک؛ `s` حروفِ تناسب (i تصویر، v ویدئو، c شخصیت)، `g` نکته‌های gen() و `neg` پرامپتِ منفیِ خانواده را عوض می‌کند.
+
+    One style. `s` = suitability letters (i image, v video, c character); `g` = gen() hints; `neg` replaces the family negative."""
     return key, normalize_style({
         "name_fa": fa, "name_en": en, "description_fa": dfa, "description_en": den, "realism": realism, "family": family, "animation": anim, "fps_feel": fps,
         "image_positive": pos, "image_negative": neg or NEG[family],

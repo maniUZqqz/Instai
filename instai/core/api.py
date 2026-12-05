@@ -123,7 +123,9 @@ def demo_mode(request):
 
 @api_view(["POST"])
 def test_llm(request):
-    """Try the chosen provider with a tiny request; returns what happened in plain facts."""
+    """ارائه‌دهندهٔ انتخاب‌شده را با یک درخواستِ بسیار کوچک آزمایش می‌کند.
+
+    Try the chosen provider with a tiny request; returns what happened in plain facts."""
     from instai.providers import registry
 
     name = request.data.get("provider") or registry.active_provider_name()

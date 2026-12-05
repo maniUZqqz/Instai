@@ -105,7 +105,9 @@ def episode_dict(e: Episode) -> dict:
 
 
 def _fallbacks_of(e: Episode) -> list[dict]:
-    """Shots that will be made as a still with a camera move instead of their planned technique (see production/fallbacks.py): the shot list shows a banner."""
+    """شات‌هایی که به‌جای تکنیکِ برنامه‌ریزی‌شده به‌صورتِ تصویرِ ثابت با حرکتِ دوربین ساخته می‌شوند (production/fallbacks.py).
+
+    Shots that will be made as a still with a camera move instead of their planned technique (see production/fallbacks.py): the shot list shows a banner."""
     from instai.production import fallbacks
 
     try:
@@ -115,7 +117,9 @@ def _fallbacks_of(e: Episode) -> list[dict]:
 
 
 def stale_summary(e: Episode) -> dict:
-    """Which pieces would be regenerated now (so the UI can say 'only 2 of 14 shots will be re-made')."""
+    """کدام تکه‌ها همین حالا دوباره ساخته می‌شوند (تا رابط بگوید «فقط ۲ از ۱۴ شات دوباره ساخته می‌شود»).
+
+    Which pieces would be regenerated now (so the UI can say 'only 2 of 14 shots will be re-made')."""
     if not Shot.objects.filter(scene__episode=e).exists():
         return {}
     from instai.production import pipeline
@@ -330,7 +334,9 @@ def episode_transition(request, pk):
 
 
 def _to_scripting(e: Episode) -> None:
-    """Bring an episode to a state from which a script can be (re)generated."""
+    """یک قسمت را به وضعی می‌رساند که بتوان فیلم‌نامه را (دوباره) تولید کرد.
+
+    Bring an episode to a state from which a script can be (re)generated."""
     e.refresh_from_db()
     if e.state in (states.SCRIPTING,):
         return
@@ -465,7 +471,9 @@ def episode_produce(request, pk):
 
 @api_view(["GET", "POST"])
 def episode_preflight(request, pk):
-    """Before production: which shots will NOT be made with their planned technique (they become a still with a camera move) and which
+    """پیش از تولید: کدام شات‌ها با تکنیکِ برنامه‌ریزی‌شده ساخته نمی‌شوند (به تصویرِ ثابتِ با دوربین تنزل می‌کنند).
+
+    Before production: which shots will NOT be made with their planned technique (they become a still with a camera move) and which
     characters need a puppet for that. POST makes the missing stick-figure puppets (one click) and returns the new state."""
     from instai.production import fallbacks
 
@@ -569,7 +577,9 @@ def shot_approve(request, pk):
 
 @api_view(["POST"])
 def shot_regenerate(request, pk):
-    """Regenerate ONLY this shot: new seed (keyframe) and/or narration; the rest of the episode is untouched."""
+    """فقط همین شات را بازتولید می‌کند.
+
+    Regenerate ONLY this shot: new seed (keyframe) and/or narration; the rest of the episode is untouched."""
     s = get_object_or_404(Shot.objects.select_related("scene__episode__series__page"), pk=pk)
     what = request.data.get("what", "keyframe")
     jobs = services.regenerate_shot(s, what, request.data.get("mode", "preview"))

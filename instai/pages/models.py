@@ -9,7 +9,9 @@ from . import formats, profiles
 
 
 class SettingsProfile(models.Model):
-    """A reusable settings bundle of one kind. `is_template` profiles (page=None) are copied onto pages, never shared live."""
+    """یک بستهٔ تنظیمِ قابلِ استفادهٔ دوباره از یک نوع.
+
+    A reusable settings bundle of one kind. `is_template` profiles (page=None) are copied onto pages, never shared live."""
 
     KIND_CHOICES = [(k, k) for k in profiles.KINDS]
     kind = models.CharField(max_length=16, choices=KIND_CHOICES)
@@ -31,7 +33,9 @@ class SettingsProfile(models.Model):
 
 
 class ContentPage(models.Model):
-    """A content page (e.g. an Instagram page). Detailed settings live in six SettingsProfile rows."""
+    """یک صفحهٔ محتوا (مثلاً یک صفحهٔ اینستاگرام).
+
+    A content page (e.g. an Instagram page). Detailed settings live in six SettingsProfile rows."""
 
     AUTOMATION = [("manual", "manual"), ("assisted", "assisted"), ("automatic", "automatic")]
     STATUS = [("active", "active"), ("archived", "archived")]
@@ -74,7 +78,9 @@ class ContentPage(models.Model):
         return profiles.normalize(kind, p.data if p else None)
 
     def set_profile(self, kind: str, data: dict | None, name: str = "") -> SettingsProfile:
-        """Create or update this page's own profile row of `kind` (never edits a profile another page uses)."""
+        """ردیفِ پروفایلِ خودِ این صفحه از نوعِ `kind` را می‌سازد یا به‌روز می‌کند (پروفایلی را که صفحهٔ دیگر به کار می‌برد هرگز ویرایش نمی‌کند).
+
+        Create or update this page's own profile row of `kind` (never edits a profile another page uses)."""
         p = getattr(self, f"{kind}_profile")
         if p is None or p.is_template:
             p = SettingsProfile(kind=kind, name=name or f"{self.name} - {kind}")
