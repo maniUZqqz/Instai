@@ -184,10 +184,11 @@ install_nginx() {
 }
 
 # فارسی: migrate، ساختِ داده‌های اولیهٔ بخشِ بازدید و collectstatic را اجرا می‌کند.
+# `--clear`: پوشهٔ staticfiles فقط خروجیِ collectstatic است؛ بدونِ آن فایلی که از کد برداشته شده (مثلاً keepalive-fix.js) همچنان سرو می‌شد.
 migrate_and_setup() {
   manage migrate --noinput
   manage instai_insight_setup
-  manage collectstatic --noinput -v 0
+  manage collectstatic --noinput --clear -v 0
 }
 
 # فارسی: تا ۱۲۰ ثانیه منتظرِ جوابِ /api/health می‌ماند؛ نشد لاگ را نشان می‌دهد و خطا می‌دهد.

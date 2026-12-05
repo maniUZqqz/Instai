@@ -16,8 +16,8 @@
         "en": "The light-mode bar no longer rewrites every text that mentions `START.bat` (it swallowed a line of «what's new»); it only replaces the «worker is not running» sentence and the Remotion auto-setup note with the light-mode explanation."
       },
       {
-        "fa": "ردیابِ بازدید: فایلِ دورزنندهٔ `keepalive-fix.js` برداشته شد (بستهٔ nm_insight ۱٫۱٫۱ خودش بدنهٔ بزرگ را درست می‌فرستد)؛ فایلِ GeoIP بین پروژه‌های سرور مشترک است.",
-        "en": "Visit tracker: the `keepalive-fix.js` shim is gone (nm_insight 1.1.1 sends big bodies correctly itself); the GeoIP file is shared between the projects on the server."
+        "fa": "ردیابِ بازدید: فایلِ دورزنندهٔ `keepalive-fix.js` برداشته شد (بستهٔ nm_insight ۱٫۱٫۱ خودش بدنهٔ بزرگ را درست می‌فرستد)؛ فایلِ GeoIP بین پروژه‌های سرور مشترک است؛ و «update» فایل‌های ایستای قدیمی را پاک می‌کند تا فایلِ برداشته‌شده دیگر سرو نشود.",
+        "en": "Visit tracker: the `keepalive-fix.js` shim is gone (nm_insight 1.1.1 sends big bodies correctly itself); the GeoIP file is shared between the projects on the server; and `update` clears the old collected static files so a removed file is no longer served."
       },
       {
         "fa": "مستندات: همهٔ توابعِ داخلیِ رابط و کلاس‌های migration کامنتِ فارسی گرفتند، ۲۲ کامنتِ نادرست درست شد، `README-fa.md` و راهنمای «چطور باز کنم» افزوده شد. رفتارِ برنامه روی رایانهٔ مالک (`START.bat`) عوض نشده است.",
