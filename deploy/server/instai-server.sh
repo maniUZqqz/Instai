@@ -221,6 +221,8 @@ cmd_update() {
   need_root; check_disk; deploy_code; make_venv
   migrate_and_setup
   install_units
+  # فارسی: اگر فایلِ GeoIPِ مشترک هست، تایمرِ GeoIPِ خودِ InstAI (که روی پوشهٔ مشترک اجازهٔ نوشتن ندارد) خاموش می‌شود؛ تنها به‌روزرسانی‌کننده nm-insight-geoip.timer است
+  if [ -s "$SHARED_GEOIP" ]; then systemctl disable --now instai-insight-geoip.timer >/dev/null 2>&1 || true; fi
   systemctl restart instai-web.service
   wait_healthy
   web_dir
