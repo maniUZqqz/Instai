@@ -1,14 +1,23 @@
 /**
  * نوارِ «حالتِ سبک» برای InstAIِ روی سرور (بدونِ کارت گرافیک): یک نوارِ باریکِ پایینِ صفحه می‌گوید ساختِ متن/تصویر/صدا/ویدئو روی کامپیوترِ گرافیکی اجرا می‌شود،
  * وقتی سرور برای یک کارِ سازنده جواب ۵۰۳ با کدِ `gpu_pc_only` می‌دهد همان جمله به‌صورتِ یک پیامِ گذرا نشان داده می‌شود (حتی اگر آن صفحه خطا را نمایش ندهد)،
- * و جملهٔ «کارگر اجرا نیست؛ START.bat را اجرا کنید» (که برای رایانهٔ مالک درست است و روی سرور گمراه‌کننده) را با توضیحِ حالتِ سبک عوض می‌کند.
+ * و دو جملهٔ رابط که فقط برای رایانهٔ مالک (`START.bat`) درست‌اند و روی سرور گمراه‌کننده (جملهٔ «کارگر اجرا نیست؛ START.bat را اجرا کنید» و توضیحِ «نصب خودکار با هر بار START.bat» در صفحهٔ Remotion)
+ * را با توضیحِ حالتِ سبک عوض می‌کند. ⚠ فقط همین جمله‌های شناخته‌شده (`RULES`) عوض می‌شوند؛ پیش‌تر هر متنی که «START.bat» داشت عوض می‌شد و مثلاً یک خطِ «چه چیزی تازه است» را می‌خورد.
  * این فایل را `core/insight.inject_scripts` فقط در حالتِ سبک به صفحه می‌چسباند؛ منبعِ React و ساختِ آن تغییر نکرده است. متن‌ها از `/api/system/mode` می‌آیند.
  * زبان: کلیدِ `instai.lang` در localStorage؛ `en` ⇒ انگلیسی، وگرنه فارسی (راست‌به‌چپ).
  */
 (function () {
   'use strict';
   var STORE_KEY = 'instai_light_banner_closed';
-  var WORKER_MARK = 'START.bat';     // the UI's «worker is not running; run START.bat» sentence (frontend/src/i18n/fa.ts: dash.worker_down, mon.worker_down)
+  var REMOTION_FA = 'حالتِ سبکِ سرور: ساختِ ویدئو با Remotion و نصبِ ابزارهایش روی این سرور انجام نمی‌شود (حافظهٔ کم، بدونِ کارت گرافیک)؛ پیش‌نمایش در همین صفحه کار می‌کند و ساختِ فایلِ ویدئو روی کامپیوترِ گرافیکی انجام می‌شود.';
+  var REMOTION_EN = 'Light server mode: building video files with Remotion (and installing its tools) does not run on this server (little memory, no graphics card); the preview works on this page and the video file is built on the graphics computer.';
+  /** جمله‌های رابطِ مخصوصِ رایانهٔ مالک: `fa`/`en` = متنِ دقیقِ رابط (frontend/src/i18n)، `exact` = تمامِ متنِ گره یا فقط آغازِ آن، `to()` = متنِ جایگزین. آزمونِ `test_the_worker_sentence_marker_still_matches_the_ui_text` یکی‌بودنِ این متن‌ها با رابط را می‌سنجد. */
+  var RULES = [
+    { fa: 'کارگر اجرا نیست؛ START.bat را اجرا کنید. تا آن موقع هیچ کاری پیش نمی‌رود.', en: 'The worker is not running; start START.bat. Nothing progresses until then.', exact: true,
+      to: function () { return lang() === 'en' ? texts.worker_en : texts.worker_fa; } },
+    { fa: 'نصب خودکار با هر بار START.bat شروع می‌شود', en: 'The setup starts by itself with every START.bat', exact: false,
+      to: function () { return lang() === 'en' ? REMOTION_EN : REMOTION_FA; } }
+  ];
 
   var texts = { message_fa: 'این بخش روی کامپیوترِ گرافیکی اجرا می‌شود.', message_en: 'This part runs on the graphics computer.',
                 banner_fa: '', banner_en: '', worker_fa: '', worker_en: '' };
@@ -86,15 +95,24 @@
     };
   }
 
-  /** هر متنِ داخلِ برنامه که «START.bat» دارد (جملهٔ «کارگر اجرا نیست») را با توضیحِ حالتِ سبک عوض می‌کند؛ فقط گرهٔ متنیِ همان جمله را. */
+  /** گره‌های متنیِ رابط را می‌گردد و فقط جمله‌هایی را که با یکی از `RULES` یکی‌اند با توضیحِ حالتِ سبک عوض می‌کند؛ هر متنِ دیگر (حتی اگر «START.bat» داشته باشد) دست‌نخورده می‌ماند. */
   function fixWorkerText() {
     var root = document.getElementById('root');
-    var want = lang() === 'en' ? texts.worker_en : texts.worker_fa;
-    if (!root || !want) return;
+    if (!root) return;
+    var en = lang() === 'en';
     var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     var n;
     while ((n = walker.nextNode())) {
-      if (n.nodeValue && n.nodeValue.indexOf(WORKER_MARK) >= 0 && n.nodeValue !== want) n.nodeValue = want;
+      var v = n.nodeValue ? n.nodeValue.trim() : '';
+      if (!v || v.indexOf('START.bat') < 0) continue;       // only a sentence that mentions the PC launcher can be one of the rules
+      for (var i = 0; i < RULES.length; i++) {
+        var r = RULES[i], mark = en ? r.en : r.fa;
+        if (r.exact ? v === mark : v.indexOf(mark) === 0) {
+          var want = r.to();
+          if (want && n.nodeValue !== want) n.nodeValue = want;
+          break;
+        }
+      }
     }
   }
 
@@ -110,7 +128,7 @@
     fixWorkerText();
   }
 
-  /** نقطهٔ شروع: حالتِ سرور را می‌پرسد؛ فقط اگر «سبک» بود نوار، پوششِ fetch و اصلاحِ جملهٔ کارگر را روشن می‌کند. */
+  /** نقطهٔ شروع: حالتِ سرور را می‌پرسد؛ فقط اگر «سبک» بود نوار، پوششِ fetch و اصلاحِ جمله‌های مخصوصِ رایانهٔ مالک را روشن می‌کند. */
   function start() {
     fetch('/api/system/mode', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.light) return;

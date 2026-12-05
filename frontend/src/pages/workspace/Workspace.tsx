@@ -62,6 +62,7 @@ export function Workspace() {
           </NavLink>
         ))}
       </nav>
+      {/* به صفحه‌های فرزند (Outlet) صفحهٔ فعلی، تغییردهندهٔ آن و تازه‌سازی را می‌دهد. */}
       <Outlet context={{ page, setPage: (p: PageDetail) => q.setData(p), reload: q.reload } satisfies WsCtx} />
     </div>
   )
@@ -79,6 +80,7 @@ export function Overview() {
   const base = `/pages/${page.id}`
 
   const list = eps.data ?? []
+  // تعدادِ قسمت‌هایی که در وضعیتِ داده‌شده‌اند.
   const count = (s: string) => list.filter((e) => e.state === s).length
   const actions: { tone: 'warn' | 'err' | 'info'; text: string; to: string; label: string }[] = []
   if (page.series_count === 0) actions.push({ tone: 'info', text: t('ov.no_series'), to: `${base}/series`, label: t('ov.create_series') })
@@ -88,6 +90,7 @@ export function Overview() {
   } else if (page.episode_count === 0 && series.data?.[0]) actions.push({ tone: 'info', text: t('ov.no_episodes'), to: `/series/${series.data[0].id}#plan`, label: t('ov.make_plan') })
   if (page.profiles.strategy.positioning === '') actions.push({ tone: 'info', text: t('ov.no_strategy'), to: `${base}/settings`, label: t('ov.open_strategy') })
   if (page.format !== EXPLAINER && page.characters.length === 0) actions.push({ tone: 'info', text: t('ov.no_chars'), to: `${base}/characters`, label: t('ov.add_chars') })
+  // نخستین قسمتِ در وضعیتِ داده‌شده (نبود = undefined).
   const first = (s: string) => list.find((e) => e.state === s)
   for (const [state, key] of [
     ['failed', 'ov.failed'],
@@ -102,6 +105,7 @@ export function Overview() {
     if (n && e) actions.push({ tone: state === 'failed' ? 'err' : state === 'ready_for_approval' ? 'warn' : 'info', text: t(key, { n }), to: `/episodes/${e.id}`, label: t('ov.open_episode') })
   }
 
+  // بایگانی/برگرداندنِ صفحه را جابه‌جا می‌کند.
   const toggleArchive = () =>
     act.run(
       async () => {

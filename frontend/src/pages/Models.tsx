@@ -126,6 +126,7 @@ export default function Models() {
   useTitle(t('nav.models'))
   const q = useQuery<ModelsFound>('/models/found')
   const act = useAction()
+  // رایانه را دوباره می‌گردد و مدل‌های موجود را می‌یابد (quiet = بی‌پیامِ موفقیت).
   const rescan = async (quiet = false) => {
     const p = await act.run(() => api.post<ModelsFound>('/models/rescan', {}), quiet ? undefined : { success: t('mdl.rescanned') })
     if (p) q.setData(p)
@@ -444,6 +445,7 @@ function OffersCard({ m, onFinished }: { m: ModelsFound; onFinished: () => void 
   const runner = useJobRunner({ onFinished })
   const toast = useToast()
   const when = useRef<When>({ mode: 'now' })
+  // دانلودِ یک پیشنهاد را با زمانِ انتخاب‌شده (همین الان / ساعتِ مشخص) به صف می‌افزاید.
   const download = async (o: Offer) => {
     when.current = { mode: 'now' }
     const parts = o.needs.filter((n) => !n.complete)

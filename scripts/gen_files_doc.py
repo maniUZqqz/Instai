@@ -297,6 +297,7 @@ def build() -> tuple[str, list[str]]:
         "",
     ]
     def order(k: str) -> tuple:
+        """کلیدِ مرتب‌سازیِ مسیرِ یک فایل در سند: اول ترتیبِ پوشه‌های بالاترین سطح (`TOP_ORDER`؛ ناشناخته‌ها آخر)، بعد خودِ مسیر."""
         top = k.split("/")[0]
         return (TOP_ORDER.index(top) if top in TOP_ORDER else 99, k)
     for folder in sorted(groups, key=order):

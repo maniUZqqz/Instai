@@ -12,6 +12,7 @@ export function TextModelsCard({ value, onChange }: { value: LlmConfig | undefin
   const q = useQuery<SettingsPayload>('/settings')
   const cfg: LlmConfig = { default: { provider: '', model: '' }, fallback: { provider: '', model: '' }, groups: {}, ...(value ?? {}) }
   const providers = q.data?.providers ?? []
+  // مدلِ زبانیِ یک گروهِ کار را می‌نشاند؛ اگر ارائه‌دهنده و مدل هر دو خالی بود، گروه از تنظیم حذف می‌شود.
   const setGroup = (g: string, spec: LlmSpec) => {
     const groups = { ...cfg.groups }
     if (!spec.provider && !spec.model) delete groups[g]

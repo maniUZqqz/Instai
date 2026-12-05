@@ -62,12 +62,14 @@ function AddCard({ cat, onAdded }: { cat: Catalog; onAdded: () => void }) {
   const local = target === 'local'
   const need = sel ? sel.missing_size || sel.size : 0
   const askBig = useBigDownloadConfirm(cat)
+  // دانلودِ یک بسته (pip/npm) را به صف می‌افزاید.
   const addPkg = async () => {
     if (!pkg) return
     if (!(await askBig(need, local))) return
     await act.run(() => api.post('/downloads', { packages: [pkg], target, when: when.current }), { success: t('ops.dl.added') })
     onAdded()
   }
+  // دانلودِ یک مدل (با نامش) را به صف می‌افزاید.
   const addModel = async () => {
     if (!model.trim()) return
     await act.run(() => api.post('/downloads/ollama', { model: model.trim(), when: when.current }), { success: t('ops.dl.added') })

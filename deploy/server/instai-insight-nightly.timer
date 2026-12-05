@@ -1,3 +1,4 @@
+# فارسی: هر شب ساعتِ ۰۳:۲۰ واحدِ تحلیل و پاک‌سازی را اجرا می‌کند.
 # Every night at 03:20 (server time).
 [Unit]
 Description=InstAI nm_insight nightly jobs

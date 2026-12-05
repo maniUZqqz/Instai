@@ -183,10 +183,16 @@ def test_polling_endpoints_are_not_counted_as_api_calls(web, drain):
     assert names == ["GET api/pages"], names
 
 
-def test_the_keepalive_fix_comes_before_the_tracker_and_is_served(web):
-    """ردیابِ nm_insight ۱٫۰٫۲ بخش‌های ضبطِ بزرگ‌تر از ۶۴ کیلوبایت را با keepalive می‌فرستد و مرورگر رد می‌کند؛ فایلِ رفع پیش از `t.js` می‌آید و سرو می‌شود."""
+def test_the_keepalive_shim_is_gone_and_the_package_tracker_handles_big_bodies(web):
+    """nm_insight ≥ 1.1.1 خودش بدنهٔ بزرگ‌تر از ۶۴ کیلوبایت را بدونِ keepalive می‌فرستد؛ فایلِ رفعِ قدیمی (`keepalive-fix.js`) برداشته شده و در صفحه نیست.
+    اگر بستهٔ نصب‌شده هنوز ۱٫۱٫۰ باشد (محیطِ آزمونِ قدیمی) بخشِ دوم رد می‌شود."""
+    import nm_insight
+
     html = web.get("/", HTTP_ACCEPT="text/html").content.decode("utf-8")
-    assert html.index("/static/insight/keepalive-fix.js") < html.index("/insight/t.js")
-    js = web.get("/static/insight/keepalive-fix.js")
+    assert "keepalive-fix.js" not in html and "/insight/t.js" in html
+    assert web.get("/static/insight/keepalive-fix.js").status_code == 404
+    if tuple(int(x) for x in nm_insight.__version__.split(".")[:3]) < (1, 1, 1):
+        return
+    js = web.get("/insight/t.js")
     body = b"".join(js.streaming_content) if getattr(js, "streaming", False) else js.content
-    assert js.status_code == 200 and b"keepalive" in body and b"60000" in body
+    assert js.status_code == 200 and b"KEEPALIVE_MAX" in body

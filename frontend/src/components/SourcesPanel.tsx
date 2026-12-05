@@ -23,6 +23,7 @@ export function SourcesPanel({ pageId, seriesId, episodeId, onChanged, version }
   const blank = { title: '', url: '', publisher: '', extract: '', claim: '', stance: 'established' }
   const [draft, setDraft] = useState(blank)
   const act = useAction()
+  // پس از هر تغییر فهرستِ منبع‌ها را دوباره می‌خواند و والد را خبر می‌کند.
   const changed = () => {
     q.reload()
     onChanged?.()
@@ -39,6 +40,7 @@ export function SourcesPanel({ pageId, seriesId, episodeId, onChanged, version }
       changed()
     }
   }
+  // ویرایشِ یک منبع را ذخیره می‌کند (با نشانِ «در حال انجام») و فهرست را تازه می‌کند.
   const saveEdit = async (s: Source, d: typeof blank) => {
     const r = await act.run(async () => {
       await api.patch(`/sources/${s.id}`, d)
@@ -58,6 +60,7 @@ export function SourcesPanel({ pageId, seriesId, episodeId, onChanged, version }
     }, { success: t('src.deleted') })
   }
   const list = (q.data ?? []).filter((s) => (episodeId ? s.episode === episodeId || s.episode == null : seriesId ? s.series === seriesId || s.series == null : true))
+  // فرمِ مشترکِ افزودن/ویرایشِ منبع؛ مقدارِ فعلی (d) و تغییردهنده (set) را از بیرون می‌گیرد.
   const form = (d: typeof blank, set: (v: typeof blank) => void) => (
     <div className="stack">
       <TextField label={t('src.title')} required value={d.title} onChange={(v) => set({ ...d, title: v })} />

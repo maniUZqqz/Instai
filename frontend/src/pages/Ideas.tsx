@@ -62,6 +62,7 @@ export default function IdeasPage() {
   const toast = useToast()
   const act = useAction()
 
+  // متنِ جست‌وجوپذیرِ هر ایده (عنوان، خلاصه و جملهٔ آغاز) برای فیلتر.
   const haystacks = useMemo(() => {
     const d = q.data
     return new Map((d?.ideas ?? []).map((i) => [i.key, ideaHaystack(i, d!)]))
@@ -85,6 +86,7 @@ export default function IdeasPage() {
   // a new filter / search starts again at the first page of the grid
   useEffect(() => setShownCount(IDEA_PAGE), [category, collection, fmt, tag, fav, source, text, showHidden])
   const visible = list.slice(0, shownCount)
+  // یک ایدهٔ تصادفی از فهرستِ فعلی را در جعبهٔ متن می‌گذارد.
   const surprise = () => {
     if (!list.length) return
     const at = Math.floor(Math.random() * list.length)
@@ -98,6 +100,7 @@ export default function IdeasPage() {
     const r = await act.run(() => api.post<BankIdea>(`/ideas/${i.key}/mark`, p))
     if (r) q.reload()
   }
+  // جعبهٔ جست‌وجو و فیلترها را خالی می‌کند.
   const clearAll = () => {
     setText('')
     setCategory('')
@@ -285,7 +288,7 @@ function StartPanel({ idea, onClose, onStarted }: { idea: BankIdea; onClose: () 
   const list = (pages.data ?? []).filter((p) => p.status === 'active')
   const useLook = mode === 'new' || ownLook
   const ready = (mode === 'new' ? pageName.trim() : pageId) && (!useLook || look.style_key)
-  /** به مرحله یا مسیرِ بعدی می‌رود. */
+  /** از روی ایده یک سریالِ تازه شروع می‌کند (در صفحهٔ تازه یا صفحهٔ موجود، با ظاهرِ انتخابی). */
   const go = async () => {
     const body: Record<string, unknown> = { language, episodes: episodes ?? idea.episodes }
     if (mode === 'new') body.page_name = pageName.trim()

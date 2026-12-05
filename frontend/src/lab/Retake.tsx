@@ -32,6 +32,7 @@ function Result({ retake, onChanged }: { retake: VideoRetake; onChanged: () => v
   const [side, setSide] = useState<'after' | 'before'>('after')
   const v = retake.seam.verify
   const url = side === 'after' ? retake.result?.url : source.data?.url
+  // پس از تأیید، ویدئو را به نسخهٔ پیش از بازسازیِ آن تکه برمی‌گرداند.
   const revert = async () => {
     if (!(await confirm({ title: s('rt.revert'), message: s('rt.revert_confirm'), confirmLabel: s('rt.revert') }))) return
     await act.run(async () => { await api.post(`/video-retakes/${retake.id}/revert`, {}); onChanged() }, { success: s('rt.reverted') })
@@ -104,6 +105,7 @@ export function RetakePanel({ episodeId }: { episodeId: number }) {
   else if (generated && (start < 0.1 || (dur && end > dur - 0.1))) problem = s('rt.err_edge')
   else if (dur && start >= dur) problem = s('rt.err_outside')
   else if (mode === 'replace' && !audioAsset) problem = s('rt.err_audio')
+  // زمانِ فعلیِ پخشِ ویدئو را (با یک رقمِ اعشار) به‌عنوانِ آغاز یا پایانِ تکه برمی‌دارد.
   const takeTime = (which: 'start' | 'end') => {
     const t = Math.round((videoRef.current?.currentTime ?? 0) * 10) / 10
     if (which === 'start') setStart(t)

@@ -8,8 +8,8 @@
 |---|---|
 | `instai-server.sh` | نصب/به‌روزرسانی/شروع/توقف/وضعیت؛ هر مرحله پیش از انجام می‌بیند چه چیزی از قبل هست (بی‌خطر برای اجرای دوباره) |
 | `instai-web.service` | سرورِ وب با سقفِ ۴۰۰ مگابایت حافظه، ۵۰٪ پردازنده، `Nice=10` و کاربرِ جدا |
-| `instai-insight-*.service/.timer` | سه کارِ زمان‌بندی‌شدهٔ nm_insight: هشدار/یادآوری (هر ۵ دقیقه؛ پیش‌فرض خاموش)، تحلیل و پاک‌سازیِ شبانه (۰۳:۲۰)، به‌روزرسانیِ پایگاهِ شهر/کشور (ماهی یک بار) |
-| `nginx-instai.conf` | الگوی یک vhost روی پورتِ ۸۷۷۰ با https و ورودِ رمزدار (فقط یک بلوکِ تازه؛ vhostهای دیگر دست نمی‌خورند) |
+| `instai-insight-*.service/.timer` | کارهای زمان‌بندی‌شدهٔ nm_insight: هشدار/یادآوری (هر ۵ دقیقه؛ پیش‌فرض خاموش)، تحلیل و پاک‌سازیِ شبانه (۰۳:۲۰)، و (فقط روی سروری که فایلِ GeoIP مشترک ندارد) به‌روزرسانیِ ماهانهٔ پایگاهِ شهر/کشور؛ وقتی `/var/lib/nm-insight-geoip/dbip-city-lite.mmdb` هست یک تایمرِ سرور-سراسری (`nm-insight-geoip.timer`) آن را برای همهٔ پروژه‌ها تازه می‌کند و این دو واحد برداشته می‌شوند |
+| `nginx-instai.conf` | الگوی یک vhost روی پورتِ ۸۷۷۰ با https و ورودِ رمزدار (فقط یک بلوکِ تازه؛ vhostهای دیگر دست نمی‌خورند)؛ از ۰٫۲۵٫۲: `http://` به https برمی‌گردد و صفحهٔ ۴۰۱ فارسی است |
 | `instai.env.example` | الگوی `/etc/instai/instai.env`؛ رازی در آن نیست |
 
 ## نصبِ اول (با کاربرِ root)
@@ -18,7 +18,7 @@
 INSTAI_SRC=/مسیر/کلونِ-git  INSTAI_PUBLIC_HOST=آدرسِ-سرور  bash deploy/server/instai-server.sh install
 ```
 
-پیش‌نیاز: بستهٔ `nm_insight` (فایلِ wheel؛ مسیرِ پیش‌فرض `/opt/nm-insight/dist/nm_insight-1.1.0-py3-none-any.whl`، با `NM_INSIGHT_WHEEL` عوض می‌شود)، کمتر از ۱٫۵ گیگابایت جای خالی روی `/opt` نباشد، Python 3 با `venv`، nginxِ aaPanel، و (اختیاری) Redis روی `127.0.0.1:6379`.
+پیش‌نیاز: بستهٔ `nm_insight` (فایلِ wheel؛ مسیرِ پیش‌فرض: تازه‌ترین `/opt/nm-insight/dist/nm_insight-*-py3-none-any.whl` (باید ≥ ۱٫۱٫۱ باشد)، با `NM_INSIGHT_WHEEL` عوض می‌شود)، کمتر از ۱٫۵ گیگابایت جای خالی روی `/opt` نباشد، Python 3 با `venv`، nginxِ aaPanel، و (اختیاری) Redis روی `127.0.0.1:6379`.
 رمزها در پایان در `/root/instai-credentials.txt` (فقط root) نوشته می‌شود؛ هیچ رمزی در git نمی‌رود.
 
 ## به‌روزرسانی و توقف

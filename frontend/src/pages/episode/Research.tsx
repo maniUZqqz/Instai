@@ -104,6 +104,7 @@ export function Versions({ ep, onRestored }: { ep: Episode; onRestored: (e: Epis
   const confirm = useConfirm()
   const q = useQuery<EpisodeVersion[]>(`/episodes/${ep.id}/versions`)
   const act = useAction()
+  // پس از تأیید یک نسخهٔ قدیمیِ فیلم‌نامه/پژوهش را برمی‌گرداند.
   const restore = async (v: EpisodeVersion) => {
     if (!(await confirm({ message: t(v.kind === 'script' ? 'ver.restore_script' : 'ver.restore_board'), confirmLabel: t('ver.restore') }))) return
     const e = await act.run(() => api.post<Episode>(`/episodes/${ep.id}/restore-version`, { version: v.id }), { success: t('ver.restored') })

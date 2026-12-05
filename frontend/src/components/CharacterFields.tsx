@@ -26,6 +26,7 @@ export function CharacterFields({ value, onChange, extended, children }: { value
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<CharDraft>) => onChange({ ...value, ...patch })
   const voice = value.voice ?? {}
+  // فقط بخشی از تنظیمِ صدای شخصیت را عوض می‌کند و بقیه را نگه می‌دارد.
   const setVoice = (patch: Partial<CharacterVoice>) => set({ voice: { ...voice, ...patch } })
   return (
     <div className="stack">

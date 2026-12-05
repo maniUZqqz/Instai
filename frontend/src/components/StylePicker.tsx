@@ -66,6 +66,7 @@ export function StyleFilters({ styles, f, name }: { styles: StylePreset[]; f: Re
   const { t, lang } = useI18n()
   const lib = useLibrary()
   const groups = lib.data?.groups ?? []
+  // شمارِ سبک‌های یک گروه.
   const counts = (k: string) => styles.filter((s) => s.group === k).length
   return (
     <div className="stack-sm">

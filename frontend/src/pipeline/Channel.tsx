@@ -63,11 +63,14 @@ export function ChannelTab({ seriesId, page }: { seriesId: number; page: PageDet
   if (!q.data || !conv.data || slate === null) return <Loading />
   const p = q.data
   const ch = p.channel
+  // یک درخواستِ PUT می‌فرستد و پاسخ را به‌عنوانِ دادهٔ فعلی می‌نشاند.
   const put = async (body: Record<string, unknown>) => { const d = await act.run(() => api.put<Payload>(`/series/${seriesId}/channel`, body)); if (d) q.setData(d); return d }
   /** یک درخواستِ POST می‌فرستد. */
   const post = async (path: string, body: unknown = {}) => { const d = await act.run(() => api.post<Payload>(`/series/${seriesId}/channel/${path}`, body)); if (d) { q.setData(d); if (path === 'template') chars.reload() } }
   const dirty = JSON.stringify(slate) !== JSON.stringify(ch.slate)
+  // یک ستونِ یک ردیفِ جدولِ برنامه را عوض می‌کند.
   const setRow = (i: number, k: keyof Row, v: unknown) => setSlate(slate.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
+  // متن را با ویرگول فارسی/لاتین یا خطِ جدید به تکه‌های خالی‌نشده می‌شکند.
   const split = (s: string) => s.split(/[،,\n]/).map((x) => x.trim()).filter(Boolean)
   const row = slate[sel - 1]
   /** مشکل‌های مربوط به یک مورد را برمی‌گرداند. */

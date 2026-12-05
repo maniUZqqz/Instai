@@ -37,6 +37,7 @@ export function DeliveryCard({ pubId, caption, tags, savedAt }: { pubId: number;
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pubId, caption, tagKey, savedAt])
+  // متنِ یک نکته (با دو زبان) به زبانِ رابط.
   const say = (n: { fa: string; en: string }) => (lang === 'en' ? n.en : n.fa)
   // pixel sizes and frame rates: the reader's digits, without a thousands separator (1080, not 1,080)
   const plain = (n: number) => n.toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-US', { useGrouping: false })

@@ -8,6 +8,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0001_initial» (برنامهٔ pages): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ خودکارِ Django است و دستی عوض نمی‌شود."""
 
     initial = True
 

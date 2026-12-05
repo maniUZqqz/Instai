@@ -1,3 +1,4 @@
+# فارسی: هشدار و یادآوریِ nm_insight (پیش‌فرض خاموش؛ فقط اگر مالک در ادمین روشن کند چیزی می‌فرستد).
 # nm_insight: Telegram alerts + abandoned-cart reminders. Both stay OFF until the owner turns them on in the admin settings page.
 [Unit]
 Description=InstAI nm_insight alerts and reminders

@@ -66,10 +66,12 @@ const BASE_COMPOSITIONS: CompositionDef[] = [
     descEn: 'A big title with a subtitle and an accent bar; the way it enters (pop, slide, typewriter ...) comes from the chosen style and theme.',
     file: 'compositions/TitleCard.tsx',
     component: TitleCard,
+    // مقدارهای نمونهٔ پیش‌فرضِ این ترکیب به زبانِ داده‌شده (فارسی یا انگلیسی).
     defaults: (lang) =>
       lang === 'fa'
         ? { title: 'عنوان ویدیوی شما', subtitle: 'یک زیرعنوان کوتاه و روشن', kicker: 'قسمت ۱', animation: 'auto' }
         : { title: 'Your video title', subtitle: 'A short, clear subtitle', kicker: 'Episode 1', animation: 'auto' },
+    // طولِ این ترکیب بر حسبِ فریم از روی ورودی‌ها و نرخِ فریم.
     duration: (p: TitleCardProps, fps) => titleCardDuration(p, fps),
     fields: [
       { key: 'kicker', type: 'text', fa: 'سرتیتر کوچک', en: 'Kicker' },
@@ -87,10 +89,12 @@ const BASE_COMPOSITIONS: CompositionDef[] = [
     descEn: 'The script appears word by word; the beat and the way each word enters come from the style. Put an important word between stars: *important*.',
     file: 'compositions/KineticText.tsx',
     component: KineticText,
+    // مقدارهای نمونهٔ پیش‌فرضِ این ترکیب به زبانِ داده‌شده (فارسی یا انگلیسی).
     defaults: (lang) =>
       lang === 'fa'
         ? { lines: ['*یک* ایده، *یک* ویدیو', 'هر کلمه با ضرب‌آهنگ سبک انتخاب‌شده می‌آید', 'متن را عوض کنید و *پیش‌نمایش* را ببینید'] }
         : { lines: ['*One* idea, *one* video', 'every word enters with the beat of the chosen style', 'change the text and watch the *preview*'] },
+    // طولِ این ترکیب بر حسبِ فریم از روی ورودی‌ها و نرخِ فریم.
     duration: (p: KineticTextProps, fps) => kineticDuration(p, fps),
     fields: [{ key: 'lines', type: 'lines', fa: 'متن (هر خط = یک صحنه؛ کلمهٔ مهم: *کلمه*)', en: 'Text (one line per screen; important word: *word*)' }],
   },
@@ -103,10 +107,12 @@ const BASE_COMPOSITIONS: CompositionDef[] = [
     descEn: 'A topic, then one card per step with a number, a title and a sentence, a progress bar and a closing line.',
     file: 'compositions/Explainer.tsx',
     component: Explainer,
+    // مقدارهای نمونهٔ پیش‌فرضِ این ترکیب به زبانِ داده‌شده (فارسی یا انگلیسی).
     defaults: (lang) =>
       lang === 'fa'
         ? { title: 'چطور کار می‌کند؟', steps: [{ title: 'یک سبک انتخاب کنید', body: 'سبک رنگ، حرکت و حس ویدیو را تعیین می‌کند.' }, { title: 'متن را بنویسید', body: 'عنوان، مرحله‌ها و جملهٔ پایانی را وارد کنید.' }, { title: 'پیش‌نمایش و ساخت', body: 'اول پیش‌نمایش را ببینید، بعد ویدیو را بسازید.' }], outro: 'همین‌قدر ساده' }
         : { title: 'How does it work?', steps: [{ title: 'Pick a style', body: 'The style sets the colour, the motion and the feel.' }, { title: 'Write the text', body: 'Enter the title, the steps and the closing line.' }, { title: 'Preview and render', body: 'Watch the preview first, then make the video.' }], outro: 'It is that simple' },
+    // طولِ این ترکیب بر حسبِ فریم از روی ورودی‌ها و نرخِ فریم.
     duration: (p: ExplainerProps, fps) => explainerDuration(p, fps),
     fields: [
       { key: 'title', type: 'text', fa: 'موضوع', en: 'Topic' },
@@ -123,7 +129,9 @@ const BASE_COMPOSITIONS: CompositionDef[] = [
     descEn: 'A speaker bar that slides in from the side; with "no backdrop" it can be placed over another video.',
     file: 'compositions/LowerThird.tsx',
     component: LowerThird,
+    // مقدارهای نمونهٔ پیش‌فرضِ این ترکیب به زبانِ داده‌شده (فارسی یا انگلیسی).
     defaults: (lang) => (lang === 'fa' ? { name: 'نام و نام‌خانوادگی', role: 'سمت یا عنوان', backdrop: true } : { name: 'Full name', role: 'Role or title', backdrop: true }),
+    // طولِ این ترکیب بر حسبِ فریم از روی ورودی‌ها و نرخِ فریم.
     duration: (p: LowerThirdProps, fps) => lowerThirdDuration(p, fps),
     fields: [
       { key: 'name', type: 'text', fa: 'نام', en: 'Name' },
@@ -148,6 +156,7 @@ function oneSpec(def: ComponentDef, p: SceneProps): Record<string, any> {
 
 /** ترکیبِ مربوط به یک صحنهٔ برنامه را از شناسهٔ مؤلفه می‌سازد. */
 function sceneComposition(def: ComponentDef): CompositionDef {
+  // کامپوننتِ ترکیبِ این صحنه: ورودی‌ها را به پخش‌کنندهٔ طرحِ صحنه (ScenePlayer) می‌دهد.
   const component: React.FC<any> = (p: SceneProps) => React.createElement(ScenePlan, { kit: normalizeKit(p.kit), size: p.size, fontBase: p.fontBase, spec: oneSpec(def, p) as any })
   component.displayName = def.id
   return {
@@ -159,7 +168,9 @@ function sceneComposition(def: ComponentDef): CompositionDef {
     descEn: def.descEn,
     file: 'components/ScenePlan.tsx',
     component,
+    // مقدارهای نمونهٔ پیش‌فرضِ این صحنه از تعریفِ خودش.
     defaults: (lang) => def.sample(lang),
+    // طولِ ترکیب (فریم) از روی طرحِ صحنه، کیت و اندازه.
     duration: (p: SceneProps, fps) => planMeta({ kit: normalizeKit(p.kit), size: p.size, spec: { ...oneSpec(def, p), fps } as any }).durationInFrames,
     fields: def.fields,
     component_def: def,
@@ -180,7 +191,9 @@ const PLAN_COMPOSITION: CompositionDef = {
   descEn: 'A multi-scene video from a JSON plan - the very plan that is written for the «motion graphics» shots of episodes. Every scene is one ready-made component and takes its colours and motion from the style.',
   file: 'components/ScenePlan.tsx',
   component: ScenePlan as unknown as React.FC<any>,
+  // مقدارهای نمونهٔ پیش‌فرض: یک طرحِ صحنهٔ نمونه به زبانِ داده‌شده.
   defaults: (lang) => ({ spec: samplePlan(lang) }),
+  // طولِ ترکیب (فریم) از روی طرحِ صحنه، کیت و اندازه.
   duration: (p: any, fps) => planMeta({ kit: normalizeKit(p.kit), size: p.size, spec: { ...(p.spec ?? {}), fps } }).durationInFrames,
   fields: [{ key: 'spec', type: 'json', fa: 'طرح صحنه (JSON)', en: 'Scene plan (JSON)' }],
 }

@@ -239,6 +239,7 @@ function StyleEditor({ draft, onClose, onSaved }: { draft: StyleDraft; onClose: 
   const [d, setD] = useState<StyleDraft>(draft)
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<StyleDraft>) => setD((x) => ({ ...x, ...p }))
+  // یک بخشِ تنظیمِ ساخت (gen) را در پیش‌نویسِ سبک عوض می‌کند.
   const setGen = (p: Partial<StyleDraft['gen']>) => setD((x) => ({ ...x, gen: { ...x.gen, ...p } }))
   const isNew = !draft.key
   const valid = (d.name_fa.trim() || d.name_en.trim()) && d.image_positive.trim()
@@ -384,6 +385,7 @@ function ThemeEditor({ draft, onClose, onSaved }: { draft: ThemeDraft; onClose: 
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<ThemeDraft>) => setD((x) => ({ ...x, ...p }))
   const ty = d.typography
+  // یک بخشِ تایپوگرافی را در پیش‌نویسِ تم عوض می‌کند.
   const setTy = (p: Partial<typeof ty>) => setD((x) => ({ ...x, typography: { ...x.typography, ...p } }))
   const isNew = !draft.key
   const V = lib.data?.typography
@@ -392,6 +394,7 @@ function ThemeEditor({ draft, onClose, onSaved }: { draft: ThemeDraft; onClose: 
     const r = await act.run(() => (isNew ? api.post<ThemePreset>('/library/theme', d) : api.patch<ThemePreset>(`/library/theme/${draft.key}`, d)), { success: t('common.saved') })
     if (r) onSaved(r.key)
   }
+  // فهرستِ رشته‌ها را به گزینه‌های {value,label} برای Select تبدیل می‌کند.
   const opt = (xs: string[] | undefined) => (xs ?? []).map((x) => ({ value: x, label: x }))
   return (
     <Card title={isNew ? t('lib.new_theme') : t('lib.edit_theme')} actions={<Button size="sm" variant="ghost" onClick={onClose}>{t('common.cancel')}</Button>}>
@@ -481,6 +484,7 @@ function TemplateEditor({ draft, onClose, onSaved }: { draft: DevTemplate; onClo
   const [d, setD] = useState<DevTemplate>({ ...draft, steps: draft.steps.filter((s) => !FIXED_KINDS.includes(s.kind)) })
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (p: Partial<DevTemplate>) => setD((x) => ({ ...x, ...p }))
+  // یک گامِ قالب را با تغییرِ جزئی به‌روز می‌کند.
   const setStep = (i: number, p: Partial<TemplateStep>) => set({ steps: d.steps.map((s, j) => (j === i ? { ...s, ...p, params: { ...s.params, ...(p.params ?? {}) } } : s)) })
   /** ترتیبِ مورد را جابه‌جا می‌کند. */
   const move = (i: number, dir: -1 | 1) => {
@@ -491,6 +495,7 @@ function TemplateEditor({ draft, onClose, onSaved }: { draft: DevTemplate; onClo
     set({ steps })
   }
   const [kind, setKind] = useState<StepKind>('brainstorm')
+  // یک گامِ خالیِ تازه به قالب می‌افزاید.
   const addStep = () => set({ steps: [...d.steps, { key: '', kind, title_fa: '', title_en: '', help_fa: '', help_en: '', params: kind === 'brainstorm' ? { lens: 'series_concept', count: 6 } : kind === 'research' ? { mode: 'topic' } : {} }] })
   const isNew = !draft.key
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */

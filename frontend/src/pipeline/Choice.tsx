@@ -64,6 +64,7 @@ export function ChoiceListTab() {
     const s = await act.run(() => api.post<Story>(`/pages/${page.id}/choice-stories`, { ...f, language: page.languages[0] ?? 'fa' }))
     if (s) nav(`/choice/${s.id}`)
   }
+  // یک داستانِ انتخابی را از روی قالبِ داده‌شده می‌سازد.
   const startFrom = async (key: string) => {
     const s = await act.run(() => api.post<Story>(`/pages/${page.id}/choice-stories`, { template: key }))
     if (s) nav(`/choice/${s.id}`)
@@ -121,6 +122,7 @@ export default function ChoiceEditor() {
   const [sel, setSel] = useState<string>('')
   const [instruction, setInstruction] = useState('')
   const [previews, setPreviews] = useState<Record<string, string>>({})
+  // هم داستان و هم گزارش را دوباره می‌خواند.
   const reloadAll = () => { q.reload(); rep.reload() }
   const planJob = useJobRunner({ onFinished: reloadAll })
   const capJob = useJobRunner({ onFinished: reloadAll })
@@ -130,6 +132,7 @@ export default function ChoiceEditor() {
   const story = q.data
   const nodes = story?.graph?.nodes ?? []
   useEffect(() => { if (nodes.length && !nodes.find((x) => x.id === sel)) setSel(nodes[0].id) }, [nodes.length]) // eslint-disable-line react-hooks/exhaustive-deps
+  // نقشهٔ «شناسه ← گره» برای دسترسیِ سریع به گره‌ها.
   const byId = useMemo(() => Object.fromEntries(nodes.map((x) => [x.id, x])), [nodes])
   if (q.error && !story) return <ErrorState error={q.error} onRetry={q.reload} />
   if (!story) return <Loading />
@@ -139,9 +142,10 @@ export default function ChoiceEditor() {
   const errNodes = new Set((v?.errors ?? []).map((i) => i.node))
   /** یک درخواستِ POST می‌فرستد. */
   const post = async (path: string, body: unknown = {}) => { const s = await act.run(() => api.post<Story>(`/choice-stories/${story.id}${path}`, body)); if (s) { q.setData(s); rep.reload() } return s }
+  // یک عملیاتِ ویرایش (افزودن، حذف، جابه‌جایی ...) را به API ِ گره‌ها می‌فرستد.
   const op = (body: Record<string, unknown>) => post('/ops', body)
   const cur = byId[sel]
-  /** مقدارِ عددی را می‌خواند. */
+  /** شمارهٔ یک گره (اگر گره نبود ۰). */
   const num = (nid: string) => byId[nid]?.number ?? 0
   return (
     <div className="stack">
@@ -227,6 +231,7 @@ function GraphMap({ nodes, layout, sel, onSel, errNodes }: { nodes: Node[]; layo
   const pos = layout.positions
   const W = PAD * 2 + layout.columns * CW
   const H = PAD * 2 + Math.max(layout.rows, 1) * RH
+  // مختصاتِ (x, y) یک گره در نقشهٔ داستان از روی ستون و ردیفش.
   const xy = (id: string) => ({ x: PAD + (pos[id]?.[0] ?? 0) * CW, y: PAD + (pos[id]?.[1] ?? 0) * RH })
   return (
     <div style={{ overflowX: 'auto' }} dir="ltr">
@@ -262,10 +267,12 @@ function PostEditor({ story, node, nodes, opts, issues, op, busy, img, setImg, c
   const targets = nodes.filter((x) => x.id !== node.id).map((x) => ({ value: x.id, label: `${n(x.number)} · ${x.title || x.id}` }))
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => op({ op: 'update_node', id: node.id, fields: { title: d.title, text: d.text, ending: d.ending, kind: d.kind === 'ending' || d.ending ? 'ending' : d.kind === 'start' ? 'start' : 'story', caption: d.caption, scene: d.scene, hashtags: d.hashtags.split(/\s+/).filter(Boolean) } })
+  // پیش‌نمایشِ پستِ این گره را از سرور می‌گیرد و نشان می‌دهد.
   const preview = async () => {
     setImgBusy(true); setImgErr('')
     try { const r = await api.get<{ url: string }>(`/choice-stories/${story.id}/posts/${node.id}/preview`); setImg(r.url + '?t=' + Date.now()) } catch (e) { setImgErr((e as Error).message) } finally { setImgBusy(false) }
   }
+  // یک کلیدِ صحنهٔ گره را عوض می‌کند و بقیه را نگه می‌دارد.
   const sc = (k: string, v: unknown) => setD({ ...d, scene: { ...d.scene, [k]: v } })
   return (
     <Card title={`${L('پست', 'Post')} ${n(node.number)}${node.title ? ' · ' + node.title : ''}`} actions={issues.length > 0 ? <Badge tone="err">{n(issues.length)}</Badge> : undefined}>

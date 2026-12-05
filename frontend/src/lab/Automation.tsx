@@ -168,7 +168,9 @@ function AutoPublish({ info, onChanged }: { info: AutomationInfo; onChanged: () 
   const act = useAction()
   const [typed, setTyped] = useState('')
   const ap = info.auto_publish
+  // انتشارِ خودکارِ این صفحه را روشن می‌کند.
   const enable = () => act.run(async () => { await api.post(`/pages/${info.page}/auto-publish`, { enable: true, confirm: typed }); setTyped(''); onChanged() }, { success: s('au.ap_enabled') })
+  // انتشارِ خودکارِ این صفحه را خاموش می‌کند.
   const disable = () => act.run(async () => { await api.post(`/pages/${info.page}/auto-publish`, { enable: false }); onChanged() }, { success: s('au.ap_disabled') })
   return (
     <Card title={s('au.ap_title')}>
@@ -211,6 +213,7 @@ function TargetCard({ id, onChanged }: { id: number; onChanged: () => void }) {
   const enabled = draft.enabled ?? t.enabled
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { await api.patch(`/targets/${id}`, draft); setDraft({}); q.reload(); onChanged() }, { success: s('au.target_saved') })
+  // یک کلیدِ تنظیمِ انتشار را در پیش‌نویس عوض می‌کند.
   const setCfg = (k: string, v: unknown) => setDraft({ ...draft, config: { ...(draft.config ?? {}), [k]: v } })
   return (
     <div className="card flat stack-sm" data-testid={`target-${id}`}>
@@ -278,7 +281,9 @@ function Publications({ page }: { page: PageLite }) {
   /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner<Record<string, any>>({ onFinished: () => list.reload() })
   const act = useAction()
+  // بسته‌ی انتشارِ یک مورد را (ویدئو، کاور، کپشن) به‌صورتِ کارِ پس‌زمینه می‌سازد.
   const exportPkg = (p: PublicationRow) => runner.start(async () => api.post<{ job: Job }>(`/publications/${p.id}/export`, {}))
+  // پس از تأیید، یک مورد را منتشر می‌کند و فهرست را تازه می‌کند.
   const publish = async (p: PublicationRow) => {
     if (!(await confirm({ title: s('au.pub_publish'), message: s('au.pub_confirm', { title: p.episode_title }), confirmLabel: s('au.pub_publish'), danger: true }))) return
     await act.run(async () => { await runner.start(async () => api.post<{ job: Job }>(`/publications/${p.id}/publish`, { confirm: true })) })
@@ -323,7 +328,7 @@ function PageAutomation({ page }: { page: PageLite }) {
   const sched = useQuery<ScheduleInfo>(`/pages/${page.id}/schedule`)
   const act = useAction()
   const [last, setLast] = useState<number | null>(null)
-  /** یک گامِ زمان‌سنج (بازخوانی یا به‌روزرسانیِ نمایش). */
+  /** یک دورِ انتشارِ خودکار را همین الان اجرا می‌کند و شمارِ کارهای انجام‌شده را نشان می‌دهد. */
   const tick = () => act.run(async () => { const r = await api.post<{ actions: unknown[] }>('/automation/tick', {}); setLast(r.actions.length); q.reload(); sched.reload() })
   /** داده را دوباره از سرور می‌خواند. */
   const reload = () => { q.reload(); sched.reload() }

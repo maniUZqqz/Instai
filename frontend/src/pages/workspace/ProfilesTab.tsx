@@ -29,6 +29,7 @@ export function ProfilesTab() {
   useEffect(() => setDrafts({}), [page.updated_at])
   if (fm.error) return <ErrorState error={fm.error} />
   if (!fm.data) return <Loading />
+  // آیا پیش‌نویسِ این نوعِ پروفایل با نسخهٔ ذخیره‌شده فرق دارد؟
   const isDirty = (k: ProfileKind) => drafts[k] !== undefined && JSON.stringify(drafts[k]) !== JSON.stringify(page.profiles[k])
   return (
     <div className="stack">
@@ -197,6 +198,7 @@ function ColorList({ label, value, onChange }: { label: string; value: string[];
 function VisualForm({ draft, set, formats, pageId }: FormProps & { formats: Formats; pageId: number }) {
   const { t } = useI18n()
   const sub = draft.subtitle ?? {}
+  // یک بخشِ تنظیمِ زیرنویس را عوض می‌کند و بقیه را نگه می‌دارد.
   const setSub = (patch: Draft) => set({ subtitle: { ...sub, ...patch } })
   const lib = useLibrary()
   void formats
@@ -424,6 +426,7 @@ function TemplatesCard({ kind, draft, page, setPage }: { kind: ProfileKind; draf
   const [name, setName] = useState('')
   const [pick, setPick] = useState('')
   const act = useAction()
+  // پیش‌نویسِ فعلی را با نامِ واردشده به‌عنوانِ قالبِ تازه ذخیره می‌کند.
   const saveTpl = async () => {
     const r = await act.run(() => api.post<ProfileTemplate>('/profile-templates', { kind, name: name.trim(), data: draft }), { success: t('tpl.saved') })
     if (r) {

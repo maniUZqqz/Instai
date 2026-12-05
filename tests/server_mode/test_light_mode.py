@@ -86,21 +86,59 @@ def test_the_page_carries_the_banner_script(web):
 
 
 def test_the_worker_sentence_marker_still_matches_the_ui_text():
-    """نوار، جملهٔ «کارگر اجرا نیست؛ START.bat را اجرا کنید» را با نشانهٔ `START.bat` پیدا و عوض می‌کند. اگر کسی متنِ رابط (`dash.worker_down`) را بی‌این نشانه
-    عوض کند، این آزمون می‌شکند تا نوار از کار نیفتد؛ و متنِ جایگزین از `/api/system/mode` می‌آید."""
+    """نوار فقط جمله‌های شناخته‌شدهٔ رابط را عوض می‌کند (`RULES` در banner.js)؛ این آزمون می‌سنجد که متنِ هر قاعده دقیقاً همان متنِ رابط
+    (`dash.worker_down`، `mon.worker_down`، `rm.setup.auto` در frontend/src/i18n) است؛ اگر کسی متنِ رابط را عوض کند می‌شکند تا نوار بی‌صدا از کار نیفتد.
+    متنِ جایگزینِ جملهٔ کارگر از `/api/system/mode` می‌آید."""
     import re
     from pathlib import Path
 
     from django.conf import settings
 
     base = Path(settings.BASE_DIR)
-    fa = (base / "frontend" / "src" / "i18n" / "fa.ts").read_text(encoding="utf-8")
+    i18n = base / "frontend" / "src" / "i18n"
+    fa = (i18n / "fa.ts").read_text(encoding="utf-8") + (i18n / "packs" / "remotion.ts").read_text(encoding="utf-8")
+    js = (base / "instai" / "static" / "light" / "banner.js").read_text(encoding="utf-8")
+    rules = re.findall(r"\{ fa: '([^']+)', en: '([^']+)', exact: (true|false)", js)
+    assert len(rules) == 2
+    for fa_text, en_text, _ in rules:
+        assert fa_text in fa, fa_text
+        assert "START.bat" in fa_text and "START.bat" in en_text
     for key in ("dash.worker_down", "mon.worker_down"):
         line = re.search(r"'" + re.escape(key) + r"':\s*'([^']*)'", fa)
-        assert line and "START.bat" in line.group(1), key
-    js = (base / "instai" / "static" / "light" / "banner.js").read_text(encoding="utf-8")
-    assert "var WORKER_MARK = 'START.bat'" in js
+        assert line and line.group(1) == rules[0][0], key
+    assert "WORKER_MARK" not in js, "the old blanket replacement of every text that mentions START.bat must not come back"
     from instai.core import lightmode
 
     p = lightmode.mode_payload()
     assert "START.bat" not in p["worker_fa"] and PHRASE in p["worker_fa"] and "graphics computer" in p["worker_en"]
+
+
+def test_the_banner_replaces_only_the_known_sentences_in_a_fake_browser():
+    """banner.js زیرِ Node با یک DOM ساختگی: جملهٔ کارگر و توضیحِ Remotion عوض می‌شوند، یک خطِ «چه چیزی تازه است» و پیامِ خطای شبکه که «START.bat» دارند دست نمی‌خورند."""
+    import json
+    import shutil
+    import subprocess
+    from pathlib import Path
+
+    import pytest
+
+    if shutil.which("node") is None:
+        pytest.skip("node is not installed")
+    harness = Path(__file__).parent / "banner_harness.js"
+    banner = Path(__file__).resolve().parents[2] / "instai" / "static" / "light" / "banner.js"
+    worker = "کارگر اجرا نیست؛ START.bat را اجرا کنید. تا آن موقع هیچ کاری پیش نمی‌رود."
+    changelog = "روی رایانهٔ مالک (`START.bat`) هیچ‌چیز عوض نشده است."
+    network = "ارتباط با برنامه برقرار نشد. مطمئن شوید InstAI در حال اجراست (START.bat) و دوباره امتحان کنید."
+    remotion = "نصب خودکار با هر بار START.bat شروع می‌شود (روشن). چیزی لازم نیست دستی نصب کنید؛ اینجا فقط پیشرفتش را می‌بینید."
+    out = subprocess.run(["node", str(harness), str(banner), json.dumps({"nodes": [worker, changelog, network, remotion, "متنِ بی‌ربط"]})],
+                         capture_output=True, text=True, timeout=60, encoding="utf-8")
+    assert out.returncode == 0, out.stderr
+    got = json.loads(out.stdout)
+    assert got[0].startswith("حالتِ سبکِ سرور: اینجا کارگر اجرا نمی")
+    assert got[1] == changelog and got[2] == network and got[4] == "متنِ بی‌ربط"
+    assert got[3].startswith("حالتِ سبکِ سرور: ساختِ ویدئو با Remotion")
+    en = subprocess.run(["node", str(harness), str(banner), json.dumps({"lang": "en", "nodes": [
+        "The worker is not running; start START.bat. Nothing progresses until then.", "Cannot reach InstAI. Make sure it is running (START.bat) and try again."]})],
+                        capture_output=True, text=True, timeout=60, encoding="utf-8")
+    got_en = json.loads(en.stdout)
+    assert got_en[0].startswith("Light server mode: no worker runs here") and got_en[1].startswith("Cannot reach InstAI")

@@ -33,6 +33,7 @@ const Title: React.FC<{ text?: string; w: number; max?: number }> = ({ text, w, 
 
 // ───────────────────────────────────────────── bar chart
 
+// ستونِ یک نمودارِ میله‌ای: برچسب، مقدار و نسبتِ آن به بیشینه.
 const BarCol: React.FC<{ i: number; n: number; label: string; value: number; max: number; unit: string; colW: number; h: number; delay: number; show: boolean }> = ({ i, n, label, value, max, unit, colW, h, delay, show }) => {
   const ctx = useCtx();
   const { u, faDigits, fps } = ctx;
@@ -98,6 +99,7 @@ const BarChart: SC = ({ sc }) => {
 
 // ───────────────────────────────────────────── line chart
 
+// ترکیبِ «نمودارِ خطی»: نقطه‌ها به‌ترتیب (راست‌به‌چپ در متنِ فارسی) رسم می‌شوند.
 const LineChart: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, fps, rtl, faDigits } = ctx;
@@ -108,7 +110,9 @@ const LineChart: SC = ({ sc }) => {
   const w = a.w - 70, h = Math.min(a.h * 0.38, 560);
   const vals = pts.map((p) => p.value);
   const lo = Math.min(0, ...vals), hi = Math.max(1, ...vals) * 1.12;
+  // مختصاتِ افقیِ نقطهٔ شمارهٔ i روی عرضِ نمودار (در راست‌به‌چپ معکوس).
   const px = (i: number) => (pts.length < 2 ? 0.5 : rtl ? 1 - i / (pts.length - 1) : i / (pts.length - 1)) * w;
+  // مختصاتِ عمودیِ یک مقدار روی ارتفاعِ نمودار (بزرگ‌تر ⇐ بالاتر).
   const py = (v: number) => h - ((v - lo) / (hi - lo || 1)) * h;
   const g = useGrow(Math.round(fps * 0.5), Math.round(fps * 1.6));
   const d = pts.map((p, i) => `${i ? "L" : "M"}${px(i).toFixed(1)} ${py(p.value).toFixed(1)}`).join(" ");
@@ -162,6 +166,7 @@ const LineChart: SC = ({ sc }) => {
 
 // ───────────────────────────────────────────── donut / pie
 
+// ترکیبِ «نمودارِ دونات» با سهمِ هر بخش.
 const Donut: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, fps, faDigits, rtl } = ctx;
@@ -213,6 +218,7 @@ const Donut: SC = ({ sc }) => {
 
 // ───────────────────────────────────────────── counters (count-up numbers with a unit)
 
+// یک شمارنده: عددِ بالاشونده تا مقدار، با واحد و برچسب.
 const CounterItem: React.FC<{ value: number; decimals: number; unit: string; label: string; delay: number; big: number; w: number; i: number }> = ({ value, decimals, unit, label, delay, big, w, i }) => {
   const ctx = useCtx();
   const { u, fps, faDigits } = ctx;
@@ -257,6 +263,7 @@ const Counter: SC = ({ sc }) => {
 };
 // ───────────────────────────────────────────── before / after split
 
+// ترکیبِ «قبل و بعد»: دو پنل با عنوانِ هر کدام.
 const BeforeAfter: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, fps, pal, rtl, style } = ctx;
@@ -268,6 +275,7 @@ const BeforeAfter: SC = ({ sc }) => {
   const split = t * 100;
   const bl = String(sc.before_label ?? (rtl ? "قبل" : "Before")), al = String(sc.after_label ?? (rtl ? "بعد" : "After"));
   const accent = col(pal, "accent");
+  // یک پنلِ قبل/بعد با متن، تصویر و رنگ‌های داده‌شده.
   const panel = (txt: string, img: string | null, bg: string, fg: string, hidden = false) => (
     <div data-nm-excl="before-after" data-nm-hidden={hidden ? "1" : undefined} style={{ position: "absolute", inset: 0, background: bg, display: "flex", alignItems: "center", justifyContent: "center", padding: `${60 * u}px`, boxSizing: "border-box" }}>
       {img ? <Img src={img} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} /> : null}
@@ -292,6 +300,7 @@ const BeforeAfter: SC = ({ sc }) => {
 };
 // ───────────────────────────────────────────── countdown
 
+// ترکیبِ «شمارشِ معکوس».
 const Countdown: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, fps, faDigits, scene } = ctx;

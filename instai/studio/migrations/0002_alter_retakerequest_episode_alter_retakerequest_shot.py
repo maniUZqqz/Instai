@@ -8,6 +8,9 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0002_alter_retakerequest_episode_alter_retakerequest_shot» (برنامهٔ studio): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ
+    خودکارِ Django است و دستی عوض نمی‌شود.
+    """
 
     dependencies = [
         ("story", "0002_episode_studio_episode_translations_and_more"),

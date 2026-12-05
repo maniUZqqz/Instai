@@ -1,3 +1,4 @@
+# فارسی: سرویسِ وبِ InstAI (حالتِ سبک) پشتِ nginx روی ۱۲۷٫۰٫۰٫۱:۸۷۷۱؛ با خطا دوباره بالا می‌آید و با بوتِ سرور خودکار شروع می‌شود؛ سقفِ حافظه/پردازنده دارد و اولین قربانیِ کمبودِ حافظه است.
 # InstAI web (light server mode: no GPU, no worker). Installed by deploy/server/instai-server.sh as /etc/systemd/system/instai-web.service.
 # The limits keep the shared server safe: InstAI is the FIRST thing the kernel kills when memory runs out (OOMScoreAdjust).
 [Unit]

@@ -7,6 +7,9 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0003_alter_contentpage_format» (برنامهٔ pages): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ خودکارِ Django است و دستی عوض
+    نمی‌شود.
+    """
 
     dependencies = [
         ('pages', '0002_contentpage_template_key'),

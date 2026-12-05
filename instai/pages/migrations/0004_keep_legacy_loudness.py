@@ -23,5 +23,9 @@ def pin_legacy(apps, schema_editor):
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0004_keep_legacy_loudness» (برنامهٔ pages): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ خودکارِ Django است و دستی عوض
+    نمی‌شود.
+    """
+
     dependencies = [("pages", "0003_alter_contentpage_format")]
     operations = [migrations.RunPython(pin_legacy, migrations.RunPython.noop)]

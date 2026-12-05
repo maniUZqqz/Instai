@@ -353,6 +353,7 @@ export const Card: React.FC<CardProps> = (p) => {
 
 // ───────────────────────────────────────────── SVG filters used by the styles (one hidden <svg> per video)
 
+// تعریف‌های SVG مشترکِ متن (شیب‌ها و فیلترها) که ترکیب‌ها به‌کار می‌برند.
 export const SvgDefs: React.FC = () => {
   const ctx = useCtx();
   const f = useQF();

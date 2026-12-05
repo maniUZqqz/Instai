@@ -20,6 +20,7 @@ export type EnterOpts = { u: number; rtl: boolean; i: number; qf: number; fps: n
 /** CSS of an element while it enters. p: spring progress (overshoots), kind: style.motion.enter */
 export function enterCss(kind: string, p: number, o: EnterOpts): CSSProperties {
   const c = clamp(p);
+  // پیشرفتِ جزئی: پیشرفتِ کلی را در ضریب ضرب و به بازهٔ ۰ تا ۱ می‌رساند.
   const op = (k: number) => clamp(p * k);
   const dir = o.rtl ? -1 : 1;
   const u = o.u;

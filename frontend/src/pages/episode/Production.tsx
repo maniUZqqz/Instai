@@ -116,6 +116,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
   }
   /** عملِ جاری را لغو می‌کند. */
   const cancel = (j: Job) => act.run(async () => { await api.post(`/jobs/${j.id}/cancel`, {}); onChanged() })
+  // تعدادِ موردهای کهنه‌شدهٔ یک نوع (پیش‌نمایشِ کلیدفریم، کلیدفریمِ نهایی یا روایت).
   const m = (k: 'keyframes_preview' | 'keyframes_final' | 'narration') => stale[k] ?? 0
   const total = stale.shots ?? shots.length
 

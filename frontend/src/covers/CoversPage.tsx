@@ -23,6 +23,7 @@ export default function CoversPage() {
   const eps = useQuery<EpisodeBrief[]>(pageId ? `/pages/${pageId}/episodes` : null)
   const series = useQuery<SeriesBrief[]>(pageId ? `/pages/${pageId}/series` : null)
 
+  // پارامترهای نشانیِ صفحه را عوض می‌کند؛ مقدارِ null یعنی آن پارامتر حذف شود.
   const setP = (patch: Record<string, string | null>) => {
     const next = new URLSearchParams(params)
     for (const [k, v] of Object.entries(patch)) {
@@ -38,6 +39,7 @@ export default function CoversPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [what, episodeId, seriesId, eps.data, series.data])
 
+  // هدفِ کاور (قسمت، سریال یا صفحه) را از پارامترهای نشانی می‌سازد؛ بدونِ شناسه null.
   const target: CoverTarget | null = useMemo(() => {
     if (!pageId) return null
     if (what === 'banner') return { page: pageId, kind: 'banner' }

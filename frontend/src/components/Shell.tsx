@@ -141,6 +141,7 @@ export function Shell() {
   const loc = useLocation()
   const settings = useQuery<SettingsPayload>('/settings')
   const [demoOverride, setDemoOverride] = useState<boolean | undefined>()
+  // وضعیتِ «حالتِ نمایشی» را از سرور می‌خواند، یا اگر مقدار از پیش معلوم است همان را می‌نشاند.
   const refreshDemo = useCallback((known?: boolean) => {
     if (typeof known === 'boolean') {
       setDemoOverride(known)

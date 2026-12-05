@@ -38,6 +38,7 @@ export function UpdateBadge() {
 
   useEffect(() => {
     alive.current = true
+    // وضعیتِ نسخهٔ تازه را از سرور می‌خواند، اگر کامپوننت هنوز روی صفحه است.
     const load = () => api.get<UpdateStatus>('/update/status').then((s) => alive.current && setSt(s)).catch(() => undefined)
     load()
     const id = window.setInterval(load, 30 * 60 * 1000)
@@ -68,7 +69,7 @@ export function UpdateBadge() {
   }, [restarting])
 
   if (!st || !st.available || st.disabled) return null
-  /** به مرحله یا مسیرِ بعدی می‌رود. */
+  /** پس از تأیید (با هشدارِ کارهای در حالِ اجرا) نصبِ نسخهٔ تازه را شروع می‌کند. */
   const go = async () => {
     const jobs = st.running_jobs
     const c = await choose({

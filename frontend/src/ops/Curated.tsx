@@ -36,6 +36,7 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
   const targets = cat.targets.map((x) => ({ value: x.id, label: (lang === 'en' ? x.name_en : x.name) + (x.online ? '' : ' — ' + t('ops.node.offline')) }))
   /** حالتِ روشن/خاموش را برعکس می‌کند. */
   const toggle = (id: string) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]))
+  // برچسبِ ترجمه‌شدهٔ وضعیتِ مجوزِ تجاریِ یک بسته.
   const commercialLabel = (c: CuratedPackage['commercial']) => t(('cur.comm.' + c) as 'cur.comm.yes')
 
   const local = target === 'local'
@@ -51,7 +52,7 @@ export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => 
       onAdded()
     }
   }
-  /** به مرحله یا مسیرِ بعدی می‌رود. */
+  /** دانلودِ بسته‌های انتخاب‌شده را شروع می‌کند: اول حجم و جای خالی را نشان می‌دهد، بعد اگر مجوزِ ویژه‌ای لازم است می‌پرسد. */
   const go = async () => {
     if (!(await askBig(total, local))) return          // a big download: the size and the free space are shown first
     const risky = chosen.filter((p) => p.needs_confirm && !p.complete)

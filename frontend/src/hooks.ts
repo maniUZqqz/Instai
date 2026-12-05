@@ -68,6 +68,7 @@ export function useQuery<T>(path: string | null, opts: { interval?: number | ((d
 
   /** داده را دوباره از سرور می‌خواند. */
   const reload = useCallback(() => setTick((n) => n + 1), [])
+  // دادهٔ فعلی را دستی عوض می‌کند (مقدارِ تازه یا تابعی از مقدارِ قبلی)، بی‌آنکه دوباره از سرور بپرسد.
   const setData = useCallback((d: T | undefined | ((prev: T | undefined) => T | undefined)) => {
     setState((s) => {
       const next = typeof d === 'function' ? (d as (p: T | undefined) => T | undefined)(s.data) : d
@@ -104,6 +105,7 @@ export function useAction() {
     },
     [toast],
   )
+  // پیامِ خطای آخرین اجرا را پاک می‌کند.
   return { busy, error, run, clearError: () => setError(null) }
 }
 
@@ -126,6 +128,7 @@ export function useJobPoll(jobId: number | null, onDone?: (j: Job) => void, inte
     let alive = true
     let timer: number | undefined
     let fails = 0
+    // وضعیتِ کار را از سرور می‌پرسد و تا پایانش با فاصله تکرار می‌کند.
     const poll = async () => {
       try {
         const j = await api.get<Job>(`/jobs/${jobId}`)
@@ -190,6 +193,7 @@ export function useJobRunner<R = Record<string, any>>(opts: { onSucceeded?: (j: 
     },
     [toast],
   )
+  // کاری را که از جای دیگر شروع شده (با شناسه) به‌عنوانِ کارِ همین اجراکننده دنبال می‌کند.
   const adopt = useCallback((id: number) => {
     setSeed(null)
     setJobId(id)
@@ -257,6 +261,7 @@ export function useHashTab<T extends string>(keys: readonly T[], def: T): [T, (k
   }
   const [tab, setTab] = useState<T>(read)
   useEffect(() => {
+    // زبانهٔ فعال را از hash نشانی می‌خواند (با تغییرِ hash صدا زده می‌شود).
     const on = () => setTab(read())
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
@@ -279,6 +284,7 @@ export function useHashTabOpt<T extends string>(keys: readonly T[]): [T | null, 
   }
   const [tab, setTab] = useState<T | null>(read)
   useEffect(() => {
+    // زبانهٔ فعال را از hash نشانی می‌خواند (با تغییرِ hash صدا زده می‌شود).
     const on = () => setTab(read())
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)

@@ -115,6 +115,7 @@ export function PageCharacterPicker({ children }: { children: (p: Picked & { rel
   }
   const page = pages.data.find((p) => p.id === pageId) ?? null
   const character = chars.data?.find((c) => c.id === characterId) ?? null
+  // شخصیتِ انتخاب‌شده را به این مورد می‌افزاید.
   const addCharacter = () =>
     act.run(
       async () => {

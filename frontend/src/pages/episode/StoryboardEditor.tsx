@@ -91,6 +91,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
   const { t, f } = useI18n()
   const confirm = useConfirm()
   const fm = useFormats()
+  // پیش‌نویسِ استوری‌بورد را از دادهٔ سرور می‌سازد؛ با عوض‌شدنِ زمانِ به‌روزرسانی یا تعدادِ صحنه‌ها دوباره ساخته می‌شود.
   const server = useMemo(() => fromEp(ep), [ep.updated_at, ep.scenes.length]) // eslint-disable-line react-hooks/exhaustive-deps
   const [d, setD] = useState<DScene[]>(server)
   const dirtyRef = useRef(false)
@@ -101,24 +102,31 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
       forceReset.current = false
     }
   }, [server])
+  // امضای (JSON) دادهٔ سرور برای تشخیصِ تغییرِ ذخیره‌نشده.
   const serverSig = useMemo(() => JSON.stringify(server), [server])
   const dirty = JSON.stringify(d) !== serverSig
   dirtyRef.current = dirty
   const act = useAction()
   const allowed = page?.profiles.production.allowed_techniques as string[] | undefined
   const allTech = fm.data?.techniques ?? ['still_kenburns']
+  // گزینه‌های مجازِ تکنیکِ یک نما (محدود به آنچه سرور اجازه داده؛ مقدارِ فعلی همیشه هست).
   const techOptions = (cur: string) => {
     const base = allowed && allowed.length ? allowed : allTech
     return Array.from(new Set([...base, cur])).map((k) => ({ value: k, label: t(('tech.' + k) as 'tech.still_kenburns') }))
   }
+  // نقشهٔ نماهای ذخیره‌شده (کلید ← نما) برای مقایسه با پیش‌نویس.
   const serverShots = useMemo(() => new Map(ep.scenes.flatMap((sc) => sc.shots).map((s) => [s.id, s])), [ep])
   const total = d.reduce((n, sc) => n + sc.shots.reduce((m, s) => m + (s.duration_sec || 0), 0), 0)
   const invalid = d.some((sc) => sc.shots.length === 0 || sc.shots.some((s) => !s.description.trim() || !s.image_prompt.trim() || !(s.duration_sec >= 1 && s.duration_sec <= 20)))
   const structural = structure(d) !== structure(server)
 
+  // یک نما را با تغییرِ جزئی به‌روز می‌کند.
   const upShot = (si: number, hi: number, patch: Partial<DShot>) => setD(d.map((sc, i) => (i === si ? { ...sc, shots: sc.shots.map((s, j) => (j === hi ? { ...s, ...patch } : s)) } : sc)))
+  // یک صحنه را با تغییرِ جزئی به‌روز می‌کند.
   const upScene = (si: number, patch: Partial<DScene>) => setD(d.map((sc, i) => (i === si ? { ...sc, ...patch } : sc)))
+  // یک نمای خالیِ تازه (با کلیدِ یکتا) می‌سازد.
   const newShot = (): DShot => ({ key: nk(), description: '', image_prompt: '', technique: (allowed && allowed[0]) || 'still_kenburns', move: 'zoom_in', intensity: 0.5, duration_sec: 4, narration: '', speaker: '', sfx: '', transition: 'cut' })
+  // یک عنصرِ فهرست را یک جا بالا یا پایین می‌برد (جهتِ −۱ یا +۱).
   const moveIn = <T,>(arr: T[], i: number, dir: -1 | 1): T[] => {
     const j = i + dir
     if (j < 0 || j >= arr.length) return arr
@@ -273,6 +281,7 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
   const notes = server?.estimate?.notes ?? []
   const unimplemented = !IMPLEMENTED_TECHNIQUES.includes(sh.technique) || notes.includes('falls_back_to_still_kenburns')
   const canAct = !!server && hasMedia && ['asset_generation', 'animation', 'assembly', 'quality_review', 'ready_for_approval', 'failed'].includes(epState)
+  // استوری‌بورد را از سرور دوباره می‌سازد.
   const regenerate = async () => {
     if (!server) return
     if (!(await confirm({ message: t('sbd.regen_confirm'), confirmLabel: t('sbd.regen') }))) return

@@ -20,6 +20,7 @@ function toLocalInput(iso: string | null): string {
   if (!iso) return ''
   const d = new Date(iso)
   if (Number.isNaN(d.getTime())) return ''
+  // عدد را دو رقمی (با صفرِ پیشین) می‌نویسد؛ برای ساختنِ مقدارِ ورودیِ تاریخ.
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`
 }
@@ -127,6 +128,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
     if (!(await confirm({ message: t('pub.delete_confirm'), danger: true, confirmLabel: t('common.delete') }))) return
     await act.run(async () => { await api.del(`/publications/${p.id}`); onChanged() }, { success: t('pub.deleted') })
   }
+  // پس از تأیید، مورد را «منتشرشده» با نشانیِ بیرونی ثبت می‌کند.
   const markPublished = async () => {
     if (!(await confirm({ message: t('pub.published_confirm'), confirmLabel: t('pub.mark_published') }))) return
     await act.run(async () => { await api.patch(`/publications/${p.id}`, { status: 'published', external_url: ext }); onChanged() }, { success: t('common.saved') })

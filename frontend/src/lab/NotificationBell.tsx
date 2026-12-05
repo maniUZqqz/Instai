@@ -40,6 +40,7 @@ export function NotificationBell() {
   }, [open])
   const unread = q.data?.unread ?? 0
   const items = q.data?.items ?? []
+  // اعلان‌های داده‌شده (یا همه) را «خوانده‌شده» می‌کند.
   const markRead = async (ids: number[] | 'all') => {
     try {
       await api.post('/notifications/read', ids === 'all' ? { all: true } : { ids })

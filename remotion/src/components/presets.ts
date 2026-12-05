@@ -10,6 +10,7 @@ const bz = (a: number, b: number, c: number, d: number): EaseFn => Easing.bezier
 
 /** easing curves: t in 0..1 -> 0..1 (back / elastic may overshoot) */
 export const EASES: { [name: string]: EaseFn } = {
+  // منحنیِ خطی: پیشرفتِ برابر در طولِ زمان.
   "linear": (t) => t,
   "smooth": Easing.inOut(Easing.cubic),
   "out": Easing.out(Easing.cubic),

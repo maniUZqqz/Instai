@@ -73,16 +73,19 @@ export function FeedbackProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
   const [dlg, setDlg] = useState<(ConfirmOpts & { resolve: (v: Choice) => void }) | null>(null)
   const seq = useRef(0)
+  // یک پیامِ گذرا (toast) با نوع و متن به فهرستِ پیام‌ها می‌افزاید و پس از مدتی برش می‌دارد.
   const push = useCallback((kind: ToastKind, text: string) => {
     const id = ++seq.current
     setToasts((l) => [...l.slice(-3), { id, kind, text }])
     window.setTimeout(() => setToasts((l) => l.filter((x) => x.id !== id)), kind === 'err' ? 9000 : 4000)
   }, [])
-  /** یکی از گزینه‌ها را برمی‌گزیند. */
+  /** پنجرهٔ انتخاب را باز می‌کند و وعده را با انتخابِ کاربر ('yes'، 'alt' یا 'no') برآورده می‌کند. */
   const choose = useCallback((o: ConfirmOpts) => new Promise<Choice>((resolve) => setDlg({ ...o, resolve })), [])
+  // پرسشِ «بله/خیر» می‌پرسد؛ جواب true فقط وقتی است که کاربر «بله» را بزند.
   const confirm = useCallback((o: ConfirmOpts) => choose(o).then((v) => v === 'yes'), [choose])
-  /** مقدارِ فعلی را برمی‌گرداند. */
+  /** شیءِ زمینه (context) که به فرزندان داده می‌شود: `push`، `confirm` و `choose`. */
   const value = useMemo(() => ({ push, confirm, choose }), [push, confirm, choose])
+  // پنجرهٔ پرسش را با جوابِ انتخاب‌شده می‌بندد و قولِ منتظرش را برآورده می‌کند.
   const close = (v: Choice) => {
     dlg?.resolve(v)
     setDlg(null)

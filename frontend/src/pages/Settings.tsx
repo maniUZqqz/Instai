@@ -93,11 +93,13 @@ function ServicesCard({ s, onSaved }: { s: SettingsPayload; onSaved: (p: Setting
       refreshDemo(p.demo_mode)
     }
   }
+  // پس از تأیید، کلیدِ ذخیره‌شدهٔ OpenAI را پاک می‌کند.
   const clearKey = async () => {
     if (!(await confirm({ message: t('set.key_clear_confirm'), danger: true, confirmLabel: t('set.key_clear') }))) return
     const p = await save.run(() => api.put<SettingsPayload>('/settings', { clear_openai_api_key: true }), { success: t('set.key_cleared') })
     if (p) onSaved(p)
   }
+  // ارائه‌دهندهٔ انتخاب‌شدهٔ مدلِ زبانی را آزمایش می‌کند و نتیجه را نشان می‌دهد.
   const runTest = async () => {
     const r = await test.run(() => api.post<NonNullable<typeof result>>('/settings/test-llm', { provider: v.llm_provider }))
     if (r) setResult(r)

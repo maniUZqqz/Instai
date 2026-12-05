@@ -21,7 +21,7 @@ const GateCtx = createContext<Gate>({ busyId: null, setBusyId: () => undefined }
 /** Wrap the page: a running test blocks the test buttons of every other row. */
 export function ModelTestGate({ children }: { children: ReactNode }) {
   const [busyId, setBusyId] = useState<string | null>(null)
-  /** مقدارِ فعلی را برمی‌گرداند. */
+  /** شیءِ زمینهٔ «دروازه»: شناسهٔ آزمونِ در حالِ اجرا و تغییردهندهٔ آن، برای فرزندان. */
   const value = useMemo(() => ({ busyId, setBusyId }), [busyId])
   return <GateCtx.Provider value={value}>{children}</GateCtx.Provider>
 }
