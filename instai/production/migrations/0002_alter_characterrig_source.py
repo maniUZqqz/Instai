@@ -7,6 +7,9 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0002_alter_characterrig_source» (برنامهٔ production): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ خودکارِ Django است و دستی
+    عوض نمی‌شود.
+    """
 
     dependencies = [
         ('production', '0001_initial'),

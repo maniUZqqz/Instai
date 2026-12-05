@@ -117,6 +117,7 @@ function Row({ r, onChanged, onLogs, finished }: { r: QueueRow; onChanged: () =>
     await act.run(() => api.post(`/jobs/${r.id}/retry`, {}), { success: t('mon.retried') })
     onChanged()
   }
+  // کارِ منتظر را همین الان اجرا می‌کند.
   const runNow = async () => {
     await act.run(() => api.post(`/jobs/${r.id}/run-now`, {}), { success: t('ops.q.started_now') })
     onChanged()
@@ -206,6 +207,7 @@ export default function QueuePage() {
   const q = useQuery<QueueData>('/queue', { interval: 3000 })
   const [tab, setTab] = useState<Tab>('active')
   const [logs, setLogs] = useState<{ id: number; title: string } | null>(null)
+  // لاگِ یک کار را باز می‌کند (عنوان به زبانِ رابط).
   const onLogs = (r: QueueRow) => setLogs({ id: r.id, title: lang === 'en' ? r.title_en : r.title_fa })
   return (
     <div className="stack-lg">

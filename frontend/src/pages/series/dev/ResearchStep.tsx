@@ -72,6 +72,7 @@ function CanonView({ dev, doc, reload }: StepProps & { doc: ResearchDocT }) {
   const act = useAction()
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = (content: CanonContent) => act.run(async () => { await api.patch(`/research-docs/${doc.id}`, { content }); reload() }, { success: t('common.saved') })
+  // یک مورد (با شمارهٔ آن) را از گروهِ داده‌شدهٔ دانشِ منبع برمی‌دارد و ذخیره می‌کند.
   const drop = (group: keyof CanonContent, i: number) => save({ ...c, [group]: ((c[group] as unknown[]) ?? []).filter((_, j) => j !== i) })
   /** یک مورد را حذف می‌کند (درخواست DELETE). */
   const del = (group: keyof CanonContent, i: number) => (

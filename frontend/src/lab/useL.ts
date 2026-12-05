@@ -11,6 +11,7 @@ export type SParams = Record<string, string | number>
  */
 export function useL() {
   const { lang, dir, f } = useI18n()
+  // متنِ آزمایشگاه را بر پایهٔ کلید و زبانِ فعلی برمی‌گرداند (پارامترها جایگزین می‌شوند).
   const s = useCallback(
     (key: LabKey, params?: SParams): string => {
       let text: string = (lang === 'en' ? labEn[key] : labFa[key]) ?? labFa[key] ?? key

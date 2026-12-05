@@ -1,3 +1,4 @@
+# فارسی: تحلیلِ شبانهٔ رفتارِ بازدیدکننده‌ها و پاک‌سازیِ دادهٔ قدیمی.
 # nm_insight nightly work: behaviour analysis (clusters, purchase probability) and retention cleanup.
 [Unit]
 Description=InstAI nm_insight nightly analysis and cleanup

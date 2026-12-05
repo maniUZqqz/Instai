@@ -24,6 +24,7 @@ export function SourceStep(p: StepProps) {
   const { demo } = useApp()
   /** وقتی کارِ پس‌زمینه موفق شد نمایش را تازه می‌کند. */
   const runner = useJobRunner<SourceSearchResult>({ onSucceeded: (j) => setResult(j.result as SourceSearchResult) })
+  // جست‌وجوی منبع را با پرسش و ارائه‌دهنده‌های انتخابی (در حالتِ نمایشی هیچ) شروع می‌کند.
   const search = () =>
     runner.start(() => api.post(`/series/${dev.series.id}/source/search`, { query: query.trim(), providers: demo ? [] : prov, fandom_wiki: fandom.trim(), language: 'en' }))
   /** یکی از گزینه‌ها را برمی‌گزیند. */
@@ -34,6 +35,7 @@ export function SourceStep(p: StepProps) {
       setResult(null)
     }
   }
+  // به‌جای جست‌وجو، منبعِ دستی (عنوان و یادداشت) را برای سریال ثبت می‌کند.
   const useManual = async () => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/source`, { manual: true, title: manual.title.trim(), notes: manual.notes, fandom_wiki: fandom.trim() }))
     if (d) {
@@ -41,6 +43,7 @@ export function SourceStep(p: StepProps) {
       setShowManual(false)
     }
   }
+  // منبعِ انتخاب‌شدهٔ سریال را پاک می‌کند.
   const clear = async () => {
     const d = await act.run(() => api.post<Development>(`/series/${dev.series.id}/source/clear`, {}))
     if (d) setDev(d)

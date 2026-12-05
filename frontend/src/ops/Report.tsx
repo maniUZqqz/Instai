@@ -12,6 +12,7 @@ type Preset = 'today' | '7' | '30' | 'custom'
 
 /** تاریخ را به `YYYY-MM-DD` می‌نویسد. */
 function ymd(d: Date): string {
+  // عدد را دو رقمی (با صفرِ پیشین) می‌نویسد؛ برای ساختنِ تاریخ.
   const p = (n: number) => String(n).padStart(2, '0')
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
@@ -76,6 +77,7 @@ function statText(s: Stats, f: ReturnType<typeof useI18n>['f']): string {
 
 // ---------------------------------------------------------------- one computer
 
+// نشانگرِ دایره‌ایِ درصدِ مصرف؛ رنگش از ≥۹۰٪ قرمز می‌شود.
 function Gauge({ label, value, text }: { label: string; value: number | null | undefined; text: string }) {
   const tone = value == null ? undefined : value >= 90 ? 'err' : value >= 75 ? 'warn' : 'ok'
   return (
@@ -91,9 +93,11 @@ function NodeCard({ n, range }: { n: NodeReport; range: { from: string; to: stri
   const { t, lang, f } = useI18n()
   const name = useNodeName()
   const c = n.current
+  // درصدِ مصرف (used/total)؛ اگر داده نبود null.
   const pct = (used: number | null | undefined, total: number | null | undefined) => (used != null && total ? Math.round((100 * used) / total) : null)
   const vram = pct(c?.vram_used_mb, c?.vram_total_mb)
   const ram = pct(c?.ram_used_mb, c?.ram_total_mb)
+  // یک ستونِ نمودار (مثلاً GPU یا RAM) را از نقطه‌های سری بیرون می‌کشد.
   const series = (k: keyof SeriesPoint) => n.series.map((p) => p[k] as number | null)
   const j = n.jobs
   const rate = j.succeeded + j.failed > 0 ? j.succeeded / (j.succeeded + j.failed) : null
@@ -215,6 +219,7 @@ function KindTable({ rows, lang }: { rows: KindRow[]; lang: 'fa' | 'en' }) {
 
 // ---------------------------------------------------------------- errors, downloads, logs
 
+// جدولِ خطاهای گروه‌شده (چند بار، آخرین بار، متنِ ساده).
 function Errors({ rows }: { rows: ErrorGroup[] }) {
   const { t, lang, f } = useI18n()
   if (rows.length === 0) return <Empty icon="check" title={t('ops.rep.no_errors')} />
@@ -273,6 +278,7 @@ function Logs({ query, nodes }: { query: string; nodes: NodeReport[] }) {
   const [level, setLevel] = useState('')
   const [node, setNode] = useState('')
   const [source, setSource] = useState('all')
+  // پارامترهای پرسشِ لاگ‌ها (بازه، جست‌وجو، سطح، کامپیوتر) به‌صورتِ رشتهٔ نشانی.
   const params = useMemo(() => `${query}&q=${encodeURIComponent(q)}&level=${level}&node=${encodeURIComponent(node)}&source=${source}`, [query, q, level, node, source])
   const logs = useQuery<{ rows: LogRow[]; count: number }>('/reports/logs?' + params)
   return (

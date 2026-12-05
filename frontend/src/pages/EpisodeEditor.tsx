@@ -104,6 +104,7 @@ export default function EpisodeEditor() {
   ]
   /** نمایش را دوباره می‌خواند. */
   const refresh = () => q.reload()
+  // نمایشِ مرحله‌ها را دوباره می‌سازد (با افزودنِ یک شمارنده به کلید).
   const rebuild = () => {
     setRev((r) => r + 1)
     q.reload()
@@ -209,7 +210,9 @@ function Stepper({ ep, onChanged }: { ep: Episode; onChanged: () => void }) {
   const failed = ep.state === 'failed'
   const cur = failed ? STATE_ORDER.indexOf((ep.failed_state || 'planned') as EpisodeState) : STATE_ORDER.indexOf(ep.state)
   const allowed = new Set(ep.allowed_next.map((a) => a.state))
+  // آیا می‌شود از وضعیتِ فعلی به این مرحلهٔ قبلی برگشت؟
   const canJump = (s: EpisodeState, i: number) => allowed.has(s) && i < cur && !['draft', 'planned', 'scripting'].includes(s)
+  // پس از تأیید به یک مرحلهٔ قبلی برمی‌گردد.
   const jump = async (s: EpisodeState) => {
     if (!(await confirm({ message: t('ed.jump_confirm', { state: tr('state.' + s, s) }), confirmLabel: t('ed.jump') }))) return
     const r = await act.run(async () => { await api.post(`/episodes/${ep.id}/transition`, { to: s, reason: 'manual (stepper)' }); return true })
@@ -219,6 +222,7 @@ function Stepper({ ep, onChanged }: { ep: Episode; onChanged: () => void }) {
   // text direction (scrollLeft moves the same way for «content to the left» in both).
   const list = useRef<HTMLOListElement>(null)
   useEffect(() => {
+    // مرحلهٔ جاری را وسطِ فهرستِ مرحله‌ها نشان می‌دهد (اسکرول).
     const center = () => {
       const ol = list.current
       const now = ol?.querySelector<HTMLElement>('[aria-current="step"]')
@@ -284,12 +288,16 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
   const script = ep.script as Script
   const hasScript = (script.blocks ?? []).length > 0
 
+  // ساختِ فیلم‌نامه را شروع می‌کند.
   const genScript = async () => { if (await post('generate-script', {}, t('next.started'))) onChanged() }
+  // فیلم‌نامه را تأیید می‌کند و قسمتِ به‌روز را می‌نشاند.
   const approveScript = async () => {
     const r = await post<{ episode: Episode }>('approve-script', {}, t('next.script_approved'))
     if (r) { onEpisode(r.episode); setTab('storyboard') }
   }
+  // ساختِ استوری‌بورد را شروع می‌کند.
   const genBoard = async () => { if (await post('generate-storyboard', {}, t('next.started'))) { onChanged(); setTab('storyboard') } }
+  // استوری‌بورد را تأیید می‌کند.
   const approveBoard = async () => {
     const r = await post<Episode>('approve-storyboard', {}, t('next.board_approved'))
     if (r) { onEpisode(r); setTab('production') }
@@ -316,6 +324,7 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
   const retry = async (mode: 'preview' | 'final') => { const r = await post<{ episode: Episode }>('retry', { mode }, t('next.retrying')); if (r) { onEpisode(r.episode) } }
   /** مورد را دوباره باز می‌کند. */
   const reopen = async () => { const r = await act.run(async () => { await api.post(`/episodes/${ep.id}/transition`, { to: 'draft', reason: 'reopened' }); return true }); if (r) onRebuild() }
+  // پس از تأیید قسمت را لغو می‌کند.
   const cancelEp = async () => {
     if (!(await confirm({ message: t('next.cancel_confirm'), danger: true, confirmLabel: t('next.cancel') }))) return
     const r = await act.run(async () => { await api.post(`/episodes/${ep.id}/transition`, { to: 'cancelled', reason: 'cancelled by owner' }); return true })

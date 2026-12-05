@@ -27,7 +27,9 @@ export function BibleStep(p: StepProps) {
   const dirty = JSON.stringify(d) !== JSON.stringify(bible.data)
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<BibleData>) => setD((x) => ({ ...x, ...patch }))
+  // یک شخصیتِ بایبل را با تغییرِ جزئی به‌روز می‌کند.
   const updChar = (i: number, patch: Partial<BibleCharacter>) => set({ characters: d.characters.map((c, j) => (j === i ? { ...c, ...patch } : c)) })
+  // یک قوسِ داستانی را با تغییرِ جزئی به‌روز می‌کند.
   const updArc = (i: number, patch: Partial<BibleData['arcs'][number]>) => set({ arcs: d.arcs.map((a, j) => (j === i ? { ...a, ...patch } : a)) })
   /** نمایش را دوباره می‌خواند. */
   const refresh = async () => setDev(await api.get<Development>(`/series/${dev.series.id}/development`))

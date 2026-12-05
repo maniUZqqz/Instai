@@ -45,7 +45,7 @@ export const Stage: React.FC<Props> = ({ kit, children, backdrop = true, zoom = 
   const drift = m.drift ? Math.sin(f / 90) : 0
 
   const layers: React.ReactNode[] = []
-  /** کلیدِ مورد را می‌سازد. */
+  /** نامِ لایه را همان‌طور به‌عنوانِ کلیدِ React برمی‌گرداند. */
   const key = (n: string) => n
   // the style's own drawn surface (pixel skyline, chalkboard, stained glass ...); a look that is a whole surface replaces the family backdrop
   const look = backdrop ? lookFor(kit, { kit, p, u, w: width, h: height, frame, f }) : null

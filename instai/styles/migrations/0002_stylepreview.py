@@ -6,6 +6,7 @@ import django.db.models.deletion
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0002_stylepreview» (برنامهٔ styles): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ خودکارِ Django است و دستی عوض نمی‌شود."""
 
     dependencies = [
         ("assets", "0002_initial"),

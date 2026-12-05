@@ -209,7 +209,7 @@ function DeepCheck() {
 /** Result of the deep check: the verdict (big, coloured), then one row per finding with its fix. */
 export function GpuCheckView({ check }: { check: GpuCheck }) {
   const { t, tr, f, lang } = useI18n()
-  /** یک مورد را برمی‌گزیند. */
+  /** از دو متن، متنِ زبانِ فعلیِ رابط را برمی‌گرداند. */
   const pick = (fa: string, en: string) => (lang === 'en' ? en : fa) || ''
   return (
     <div className="stack-sm">

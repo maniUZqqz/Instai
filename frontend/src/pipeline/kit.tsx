@@ -10,6 +10,7 @@ import { useI18n } from '../i18n'
 /** Persian first, English second: `L('فارسی', 'English')`. The texts of the studio pipeline screens live next to the code that shows them. */
 export function usePL() {
   const { lang, f } = useI18n()
+  // متنِ فارسی یا انگلیسی را بر پایهٔ زبانِ فعلیِ رابط برمی‌گزیند.
   const L = useCallback((fa: string, en: string) => (lang === 'fa' ? fa : en), [lang])
   /** A server row with `<key>_fa` / `<key>_en` (or `fa` / `en`). */
   const pick = useCallback(<T extends Record<string, unknown>>(row: T, key = ''): string => {

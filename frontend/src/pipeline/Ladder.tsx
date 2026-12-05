@@ -319,7 +319,9 @@ function StageFields({ s, data, onChange }: { s: Stage; data: Data; onChange: (d
 /** ویرایشگرِ جدولی (ردیف‌ها) برای مرحله‌های فهرست‌مانند. */
 function RowsEditor({ label, cols, rows, onChange }: { label: string; cols: Col[]; rows: Data[]; onChange: (r: Data[]) => void }) {
   const { L, pick, lang } = usePL()
+  // یک سلولِ جدول را عوض می‌کند و بقیهٔ ردیف‌ها را نگه می‌دارد.
   const setCell = (i: number, k: string, v: unknown) => onChange(rows.map((r, j) => (j === i ? { ...r, [k]: v } : r)))
+  // یک ردیفِ خالی (بر پایهٔ نوعِ هر ستون: عدد null، بولی false، متن خالی).
   const blank = () => Object.fromEntries(cols.map((c) => [c.key, c.type === 'number' ? null : c.type === 'bool' ? false : '']))
   return (
     <div className="stack-sm">

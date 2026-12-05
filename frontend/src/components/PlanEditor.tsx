@@ -9,6 +9,7 @@ export function PlanEditor({ value, onChange, withBranch }: { value: SeriesPlan;
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (patch: Partial<SeriesPlan>) => onChange({ ...value, ...patch })
   const arcs = value.arcs
+  // قوسِ شمارهٔ i را از طرح برمی‌دارد و شماره‌های بعدی را یکی کم می‌کند.
   const removeArc = (i: number) => {
     const n = i + 1
     set({

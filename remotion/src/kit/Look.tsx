@@ -54,6 +54,7 @@ const wood = (p: Palette) => mix('#6b4423', p.accent, 0.18)
 
 // ----------------------------------------------------------------------------------------------------------------- the looks
 
+// رسمِ ظاهرِ «پیکسلی» (CSS قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به‌کار می‌برد.
 const pixel: Maker = (c) => {
   const cell = Math.max(6, Math.round(c.u / 96))
   const col = cell * 7
@@ -145,7 +146,7 @@ const blueprint: Maker = (c) => {
   const ink = mix(c.p.background, c.p.highlight, 0.55)
   const minor = px(c, 0.025)
   const ticks = Array.from({ length: 11 }, (_, i) => <div key={i} style={{ position: 'absolute', left: c.w * (0.06 + i * 0.088), top: px(c, 0.04), width: 1, height: i % 5 === 0 ? px(c, 0.026) : px(c, 0.014), background: ink, opacity: 0.7 }} />)
-  /** مورد را علامت می‌زند (مثلاً مورد علاقه یا خوانده). */
+  /** یک نشانهٔ تزئینیِ مطلق‌چین (div) با کلید و سبکِ داده‌شده می‌سازد. */
   const mark = (k: string, st: React.CSSProperties) => <div key={k} style={{ position: 'absolute', width: px(c, 0.05), height: px(c, 0.05), borderColor: ink, borderStyle: 'solid', borderWidth: 0, ...st }} />
   return {
     layers: [
@@ -488,6 +489,7 @@ const terminal: Maker = (c) => {
 const wire: Maker = (c) => {
   const ink = c.p.accent
   const r = px(c, 0.34)
+  // یک گوشهٔ تزئینیِ قاب با موقعیتِ داده‌شده.
   const corner = (k: string, st: React.CSSProperties) => <div key={k} style={{ position: 'absolute', width: px(c, 0.07), height: px(c, 0.07), borderStyle: 'solid', borderColor: ink, borderWidth: 0, ...st }} />
   return {
     layers: [
@@ -606,6 +608,7 @@ const graffiti: Maker = (c) => {
 
 /** رسمِ ظاهرِ «steam» (CSS/SVG قطعی، بدونِ عکس) که `Look` برای سبکی با همین نقش به کار می‌برد. */
 const steam: Maker = (c) => {
+  // یک چرخ‌دنده با مرکز، شعاع و جهتِ چرخشِ داده‌شده.
   const gear = (k: string, x: number, y: number, r: number, dir: number) => (
     <div key={k} style={{ position: 'absolute', left: x - r, top: y - r, width: r * 2, height: r * 2, borderRadius: '50%', border: `${r * 0.22}px dashed ${mix(c.p.accent, c.p.shadow, 0.2)}`, boxShadow: `inset 0 0 0 ${r * 0.18}px ${c.p.accent}33`, opacity: 0.6, transform: `rotate(${c.f * 0.5 * dir}deg)` }}>
       <div style={{ position: 'absolute', left: '50%', top: '50%', width: r * 0.6, height: r * 0.6, marginLeft: -r * 0.3, marginTop: -r * 0.3, borderRadius: '50%', border: `${r * 0.08}px solid ${c.p.accent}` }} />
@@ -697,6 +700,7 @@ const corporate: Maker = (c) => {
     { x: 0.85, y: 0.8, r: 0.4, t: c.p.secondary },
     { x: 0.7, y: 0.1, r: 0.2, t: c.p.accent },
   ].map((b, i) => <div key={i} style={{ position: 'absolute', left: c.w * b.x - px(c, b.r) / 2, top: c.h * b.y - px(c, b.r) / 2, width: px(c, b.r), height: px(c, b.r), background: b.t, opacity: 0.4, borderRadius: i === 0 ? '60% 40% 55% 45%' : i === 1 ? '45% 55% 40% 60%' : '50%' }} />)
+  // یک برگِ تزئینی در پایینِ صحنه با جایگاه و زاویهٔ داده‌شده.
   const leaf = (k: string, x: number, rot: number) => <div key={k} style={{ position: 'absolute', left: c.w * x, bottom: 0, width: px(c, 0.05), height: px(c, 0.16), background: c.p.accent, opacity: 0.55, borderRadius: '100% 0 100% 0', transform: `rotate(${rot}deg)`, transformOrigin: 'bottom center' }} />
   return { layers: [...blobs, leaf('l1', 0.05, -18), leaf('l2', 0.075, 10), leaf('l3', 0.09, 30)] }
 }

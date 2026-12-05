@@ -70,11 +70,12 @@ export function MotionPlanBlock({ shotId, editable, dirty }: { shotId: number; e
   const st = q.data
   const plan: MotionPlanDto | null = st?.plan ?? null
   const spec = plan?.spec
-  /** فراداده‌ی مورد را برمی‌گرداند. */
+  /** مشخصاتِ ترکیبِ طرحِ حرکتی (مثلاً طول) از روی کیت، اندازه و طرح؛ بدونِ طرح null. */
   const meta = useMemo(() => (st && spec ? planMeta({ kit: st.kit as unknown as StyleKit, size: st.size, spec: spec as any }) : null), [st, spec])
   /** ورودی‌های لازم را می‌سازد. */
   const props = useMemo(() => (st && spec ? { kit: st.kit as unknown as StyleKit, size: st.size, spec: spec as any, fontBase: 'page' } : null), [st, spec])
 
+  // یک کارِ حرکتی (نوشتن، بازبینیِ کیفیت یا نقد) را برای نما به صف می‌دهد.
   const job = (action: 'write' | 'qa' | 'critique', success: string) =>
     void act.run(() => runner.start(() => api.post(`/shots/${shotId}/motion`, { action, force: true })), { success })
   /** ویرایشِ جزئی را به API می‌فرستد. */
@@ -86,6 +87,7 @@ export function MotionPlanBlock({ shotId, editable, dirty }: { shotId: number; e
       if (r.applied) setAsk('')
       q.reload()
     })
+  // طرحِ حرکتی را یک مرحله برمی‌گرداند (undo) یا دوباره اعمال می‌کند (redo).
   const step = (what: 'undo' | 'redo') =>
     plan &&
     void act.run(async () => {

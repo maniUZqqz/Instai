@@ -71,6 +71,7 @@ export function makeFormatters(lang: Lang) {
   const dateTimeF = new Intl.DateTimeFormat(cal, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   const timeF = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
   const rel = new Intl.RelativeTimeFormat(loc, { numeric: 'auto' })
+  // ترجمهٔ یک کلید با جایگزینیِ پارامترها؛ اگر کلید در زبانِ انگلیسی نبود به متنِ فارسی برمی‌گردد.
   const tr = (key: string, p?: Params) => {
     const own = lang === 'en' ? en[key] : undefined
     let s = own ?? fa[key] ?? key
@@ -78,24 +79,29 @@ export function makeFormatters(lang: Lang) {
     return s
   }
   return {
-    /** مقدارِ عددی را می‌خواند. */
+    /** عدد را با رقم‌های زبانِ فعلی و تعدادِ اعشارِ داده‌شده می‌نویسد؛ مقدارِ نامعلوم «—». */
     num: (n: number | null | undefined, digits = 0): string => {
       if (n === null || n === undefined || Number.isNaN(n)) return '—'
       return digits === 0 ? nf.format(n) : digits === 1 ? nf1.format(n) : new Intl.NumberFormat(loc, { maximumFractionDigits: digits }).format(n)
     },
+    // کسری را به درصد با رقمِ مناسبِ زبان درمی‌آورد؛ مقدارِ نامعلوم «—».
     percent: (fraction: number | null | undefined): string => (fraction === null || fraction === undefined ? '—' : nf.format(Math.round(fraction * 100)) + (lang === 'fa' ? '٪' : '%')),
+    // تاریخ را (شمسی در فارسی، میلادی در انگلیسی) می‌نویسد؛ مقدارِ نامعتبر «—».
     date: (v: string | number | Date | null | undefined): string => {
       const d = toDate(v)
       return d ? dateF.format(d) : '—'
     },
+    // تاریخ و ساعت را با هم می‌نویسد.
     dateTime: (v: string | number | Date | null | undefined): string => {
       const d = toDate(v)
       return d ? dateTimeF.format(d) : '—'
     },
+    // فقط ساعت و دقیقه را می‌نویسد.
     time: (v: string | number | Date | null | undefined): string => {
       const d = toDate(v)
       return d ? timeF.format(d) : '—'
     },
+    // زمانِ نسبی («۵ دقیقه پیش») می‌نویسد.
     ago: (v: string | number | Date | null | undefined): string => {
       const d = toDate(v)
       if (!d) return '—'
@@ -120,12 +126,14 @@ export function makeFormatters(lang: Lang) {
       const m = Math.round((s - h * 3600) / 60)
       return m ? tr('unit.hour_min', { h: nf.format(h), m: nf.format(m) }) : tr('unit.hour_n', { n: nf.format(h) })
     },
+    // حجمِ بایت را با واحدِ مناسب (KB/MB/GB) می‌نویسد؛ مقدارِ نامعلوم «—».
     bytes: (n: number | null | undefined): string => {
       if (n === null || n === undefined) return '—'
       if (n >= 1e9) return nf1.format(n / 1e9) + ' ' + tr('unit.gb')
       if (n >= 1e6) return nf1.format(n / 1e6) + ' ' + tr('unit.mb')
       return nf1.format(n / 1e3) + ' ' + tr('unit.kb')
     },
+    // حجمِ مگابایتی را می‌نویسد (از ۱۰۲۴ به بالا به گیگابایت)؛ مقدارِ نامعلوم «—».
     mb: (n: number | null | undefined): string => (n === null || n === undefined ? '—' : n >= 1024 ? nf1.format(n / 1024) + ' ' + tr('unit.gb') : nf.format(n) + ' ' + tr('unit.mb')),
   }
 }
@@ -147,6 +155,7 @@ const Ctx = createContext<I18n | null>(null)
 /** تأمین‌کنندهٔ زبان و `t` برای زیرِ درخت. */
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(current)
+  // زبانِ رابط را عوض می‌کند و در حافظهٔ مرورگر نگه می‌دارد.
   const setLang = useCallback((l: Lang) => {
     current = l
     try {
@@ -181,13 +190,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     document.documentElement.lang = lang
     document.documentElement.dir = lang === 'fa' ? 'rtl' : 'ltr'
   }, [lang])
-  /** مقدارِ فعلی را برمی‌گرداند. */
+  /** شیءِ زمینهٔ ترجمه (`t`، `tr`، `f` و زبانِ فعلی) که به فرزندان داده می‌شود. */
   const value = useMemo<I18n>(
     () => ({
       lang,
       dir: lang === 'fa' ? 'rtl' : 'ltr',
       setLang,
+      // ترجمهٔ یک کلید (فقط با پارامتر).
       t: (key, params) => translate(key, params),
+      // ترجمهٔ یک کلید با متنِ جایگزین برای وقتی که کلید در هیچ زبانی نیست.
       tr: (key, fallback, params) => {
         const has = (current === 'en' && key in en) || key in fa
         return has ? translate(key, params) : fallback ?? key

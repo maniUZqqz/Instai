@@ -134,9 +134,11 @@ function SetupCard({ st, reload }: { st: RmStatus; reload: () => void }) {
 /** A style's picture must never take the page down: a composition that fails for one look shows the palette strip instead. */
 class ThumbBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
+  // اگر پخش‌کننده خطا داد، به‌جای ازکارافتادنِ صفحه حالتِ «خراب» را نگه می‌دارد.
   static getDerivedStateFromError() {
     return { failed: true }
   }
+  // در حالتِ خطا چیزی نشان نمی‌دهد، وگرنه فرزندان را.
   render() {
     return this.state.failed ? null : this.props.children
   }
@@ -164,7 +166,7 @@ function useSeen<T extends Element>(): [RefObject<T>, boolean] {
 const KitChip = memo(function KitChip({ k, active, onPick, lang, def, sample }: { k: RmKit; active: boolean; onPick: () => void; lang: 'fa' | 'en'; def: CompositionDef; sample: Values }) {
   const p = k.palette
   const [ref, seen] = useSeen<HTMLButtonElement>()
-  /** فراداده‌ی مورد را برمی‌گرداند. */
+  /** مشخصاتِ ترکیب (طول و اندازه) برای پخش‌کننده. */
   const meta = useMemo(() => metaFor(def.id, { ...sample, size: 'landscape' }), [def.id, sample])
   /** ورودی‌های ترکیب را می‌سازد. */
   const inputProps = useMemo(() => ({ ...sample, kit: k as unknown as StyleKit, size: 'landscape' as const, fontBase: 'page' }), [sample, k])
@@ -312,6 +314,7 @@ export default function RemotionPage() {
     if (tab === 'code') setCodeWanted(true)
   }, [tab])
   const code = useQuery<RmCode>(codeWanted ? '/remotion/code' : null)
+  // فاصلهٔ پرسشِ دوباره از سرور (میلی‌ثانیه؛ false = دیگر نپرس) بر پایهٔ دادهٔ فعلی: تا وقتی کار در جریان است می‌پرسد.
   const renders = useQuery<RmRenders>('/remotion/renders', { interval: () => (tab === 'renders' ? 8000 : false) })
   const [compId, setCompId] = useStored<string>('rm.comp', COMPOSITIONS[0].id)
   const [styleKey, setStyleKey] = useStored<string>('rm.style', '')
@@ -332,6 +335,7 @@ export default function RemotionPage() {
   const initialFrame = qp.get('frame') !== null ? Math.max(0, Number(qp.get('frame')) || 0) : 75
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
   const draft = drafts[def.id] ?? initialDraft(def, lang)
+  // پیش‌نویسِ ترکیبِ فعلی را (به‌ازای شناسهٔ ترکیب) در حالتِ صفحه می‌نشاند.
   const setDraft = (d: Draft) => setDrafts((all) => ({ ...all, [def.id]: d }))
   const playerRef = useRef<PlayerRef>(null)
   /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
@@ -349,7 +353,7 @@ export default function RemotionPage() {
   const planError = def.id === 'ScenePlan' ? parsePlan(draft.texts.spec ?? '').error : undefined
   // every style card shows the composition with its OWN sample texts (not the ones being typed): the cards do not redraw at every keystroke
   const sample = useMemo(() => propsOf(def, initialDraft(def, lang)), [def, lang])
-  /** فراداده‌ی مورد را برمی‌گرداند. */
+  /** مشخصاتِ ترکیب (طول و اندازه) برای پخش‌کننده. */
   const meta = useMemo(() => metaFor(def.id, { ...props, size }), [def, props, size])
   /** ورودی‌های ترکیب را می‌سازد. */
   const inputProps = useMemo(() => ({ ...props, kit: (kit ?? undefined) as StyleKit | undefined, size, fontBase: 'page' }), [props, kit, size])
@@ -367,9 +371,12 @@ export default function RemotionPage() {
     })
   }
 
+  // فیلدِ فرمِ یک ورودیِ ترکیب را با برچسبِ زبانِ فعلی می‌سازد (بر پایهٔ نوعِ فیلد).
   const field = (f: Field) => {
     const label = lang === 'en' ? f.en : f.fa
+    // مقدارِ یک فیلدِ عددی/گزینه‌ای را در پیش‌نویس می‌نشاند.
     const setValue = (v: unknown) => setDraft({ ...draft, values: { ...draft.values, [f.key]: v } })
+    // متنِ یک فیلدِ متنی را در پیش‌نویس می‌نشاند.
     const setText = (v: string) => setDraft({ ...draft, texts: { ...draft.texts, [f.key]: v } })
     if (f.type === 'text') return <TextField key={f.key} label={label} value={String(draft.values[f.key] ?? '')} onChange={setValue} dir="auto" maxLength={400} />
     if (f.type === 'textarea') return <AreaField key={f.key} label={label} rows={3} value={String(draft.values[f.key] ?? '')} onChange={setValue} dir="auto" />
@@ -397,6 +404,7 @@ export default function RemotionPage() {
     { key: 'text', label: t('rm.group.text') },
   ]
   const portrait = meta.height > meta.width
+  // طرحِ صحنه (JSON) را به‌صورتِ متنِ فرمت‌شده در پیش‌نویس می‌گذارد.
   const setPlanText = (spec: Values) => setDraft({ ...draft, texts: { ...draft.texts, spec: JSON.stringify(spec, null, 2) } })
 
   const picker = (

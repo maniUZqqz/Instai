@@ -28,6 +28,7 @@ const iconOf = (name: any, fallback = "sparkles") => (ICON_NAMES.includes(String
 
 // ───────────────────────────────────────────── kinetic title (word by word - never letter by letter in Persian)
 
+// ترکیبِ «تیترِ متحرک» (کلمه‌به‌کلمه).
 const KineticTitle: SC = ({ sc }) => {
   const ctx = useCtx();
   const { fps, wide } = ctx;
@@ -54,6 +55,7 @@ const KineticTitle: SC = ({ sc }) => {
 
 // ───────────────────────────────────────────── lower third
 
+// ترکیبِ «زیرنویسِ معرفی» (نام و سمتِ فرد).
 const LowerThird: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, pal, rtl, style, fps } = ctx;
@@ -78,6 +80,7 @@ const LowerThird: SC = ({ sc }) => {
 
 // ───────────────────────────────────────────── checklist
 
+// علامتِ تیک که با پیشرفتِ داده‌شده کشیده می‌شود.
 const Tick: React.FC<{ progress: number; size: number; color: string }> = ({ progress, size, color }) => {
   const { u } = useCtx();
   const len = 26;
@@ -121,6 +124,7 @@ const Checklist: SC = ({ sc }) => {
 
 // ───────────────────────────────────────────── steps / timeline
 
+// ترکیبِ «گام‌ها»: فهرستِ شماره‌دارِ گام‌ها.
 const Steps: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, fps, rtl, wide, pal } = ctx;
@@ -235,6 +239,7 @@ const CaptionsScene: SC = ({ sc }) => (
 
 // ───────────────────────────────────────────── sticker pop (original SVG badges + Lucide icons)
 
+// ترکیبِ «برچسب» (استیکر).
 const Sticker: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, pal, fps } = ctx;
@@ -264,6 +269,7 @@ const Sticker: SC = ({ sc }) => {
 
 // ───────────────────────────────────────────── social call-to-action (handle + button)
 
+// ترکیبِ «دعوت به دنبال‌کردن / شبکهٔ اجتماعی».
 const SocialCta: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, pal, fps, rtl, style } = ctx;
@@ -304,6 +310,7 @@ const SocialCta: SC = ({ sc }) => {
 };
 // ───────────────────────────────────────────── image hero (Ken Burns + caption)
 
+// ترکیبِ «تصویرِ قهرمان» با عنوان روی آن.
 const ImageHero: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, W, H, fps, pal } = ctx;

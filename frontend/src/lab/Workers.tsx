@@ -125,6 +125,7 @@ function DeviceCard({ d, w, tasks, onChanged }: { d: Device; w?: WorkerRow; task
       onChanged()
     }, { success: s('wk.removed') })
   }
+  // آزمونِ سرعتِ این کامپیوترِ کارگر را اجرا می‌کند.
   const runBench = () =>
     act.run(async () => {
       await api.post(`/workers/${d.id}/benchmark`, {})
@@ -198,6 +199,7 @@ function PairingPanel({ pairing, lan, onClose }: { pairing: PairingInfo; lan: La
   const now = useTicker(1000)
   const left = Math.max(0, Math.floor((new Date(pairing.expires_at).getTime() - now) / 1000))
   const mm = Math.floor(left / 60)
+  // عدد را دو رقمی (با صفرِ پیشین) می‌نویسد.
   const two = (n: number) => (n < 10 ? f.num(0) : '') + f.num(n)
   const urls = pairing.urls.length ? pairing.urls : pairing.addresses.map((a) => `http://${a}:${pairing.port}`)
   return (
@@ -298,12 +300,14 @@ export default function Workers() {
   const act = useAction()
   const [pairing, setPairing] = useState<PairingInfo | null>(null)
 
+  // دسترسی از شبکهٔ محلی را روشن یا خاموش می‌کند.
   const setLan = (enabled: boolean) =>
     act.run(async () => {
       await api.post('/workers/lan', { enabled })
       if (!enabled) setPairing(null)
       q.reload()
     }, { success: enabled ? s('wk.lan_on_done') : s('wk.lan_off_done') })
+  // کدِ جفت‌سازیِ تازه برای وصل‌کردنِ کامپیوترِ دوم می‌گیرد و نشان می‌دهد.
   const showCode = () =>
     act.run(async () => {
       const p = await api.post<PairingInfo>('/workers/pairing', {})

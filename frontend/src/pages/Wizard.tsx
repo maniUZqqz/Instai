@@ -162,6 +162,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
     headRef.current?.focus()
   }, [])
 
+  // از سرور برای صفحهٔ تازه «استراتژی» پیشنهاد می‌گیرد (کارِ پس‌زمینه).
   const propose = () =>
     runner.start(() =>
       api.post('/strategy', {

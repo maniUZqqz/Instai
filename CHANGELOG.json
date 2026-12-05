@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.25.2",
+    "date": "2026-12-03",
+    "title": {
+      "fa": "ورودِ روشن‌تر، نوارِ حالتِ سبکِ درست‌تر و مستنداتِ کامل",
+      "en": "A clearer login, a correct light-mode bar and complete documentation"
+    },
+    "items": [
+      {
+        "fa": "آدرسِ `http://` روی پورتِ سرور حالا خودکار به `https` می‌رود، و اگر کادرِ ورود بسته شود یا رمز اشتباه باشد یک صفحهٔ فارسی می‌گوید نامِ کاربری `instai` است و رمز در فایلِ `InstAI-login.txt` (به‌جای «401 Authorization Required» و «400 Bad Request»).",
+        "en": "A plain `http://` address on the server port is now redirected to `https`, and a cancelled or wrong login shows a Persian page that says the user name is `instai` and the password is in `InstAI-login.txt` (instead of nginx's English «401 Authorization Required» / «400 Bad Request»)."
+      },
+      {
+        "fa": "نوارِ «حالتِ سبک» دیگر هر متنی را که «START.bat» دارد عوض نمی‌کند (یک خطِ «چه چیزی تازه است» را می‌خورد)؛ فقط جملهٔ «کارگر اجرا نیست» و توضیحِ نصبِ خودکارِ Remotion را با توضیحِ حالتِ سبک عوض می‌کند.",
+        "en": "The light-mode bar no longer rewrites every text that mentions `START.bat` (it swallowed a line of «what's new»); it only replaces the «worker is not running» sentence and the Remotion auto-setup note with the light-mode explanation."
+      },
+      {
+        "fa": "ردیابِ بازدید: فایلِ دورزنندهٔ `keepalive-fix.js` برداشته شد (بستهٔ nm_insight ۱٫۱٫۱ خودش بدنهٔ بزرگ را درست می‌فرستد)؛ فایلِ GeoIP بین پروژه‌های سرور مشترک است.",
+        "en": "Visit tracker: the `keepalive-fix.js` shim is gone (nm_insight 1.1.1 sends big bodies correctly itself); the GeoIP file is shared between the projects on the server."
+      },
+      {
+        "fa": "مستندات: همهٔ توابعِ داخلیِ رابط و کلاس‌های migration کامنتِ فارسی گرفتند، ۲۲ کامنتِ نادرست درست شد، `README-fa.md` و راهنمای «چطور باز کنم» افزوده شد. رفتارِ برنامه روی رایانهٔ مالک (`START.bat`) عوض نشده است.",
+        "en": "Documentation: every inner helper of the UI and every migration class has a Persian comment, 22 wrong comments were corrected, `README-fa.md` and a «how do I open it» guide were added. Nothing changed on the owner's PC (`START.bat`)."
+      }
+    ]
+  },
+  {
     "version": "0.25.1",
     "date": "2026-12-03",
     "title": {

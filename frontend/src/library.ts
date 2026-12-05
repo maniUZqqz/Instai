@@ -24,6 +24,7 @@ function useCached<T>(get: () => Promise<T>, reset: () => void) {
   const [error, setError] = useState<unknown>(null)
   const [tick, setTick] = useState(0)
   useEffect(() => {
+    // شنونده: با هر تغییرِ کتابخانه یک بار دوباره‌رندر می‌کند.
     const on = () => setTick((n) => n + 1)
     listeners.add(on)
     return () => {
@@ -56,7 +57,9 @@ export function useLibrary() {
   )
   return {
     ...r,
+    // یک سبکِ هنری را با کلیدش پیدا می‌کند (نبود = undefined).
     style: (key: string): StylePreset | undefined => r.data?.styles.find((s) => s.key === key),
+    // یک تمِ رنگی را با کلیدش پیدا می‌کند (نبود = undefined).
     theme: (key: string): ThemePreset | undefined => r.data?.themes.find((t) => t.key === key),
   }
 }

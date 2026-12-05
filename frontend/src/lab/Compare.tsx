@@ -90,6 +90,7 @@ function Grid({ cmp, candidates, onVoted }: { cmp: Comparison; candidates: Anime
       },
       { success: s('cp.voted', { model: labels[candidate] ?? candidate }) },
     )
+  // آیا ویدئوی این مدلِ نامزد ساخته و تمام شده است؟
   const doneBy = (cand: string) => clips.some((c) => c.candidate === cand && c.status === 'done')
   return (
     <div className="table-wrap">
@@ -209,6 +210,7 @@ function PageCompare({ page, candidates }: { page: PageLite; candidates: AnimeCa
   const detail = useQuery<Comparison>(current ? `/comparisons/${current.id}` : null, { interval: (d) => (d && d.status !== 'done' ? 2500 : false) })
   /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const rerun = useJobRunner({ onFinished: () => { detail.reload(); list.reload() } })
+  // یک مدل را پیش‌فرضِ صفحه می‌کند (رأیِ کاربر).
   const setDefault = (model: string) =>
     act.run(async () => {
       await api.put(`/pages/${page.id}/production-config`, { anime_model: model })

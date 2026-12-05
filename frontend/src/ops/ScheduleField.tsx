@@ -26,6 +26,7 @@ export function ScheduleField({ onChange, initial }: { onChange: (w: When) => vo
   /** یک مورد را برمی‌گزیند. */
   const pick = (m: 'now' | 'at' | 'window') => { setSeeded(true); setMode(m) }          // a choice the person made is never overwritten by the saved default arriving late
   const win = cfg.data?.download_window ?? '02:00-07:00'
+  // یک گزینهٔ رادیویی از حالت‌های زمان‌بندی (همین الان / ساعتِ مشخص / بازهٔ شبانه).
   const opt = (m: 'now' | 'at' | 'window', label: string, extra?: React.ReactNode) => (
     <label className="check" key={m}>
       <input type="radio" name={name} checked={mode === m} onChange={() => pick(m)} />

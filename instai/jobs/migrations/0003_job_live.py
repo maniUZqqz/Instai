@@ -5,6 +5,7 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0003_job_live» (برنامهٔ jobs): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ خودکارِ Django است و دستی عوض نمی‌شود."""
 
     dependencies = [
         ("jobs", "0002_pairingcode_workernode_remotetask"),

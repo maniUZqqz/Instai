@@ -59,8 +59,10 @@ export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onU
   const confirm = useConfirm()
   const hasScript = ((ep.script as Script).blocks ?? []).length > 0
   const [manual, setManual] = useState(false)
+  // پیش‌نویسِ آغازین: از فیلم‌نامهٔ ذخیره‌شده، یا یک پیش‌نویسِ خالی با عنوانِ قسمت.
   const initial = useMemo(() => (hasScript ? toDraft(ep) : { title: ep.title, hook: '', cta: '', blocks: [blank(), blank(), blank()] }), [ep.id, ep.updated_at]) // eslint-disable-line react-hooks/exhaustive-deps
   const [d, setD] = useState<Draft>(initial)
+  // امضای (JSON) فیلم‌نامهٔ ذخیره‌شده برای تشخیصِ تغییرِ ذخیره‌نشده.
   const saved = useMemo(() => JSON.stringify(hasScript ? toDraft(ep) : initial), [ep.updated_at, hasScript]) // eslint-disable-line react-hooks/exhaustive-deps
   const dirty = JSON.stringify(d) !== saved
   useEffect(() => {
@@ -77,6 +79,7 @@ export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onU
   const words = showServer && server.word_count != null ? server.word_count : stats.words
   const names = Array.from(new Set([t('script.narrator'), ...characters.map((c) => c.name)]))
 
+  // یک بلوکِ فیلم‌نامه را با تغییرِ جزئی به‌روز می‌کند.
   const setBlock = (i: number, patch: Partial<ScriptBlock>) => setD({ ...d, blocks: d.blocks.map((b, j) => (j === i ? { ...b, ...patch } : b)) })
   /** ترتیبِ مورد را جابه‌جا می‌کند. */
   const move = (i: number, dir: -1 | 1) => {
@@ -109,6 +112,7 @@ export function ScriptEditor({ ep, characters, editable, onSaved, onRewrite, onU
     const e = await save()
     if (e) onSaved(e)
   }
+  // پس از تأیید فیلم‌نامه را دوباره می‌نویسد.
   const rewrite = async () => {
     if (await confirm({ message: t('script.rewrite_confirm'), confirmLabel: t('script.rewrite') })) onRewrite()
   }

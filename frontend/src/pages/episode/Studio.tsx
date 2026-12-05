@@ -220,6 +220,7 @@ function CastingCard({ ep, st, set, reload }: { ep: Episode; st: StudioPayload; 
   const { t, tr, lang } = useI18n()
   const act = useAction()
   const runner = useJobRunner({ onSucceeded: reload })
+  // گویندهٔ فعلیِ یک نقش به‌صورتِ «موتور:شناسه»؛ بدونِ گوینده رشتهٔ خالی.
   const current = (r: CastingRow) => (r.engine && r.voice_id ? `${r.engine}:${r.voice_id}` : '')
   const [pick, setPick] = useState<Record<number, string>>({})
   useEffect(() => setPick({}), [JSON.stringify(st.casting)])
@@ -231,6 +232,7 @@ function CastingCard({ ep, st, set, reload }: { ep: Episode; st: StudioPayload; 
     const d = await act.run(() => api.put<StudioPayload>(`/episodes/${ep.id}/studio/casting`, { casting }), { success: t('common.saved') })
     if (d) set(d)
   }
+  // گزینه‌های انتخابِ گوینده: «هیچ» و همهٔ صداهای شناخته‌شده.
   const opts = useMemo(() => [{ value: '', label: t('cast.none') }, ...st.voices.map((v) => ({ value: v.id, label: `${tr('cast.eng.' + v.engine, v.engine)} · ${v.voice_label ?? v.voice}` + (v.installed ? '' : ' · ' + t('cast.not_installed')) + (v.commercial_ok === false ? ' · ' + t('cast.noncommercial') : ''), disabled: !v.installed }))], [st.voices, t, tr])
   return (
     <Card title={t('cast.title')}>
@@ -267,7 +269,7 @@ function RetakeCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload
   const [shot, setShot] = useState(String(shots[0]?.id ?? ''))
   const [scope, setScope] = useState('keyframe')
   const [reason, setReason] = useState('')
-  /** به مرحله یا مسیرِ بعدی می‌رود. */
+  /** درخواستِ بازسازیِ (retake) نما را با محدوده و دلیلِ نوشته‌شده می‌فرستد. */
   const go = async () => {
     const r = await act.run(() => api.post(`/shots/${shot}/retake`, { scope, reason }), { success: t('retake.sent') })
     if (r) { setReason(''); reload() }

@@ -143,6 +143,7 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
       await api.del(`/characters/${characterId}/voices/${lang}`)
       onChanged()
     }, { success: s('vc.removed') })
+  // نمونهٔ صدای انتخاب‌شده را می‌سازد تا شنیده شود (کارِ پس‌زمینه).
   const listen = () =>
     preview.start(() => api.post('/voices/preview', { engine: effective, voice: refId ? '' : voiceId, language: lang, text, reference_id: refId ? Number(refId) : null }))
 
@@ -215,6 +216,7 @@ function readDuration(file: File): Promise<number | null> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)
     const a = new Audio()
+    // پس از پایانِ ضبط/پخش نشانیِ موقتِ فایل را آزاد می‌کند.
     const done = (v: number | null) => {
       URL.revokeObjectURL(url)
       resolve(v)
@@ -242,11 +244,13 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
   const [seconds, setSeconds] = useState<number | null>(null)
   const [fileError, setFileError] = useState('')
   const template = lang === 'fa' ? templates.fa : templates.en
+  // متنِ نمونه با نامِ شخص پُر می‌شود (جای‌نگهدارِ {person}).
   const filled = useMemo(() => template.replace('{person}', person.trim() || '…').replace('{purpose}', purpose.trim() || '…'), [template, person, purpose])
   useEffect(() => {
     if (!touched) setConsentText(filled)
   }, [filled, touched])
 
+  // فایلِ صدای انتخاب‌شده را برای صدای مرجع آماده می‌کند.
   const pickFile = async (fl: File | null) => {
     setFile(fl)
     setSeconds(null)
@@ -361,8 +365,9 @@ function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: nu
   return (
     <Async q={q} skeleton={<CardSkeletons n={2} />}>
       {(d) => {
+        // گویندهٔ انتخاب‌شده برای یک زبان.
         const castOf = (l: Lang) => d.casts.find((c) => c.language === l)
-        /** کلیدِ مورد را می‌سازد. */
+        /** کلیدِ React ِ کارتِ یک زبان؛ با عوض‌شدنِ گوینده، سرعت یا مرجع کارت دوباره ساخته می‌شود. */
         const key = (l: Lang) => {
           const c = castOf(l)
           return `${characterId}-${l}-${c?.id ?? 0}-${c?.engine}-${c?.voice_id}-${c?.reference}-${c?.speed}`

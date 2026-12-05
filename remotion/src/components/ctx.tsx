@@ -120,6 +120,7 @@ export function styleFromKit(kit: StyleKit, fps: number): StyleDef {
 
 // ───────────────────────────────────────────── fonts (Vazirmatn, SIL OFL: remotion/public/fonts)
 
+// نامِ خانوادهٔ فونتِ ترکیب‌ها: همیشه Vazirmatn (کلیدِ ورودی نادیده گرفته می‌شود).
 export function fontFamily(_key: string): string {
   return "Vazirmatn";
 }
@@ -182,6 +183,7 @@ export function useFontsReady(fontBase?: string): boolean {
 export function safePx(spec: Spec, W: number, H: number): { top: number; right: number; bottom: number; left: number } {
   const s = spec.safe;
   if (!s) return { top: 0, right: 0, bottom: 0, left: 0 };
+  // یک حاشیهٔ ایمن (نسبت از ابعاد) را به بازهٔ ۰ تا ۰٫۴ می‌رساند.
   const f = (v: any) => Math.max(0, Math.min(0.4, Number(v) || 0));
   return { top: f(s.top) * H, right: f(s.right) * W, bottom: f(s.bottom) * H, left: f(s.left) * W };
 }
@@ -227,6 +229,7 @@ function captionBand(base: Omit<Ctx, "scene">, sc: any, nCues: number): { top: n
 /** the context of ONE scene: the base context + the scene's own tokens (palette, text scale, enter / spring / ease presets, words of the narration) */
 export function sceneCtx(base: Omit<Ctx, "scene">, sc: Scene | any, frames: number, index: number, count: number, fonts: boolean): Ctx {
   const t = (sc && sc.tokens) || {};
+  // رنگِ شش‌رقمیِ هگز را (با یا بدونِ #) می‌پذیرد و با # برمی‌گرداند؛ نامعتبر = null.
   const hex = (c: any) => (typeof c === "string" && /^#?[0-9a-fA-F]{6}$/.test(c.trim()) ? (c.startsWith("#") ? c : "#" + c) : null);
   const pal = { ...base.pal };
   const acc = hex(t.accent), txt = hex(t.text), bg = hex(t.bg);

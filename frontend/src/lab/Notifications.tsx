@@ -17,7 +17,7 @@ export default function Notifications() {
   const q = useQuery<NotificationsPayload>(`/notifications?limit=100${filter === 'unread' ? '&unread=1' : ''}`, { interval: 10000 })
   const act = useAction()
   const nav = useNavigate()
-  /** مورد را علامت می‌زند (مثلاً مورد علاقه یا خوانده). */
+  /** اعلان‌های داده‌شده (یا همه) را «خوانده‌شده» علامت می‌زند و فهرست را تازه می‌کند. */
   const mark = (body: object) => act.run(async () => { await api.post('/notifications/read', body); q.reload() })
   return (
     <div className="stack-lg">

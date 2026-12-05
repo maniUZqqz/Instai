@@ -33,10 +33,12 @@ export function useFormats() {
     data,
     error,
     byKey,
+    // نامِ فارسیِ یک قالب (اندازه)؛ اگر شناخته نشد، متنِ جایگزین یا خودِ کلید.
     formatLabel: (key: string, fallback?: string) => {
       const f = byKey(key)
       return f ? (lang === 'fa' ? f.label_fa : f.label_en) : fallback ?? key
     },
+    // نامِ فارسیِ یک سبک؛ اگر شناخته نشد، خودِ کلید.
     styleLabel: (key: string) => data?.styles.find((s) => s.key === key)?.label_fa ?? key,
   }
 }

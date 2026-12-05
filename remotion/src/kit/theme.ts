@@ -70,7 +70,7 @@ export function normalizeKit(raw?: Partial<StyleKit> | null): StyleKit {
   const p = (r.palette ?? {}) as Partial<Palette>
   const t = (r.typography ?? {}) as Partial<Typography>
   const d = DEFAULT_KIT
-  /** یک مورد را برمی‌گزیند. */
+  /** اگر مقدار در فهرستِ مجاز بود همان، وگرنه مقدارِ پیش‌فرض. */
   const pick = <T extends string>(v: unknown, allowed: readonly T[], fb: T): T => (allowed.includes(v as T) ? (v as T) : fb)
   return {
     key: String(r.key || d.key),
@@ -105,6 +105,7 @@ function channels(c: string): [number, number, number] {
 
 /** Relative luminance (WCAG) of a #RRGGBB colour, 0 (black) .. 1 (white). */
 export function luminance(c: string): number {
+  // مؤلفهٔ رنگ (۰ تا ۲۵۵) را برای محاسبهٔ روشنایی به مقدارِ خطی (WCAG) درمی‌آورد.
   const f = (v: number) => {
     const s = v / 255
     return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
@@ -140,6 +141,7 @@ export function accentOn(bg: string, accent: string, min = 3): string {
 export function mix(a: string, b: string, t: number): string {
   const [r1, g1, b1] = channels(a)
   const [r2, g2, b2] = channels(b)
+  // یک مؤلفهٔ رنگِ میانیِ دو رنگ را به‌نسبتِ t حساب و دورقمی هگز می‌کند.
   const m = (x: number, y: number) => Math.round(x + (y - x) * t).toString(16).padStart(2, '0')
   return `#${m(r1, r2)}${m(g1, g2)}${m(b1, b2)}`
 }

@@ -24,6 +24,7 @@ function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => v
   const act = useAction()
   const confirm = useConfirm()
   const [draft, setDraft] = useState<Draft>({})
+  // مقدارِ یک فیلدِ میکس: اگر در پیش‌نویس تغییر کرده همان، وگرنه مقدارِ ذخیره‌شدهٔ ترک.
   const val = <K extends keyof Draft>(k: K): Draft[K] => (k in draft ? draft[k] : (track[k] as Draft[K]))
   const dirty = Object.keys(draft).length > 0
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
@@ -100,6 +101,7 @@ export function MixPanel({ episodeId }: { episodeId: number }) {
   const mix = useQuery<MixPayload>(`/episodes/${episodeId}/mix`, { interval: (d) => (d && d.tracks.some((t) => t.status === 'generating') ? 2500 : false) })
   /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => mix.reload() })
+  // طرحِ خودکارِ میکس را از سرور می‌گیرد.
   const plan = () => act.run(async () => { await api.post(`/episodes/${episodeId}/mix/plan`, {}); mix.reload() }, { success: s('mx.planned') })
   /** تولید با مدل را در صف می‌گذارد. */
   const generate = () => runner.start(async () => api.post<{ job: Job }>(`/episodes/${episodeId}/mix/generate`, {}))

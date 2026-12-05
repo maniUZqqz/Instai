@@ -29,6 +29,7 @@ export function rgba(h: string, a: number): string {
 
 /** سه‌تایی را به hex. */
 export function toHex(r: number, g: number, b: number): string {
+  // یک مؤلفهٔ رنگ را به عددِ ۰ تا ۲۵۵ می‌رساند و دورقمی هگز می‌کند.
   const c = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0");
   return `#${c(r)}${c(g)}${c(b)}`;
 }

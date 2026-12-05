@@ -17,14 +17,17 @@ export function CaptionsCard({ ep, locked, onChanged }: { ep: Episode; locked: b
   const [open, setOpen] = useState(false)          // the eight previews are drawn by ffmpeg: ask for them only when the owner opens the picker
   if (!cap) return null
   const own = Object.keys(cap.override).length > 0
+  // نامِ فارسی/انگلیسیِ یک قالبِ زیرنویس با کلیدش.
   const name = (key?: string) => {
     const row = cat.data?.presets.find((p) => p.key === key)
     return row ? (lang === 'en' ? row.en : row.fa) : key ?? ''
   }
+  // نامِ یک جایگاهِ زیرنویس با کلیدش.
   const zoneName = (key?: string) => {
     const row = cat.data?.zones.find((z) => z.key === key)
     return row ? (lang === 'en' ? row.en : row.fa) : key ?? ''
   }
+  // نامِ یک حالتِ نمایشِ زیرنویس با کلیدش.
   const modeName = (key?: string) => {
     const row = cat.data?.modes.find((m) => m.key === key)
     return row ? (lang === 'en' ? row.en : row.fa) : key ?? ''

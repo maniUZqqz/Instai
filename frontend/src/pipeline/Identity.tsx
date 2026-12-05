@@ -40,6 +40,7 @@ export function IdentityCard({ characterId, onChanged }: { characterId: number; 
   const [showStick, setShowStick] = useState(false)
   /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const anchorJob = useJobRunner({ onFinished: () => q.reload() })
+  // پس از پایانِ کار، دادهٔ ثبات را دوباره می‌خواند.
   const sheetJob = useJobRunner({ onFinished: () => q.reload() })
   if (q.error && !q.data) return <ErrorState error={q.error} onRetry={q.reload} />
   if (!q.data || !opts.data) return <Loading />
@@ -215,6 +216,7 @@ export function ConsistencyBoard({ episodeId }: { episodeId: number }) {
   const r = q.data
   /** عمل را اجرا می‌کند. */
   const run = async (deep: boolean) => { const d = await act.run(() => api.post<CReport>(`/episodes/${episodeId}/consistency/run`, { deep })); if (d) q.setData(d) }
+  // برای قاب‌های ناهم‌خوان بازسازی (retake) باز می‌کند و گزارش را تازه می‌کند.
   const retakes = async () => { const d = await act.run(() => api.post<{ opened: number; report: CReport }>(`/episodes/${episodeId}/consistency/retakes`, {}), { success: L('درخواست بازسازی ثبت شد.', 'Retake requests opened.') }); if (d) q.setData(d.report) }
   return (
     <Card soft title={L('بررسی ثبات شخصیت‌ها', 'Character consistency check')}>

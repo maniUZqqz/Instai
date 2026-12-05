@@ -23,8 +23,9 @@ export function CaptionPicker({ scope, value, onChange, disabled, children }: {
   const [guides, setGuides] = useState(true)
   const qs = scope.episode ? `episode=${scope.episode}` : `page=${scope.page}`
   const prev = useQuery<CaptionPreviews>(cat.data ? `/captions/previews?${qs}&shape=${shape}&zone=${encodeURIComponent(value.zone)}` : null)
-  /** یک مورد را برمی‌گزیند. */
+  /** متنِ یک ردیف را به زبانِ رابط برمی‌گرداند (اگر انگلیسی نبود، فارسی). */
   const pick = (row: { fa: string; en: string }) => (lang === 'en' ? row.en : row.fa) || row.fa || row.en
+  // متنِ راهنمای یک ردیف به زبانِ رابط (انگلیسی یا فارسی).
   const hint = (row: { hint_fa: string; hint_en: string }) => (lang === 'en' ? row.hint_en : row.hint_fa) || row.hint_fa || row.hint_en
   if (cat.error) return <ErrorState error={cat.error} onRetry={cat.reload} />
   if (!cat.data) return <Loading />

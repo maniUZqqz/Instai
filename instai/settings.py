@@ -153,7 +153,11 @@ if INSIGHT_ENABLED:
                              "/api/version", "/api/settings", "/api/monitor"],
         "FLUSH_THREAD": True,          # one waitress process: it moves the queue into SQLite itself (no extra systemd timer every 30 s)
         "DATA_DIR": str(DATA_DIR / "insight"),
-        "GEOIP_PATH": os.environ.get("INSTAI_GEOIP_PATH", "").strip() or None,
+        # the GeoIP file (~125 MB) is shared with the other projects on the server (one copy, one monthly timer): the shared file first, then
+        # an explicit INSTAI_GEOIP_PATH, then this app's own folder (the PC install keeps using its own copy because the shared folder does not exist there)
+        "GEOIP_PATH": [p for p in (os.environ.get("INSTAI_GEOIP_PATH", "").strip(),
+                                   os.environ.get("INSTAI_GEOIP_SHARED", "/var/lib/nm-insight-geoip/dbip-city-lite.mmdb").strip(),
+                                   str(DATA_DIR / "insight" / "geoip" / "dbip-city-lite.mmdb")) if p],
         "CART_URL": "/",
     }
 

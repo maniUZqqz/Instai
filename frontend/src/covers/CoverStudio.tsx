@@ -128,6 +128,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
       setParent(null)
     }
   }, [ctx.data])
+  // کلیدِ پایدارِ مشخصاتِ فعلی (JSON)؛ با عوض‌شدنش پیش‌نمایش دوباره ساخته می‌شود.
   const specKey = useMemo(() => JSON.stringify(spec), [spec])
   const tKey = targetQuery(target)
   useEffect(() => {
@@ -163,15 +164,18 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
   const arche = m.archetypes.find((a) => a.style === spec.style)
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */
   const set = (fn: (s: CSpec) => CSpec) => setSpec((s) => (s ? fn(s) : s))
+  // یک فیلدِ متنِ کاور را عوض می‌کند و بقیهٔ مشخصات را نگه می‌دارد.
   const setContent = (key: string, v: string) => set((s) => ({ ...s, content: { ...s.content, [key]: v } }))
   const subjectRow = c.subjects.find((x) => x.id === spec.subject.character)
   const latest = covers.data?.[0]
   const waiting = covers.data?.some((x) => x.status === 'waiting_bg')
 
+  // یک ایدهٔ پیشنهادی را روی مشخصاتِ کاور اعمال می‌کند (سبک و متن‌ها).
   const applyIdea = (i: CIdea) => {
     set((s) => ({ ...s, style: i.style, content: { ...s.content, ...i.spec_patch.content }, colors: { ...s.colors, mood: i.mood || s.colors.mood } }))
     setAbout(false)
   }
+  // از سرور ایدهٔ تازه برای کاور می‌خواهد.
   const suggest = async () => {
     const r = await ideasQ.run(() => api.post<CIdeas>('/covers/ideas', { ...targetBody(target), format: spec.format, lang: spec.lang, use_ai: useAi, count: 6, variation: ideas ? Math.floor(Math.random() * 90) : 0 }))
     if (r) setIdeas(r)
@@ -181,6 +185,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
     const r = await maker.start(() => api.post<CMakeResponse>('/covers', { ...targetBody(target), spec, variants: Number(variants), use: useAsCover, parent: parent ?? undefined }))
     if (r) covers.reload()
   }
+  // یکی از نسخه‌های ساخته‌شدهٔ یک کاور (با حرفش) را به‌عنوانِ نسخهٔ فعال می‌گذارد.
   const useVersion = async (cv: CCover, letter: string) => {
     const v = cv.variants.find((x) => x.letter === letter)
     if (!v) return
@@ -190,10 +195,12 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
       onChanged?.()
     }
   }
+  // از یک کاور چند نسخهٔ دیگر می‌سازد (کارِ پس‌زمینه).
   const more = async (cv: CCover) => {
     const r = await maker.start(() => api.post<{ job: Job }>(`/covers/${cv.id}/more`, { count: 2 }))
     if (r) covers.reload()
   }
+  // کاورِ ساخته‌شده را با همان مشخصات دوباره در فرم باز می‌کند تا ویرایش شود.
   const editAgain = async (cv: CCover) => {
     const full = await act.run(() => api.get<CCover>(`/covers/${cv.id}`))
     if (!full?.spec) return
@@ -210,6 +217,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
       onChanged?.()
     }, { success: t('cv.history_deleted') })
   }
+  // آیا این سبک برای قالبِ (اندازهٔ) انتخاب‌شده پیشنهاد می‌شود؟
   const recommended = (s: CStyle) => s.formats.includes(spec.format)
 
   return (

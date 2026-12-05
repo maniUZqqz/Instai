@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# فارسی: نصب، به‌روزرسانی، شروع، توقف و وضعیتِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ سبک: بدونِ GPU). با root اجرا می‌شود و تکرارش بی‌خطر است؛
+# هر مرحله پیش از انجام می‌بیند چه چیزی از قبل هست. راهنمای فارسی: deploy/server/README-fa.md و docs/SERVER-LIGHT-fa.md.
 # InstAI on a small shared Linux server (light mode: web only, no GPU). One script: install, update, start, stop, status.
 # Persian guide: deploy/server/README-fa.md. Run as root. Safe to run again (every step checks what is already there).
 #
@@ -8,7 +10,7 @@
 #
 # What it makes (nothing else on the server is touched):
 #   user instai | /opt/instai-app (code, read-only for instai) | /opt/instai-venv | /var/lib/instai (data) | /etc/instai (env) | /etc/instai-web (tls, htpasswd)
-#   systemd: instai-web.service + 3 nm_insight timers | nginx: ONE extra vhost file | ufw: ONE rule for the public port
+#   systemd: instai-web.service + 2 nm_insight timers (the GeoIP refresh is the server-wide nm-insight-geoip.timer) | nginx: ONE extra vhost file | ufw: ONE rule for the public port
 #   /root/instai-credentials.txt (root only): the login for the page and for the admin.
 set -euo pipefail
 
@@ -23,7 +25,9 @@ SRC=${INSTAI_SRC:-}
 PUBHOST=${INSTAI_PUBLIC_HOST:-}
 PUBPORT=${INSTAI_PUBLIC_PORT:-8770}
 INTPORT=${INSTAI_INTERNAL_PORT:-8771}
-WHEEL=${NM_INSIGHT_WHEEL:-/opt/nm-insight/dist/nm_insight-1.1.0-py3-none-any.whl}
+# the newest nm_insight wheel (>= 1.1.1: it sends big bodies without keepalive and shares one GeoIP file); NM_INSIGHT_WHEEL overrides
+WHEEL=${NM_INSIGHT_WHEEL:-$(ls -1 /opt/nm-insight/dist/nm_insight-*-py3-none-any.whl 2>/dev/null | sort -V | tail -1)}
+SHARED_GEOIP=${SHARED_GEOIP:-/var/lib/nm-insight-geoip/dbip-city-lite.mmdb}   # one GeoIP file for all projects on the server, refreshed by ONE timer (nm-insight-geoip.timer)
 NGINX_BIN=${NGINX_BIN:-/www/server/nginx/sbin/nginx}
 NGINX_CONF=${NGINX_CONF:-/www/server/nginx/conf/nginx.conf}
 VHOST_DIR=${VHOST_DIR:-/www/server/panel/vhost/nginx}
@@ -32,24 +36,32 @@ HEAVY_LOCK=${HEAVY_LOCK:-/root/nm-heavy.lock}
 MIN_FREE_MB=${MIN_FREE_MB:-1500}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
+# فارسی: پیامِ روندِ کار را با پیشوندِ [instai] چاپ می‌کند.
 say() { echo "[instai] $*"; }
+# فارسی: پیامِ خطا را چاپ می‌کند و اسکریپت را با کدِ ۱ تمام می‌کند.
 die() { echo "[instai] ERROR: $*" >&2; exit 1; }
 
+# فارسی: اگر با root اجرا نشده باشد خطا می‌دهد.
 need_root() { [ "$(id -u)" = 0 ] || die "run as root"; }
 
 # a random token without a pipe that could end in SIGPIPE (set -o pipefail)
+# فارسی: رشتهٔ تصادفیِ امن (بدونِ لوله‌ای که با pipefail بشکند) برای رمزها می‌سازد.
 rand() { openssl rand -base64 "${1:-18}" | tr -d '/+=\n'; }
 
+# فارسی: فضای آزادِ دیسکِ یک مسیر را به مگابایت چاپ می‌کند.
 free_mb() { df --output=avail -BM "$1" | tail -1 | tr -dc '0-9'; }
 
 # run manage.py as the instai user with the same environment the service has
+# فارسی: دستورِ manage.py را با کاربرِ instai و همان محیطِ سرویس اجرا می‌کند.
 manage() { runuser -u instai -- bash -c "set -a; . $ENVF; set +a; export PYTHONPYCACHEPREFIX=$DATA/pycache; cd $APP && $VENV/bin/python manage.py $*"; }
 
+# فارسی: اگر فضای آزادِ /opt کمتر از MIN_FREE_MB باشد خطا می‌دهد (دیسکِ سرور تنگ است).
 check_disk() {
   local f; f=$(free_mb /opt)
   [ "$f" -ge "$MIN_FREE_MB" ] || die "only ${f} MB free on /opt (need $MIN_FREE_MB); free some space first"
 }
 
+# فارسی: کاربرِ سیستمیِ بدونِ ورودِ instai و پوشه‌های داده/تنظیمات را (اگر نیستند) می‌سازد.
 make_user() {
   id instai >/dev/null 2>&1 || useradd --system --home-dir "$DATA" --shell /usr/sbin/nologin instai
   install -d -o instai -g instai -m 750 "$DATA" "$DATA/data" "$DATA/pycache"
@@ -57,6 +69,7 @@ make_user() {
 }
 
 # put the COMMITTED code of INSTAI_SRC (git archive of HEAD, no .git, no data) into /opt/instai-app, atomically
+# فارسی: کدِ commitشدهٔ INSTAI_SRC را (git archive) اتمی در /opt/instai-app می‌گذارد؛ پوشهٔ داده را دست نمی‌زند.
 deploy_code() {
   [ -n "$SRC" ] && [ -d "$SRC" ] || die "set INSTAI_SRC to a git checkout"
   local rev; rev=$(git -C "$SRC" rev-parse --short HEAD)
@@ -71,6 +84,7 @@ deploy_code() {
 }
 
 # the venv holds only what the running app needs (no pytest, no Playwright); heavy installs wait for the shared lock
+# فارسی: محیطِ مجازیِ پایتون را می‌سازد و requirements و wheelِ تازه‌ترین nm_insight را (با سنجشِ SHA-256) زیرِ قفلِ سنگین نصب می‌کند.
 make_venv() {
   [ -x "$VENV/bin/python" ] || python3 -m venv "$VENV"
   [ -f "$WHEEL" ] || die "nm_insight wheel not found: $WHEEL"
@@ -80,6 +94,7 @@ make_venv() {
   "$VENV/bin/pip" check || true
 }
 
+# فارسی: اگر فایلِ تنظیمات نیست آن را از الگو با کلیدِ مخفیِ تازه می‌سازد؛ وگرنه دست نمی‌زند.
 write_env() {
   if [ -f "$ENVF" ]; then say "env file kept: $ENVF"; return; fi
   [ -n "$PUBHOST" ] || die "set INSTAI_PUBLIC_HOST (the address people type in the browser)"
@@ -90,6 +105,7 @@ write_env() {
 }
 
 # the login: nginx basic auth for the whole site + a Django admin user (two different passwords)
+# فارسی: رمزِ nginx و رمزِ مدیرِ Django را می‌سازد و در /root/instai-credentials.txt می‌نویسد (فقط root).
 make_credentials() {
   [ -f "$CRED" ] && { say "credentials kept: $CRED"; return; }
   local bu=instai bp au=owner ap out
@@ -115,6 +131,7 @@ EOT
 
 # the folder nginx reads: group = the nginx worker's group (aaPanel: www). An older install kept these files under /etc/instai,
 # which nginx cannot enter (the first login then answered 500): they are moved here, then owner/mode are set again (safe to repeat).
+# فارسی: پوشه‌ای را که nginx می‌خواند (رمز و گواهی) با گروه و دسترسیِ درست می‌سازد و فایل‌های قدیمی را به آنجا می‌آورد.
 web_dir() {
   local grp=www; getent group www >/dev/null || grp=root
   install -d -o root -g "$grp" -m 750 $WEBC $WEBC/tls
@@ -125,6 +142,7 @@ web_dir() {
   return 0
 }
 
+# فارسی: اگر گواهی نیست یک گواهیِ خودامضا (۸۲۵ روز، با SAN) می‌سازد.
 make_tls() {
   web_dir
   [ -f $WEBC/tls/instai.crt ] && return
@@ -136,6 +154,7 @@ make_tls() {
   say "self-signed certificate created"
 }
 
+# فارسی: واحدهای systemd را نصب می‌کند؛ تایمرِ GeoIPِ خودِ InstAI فقط وقتی می‌ماند که فایلِ مشترک نیست.
 install_units() {
   local u
   for u in instai-web.service instai-insight-minutely.service instai-insight-minutely.timer instai-insight-nightly.service \
@@ -146,6 +165,7 @@ install_units() {
 }
 
 # ONE extra vhost file; nginx is tested before the reload and the file is removed again when the test fails
+# فارسی: فایلِ vhost را از الگو می‌نویسد، nginx را می‌سنجد و بازبارگذاری می‌کند؛ اگر سنجش رد شد فایل برداشته می‌شود؛ و پورت را در ufw باز می‌کند.
 install_nginx() {
   [ -x "$NGINX_BIN" ] || { say "nginx binary not found ($NGINX_BIN): vhost skipped"; return; }
   sed -e "s|__PUBPORT__|$PUBPORT|g" -e "s|__INTPORT__|$INTPORT|g" "$APP/deploy/server/nginx-instai.conf" > "$VHOST"
@@ -163,12 +183,14 @@ install_nginx() {
   fi
 }
 
+# فارسی: migrate، ساختِ داده‌های اولیهٔ بخشِ بازدید و collectstatic را اجرا می‌کند.
 migrate_and_setup() {
   manage migrate --noinput
   manage instai_insight_setup
   manage collectstatic --noinput -v 0
 }
 
+# فارسی: تا ۱۲۰ ثانیه منتظرِ جوابِ /api/health می‌ماند؛ نشد لاگ را نشان می‌دهد و خطا می‌دهد.
 wait_healthy() {
   local i
   for i in $(seq 1 60); do
@@ -179,6 +201,7 @@ wait_healthy() {
   die "the service did not become healthy"
 }
 
+# فارسی: نصبِ کامل: کاربر، کد، محیط، تنظیمات، migrate، رمزها، گواهی، سرویس‌ها، nginx.
 cmd_install() {
   need_root; check_disk; make_user; deploy_code; make_venv; write_env
   chown -R instai:instai "$DATA"
@@ -186,16 +209,20 @@ cmd_install() {
   make_credentials
   make_tls
   install_units
-  systemctl enable --now instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer instai-insight-geoip.timer
+  systemctl enable --now instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer
+  [ -s "$SHARED_GEOIP" ] || systemctl enable --now instai-insight-geoip.timer
   wait_healthy
   install_nginx
   say "done. logins: $CRED"
 }
 
+# فارسی: به‌روزرسانی: کدِ تازه، محیط، migrate، ری‌استارتِ سرویس، nginx؛ رمزها و داده دست نمی‌خورند.
 cmd_update() {
   need_root; check_disk; deploy_code; make_venv
   migrate_and_setup
   install_units
+  # فارسی: اگر فایلِ GeoIPِ مشترک هست، تایمرِ GeoIPِ خودِ InstAI (که روی پوشهٔ مشترک اجازهٔ نوشتن ندارد) خاموش می‌شود؛ تنها به‌روزرسانی‌کننده nm-insight-geoip.timer است
+  if [ -s "$SHARED_GEOIP" ]; then systemctl disable --now instai-insight-geoip.timer >/dev/null 2>&1 || true; fi
   systemctl restart instai-web.service
   wait_healthy
   web_dir
@@ -206,8 +233,8 @@ cmd_update() {
 case "${1:-}" in
   install) cmd_install ;;
   update) cmd_update ;;
-  start) need_root; systemctl start instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer instai-insight-geoip.timer ;;
-  stop) need_root; systemctl stop instai-insight-minutely.timer instai-insight-nightly.timer instai-insight-geoip.timer instai-web.service ;;
+  start) need_root; systemctl start instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer; [ -s "$SHARED_GEOIP" ] || systemctl start instai-insight-geoip.timer ;;
+  stop) need_root; systemctl stop instai-insight-minutely.timer instai-insight-nightly.timer instai-web.service; systemctl stop instai-insight-geoip.timer 2>/dev/null || true ;;
   status) systemctl --no-pager status instai-web.service | head -12; systemctl list-timers 'instai-*' --no-pager ;;
   *) echo "usage: INSTAI_SRC=... INSTAI_PUBLIC_HOST=... $0 install|update|start|stop|status"; exit 2 ;;
 esac

@@ -1,3 +1,5 @@
+# فارسی: به‌روزرسانیِ پایگاهِ شهر/کشورِ DB-IP (فقط روی سروری که فایلِ GeoIPِ مشترک ندارد).
+# Only used on a server that has NO shared GeoIP file (/var/lib/nm-insight-geoip/dbip-city-lite.mmdb): there one server-wide timer (nm-insight-geoip.timer) refreshes it for every project instead.
 # Downloads the DB-IP "city lite" database (CC BY 4.0, about 60 MB compressed / 120 MB on disk) into /var/lib/instai/data/insight/. Needs about 200 MB free.
 [Unit]
 Description=InstAI nm_insight GeoIP database refresh

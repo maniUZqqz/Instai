@@ -46,6 +46,7 @@ export default function Develop({ seriesId }: { seriesId: number }) {
   const Panel = PANELS[cur.kind] ?? GateStep
   const doneN = dev.steps.filter((s) => s.status === 'done' || s.status === 'skipped').length
   const tmpl = tpl.byKey(dev.template.key) ?? dev.template
+  // ورودی‌های مشترکِ همهٔ گام‌های توسعه: دادهٔ فعلی، گامِ جاری، تغییردهندهٔ داده و تازه‌سازی.
   const props: StepProps = { dev, step: cur, setDev: (d) => q.setData(d), reload: q.reload }
   return (
     <div className="stack">
@@ -103,6 +104,7 @@ function LookCard({ dev, setDev, onClose }: { dev: Development; setDev: (d: Deve
     const d = await act.run(() => api.patch<Development>(`/series/${dev.series.id}/development`, { look, languages: langs }), { success: t('common.saved') })
     if (d) setDev(d)
   }
+  // ظاهرِ سریال را به ظاهرِ صفحه برمی‌گرداند (ظاهرِ اختصاصی را پاک می‌کند).
   const inherit = async () => {
     const d = await act.run(() => api.patch<Development>(`/series/${dev.series.id}/development`, { look: {} }), { success: t('common.saved') })
     if (d) {
@@ -110,7 +112,9 @@ function LookCard({ dev, setDev, onClose }: { dev: Development; setDev: (d: Deve
       setLookFrom(d)
     }
   }
+  // فرمِ ظاهر (سبک، واقع‌گرایی، تم) را از دادهٔ سرور پُر می‌کند.
   const setLookFrom = (d: Development) => setLookState({ style_key: d.look.style_key, realism: d.look.realism, theme_key: d.look.theme_key })
+  // ظاهرِ سریال را روی خودِ صفحه هم اعمال می‌کند.
   const applyToPage = async () => {
     const r = await act.run(() => api.post(`/pages/${dev.series.page}/apply-look`, { style_key: look.style_key, theme_key: look.theme_key }))
     if (r) toast.ok(t('dev.look_applied'))

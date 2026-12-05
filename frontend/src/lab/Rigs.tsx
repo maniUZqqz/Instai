@@ -39,7 +39,7 @@ function PartsEditor({ rig, onSaved }: { rig: Rig; onSaved: () => void }) {
       setEdits({})
       onSaved()
     }, { success: s('rg.parts_saved') })
-  /** مقدارِ عددی را می‌خواند. */
+  /** عدد را برمی‌گرداند؛ اگر نبود یا نامعتبر بود مقدارِ پیش‌فرض را. */
   const num = (v: number | undefined, fallback: number) => (v === undefined || Number.isNaN(v) ? fallback : v)
   return (
     <details className="lab-parts" data-testid={`parts-${rig.id}`}>
@@ -158,6 +158,7 @@ function RigCard({ rig, motions, onChanged }: { rig: Rig; motions: MotionInfo[];
       onChanged()
     }, { success: s('rg.deleted') })
   }
+  // پیش‌نمایشِ حرکتِ انتخاب‌شده را روی این ریگ می‌سازد (کارِ پس‌زمینه).
   const runPreview = () => preview.start(() => api.post(`/rigs/${rig.id}/preview`, motion ? { motion } : {}))
   const res = preview.result
   return (
@@ -225,6 +226,7 @@ function CreateCard({ characterId, sheets, onCreated }: { characterId: number; s
       await api.post(`/characters/${characterId}/rigs`, body)
       onCreated()
     }, { success })
+  // فایلِ بارگذاری‌شده (zip یا psd) را به base64 درمی‌آورد و برای ساختِ ریگ می‌فرستد.
   const upload = async (file: File | null, key: 'zip_base64' | 'psd_base64', source: 'upload' | 'psd', input: HTMLInputElement) => {
     if (!file) return
     const b64 = await fileToBase64(file)

@@ -32,6 +32,7 @@ export function MapStep(p: StepProps) {
   const runner = useJobRunner({ onSucceeded: () => api.get<Development>(`/series/${dev.series.id}/development`).then(setDev) })
   const dirty = JSON.stringify(nodes) !== JSON.stringify(stored)
   const approved = (dev.ideas[Object.keys(dev.ideas)[0]] ?? []).some((i) => i.status === 'approved') || Object.values(dev.ideas).some((l) => l.some((i) => i.status === 'approved'))
+  // نقشهٔ «والد ← فرزندان» برای رسمِ درختِ گره‌ها.
   const kids = useMemo(() => {
     const m = new Map<string, MapNode[]>()
     nodes.forEach((n) => m.set(n.parent, [...(m.get(n.parent) ?? []), n]))
@@ -39,6 +40,7 @@ export function MapStep(p: StepProps) {
   }, [nodes])
   /** یک مورد از فهرستِ محلی را به‌روز می‌کند. */
   const upd = (id: string, patch: Partial<MapNode>) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, ...patch } : n)))
+  // یک گرهٔ خالیِ تازه زیرِ والدِ داده‌شده می‌افزاید (بدونِ والد = شاخهٔ اصلی).
   const addChild = (parent: string) => setNodes((ns) => [...ns, { id: `n${Date.now().toString(36)}`, title: '', description: '', parent, kind: parent ? 'ripple' : 'divergence', episode_hint: 0 }])
   /** یک مورد را حذف می‌کند. */
   const remove = (id: string) => setNodes((ns) => { const me = ns.find((n) => n.id === id); return ns.filter((n) => n.id !== id).map((n) => (n.parent === id ? { ...n, parent: me?.parent ?? '' } : n)) })
@@ -187,6 +189,7 @@ export function ProfileStep(p: StepProps) {
   const upd = (i: number, patch: Partial<Ch>) => setChars((cs) => cs.map((c, j) => (j === i ? { ...c, ...patch } : c)))
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () => act.run(async () => { setDev(await api.put<Development>(`/series/${dev.series.id}/dev/steps/${step.key}/data`, { data: { brief, characters: chars } })) }, { success: t('common.saved') })
+  // اگر تغییرِ ذخیره‌نشده هست ذخیره می‌کند، بعد شخصیت‌ها را با صفحه هم‌گام می‌کند.
   const sync = async () => {
     if (dirty) await save()
     const r = await act.run(() => api.post<{ characters_added: number }>(`/series/${dev.series.id}/dev/steps/${step.key}/sync-characters`, {}))

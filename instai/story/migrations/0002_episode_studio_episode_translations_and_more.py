@@ -7,6 +7,9 @@ from django.db import migrations, models
 
 
 class Migration(migrations.Migration):
+    """مهاجرتِ پایگاه‌داده «0002_episode_studio_episode_translations_and_more» (برنامهٔ story): ساختِ یا تغییرِ جدول‌ها و فیلدها؛ تولیدِ خودکارِ
+    Django است و دستی عوض نمی‌شود.
+    """
 
     dependencies = [
         ("story", "0001_initial"),

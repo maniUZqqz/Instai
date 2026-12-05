@@ -33,6 +33,7 @@ export function BrainstormStep(p: StepProps) {
   const counts = { active: ideas.filter((i) => i.status !== 'rejected').length, approved: ideas.filter((i) => i.status === 'approved').length, rejected: ideas.filter((i) => i.status === 'rejected').length, all: ideas.length }
   /** تولید با مدل را در صف می‌گذارد. */
   const generate = (moreLike: number[] = []) => runner.start(() => api.post(`/series/${dev.series.id}/ideas/generate`, { board, count: count ?? 6, instruction, more_like: moreLike, language: lang }))
+  // ایده‌های انتخاب‌شده را ادغام می‌کند: با هوش مصنوعی (کارِ پس‌زمینه) یا ساده.
   const merge = async (ai: boolean) => {
     if (ai) {
       await runner.start(() => api.post(`/series/${dev.series.id}/ideas/merge`, { ids: sel, ai: true, instruction, language: lang }))
@@ -156,6 +157,7 @@ function IdeaCard({ idea, lens, selected, onSelect, reload, busy, onMore, onRefi
   useEffect(() => setD({ title: idea.title, logline: idea.logline, why: idea.why, details: idea.details }), [idea.title, idea.logline, idea.why, idea.details])
   /** وضعیتِ یک مورد را در سرور عوض می‌کند. */
   const setStatus = (status: string) => act.run(async () => { await api.post(`/ideas/${idea.id}/status`, { status }); reload() })
+  // به یک ایده امتیاز می‌دهد و فهرست را تازه می‌کند.
   const rate = (rating: number) => act.run(async () => { await api.post(`/ideas/${idea.id}/rate`, { rating }); reload() })
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = async () => {
