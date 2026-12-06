@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.25.4",
+    "date": "2026-12-06",
+    "title": {
+      "fa": "بازدیدِ اولِ بی‌شبح (nm_insight ۱٫۱٫۵)، مکانِ درستِ فایلِ ورود و ابزارِ پاک‌سازیِ شبح",
+      "en": "A first visit without a ghost twin (nm_insight 1.1.5), the right place of the login file and a ghost clean-up tool"
+    },
+    "items": [
+      {
+        "fa": "با بستهٔ nm_insight ۱٫۱٫۵ بازدیدِ اولِ هر مرورگر دقیقاً یک «بازدیدکننده» می‌سازد؛ پیش‌تر دو درخواستِ بی‌شناسهٔ همزمانِ همان بارِ صفحه یک «بازدیدکنندهٔ شبح» (یک نشستِ خالی) کنارِ بازدیدکنندهٔ واقعی می‌ساختند. نصبِ سرور همیشه تازه‌ترین wheel را برمی‌دارد (`deploy/server/instai-server.sh update`)؛ برای ردیف‌های شبحِ قدیمی: `bash deploy/server/instai-ghosts.sh` (گزارش) و `... --apply` (اول پشتیبانِ sqlite3-backup در `/root/backups/instai_lofix-<تاریخ>/`، بعد حذف).",
+        "en": "With nm_insight 1.1.5 the first visit of a browser makes exactly one visitor; before, two id-less concurrent requests of one page load made a «ghost visitor» (one empty session) next to the real one. The server install always takes the newest wheel (`deploy/server/instai-server.sh update`); old ghost rows: `bash deploy/server/instai-ghosts.sh` (report) and `... --apply` (a sqlite3-backup copy in `/root/backups/instai_lofix-<date>/` first, then removal)."
+      },
+      {
+        "fa": "مکانِ فایلِ ورود در راهنما درست شد: `InstAI-login.txt` روی رایانهٔ دفتر داخلِ پوشهٔ `db` روی دسکتاپ است (`Desktop\\db\\InstAI-login.txt`)، نه خودِ دسکتاپ؛ همین جمله در صفحهٔ فارسیِ ۴۰۱ هم آمد (برای دیدنِ آن روی سرور `deploy/server/instai-server.sh update` را بزنید).",
+        "en": "The login file location in the guide is fixed: `InstAI-login.txt` is inside the `db` folder on the desktop of the office PC (`Desktop\\db\\InstAI-login.txt`), not on the desktop itself; the Persian 401 page says the same (run `deploy/server/instai-server.sh update` to put it on the server)."
+      },
+      {
+        "fa": "ابزارِ `scripts/docs_fa_ts.mjs` اکنون مؤلفه‌هایی را که با `memo(function ...)` یا `forwardRef(...)` تعریف شده‌اند هم می‌بیند (پیش‌تر نمی‌دید و «کامل» گزارش می‌داد)؛ تنها مورد (`KitChip` در `RemotionPage.tsx`) توضیحِ فارسی گرفت: ۱٬۰۳۶ از ۱٬۰۳۶. بستهٔ کامپایل‌شدهٔ UI عوض نشد (تغییر فقط کامنت است؛ `check_comments_only` با esbuild خروجیِ یکسان نشان داد) و فقط `.build-hash` با منبع هم‌گام شد.",
+        "en": "`scripts/docs_fa_ts.mjs` now also sees components defined as `memo(function ...)` / `forwardRef(...)` (it did not, and reported «complete»); the only such item (`KitChip` in `RemotionPage.tsx`) got its Persian description: 1,036 of 1,036. The compiled UI bundle is unchanged (comment-only change; `check_comments_only` shows identical esbuild output); only `.build-hash` follows the sources."
+      }
+    ]
+  },
+  {
     "version": "0.25.3",
     "date": "2026-12-05",
     "title": {

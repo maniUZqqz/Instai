@@ -172,6 +172,7 @@ InstAI **سرورِ اصلی ندارد**؛ روی رایانهٔ مالک اس�
 
 - **«بالا نیامده» چرا؟** سرویس سالم بود؛ مشکل دو چیزِ nginx بود: `http://` روی پورتِ https خطای ۴۰۰ می‌داد، و کادرِ ورود با نامِ کاربریِ نادرست رد می‌شد و صفحهٔ انگلیسیِ ۴۰۱ نشان می‌داد. ⇐ `deploy/server/nginx-instai.conf` (`error_page 497` به https، `@instai_login` صفحهٔ ۴۰۱ فارسی).
 - **نوارِ حالتِ سبک** (`instai/static/light/banner.js`): فقط دو جملهٔ شناخته‌شدهٔ رابط (`RULES`) عوض می‌شوند، نه هر متنی که «START.bat» دارد؛ آزمون‌ها: `tests/server_mode/test_light_mode.py` + `banner_harness.js` (Node با DOM ساختگی).
+- **بازدیدِ اول (۰٫۲۵٫۴، nm_insight ۱٫۱٫۵):** ردیاب شناسه را پیش از اولین درخواست خودش می‌سازد و دو درخواستِ همزمانِ بارِ اول دیگر «بازدیدکنندهٔ شبح» نمی‌سازند. ردیف‌های شبحِ قدیمی را `deploy/server/instai-ghosts.sh` (آزمایشی؛ `--apply` با پشتیبانِ sqlite3-backup) پاک می‌کند.
 - **ردیاب:** `keepalive-fix.js` برداشته شد (nm_insight ≥ ۱٫۱٫۱ خودش بدنهٔ بزرگ را بدونِ keepalive می‌فرستد). `instai/core/insight.script_tags` فقط نوار (در حالتِ سبک) و `t.js` را می‌چسباند.
 - **GeoIP مشترک:** `NM_INSIGHT["GEOIP_PATH"]` فهرست است: `INSTAI_GEOIP_PATH` ← `/var/lib/nm-insight-geoip/dbip-city-lite.mmdb` ← پوشهٔ خودِ برنامه؛ یک تایمرِ سرور-سراسری آن را تازه می‌کند و `instai-server.sh` تایمرِ قدیمیِ InstAI را وقتی فایلِ مشترک هست برمی‌دارد.
 - **مستندات:** همهٔ توابعِ داخلیِ TypeScript و کلاس‌های `Migration` کامنت گرفتند؛ ۲۲ کامنتِ نامحورِ نادرستِ TSX درست شد؛ `README-fa.md` (ریشه) و این بخش افزوده شدند.
