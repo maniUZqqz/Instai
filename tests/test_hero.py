@@ -109,7 +109,9 @@ def make_video_from_image(img: Image.Image, out: Path, frames=16):
 # ------------------------------------------------------------------ fake ComfyUI with real videos
 
 class VideoComfy:
-    """The fake ComfyUI of tests/fakes.py, returning real (small) videos sized from the Wan graph's frame count."""
+    """ComfyUIی جعلیِ tests/fakes.py که ویدئوی واقعیِ کوچک (اندازه از تعدادِ فریمِ گرافِ Wan) برمی‌گرداند.
+
+    The fake ComfyUI of tests/fakes.py, returning real (small) videos sized from the Wan graph's frame count."""
 
     def __init__(self, hue=0):
         """تابعِ کمکیِ آزمون: init."""
@@ -149,7 +151,9 @@ def comfy_local():
 
 
 def prepared_episode(api, worker, techniques, with_sheet=True, image_engine="placeholder"):
-    """A page + episode with storyboard; shots get the given techniques; optionally an approved character sheet."""
+    """یک صفحه و قسمت با استوری‌بورد.
+
+    A page + episode with storyboard; shots get the given techniques; optionally an approved character sheet."""
     from instai.assets import storage as asset_storage
     from instai.core import settings_store
     from instai.pages.models import Character, CharacterReference

@@ -30,7 +30,9 @@ def manifest_rows():
 
 
 def strings(o, key=""):
-    """(key, text) of every string of a JSON value, skipping the technical keys."""
+    """`(کلید، متن)` هر رشتهٔ یک مقدارِ JSON، با کنارگذاشتنِ کلیدهای فنی.
+
+    (key, text) of every string of a JSON value, skipping the technical keys."""
     if isinstance(o, dict):
         for k, v in o.items():
             if k in TECHNICAL_KEYS or k.endswith("_en"):
@@ -102,7 +104,9 @@ _PATH = re.compile(r"[\w.~:-]*[/\\][\w./\\~:-]*")
 
 
 def english_or_command(payload) -> list[str]:
-    """Strings that are an English sentence or a command. A path or an address inside a text («n8.1.3 - /usr/local/bin/ffmpeg») is technical and skipped."""
+    """رشته‌هایی که جملهٔ انگلیسی یا فرمان‌اند.
+
+    Strings that are an English sentence or a command. A path or an address inside a text («n8.1.3 - /usr/local/bin/ffmpeg») is technical and skipped."""
     return [f"{k}: {s}" for k, s in strings(payload)
             if (fc.looks_english(_PATH.sub(" ", s)) or fc.looks_like_command(s)) and not s.startswith(("http", "/"))]
 
@@ -171,7 +175,9 @@ def test_every_speech_and_audio_error_has_a_persian_first_line():
 
 
 def test_the_catalogue_is_only_translated_on_its_own_endpoints_and_fields(api):
-    """User content that happens to equal a catalogue text is never rewritten (a page called "Apache-2.0", a character role "text")."""
+    """محتوای کاربر که تصادفاً با متنِ کاتالوگ برابر است هرگز بازنویسی نمی‌شود (صفحه‌ای به نامِ «Apache-2.0»، شخصیتی ...).
+
+    User content that happens to equal a catalogue text is never rewritten (a page called "Apache-2.0", a character role "text")."""
     page = api.post("/api/pages", {"name": "text", "format": "recurring_character", "languages": ["fa"], "idea": "image"}, format="json")
     assert page.status_code == 201
     got = api.get(f"/api/pages/{page.json()['id']}", HTTP_X_LANG="fa").json()

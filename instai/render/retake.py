@@ -108,14 +108,18 @@ def extract_frames(video: Path, first: int, count: int, folder: Path) -> list[Pa
 
 
 def reference_between(before_png: Path, after_png: Path, out_png: Path) -> Path:
-    """The colour reference of the piece: the average of the two boundary frames."""
+    """مرجعِ رنگِ تکه.
+
+    The colour reference of the piece: the average of the two boundary frames."""
     a, b = Image.open(before_png).convert("RGB"), Image.open(after_png).convert("RGB").resize(Image.open(before_png).size)
     Image.blend(a, b, 0.5).save(out_png)
     return out_png
 
 
 def fit_piece(piece: Path, plan: Plan, source: Path, out: Path, *, blend: int = BLEND, edge: int = 0, ctx=None) -> Path:
-    """Scale/crop/re-time `piece` to the source's size and fps and EXACTLY plan.n frames; blend the seams with the original frames.
+    """تکه را به اندازه و fps منبع و دقیقاً `plan.n` فریم مقیاس/برش/زمان‌بندی می‌کند.
+
+    Scale/crop/re-time `piece` to the source's size and fps and EXACTLY plan.n frames; blend the seams with the original frames.
     `edge` = frames at each end of the piece that are the boundary frames themselves (the model's first and last frame): they are made and then dropped."""
     pinfo = ffmpeg.probe(piece)
     p_dur = max(0.1, pinfo["duration"] or (pinfo["fps"] and 1.0) or 1.0)
@@ -169,7 +173,9 @@ def fit_piece(piece: Path, plan: Plan, source: Path, out: Path, *, blend: int = 
 
 
 def stitch(source: Path, piece: Path | None, plan: Plan, out: Path, *, audio_mode: str = "keep", audio_file: Path | None = None, ctx=None) -> Path:
-    """source[0:start) + piece + source[end:], video encoded once with the source's size/fps, audio as the mode says (A/V stay in sync)."""
+    """منبع[0:start) + تکه + منبع[end:]؛ ویدئو یک بار با اندازه/fpsِ منبع رمز می‌شود و صدا طبقِ حالت.
+
+    source[0:start) + piece + source[end:], video encoded once with the source's size/fps, audio as the mode says (A/V stay in sync)."""
     if audio_mode not in AUDIO_MODES:
         raise RetakeError("unknown audio mode")
     info = ffmpeg.probe(source)
@@ -235,7 +241,9 @@ def stitch(source: Path, piece: Path | None, plan: Plan, out: Path, *, audio_mod
 
 
 def frame_difference(video: Path, first: int, count: int) -> list[float]:
-    """Mean absolute luma difference between consecutive frames of a window (small thumbnails)."""
+    """میانگینِ اختلافِ روشناییِ فریم‌های متوالیِ یک پنجره (بندانگشتی‌های کوچک).
+
+    Mean absolute luma difference between consecutive frames of a window (small thumbnails)."""
     work = Path(tempfile.mkdtemp(prefix="seam-"))
     try:
         frames = extract_frames(video, max(0, first), count, work)
@@ -253,7 +261,9 @@ def frame_difference(video: Path, first: int, count: int) -> list[float]:
 
 
 def seam_ratio(video: Path, seam_frame: int, window: int = 12) -> float:
-    """Frame difference AT a seam divided by the median difference around it (1 = as smooth as the rest; > 3 = a visible pop)."""
+    """اختلافِ فریم در درز تقسیم بر میانهٔ اختلاف‌های اطرافش (۱ = به همان نرمیِ بقیه).
+
+    Frame difference AT a seam divided by the median difference around it (1 = as smooth as the rest; > 3 = a visible pop)."""
     first = max(0, seam_frame - window)
     d = frame_difference(video, first, window * 2 + 1)
     if len(d) < 4:
@@ -265,7 +275,9 @@ def seam_ratio(video: Path, seam_frame: int, window: int = 12) -> float:
 
 
 def verify(source_info: dict, out: Path, plan: Plan, audio_mode: str) -> dict:
-    """Exact-sync checks on the result."""
+    """بررسی‌های همگامیِ دقیق روی نتیجه.
+
+    Exact-sync checks on the result."""
     info = ffmpeg.probe(out)
     removed = plan.seconds if audio_mode == "cut" else 0.0
     expected = source_info["duration"] - removed

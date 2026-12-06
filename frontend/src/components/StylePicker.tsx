@@ -14,7 +14,9 @@ export interface Look {
   theme_key: string
 }
 
-/** The picture of a look: the palette gradient always, and - when there is a picture - a <img> on top that loads only when it comes near the screen
+/**
+ * تصویرِ یک سبک: همیشه گرادیانِ پالت، و اگر عکسی هست یک `<img>` روی آن که فقط وقتی نزدیکِ صفحه می‌شود بار می‌شود.
+ * The picture of a look: the palette gradient always, and - when there is a picture - a <img> on top that loads only when it comes near the screen
  *  (a CSS background loaded all 116 pictures at once, ~19 s through a slow link, although only a handful are ever in view). */
 export function Swatch({ palette, url, height = 56 }: { palette: string[]; url?: string | null; height?: number }) {
   return (
@@ -32,7 +34,10 @@ export function Swatch({ palette, url, height = 56 }: { palette: string[]; url?:
   )
 }
 
-/** The cards of a list of looks, shared by every gallery (the picker's suggestions, its full gallery). */
+/**
+ * کارت‌های فهرستی از سبک‌ها؛ همهٔ گالری‌ها (پیشنهادهای انتخابگر و گالریِ کامل) مشترکاً از آن استفاده می‌کنند.
+ * The cards of a list of looks, shared by every gallery (the picker's suggestions, its full gallery).
+ */
 function StyleCards({ list, value, name, lang, groups, onPick }: { list: StylePreset[]; value: string; name: string; lang: 'fa' | 'en'; groups: Library['groups'] | undefined; onPick: (s: StylePreset) => void }) {
   const { t } = useI18n()
   return (
@@ -51,7 +56,10 @@ function StyleCards({ list, value, name, lang, groups, onPick }: { list: StylePr
   )
 }
 
-/** The search / group / suitability filter of the style gallery, shared by the picker and the library page. */
+/**
+ * فیلترِ جست‌وجو / گروه / تناسبِ گالریِ سبک‌ها که انتخابگر و صفحهٔ کتابخانه مشترکاً به کار می‌برند.
+ * The search / group / suitability filter of the style gallery, shared by the picker and the library page.
+ */
 export function useStyleFilter(styles: StylePreset[]) {
   const [group, setGroup] = useState('')
   const [suit, setSuit] = useState<'' | Suit>('')
@@ -61,7 +69,10 @@ export function useStyleFilter(styles: StylePreset[]) {
   return { group, setGroup, suit, setSuit, q, setQ, list }
 }
 
-/** Group chips (with counts), a "suits image / video / character" switch and the search box. The chips are the `.filter-chip`s of the gallery. */
+/**
+ * چیپ‌های گروه (با شمارش)، کلیدِ «مناسبِ تصویر / ویدئو / شخصیت» و کادرِ جست‌وجو؛ چیپ‌ها همان `.filter-chip`های گالری‌اند.
+ * Group chips (with counts), a "suits image / video / character" switch and the search box. The chips are the `.filter-chip`s of the gallery.
+ */
 export function StyleFilters({ styles, f, name }: { styles: StylePreset[]; f: ReturnType<typeof useStyleFilter>; name: string }) {
   const { t, lang } = useI18n()
   const lib = useLibrary()
@@ -181,7 +192,9 @@ export function StylePicker({ value, onChange, showTheme = true, name = 'look', 
   )
 }
 
-/** Up to six cards to start from: the look the format starts with, the others of its group (they look alike and suit the same kind of video; a small group is
+/**
+ * تا شش کارتِ شروع: سبکی که قالب با آن شروع می‌شود و بقیهٔ هم‌گروهش (ظاهری شبیه و مناسبِ همان نوعِ ویدئو).
+ * Up to six cards to start from: the look the format starts with, the others of its group (they look alike and suit the same kind of video; a small group is
  *  filled up with the same realism level), and - so the
  *  choice never disappears from view - the look that is selected right now. */
 export function suggestions(styles: StylePreset[], around: string, selected: string, n = 6): StylePreset[] {

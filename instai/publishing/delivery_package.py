@@ -33,12 +33,16 @@ log = logging.getLogger("instai.delivery_package")
 
 
 def info_from_asset(video: Asset) -> dict:
-    """The facts `render/delivery.plan_network` needs, from the asset row (no probing)."""
+    """حقایقِ لازمِ `render/delivery.plan_network` از ردیفِ دارایی (بدونِ پروب).
+
+    The facts `render/delivery.plan_network` needs, from the asset row (no probing)."""
     return {"width": video.width, "height": video.height, "fps": video.fps, "duration": video.duration_sec or 0.0, "vcodec": video.codec or ""}
 
 
 def page_networks(page, aspect: str | None = None) -> tuple[list[dict], list[dict]]:
-    """`(networks, ignored)`: the distinct networks the page's ENABLED publishing targets mean, in the table's order, each `{key, targets: [ids], fit}`; `ignored` =
+    """`(شبکه‌ها، نادیده‌گرفته‌شده‌ها)` شبکه‌های هدفِ صفحه.
+
+    `(networks, ignored)`: the distinct networks the page's ENABLED publishing targets mean, in the table's order, each `{key, targets: [ids], fit}`; `ignored` =
     targets whose platform is not one of the nine (named, never silently dropped)."""
     found: dict[str, dict] = {}
     ignored: list[dict] = []
@@ -57,7 +61,9 @@ def page_networks(page, aspect: str | None = None) -> tuple[list[dict], list[dic
 
 
 def tags_for(pub, page, series=None, episode=None) -> tuple[list[str], list[str]]:
-    """`(given, repaired)`: the stored hashtags and the same list with glued ones split, each as a plain word without `#`."""
+    """`(داده‌شده، اصلاح‌شده)`: هشتگ‌های ذخیره‌شده و همان فهرست با چسبیده‌ها جداشده، هرکدام واژهٔ ساده بدونِ `#`.
+
+    `(given, repaired)`: the stored hashtags and the same list with glued ones split, each as a plain word without `#`."""
     given = [str(h) for h in (pub.hashtags or []) if str(h).strip()]
     vocab = hashtags.page_vocabulary(page, series, episode)
     return given, [hashtags.clean(hashtags.repair(h, vocab)) for h in given]
@@ -78,7 +84,9 @@ def lint_for(pub, caption: str | None = None, tags: list | None = None, networks
 
 
 def find_srt(ep, video: Asset | None = None) -> Asset | None:
-    """The newest current subtitle file in SubRip form (the captions work registers it); None when there is none. With `video` it is the file made FOR that video
+    """تازه‌ترین فایلِ زیرنویسِ جاریِ قالبِ SubRip (کارِ زیرنویس ثبتش می‌کند).
+
+    The newest current subtitle file in SubRip form (the captions work registers it); None when there is none. With `video` it is the file made FOR that video
     (`provenance.from`): a render made with captions off never inherits the file of an older render; a file with no recorded origin still counts."""
     found = [a for a in Asset.objects.filter(episode=ep, kind="subtitle", is_current=True).order_by("-id") if str(a.path).lower().endswith(".srt")]
     if video is not None:
@@ -88,7 +96,9 @@ def find_srt(ep, video: Asset | None = None) -> Asset | None:
 
 
 def cover_for(ep, key: str, pub=None) -> Asset | None:
-    """The cover for one network: a cover made for exactly that network when the cover work produced one (its provenance or its path names the network key), else the
+    """کاور برای یک شبکه.
+
+    The cover for one network: a cover made for exactly that network when the cover work produced one (its provenance or its path names the network key), else the
     publication's own cover, else the newest current cover of the episode."""
     covers = list(Asset.objects.filter(episode=ep, role="cover", is_current=True).order_by("-id"))
     for a in covers:
@@ -102,7 +112,9 @@ def cover_for(ep, key: str, pub=None) -> Asset | None:
 
 
 def cover_entries(cover: Asset, prefix: str = "", *, legacy_name: bool = False) -> list[tuple[str, Path | bytes]]:
-    """The zip entries of one cover: the file itself (`cover.png` at the top level as it always was, `<network>/cover.<ext>` in a network folder) and - when the cover maker
+    """مدخل‌های زیپِ یک کاور.
+
+    The zip entries of one cover: the file itself (`cover.png` at the top level as it always was, `<network>/cover.<ext>` in a network folder) and - when the cover maker
     (`instai.covers`, the thumbnail work) made it - also its JPEG under the platform's size cap (`cover.jpg`). Absent cover maker = just the file; nothing is required."""
     path = asset_storage.storage.path_for(cover.path)
     out: list[tuple[str, Path | bytes]] = [(prefix + ("cover.png" if legacy_name else "cover" + (Path(str(cover.path)).suffix or ".png")), path)]
@@ -119,7 +131,9 @@ def cover_entries(cover: Asset, prefix: str = "", *, legacy_name: bool = False) 
 
 
 def plan_for(pub, video: Asset | None = None, info: dict | None = None) -> dict:
-    """What the package will contain, from the facts: `{source, networks[...], ignored, lint, hashtags, no_targets}`. Cheap: no probing, no encoding."""
+    """بسته از روی حقایق چه چیزی خواهد داشت.
+
+    What the package will contain, from the facts: `{source, networks[...], ignored, lint, hashtags, no_targets}`. Cheap: no probing, no encoding."""
     from .services import best_video
 
     ep = pub.episode
@@ -194,7 +208,9 @@ def _readme(pub, plan: dict, results: dict[str, dict], srt_name: str | None = No
 
 
 def build(pub, video: Asset, tmp: Path, ctx=None) -> tuple[list[tuple[str, Path | bytes]], dict]:
-    """Make the files of the package inside `tmp`. Returns `(entries, manifest)`: `entries` = [(name in the zip, path or text bytes)]; `manifest` = what `delivery.json`
+    """فایل‌های بسته را داخلِ `tmp` می‌سازد.
+
+    Make the files of the package inside `tmp`. Returns `(entries, manifest)`: `entries` = [(name in the zip, path or text bytes)]; `manifest` = what `delivery.json`
     holds. A network whose encode fails is reported and skipped, never fatal; the master file, the caption and the README are always there."""
     ep = pub.episode
     src = asset_storage.storage.path_for(video.path)

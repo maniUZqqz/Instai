@@ -55,7 +55,9 @@ def ollama_url() -> str:
 
 
 def comfyui_url() -> str:
-    """Settings / .env, else the port written in the found run_nvidia_gpu.bat (--port), else ComfyUI's default 8188."""
+    """آدرسِ ComfyUI: تنظیمات / .env، وگرنه پورتِ نوشته‌شده در run_nvidia_gpu.bat (`--port`)، وگرنه ۸۱۸۸ پیش‌فرضِ ComfyUI.
+
+    Settings / .env, else the port written in the found run_nvidia_gpu.bat (--port), else ComfyUI's default 8188."""
     v = _setting("comfyui_url", "INSTAI_COMFYUI_URL", "")
     if v:
         return v
@@ -91,12 +93,16 @@ def acestep_url() -> str:
 
 
 def explicit_comfyui_dir() -> str:
-    """Only what the owner set (Settings / .env)."""
+    """فقط آنچه مالک گذاشته (تنظیمات / .env).
+
+    Only what the owner set (Settings / .env)."""
     return _setting("comfyui_dir", "COMFYUI_DIR", "")
 
 
 def comfyui_dir() -> str:
-    """The ComfyUI folder: Settings / .env, else the one model discovery found (see core/discovery.py)."""
+    """پوشهٔ ComfyUI: تنظیمات / .env، وگرنه آنچه کشفِ مدل‌ها پیدا کرده (core/discovery.py).
+
+    The ComfyUI folder: Settings / .env, else the one model discovery found (see core/discovery.py)."""
     v = explicit_comfyui_dir()
     if v:
         return v
@@ -139,7 +145,9 @@ _FEATURE_CACHE: dict[str, dict] = {}
 
 
 def ffmpeg_info() -> dict:
-    """Locate ffmpeg/ffprobe and report the features InstAI needs (cached per path)."""
+    """ffmpeg/ffprobe را پیدا می‌کند و قابلیت‌هایی که InstAI لازم دارد گزارش می‌دهد (به‌ازای هر مسیر کش می‌شود).
+
+    Locate ffmpeg/ffprobe and report the features InstAI needs (cached per path)."""
     ff = find_tool("ffmpeg")
     fp = find_tool("ffprobe")
     if not ff:

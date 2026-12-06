@@ -3,7 +3,10 @@ import type { Strategy } from '../api/types'
 import { useI18n } from '../i18n'
 import { AreaField, Button, Card, NumberField, StringListField, TagsField, TextField } from './ui'
 
-/** Editable view of a strategy proposal. Nothing here is saved by itself; the caller decides what to apply. */
+/**
+ * نمای قابلِ ویرایشِ پیشنهادِ استراتژی؛ هیچ‌چیز خودبه‌خود ذخیره نمی‌شود و فراخواننده تصمیم می‌گیرد چه اعمال شود.
+ * Editable view of a strategy proposal. Nothing here is saved by itself; the caller decides what to apply.
+ */
 export function StrategyEditor({ value, onChange }: { value: Strategy; onChange: (s: Strategy) => void }) {
   const { t } = useI18n()
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */

@@ -65,13 +65,17 @@ def gpu_handler(ctx):
 
 
 def run_once() -> Job | None:
-    """One pass of the worker over every job whose time has come (waiting jobs are looked at again at once: run_after -> now)."""
+    """یک گذرِ کارگر روی هر کارِ وقتش‌رسیده (کارهای منتظر دوباره فوراً بررسی می‌شوند).
+
+    One pass of the worker over every job whose time has come (waiting jobs are looked at again at once: run_after -> now)."""
     Job.objects.filter(status=Job.QUEUED).update(run_after=timezone.now())
     WorkerRunner("w").run_once()
 
 
 def emulate_b(w: WorkerNode, ok=True, stop=None, hold_running=None):
-    """What the agent of PC B does: poll, take the task, (optionally hold it running), finish it."""
+    """کارِ عاملِ رایانهٔ B را شبیه‌سازی می‌کند.
+
+    What the agent of PC B does: poll, take the task, (optionally hold it running), finish it."""
     def go():
         """تابعِ کمکیِ آزمون: go."""
         from django.db import close_old_connections

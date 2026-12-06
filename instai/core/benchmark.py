@@ -92,7 +92,9 @@ def run_benchmark(ctx, run: BenchmarkRun) -> dict:
 # ------------------------------------------------------------------ steps
 
 def _comfy_on_gpu(run, step: str, wid: str) -> bool:
-    """A benchmark of a ComfyUI that works on the CPU would be an invented "GPU speed": skip the step and say why."""
+    """بنچمارکِ ComfyUIای که روی CPU کار می‌کند «سرعتِ GPU»ی ساختگی می‌داد؛ این تابع می‌سنجد ComfyUI واقعاً روی GPU است.
+
+    A benchmark of a ComfyUI that works on the CPU would be an invented "GPU speed": skip the step and say why."""
     from instai.providers.base import ProviderError
     from instai.providers.comfy import launcher
 

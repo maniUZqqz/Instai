@@ -30,7 +30,10 @@ const CODE: Record<string, [string, string]> = {
 /** متنِ دو زبانهٔ هویتِ شخصیت از روی کلید. */
 const tx = (m: Record<string, [string, string]>, k: string): [string, string] => m[k] ?? [k, k]
 
-/** The identity of one character: stick-figure editor, identity words, colour key, model sheets, strategy and the lock. */
+/**
+ * هویتِ یک شخصیت: ویرایشگرِ آدمکِ چوبی، واژه‌های هویت، کلیدِ رنگ، برگه‌های مدل، استراتژی و قفل.
+ * The identity of one character: stick-figure editor, identity words, colour key, model sheets, strategy and the lock.
+ */
 export function IdentityCard({ characterId, onChanged }: { characterId: number; onChanged?: () => void }) {
   const { L, pick, lang, f } = usePL()
   const q = useQuery<Ident>(`/characters/${characterId}/identity`)
@@ -207,7 +210,10 @@ function StickEditor({ characterId, opts, start, onSaved }: { characterId: numbe
 interface CRow { shot: number; label: string; keyframe_url: string | null; stale: boolean; characters: { id: number; name: string; lock_version: number; check: Check | null }[] }
 interface CReport { shots: CRow[]; flagged: number[]; checked: number; ok: number; locked_characters: string[] }
 
-/** The consistency board of an episode: every shot's picture, the locked characters in it and whether they still look like their reference. */
+/**
+ * تختهٔ هماهنگیِ یک قسمت: تصویرِ هر شات، شخصیت‌های قفل‌شده در آن و اینکه هنوز شبیهِ مرجعشان هستند یا نه.
+ * The consistency board of an episode: every shot's picture, the locked characters in it and whether they still look like their reference.
+ */
 export function ConsistencyBoard({ episodeId }: { episodeId: number }) {
   const { L, n } = usePL()
   const q = useQuery<CReport>(`/episodes/${episodeId}/consistency`)

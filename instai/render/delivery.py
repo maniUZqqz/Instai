@@ -63,7 +63,9 @@ _ZONES_FALLBACK = {"reels": {"top": 0.13, "bottom": 0.22, "left": 0.05, "right":
 
 
 def safe_zone(key: str) -> dict:
-    """The fractions of the frame the network's own buttons cover (approximate). Uses the captions work's table when it is installed, else NMarketing's numbers."""
+    """کسرهایی از کادر که دکمه‌های خودِ شبکه می‌پوشانند (تقریبی).
+
+    The fractions of the frame the network's own buttons cover (approximate). Uses the captions work's table when it is installed, else NMarketing's numbers."""
     zone = NETWORKS[key]["zone"]
     try:
         from instai.render import safezones  # ported by the captions work; optional here
@@ -77,7 +79,9 @@ def safe_zone(key: str) -> dict:
 
 
 def aspect_of(width: int | None, height: int | None) -> str | None:
-    """The nearest of the shapes in use ("9:16", "16:9", "4:5", "1:1"), or None."""
+    """نزدیک‌ترین نسبت از نسبت‌های در کاربرد («9:16»، «16:9»، «4:5»، «1:1») یا None.
+
+    The nearest of the shapes in use ("9:16", "16:9", "4:5", "1:1"), or None."""
     if not width or not height:
         return None
     r = width / height
@@ -92,7 +96,9 @@ def _ratio(a: str) -> float:
 
 
 def network_for(platform: str, aspect: str | None = None) -> str | None:
-    """The network key a publishing target means (`PublishTarget.platform`): one of the nine keys, or the old plain names (`instagram` = a reel; `youtube` = Shorts
+    """کلیدِ شبکه‌ای که یک هدفِ انتشار (`PublishTarget.platform`) یعنی.
+
+    The network key a publishing target means (`PublishTarget.platform`): one of the nine keys, or the old plain names (`instagram` = a reel; `youtube` = Shorts
     for a vertical episode, the wide player otherwise); the names `telegram`, `aparat`, `tiktok` are keys already. None = not a network this module knows."""
     p = (platform or "").strip().lower()
     if p in NETWORKS:
@@ -125,7 +131,9 @@ def _even(v: float) -> int:
 
 
 def canvas(key: str) -> tuple[int, int]:
-    """The network's own frame (width, height) at its short side."""
+    """کادرِ خودِ شبکه (عرض، ارتفاع) روی ضلعِ کوتاهش.
+
+    The network's own frame (width, height) at its short side."""
     n = NETWORKS[key]
     r = _ratio(n["aspect"])
     if r >= 1:
@@ -141,7 +149,9 @@ def _msg(fa: str, en: str, **extra) -> dict:
 
 
 def plan_network(key: str, info: dict, *, fit: str = "", duration: float | None = None) -> dict:
-    """What happens for ONE network, from the video's real facts (`info`: width, height, duration, vcodec ...). status:
+    """برای یک شبکه چه می‌شود، از حقایقِ واقعیِ ویدئو (`info`).
+
+    What happens for ONE network, from the video's real facts (`info`: width, height, duration, vcodec ...). status:
     `ready` the shape matches (or the network plays any shape); `fit` another shape, the whole frame kept with blurred sides (the person chose it);
     `needs_aspect` another shape and no crop: the file for this network is NOT made. `warnings` never block the file."""
     n = NETWORKS[key]
@@ -180,7 +190,9 @@ def plan_network(key: str, info: dict, *, fit: str = "", duration: float | None 
 
 
 def output_size(key: str, info: dict, mode: str) -> tuple[int, int]:
-    """The size of the network's file. Never larger than the source (no upscaling); `fit` puts the whole frame inside the network's own shape."""
+    """اندازهٔ فایلِ شبکه.
+
+    The size of the network's file. Never larger than the source (no upscaling); `fit` puts the whole frame inside the network's own shape."""
     n = NETWORKS[key]
     sw, sh = int(info.get("width") or 0), int(info.get("height") or 0)
     if mode == "fit" or not (sw and sh):
@@ -225,7 +237,9 @@ def _encoder_names(ff: str) -> frozenset:
 
 
 def nvenc_listed() -> bool:
-    """Does this PC's ffmpeg have the graphics card's H.264 encoder (it may still refuse to start: `render_network` then falls back to the CPU encoder)?"""
+    """آیا ffmpegِ این رایانه رمزگذارِ H.264 کارت گرافیک را دارد (ممکن است باز هم شروع نشود).
+
+    Does this PC's ffmpeg have the graphics card's H.264 encoder (it may still refuse to start: `render_network` then falls back to the CPU encoder)?"""
     try:
         return "h264_nvenc" in _encoder_names(ffmpeg.binaries()[0])
     except ffmpeg.FFmpegError:
@@ -233,7 +247,9 @@ def nvenc_listed() -> bool:
 
 
 def video_args(key: str, *, gpu: bool = False) -> list[str]:
-    """H.264 settings of a network. `gpu` = the NVIDIA encoder (cq runs about one step above x264's crf for a similar look)."""
+    """تنظیم‌های H.264 یک شبکه.
+
+    H.264 settings of a network. `gpu` = the NVIDIA encoder (cq runs about one step above x264's crf for a similar look)."""
     n = NETWORKS[key]
     crf, preset = QUALITY[n["quality"]]
     if gpu:
@@ -243,7 +259,9 @@ def video_args(key: str, *, gpu: bool = False) -> list[str]:
 
 
 def video_filter(key: str, info: dict, mode: str) -> str:
-    """The picture chain of a network's file. `native`: scale to the network's size. `fit`: the whole frame in the middle over a blurred copy of itself (the copy is
+    """زنجیرهٔ تصویرِ فایلِ یک شبکه.
+
+    The picture chain of a network's file. `native`: scale to the network's size. `fit`: the whole frame in the middle over a blurred copy of itself (the copy is
     made small, blurred and enlarged: smooth and cheap); the chain starts with `split`, so the caller prefixes the input label."""
     n = NETWORKS[key]
     w, h = output_size(key, info, mode)
@@ -256,7 +274,9 @@ def video_filter(key: str, info: dict, mode: str) -> str:
 
 
 def render_network(src, dst, key: str, info: dict, *, mode: str = "native", ctx=None, gpu: bool | None = None, settle: bool = True) -> dict:
-    """Make the file for one network from the finished episode: size, frame rate, quality, AAC audio at the network's bitrate, then the loudness the network
+    """فایلِ یک شبکه را از قسمتِ تمام‌شده می‌سازد.
+
+    Make the file for one network from the finished episode: size, frame rate, quality, AAC audio at the network's bitrate, then the loudness the network
     plays at (measured and corrected on the file). A file that already has the right shape and frame rate is copied, not re-encoded. NVIDIA's encoder is used when
     ffmpeg lists it and the card accepts it; any failure there repeats the encode on the CPU. Raises FFmpegError only when even the CPU encode fails."""
     src, dst = Path(src), Path(dst)

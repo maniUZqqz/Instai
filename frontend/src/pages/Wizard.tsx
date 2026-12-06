@@ -110,6 +110,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
   const headRef = useRef<HTMLHeadingElement>(null)
 
   // A template decides the development steps; its base format decides the policy notices (fan content, sources, presenter).
+  /** قالب گام‌های توسعه را تعیین می‌کند و قالبِ پایه‌اش هشدارهای سیاستی (محتوای هواداری، منبع‌ها، مجری) را. */
   const pickTemplate = (tkey: string) => {
     const tp = templates.find((x) => x.key === tkey)!
     const key = tp.base_format

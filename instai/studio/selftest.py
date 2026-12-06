@@ -67,7 +67,9 @@ def save_report(rep: dict) -> None:
 
 
 def stamp() -> str:
-    """Changes with the version and with the ready-made stories / seasons / ladder catalogue, so new content is tested again by itself."""
+    """با نسخه و با فهرستِ داستان‌ها/فصل‌های آماده و نردبان عوض می‌شود تا محتوای تازه آزموده شود.
+
+    Changes with the version and with the ready-made stories / seasons / ladder catalogue, so new content is tested again by itself."""
     from instai.channel import season_templates
     from instai.choice import story_templates
     from instai.studio import ladder_stages
@@ -225,7 +227,9 @@ def _ollama_ok() -> tuple[bool, list[str]]:
 
 
 def check_text_model(ctx, work: Path) -> dict:
-    """A real text model writes a logline and a small choice-story graph; the answer is checked by the same validators the owner's own work must pass."""
+    """یک مدلِ متنیِ واقعی یک لاگ‌لاین و یک گرافِ کوچکِ داستانِ انتخابی می‌نویسد.
+
+    A real text model writes a logline and a small choice-story graph; the answer is checked by the same validators the owner's own work must pass."""
     from instai.agents import llm
     from instai.agents import pipeline_roles as roles
     from instai.agents.runner import AgentError
@@ -268,7 +272,9 @@ class _null:
 
 
 def check_multiref_identity(ctx, work: Path) -> dict:
-    """The Qwen multi-reference workflow draws a NEW scene from two stick model sheets; each character's colour key must be visible in the result."""
+    """workflowِ چندمرجعیِ Qwen یک صحنهٔ تازه از دو برگهٔ مدلِ آدمک‌چوبی می‌کشد.
+
+    The Qwen multi-reference workflow draws a NEW scene from two stick model sheets; each character's colour key must be visible in the result."""
     from PIL import Image
 
     from instai.gpu import compute
@@ -320,7 +326,9 @@ def check_multiref_identity(ctx, work: Path) -> dict:
 
 
 def check_vision(ctx, work: Path) -> dict:
-    """A local vision model compares two pictures of the same stick character (different pose) and of two different characters: same must score higher."""
+    """یک مدلِ بینایی محلی دو تصویرِ یک آدمک‌چوبی (ژستِ دیگر) و دو شخصیتِ متفاوت را مقایسه می‌کند.
+
+    A local vision model compares two pictures of the same stick character (different pose) and of two different characters: same must score higher."""
     from instai.core import settings_store
     from instai.identity import check
     from instai.render.stick import compose
@@ -360,7 +368,9 @@ CHECKS = [
 
 
 def run(ctx=None, *, gpu: bool = False, only: list[str] | None = None) -> dict:
-    """Run the checks and keep the report. CPU checks always; GPU checks only with `gpu=True`. A check that raises is a failed check, never a crashed run."""
+    """بررسی‌ها را اجرا می‌کند و گزارش را نگه می‌دارد.
+
+    Run the checks and keep the report. CPU checks always; GPU checks only with `gpu=True`. A check that raises is a failed check, never a crashed run."""
     from instai.providers.base import ProviderError
     from instai.version import read_version
 
@@ -443,7 +453,9 @@ _READY = {"text_model": _text_ready, "multiref_identity": _multiref_ready, "visi
 
 
 def gpu_ready_keys() -> list[str]:
-    """The GPU checks that have what they need right now, each judged by its OWN requirement: a text model answers / the Qwen workflow can run / a vision model is installed.
+    """بررسی‌های GPU که همین حالا آنچه لازم دارند را دارند، هرکدام با نیازِ خودش.
+
+    The GPU checks that have what they need right now, each judged by its OWN requirement: a text model answers / the Qwen workflow can run / a vision model is installed.
     (One check being unable to run - e.g. the Qwen offer not accepted yet - must not hold back the others, and must not make the others run again and again.)"""
     out = []
     for key, fn in _READY.items():
@@ -456,7 +468,9 @@ def gpu_ready_keys() -> list[str]:
 
 
 def gpu_ready() -> bool:
-    """Can any GPU check do something useful right now?"""
+    """آیا هیچ بررسیِ GPUای می‌تواند همین حالا کارِ مفیدی بکند؟
+
+    Can any GPU check do something useful right now?"""
     return bool(gpu_ready_keys())
 
 
@@ -469,7 +483,9 @@ def _age_s(at: str | None, now: datetime) -> float:
 
 
 def gpu_due(rep: dict, cur: str, ready: list[str]) -> list[str]:
-    """Which of the READY GPU checks should run now, from the kept report (the per-check rule, not one global timestamp):
+    """کدام بررسی‌های آمادهٔ GPU باید الان اجرا شوند، از گزارشِ نگه‌داشته‌شده (قاعدهٔ هر بررسی، نه یک مهرِ زمانیِ سراسری).
+
+    Which of the READY GPU checks should run now, from the kept report (the per-check rule, not one global timestamp):
     * never ran, or skipped (the model / PC was missing): as soon as it is ready - at once when it was NOT ready at its last attempt (the situation changed), and not
       more often than every GPU_SKIP_RETRY_S when it skipped although it was ready;
     * has a result of an older version: again after GPU_RETRY_S (so several updates in a day do not repeat the heavy models);
@@ -494,7 +510,9 @@ def gpu_due(rep: dict, cur: str, ready: list[str]) -> list[str]:
 
 
 def auto_queue(force: bool = False):
-    """Queue the self-test by itself (called from the automation tick): the CPU checks once per new version/content, the GPU checks as soon as the machine can do them. Returns the job or None."""
+    """خودآزمون را خودبه‌خود در صف می‌گذارد (از تیکِ خودکارسازی صدا زده می‌شود).
+
+    Queue the self-test by itself (called from the automation tick): the CPU checks once per new version/content, the GPU checks as soon as the machine can do them. Returns the job or None."""
     from instai.core import settings_store
     from instai.jobs import queue
     from instai.jobs.models import Job

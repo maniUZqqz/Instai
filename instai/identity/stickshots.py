@@ -76,7 +76,9 @@ def stick_identities(shot, ep) -> list:
 
 
 def applies(shot, ep) -> bool:
-    """True when the shot's characters are all locked stick figures (at least one) and the shot is not a motion-graphics diagram."""
+    """True وقتی همهٔ شخصیت‌های شات آدمک‌چوبیِ قفل‌شده‌اند (دست‌کم یکی) و شات موشن‌گرافیک نیست.
+
+    True when the shot's characters are all locked stick figures (at least one) and the shot is not a motion-graphics diagram."""
     if shot.technique == "motion_graphics":
         return False
     all_ids = service.identities_for_shot(shot, ep)
@@ -114,7 +116,9 @@ def render_keyframe(shot, ep, out: Path, size: tuple[int, int]) -> dict:
 
 
 def make_keyframe(ctx, shot, ep, hsh: str, size: tuple[int, int]) -> None:
-    """Draw and register the keyframe of one shot (called by pipeline.step_keyframes for stick shots)."""
+    """کی‌فریمِ یک شات را می‌کشد و ثبت می‌کند (`pipeline.step_keyframes` برای شات‌های آدمک‌چوبی صدا می‌زند).
+
+    Draw and register the keyframe of one shot (called by pipeline.step_keyframes for stick shots)."""
     from instai.story.models import Shot
 
     rel = f"episodes/{ep.pk}/keyframes/shot{shot.pk}-{hsh[:8]}.png"

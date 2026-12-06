@@ -38,7 +38,9 @@ class Lease:
         self.occupant: str | None = None
 
     def use(self, occupant: str, model: str | None = None) -> None:
-        """Declare what will run on the GPU next ('llm' | 'comfy' | 'tts' | 'bench'); everything else is unloaded first."""
+        """اعلام می‌کند بعدی چه چیزی روی GPU اجرا می‌شود («llm» | «comfy» | «tts» | «bench»).
+
+        Declare what will run on the GPU next ('llm' | 'comfy' | 'tts' | 'bench'); everything else is unloaded first."""
         if occupant != self.occupant or (occupant == "llm" and model and model != getattr(self, "model", None)):
             self.arbiter.unload_others(occupant)
             if occupant == "llm":
@@ -83,7 +85,9 @@ class GPUArbiter:
 
     @property
     def busy(self) -> bool:
-        """True while a GPU job of this process holds the card (one heavy job per GPU)."""
+        """تا وقتی یک کارِ GPUیِ این پردازه کارت را در اختیار دارد True است (برای هر GPU یک کارِ سنگین).
+
+        True while a GPU job of this process holds the card (one heavy job per GPU)."""
         return self._lock.locked()
 
     # --- injectable pieces (tests replace them)
@@ -134,7 +138,9 @@ class GPUArbiter:
                     log.warning("unload %s failed: %s", name, e)
 
     def unload_other_llms(self, keep: str | None) -> None:
-        """Another Ollama model still in memory (kept alive after an earlier job, or loaded by another program) takes VRAM the new model
+        """مدلِ Ollamaی دیگری که هنوز در حافظه است (از کارِ قبلی مانده یا برنامهٔ دیگری بار کرده) VRAM می‌خورد؛ خالی‌اش می‌کند.
+
+        Another Ollama model still in memory (kept alive after an earlier job, or loaded by another program) takes VRAM the new model
         needs: Ollama then puts fewer of its layers on the GPU and runs the rest on the CPU. Unload every model except the one we are
         about to use."""
         if self._unloaders is not None or not keep:        # tests inject their own unloaders
@@ -148,7 +154,9 @@ class GPUArbiter:
             log.warning("unload other llms failed: %s", e)
 
     def our_load_mb(self) -> int:
-        """VRAM held by services WE manage (Ollama's loaded models, ComfyUI's torch allocation). With an injected probe (tests) it is 0
+        """VRAMِ سرویس‌هایی که خودمان مدیریت می‌کنیم (مدل‌های بارشدهٔ Ollama و تخصیصِ torchِ ComfyUI).
+
+        VRAM held by services WE manage (Ollama's loaded models, ComfyUI's torch allocation). With an injected probe (tests) it is 0
         unless `ours` is injected too. Without this, a model ComfyUI keeps loaded after our own job would look like 'another program'."""
         if self._ours is not None:
             return self._ours()
@@ -171,7 +179,9 @@ class GPUArbiter:
         return mb
 
     def foreign_load_mb(self) -> int:
-        """VRAM used by OTHER programs: total used minus what Ollama/ComfyUI report as theirs (0 when there is no GPU/nvidia-smi)."""
+        """VRAMِ برنامه‌های دیگر.
+
+        VRAM used by OTHER programs: total used minus what Ollama/ComfyUI report as theirs (0 when there is no GPU/nvidia-smi)."""
         g = self.probe()
         if not g or g.get("used_mb") is None:
             return 0
@@ -200,7 +210,9 @@ class GPUArbiter:
 
     @contextmanager
     def hold(self, ctx, occupant: str = "llm", model: str | None = None):
-        """Serialise GPU jobs; yields a Lease. Waiting for the lock or for foreign VRAM keeps the job responsive to cancel."""
+        """کارهای GPU را پشتِ هم می‌چیند؛ یک `Lease` می‌دهد.
+
+        Serialise GPU jobs; yields a Lease. Waiting for the lock or for foreign VRAM keeps the job responsive to cancel."""
         while not self._lock.acquire(timeout=1.0):
             ctx.waiting("waiting for another GPU job of InstAI")
             ctx.check()

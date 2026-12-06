@@ -31,12 +31,16 @@ COMMAND = re.compile(r"Download-Models|pip install|\.exe\b|--[a-z]|python -m|npm
 
 
 def looks_english(text: str) -> bool:
-    """A sentence in English: two or more plain lowercase English words in a row."""
+    """آیا این یک جملهٔ انگلیسی است.
+
+    A sentence in English: two or more plain lowercase English words in a row."""
     return bool(text) and bool(ENGLISH.search(text))
 
 
 def looks_like_command(text: str) -> bool:
-    """A command line or a Windows path: nothing the owner should have to read or type."""
+    """آیا این یک خطِ فرمان یا مسیرِ ویندوز است (که ترجمه نمی‌شود).
+
+    A command line or a Windows path: nothing the owner should have to read or type."""
     return bool(text) and bool(COMMAND.search(text))
 
 
@@ -62,7 +66,9 @@ def persian(field: str, value: str) -> str | None:
 
 
 def translate(obj, lang: str = "fa"):
-    """The same structure with the Persian twins in place (and `<field>_en` holding the original). Anything but 'fa' returns `obj` untouched."""
+    """همان ساختار با همتای فارسی در جای خود (و `<field>_en` که اصلِ انگلیسی را نگه می‌دارد).
+
+    The same structure with the Persian twins in place (and `<field>_en` holding the original). Anything but 'fa' returns `obj` untouched."""
     if lang != "fa":
         return obj
     return _walk(obj)
@@ -87,7 +93,9 @@ def _walk(o):
 
 
 class PersianCatalogMiddleware:
-    """Persian catalogue texts on the catalogue endpoints of a Persian page (see the module docstring)."""
+    """میدل‌ورِ متن‌های فارسیِ کاتالوگ روی آدرس‌های کاتالوگِ صفحهٔ فارسی (به docstringِ ماژول نگاه کنید).
+
+    Persian catalogue texts on the catalogue endpoints of a Persian page (see the module docstring)."""
 
     def __init__(self, get_response):
         """تابعِ بعدیِ زنجیرهٔ میان‌افزار را نگه می‌دارد."""

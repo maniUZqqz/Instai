@@ -180,7 +180,9 @@ def http_get(url: str, timeout: float, headers: dict | None = None) -> bytes:
 
 
 def remote_commit(repo: str, branch: str) -> str:
-    """The commit GitHub's branch points at ('' when it cannot be told: offline, rate limit ...)."""
+    """commitی که شاخهٔ GitHub به آن اشاره می‌کند («» اگر معلوم نشود).
+
+    The commit GitHub's branch points at ('' when it cannot be told: offline, rate limit ...)."""
     api = setting("INSTAI_UPDATE_API", "https://api.github.com").rstrip("/")
     try:
         sha = http_get(f"{api}/repos/{repo}/commits/{branch}", 10, {"Accept": "application/vnd.github.sha"}).decode("ascii", "ignore").strip()
@@ -232,7 +234,9 @@ def download_zip(urls: list[str], dest: str) -> bool:
 # ------------------------------------------------------------------ reading and checking the archive
 
 def archive_files(z: zipfile.ZipFile) -> dict:
-    """{relative path: bytes} of a GitHub archive (the single top folder is stripped; directories and unsafe names are skipped)."""
+    """`{مسیرِ نسبی: بایت‌ها}` یک آرشیوِ GitHub (پوشهٔ بالای تکی برداشته می‌شود).
+
+    {relative path: bytes} of a GitHub archive (the single top folder is stripped; directories and unsafe names are skipped)."""
     names = [n for n in z.namelist() if n and not n.endswith("/")]
     tops = {n.split("/", 1)[0] for n in names}
     if len(tops) != 1:
@@ -251,7 +255,9 @@ def archive_files(z: zipfile.ZipFile) -> dict:
 
 
 def check_archive(files: dict) -> str:
-    """Raise ValueError when the archive is not a usable InstAI; returns its VERSION."""
+    """اگر آرشیو InstAIِ قابل‌استفاده نیست `ValueError` می‌دهد؛ `VERSION` آن را برمی‌گرداند.
+
+    Raise ValueError when the archive is not a usable InstAI; returns its VERSION."""
     for need in ("VERSION", "manage.py", "instai/__init__.py", "scripts/self_update.py", "START.bat"):
         if need not in files:
             raise ValueError(f"the archive has no {need}")
@@ -274,7 +280,9 @@ def check_archive(files: dict) -> str:
 # ------------------------------------------------------------------ applying
 
 def make_backup(paths: list[str]) -> str | None:
-    """Zip the files that are about to be replaced / removed into data\\update\\backup-<time>.zip; keep the last KEEP_BACKUPS."""
+    """فایل‌هایی که قرار است جایگزین/حذف شوند را در `data/update/backup-<time>.zip` زیپ می‌کند.
+
+    Zip the files that are about to be replaced / removed into data\\update\\backup-<time>.zip; keep the last KEEP_BACKUPS."""
     paths = [p for p in paths if os.path.isfile(os.path.join(ROOT, *p.split("/")))]
     if not paths:
         return None
@@ -294,7 +302,9 @@ def make_backup(paths: list[str]) -> str | None:
 
 
 def apply_files(files: dict, state: dict) -> tuple[list[str], list[str], list[str]]:
-    """Copy the new files over the folder. Returns (written, removed, scripts_changed). Rolls everything back on an error."""
+    """فایل‌های تازه را روی پوشه کپی می‌کند.
+
+    Copy the new files over the folder. Returns (written, removed, scripts_changed). Rolls everything back on an error."""
     changed = []
     for rel, data in files.items():
         if is_protected(rel):
@@ -348,7 +358,9 @@ def apply_files(files: dict, state: dict) -> tuple[list[str], list[str], list[st
 # ------------------------------------------------------------------ the two ways to update
 
 def update_with_git(branch: str, check_only: bool, force: bool) -> tuple[str, int]:
-    """('done'|'current'|'skip'|'error', exit code) - a git clone is updated by fast-forward only."""
+    """`('done'|'current'|'skip'|'error'، کدِ خروج)` — checkoutِ git فقط با fast-forward به‌روز می‌شود.
+
+    ('done'|'current'|'skip'|'error', exit code) - a git clone is updated by fast-forward only."""
     git = shutil.which("git")
     if not git:
         return "skip", 0

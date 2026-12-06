@@ -65,7 +65,9 @@ def _workflow_ok(ids: list[str]) -> bool:
 
 
 def availability(*, has_stick: bool, has_refs: bool, has_lora: bool) -> list[dict]:
-    """Every strategy with `available` and the reason when not (reasons are codes the UI translates)."""
+    """هر راهبرد با `available` و دلیلش وقتی نیست (دلیل‌ها کدهایی‌اند که رابط ترجمه می‌کند).
+
+    Every strategy with `available` and the reason when not (reasons are codes the UI translates)."""
     out = []
     for key in ORDER:
         c = CATALOGUE[key]
@@ -88,7 +90,9 @@ def availability(*, has_stick: bool, has_refs: bool, has_lora: bool) -> list[dic
 
 
 def pick(preferred: str, avail: list[dict]) -> tuple[str, str]:
-    """(strategy key, note code): the preferred one when available, else the strongest available one."""
+    """`(کلیدِ راهبرد، کدِ یادداشت)` راهبردِ برگزیده.
+
+    (strategy key, note code): the preferred one when available, else the strongest available one."""
     by = {a["key"]: a for a in avail}
     if preferred and preferred != "auto" and by.get(preferred, {}).get("available"):
         return preferred, "as_chosen"

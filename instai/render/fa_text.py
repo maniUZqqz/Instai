@@ -56,7 +56,9 @@ _PRES = {v for forms in _FORMS.values() for v in forms} | {x for v in _LAM_ALEF.
 
 
 def digits_fa(text: str) -> str:
-    """ASCII digits -> Persian digits (for captions that should read as Persian)."""
+    """رقم‌های ASCII ⇐ رقم‌های فارسی (برای زیرنویسی که باید فارسی خوانده شود).
+
+    ASCII digits -> Persian digits (for captions that should read as Persian)."""
     return str(text).translate(_FA_DIGITS)
 
 
@@ -77,7 +79,9 @@ def _is_letter(ch: str) -> bool:
 
 
 def _contextual(text: str) -> str:
-    """Logical order -> logical order with each letter replaced by its contextual presentation form."""
+    """ترتیبِ منطقی ⇐ همان ترتیب با هر حرف در شکلِ متناسبِ جایگاهش (آغازی/میانی/پایانی).
+
+    Logical order -> logical order with each letter replaced by its contextual presentation form."""
     chars = list(text)
     n = len(chars)
     out: list[str] = []
@@ -135,7 +139,9 @@ def _contextual(text: str) -> str:
 
 
 def _kind(ch: str) -> str:
-    """R (right-to-left letter), L (left-to-right letter or digit), N (neutral)."""
+    """نوعِ نویسه: R (حرفِ راست‌به‌چپ)، L (حرفِ چپ‌به‌راست یا رقم)، N (خنثی).
+
+    R (right-to-left letter), L (left-to-right letter or digit), N (neutral)."""
     if ch in HARAKAT or RTL_RANGE.match(ch):
         if "۰" <= ch <= "۹" or "٠" <= ch <= "٩":
             return "L"           # numbers keep their own left-to-right order inside right-to-left text
@@ -146,7 +152,9 @@ def _kind(ch: str) -> str:
 
 
 def _reorder(text: str) -> str:
-    """Logical -> visual order for a right-to-left paragraph (simplified: runs of letters/numbers, neutrals take the side of their
+    """ترتیبِ منطقی ⇐ ترتیبِ دیداری برای بندِ راست‌به‌چپ (ساده‌شده).
+
+    Logical -> visual order for a right-to-left paragraph (simplified: runs of letters/numbers, neutrals take the side of their
     neighbours or the paragraph direction)."""
     if not text:
         return text
@@ -181,7 +189,9 @@ def _reorder(text: str) -> str:
 
 
 def shape(text: str) -> str:
-    """The string to hand to Pillow's BASIC layout: contextual forms, then visual (left-to-right) order."""
+    """رشته‌ای که به چیدمانِ BASICِ Pillow داده می‌شود.
+
+    The string to hand to Pillow's BASIC layout: contextual forms, then visual (left-to-right) order."""
     if not has_rtl(text):
         return text
     return _reorder(_contextual(text))
@@ -221,7 +231,9 @@ def text_width(text: str, fnt) -> float:
 
 
 def wrap(text: str, fnt, max_width: float) -> list[str]:
-    """Greedy word wrap of logical text; explicit newlines are kept."""
+    """شکستنِ حریصانهٔ واژه‌ایِ متنِ منطقی.
+
+    Greedy word wrap of logical text; explicit newlines are kept."""
     lines: list[str] = []
     for para in str(text or "").split("\n"):
         words = para.split()
@@ -241,7 +253,9 @@ def wrap(text: str, fnt, max_width: float) -> list[str]:
 
 
 def draw_text(draw: ImageDraw.ImageDraw, xy: tuple[float, float], text: str, fnt, fill, *, anchor: str = "la", stroke_width: int = 0, stroke_fill=None) -> None:
-    """Draw one line. `anchor` is Pillow's (horizontal l/m/r + vertical a/m/s) in VISUAL terms: 'ra' puts the right edge at x."""
+    """یک خط را می‌کشد؛ `anchor` مالِ Pillow است (افقی l/m/r + عمودی a/m/s) در معنای دیداری.
+
+    Draw one line. `anchor` is Pillow's (horizontal l/m/r + vertical a/m/s) in VISUAL terms: 'ra' puts the right edge at x."""
     if _use_raqm(fnt):
         rtl = has_rtl(text)
         draw.text(xy, text, font=fnt, fill=fill, anchor=anchor, direction="rtl" if rtl else None, language="fa" if rtl else None,
@@ -258,7 +272,9 @@ def line_height(fnt, spacing: float = 1.35) -> int:
 
 def draw_paragraph(draw: ImageDraw.ImageDraw, box: tuple[float, float, float, float], text: str, fnt, fill, *, align: str = "auto",
                    spacing: float = 1.35, valign: str = "top", stroke_width: int = 0, stroke_fill=None) -> tuple[float, float]:
-    """Wrap `text` inside `box` (x0, y0, x1, y1) and draw it. align: auto (right for Persian, left otherwise) | right | left | center.
+    """`text` را داخلِ `box` (x0, y0, x1, y1) می‌شکند و می‌کشد.
+
+    Wrap `text` inside `box` (x0, y0, x1, y1) and draw it. align: auto (right for Persian, left otherwise) | right | left | center.
     Returns (width, height) actually used. Lines beyond the box height are dropped with an ellipsis on the last one."""
     x0, y0, x1, y1 = box
     lines = wrap(text, fnt, x1 - x0)

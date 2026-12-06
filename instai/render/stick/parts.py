@@ -52,7 +52,9 @@ def _s(pts):
 
 
 def _line(d, pts, width, fill):
-    """A polyline with round caps and round joints."""
+    """چندخطیِ با سرِ گرد و اتصال‌های گرد.
+
+    A polyline with round caps and round joints."""
     d.line(_s(pts), fill=fill, width=int(width * SS), joint="curve")
     r = width / 2
     for x, y in (pts[0], pts[-1]):
@@ -304,7 +306,9 @@ def _glasses(s: dict) -> Image.Image:
 # ------------------------------------------------------------------ the rig
 
 def make_images(spec: dict, folder: Path, expression: str = "neutral") -> dict[str, Path]:
-    """Draw every part of the character into `folder`; the face follows `expression`."""
+    """هر قطعهٔ شخصیت را داخلِ `folder` می‌کشد.
+
+    Draw every part of the character into `folder`; the face follows `expression`."""
     s = S.normalize(spec)
     folder.mkdir(parents=True, exist_ok=True)
     brows, eyes, mouth_x, _shape = expression_parts(expression)
@@ -332,7 +336,9 @@ def make_images(spec: dict, folder: Path, expression: str = "neutral") -> dict[s
 
 
 def make_rig_spec(spec: dict, folder: Path, media_root: Path, expression: str = "neutral") -> dict:
-    """The rig JSON (image paths relative to `media_root`) of the character, with its stick spec stored under "stick"."""
+    """JSONِ ریگِ شخصیت (مسیرهای تصویر نسبی به `media_root`) با مشخصاتِ آدمک‌چوبی‌اش ذیلِ «stick».
+
+    The rig JSON (image paths relative to `media_root`) of the character, with its stick spec stored under "stick"."""
     s = S.normalize(spec)
     paths = make_images(s, folder, expression)
 

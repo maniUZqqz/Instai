@@ -232,7 +232,9 @@ def test_the_version_pill_covers_nothing_on_any_screen(browser, server, seeded, 
 
 @pytest.mark.parametrize("size", ["phone", "tablet", "laptop", "desktop", "wide"])
 def test_the_review_card_keeps_its_text_next_to_the_loaded_video(browser, server, seeded, size):
-    """Regression: an episode WITH A COVER (the player's poster is a big picture, 1080x1920) made the grid give the player the whole row: the text column shrank to 0 px and
+    """رگرسیون: قسمتِ دارای کاور (پوسترِ پخش‌کننده تصویرِ بزرگ ۱۰۸۰×۱۹۲۰ است) باعث می‌شد ستونِ پخش‌کننده متنِ کارتِ بازبینی را فشرده کند.
+
+    Regression: an episode WITH A COVER (the player's poster is a big picture, 1080x1920) made the grid give the player the whole row: the text column shrank to 0 px and
     the page scrolled sideways. The seeded episode has no cover, so the test gives the video a big poster itself, after its metadata has loaded."""
     ep = _episode(seeded)
     detail = seeded["api"].get(f"/api/episodes/{ep}")

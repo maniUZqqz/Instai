@@ -39,7 +39,9 @@ def trigger_word(character) -> str:
 
 
 def dataset(character) -> list[tuple[Path, str]]:
-    """[(image path, caption)] from the approved references that have a file."""
+    """`[(مسیرِ تصویر، کپشن)]` از مرجع‌های تأییدشده‌ای که فایل دارند.
+
+    [(image path, caption)] from the approved references that have a file."""
     rows = []
     for ref in CharacterReference.objects.filter(character=character, approved=True, kind__in=("sheet", "image", "pose", "expression")).exclude(asset=None).select_related("asset"):
         if asset_storage.storage.exists(ref.asset.path):
@@ -58,7 +60,9 @@ def _reference_images(character) -> list[Image.Image]:
 
 
 def score(images: list[Path], refs: list[Image.Image]) -> dict:
-    """Mean over the generated images of the best similarity to any reference (palette + structure embedding)."""
+    """میانگینِ بهترین شباهتِ هر تصویرِ تولیدی به هر مرجع (پالت + embeddingِ ساختار).
+
+    Mean over the generated images of the best similarity to any reference (palette + structure embedding)."""
     per = []
     for p in images:
         with Image.open(p) as im:

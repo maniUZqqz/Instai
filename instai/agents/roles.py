@@ -206,7 +206,9 @@ def coverage(script: dict, storyboard: dict) -> float:
 
 
 def normalize_storyboard(sb: dict, allowed: list[str]) -> dict:
-    """Guard rails: techniques outside the page's allowed list are replaced by the cheapest allowed one; durations clamped."""
+    """حفاظ‌ها: تکنیک‌های بیرون از فهرستِ مجازِ صفحه با ارزان‌ترین تکنیکِ مجاز عوض می‌شوند.
+
+    Guard rails: techniques outside the page's allowed list are replaced by the cheapest allowed one; durations clamped."""
     fallback = next((t for t in CHEAPEST_FIRST if t in allowed), "still_kenburns") if allowed else None
     for sc in sb.get("scenes", []):
         sc.setdefault("characters", [])
@@ -223,7 +225,9 @@ def normalize_storyboard(sb: dict, allowed: list[str]) -> dict:
 
 
 def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
-    """Returns (agent result, info). If the model's storyboard does not cover the script after retries, a deterministic
+    """`(نتیجهٔ عامل، info)` استوری‌بوردنویس.
+
+    Returns (agent result, info). If the model's storyboard does not cover the script after retries, a deterministic
     storyboard is built from the script instead (info['fallback'] = True) so the pipeline never stalls on a weak model."""
     script = meta.get("script") or {}
     allowed = meta.get("allowed_techniques") or []

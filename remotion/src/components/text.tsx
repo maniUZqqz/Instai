@@ -6,7 +6,10 @@ import { fontStack, useCtx, useQF } from "./ctx";
 import type { Pal } from "./types";
 import { R, bestText, clamp, col, contrast, hasArabic, lum, mix, onColor, rgba, shade, toEnDigits, toFaDigits } from "./util";
 
-/** a plain small text (kicker, author ...) on the style's background: when its colour would nearly vanish, darken/lighten it, else fall back to the best of ink / white / black */
+/**
+ * متنِ ساده و کوچک (کیکر، نویسنده ...) روی پس‌زمینهٔ سبک: اگر رنگش تقریباً محو شود تیره/روشن می‌شود وگرنه بهترین رنگِ ممکن می‌آید.
+ * a plain small text (kicker, author ...) on the style's background: when its colour would nearly vanish, darken/lighten it, else fall back to the best of ink / white / black
+ */
 export function readableOn(c: string, bg: string, ink: string): string {
   if (!/^#|^rgb/.test(c) || contrast(c, bg) >= 3) return c;
   const d = shade(c, lum(bg) > 0.4 ? -0.55 : 0.55);
@@ -27,7 +30,10 @@ type FxOpts = { size: number; u: number; color: string; pal: Pal; qf: number; fp
 const longShadow = (c: string, n: number, dx: number, dy: number): string =>
   Array.from({ length: n }).map((_, i) => `${(i + 1) * dx}px ${(i + 1) * dy}px 0 ${mix(c, "#000000", (i / n) * 0.35)}`).join(", ");
 
-/** CSS of one word for a text effect. Never splits Persian words into letters (that would break the joining of the script). */
+/**
+ * CSS یک واژه برای افکتِ متن؛ هرگز واژهٔ فارسی را به حرف نمی‌شکند (چون اتصالِ حروف خراب می‌شود).
+ * CSS of one word for a text effect. Never splits Persian words into letters (that would break the joining of the script).
+ */
 export function fxCss(fx: string, o: FxOpts): CSSProperties {
   const { size, u, color, pal, qf, text } = o;
   const sh = col(pal, text.shadow ?? "accent2");

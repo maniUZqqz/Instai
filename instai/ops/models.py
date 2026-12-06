@@ -12,7 +12,9 @@ from django.db import models
 
 
 class NodeSession(models.Model):
-    """One continuous stretch of 'online'. A gap longer than the heartbeat grace ends it; the next heartbeat opens a new one."""
+    """یک بازهٔ پیوستهٔ «روشن» بودنِ یک رایانه.
+
+    One continuous stretch of 'online'. A gap longer than the heartbeat grace ends it; the next heartbeat opens a new one."""
 
     node = models.CharField(max_length=80, db_index=True)
     started_at = models.DateTimeField()
@@ -29,7 +31,9 @@ class NodeSession(models.Model):
 
 
 class NodeSample(models.Model):
-    """A resource reading (at most one a minute per computer)."""
+    """یک خوانشِ منابع (حداکثر یکی در دقیقه برای هر رایانه).
+
+    A resource reading (at most one a minute per computer)."""
 
     node = models.CharField(max_length=80)
     at = models.DateTimeField()
@@ -50,7 +54,9 @@ class NodeSample(models.Model):
 
 
 class NodeEvent(models.Model):
-    """Something that happened to / on a computer: online, offline, a job waiting for it, a line of the worker PC's own log."""
+    """چیزی که برای یک رایانه یا روی آن رخ داده (روشن/خاموش‌شدن، خطا ...).
+
+    Something that happened to / on a computer: online, offline, a job waiting for it, a line of the worker PC's own log."""
 
     node = models.CharField(max_length=80, db_index=True)
     at = models.DateTimeField(db_index=True)

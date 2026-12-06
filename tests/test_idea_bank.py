@@ -222,7 +222,9 @@ def test_job_title_exists_in_the_queue_texts():
 
 
 def test_the_bank_routes_do_not_swallow_the_studio_boards_idea_ids():
-    """`/api/ideas/<number>` belongs to the development-room idea cards; a bank key always starts with a letter (found by test_studio)."""
+    """`/api/ideas/<عدد>` مالِ کارتِ ایده‌های اتاقِ توسعه است و مسیرهای بانک آن را نمی‌بلعند.
+
+    `/api/ideas/<number>` belongs to the development-room idea cards; a bank key always starts with a letter (found by test_studio)."""
     from django.urls import resolve
 
     def owner(url: str) -> str:
@@ -244,7 +246,9 @@ def test_fitness_and_coaching_ideas_are_in_the_personal_development_category():
 
 
 def test_every_builtin_tag_has_a_persian_name_in_the_interface():
-    """The tag chips of the idea page are Persian in the Persian interface (frontend/src/ideaTags.ts); a tag without a name would show as an English word."""
+    """چیپ‌های برچسبِ صفحهٔ ایده در رابطِ فارسی فارسی‌اند (frontend/src/ideaTags.ts).
+
+    The tag chips of the idea page are Persian in the Persian interface (frontend/src/ideaTags.ts); a tag without a name would show as an English word."""
     from pathlib import Path
 
     src = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "ideaTags.ts").read_text(encoding="utf-8")

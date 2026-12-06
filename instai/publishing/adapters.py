@@ -162,7 +162,9 @@ def adapter_for(target) -> PublishAdapter:
 
 
 def can_auto_publish(page, target) -> tuple[bool, str]:
-    """Automatic posting needs ALL of: the owner's explicit per-page enablement (with a confirmation time), an API target set up by the owner, the feature
+    """انتشارِ خودکار همهٔ این‌ها را لازم دارد.
+
+    Automatic posting needs ALL of: the owner's explicit per-page enablement (with a confirmation time), an API target set up by the owner, the feature
     flag and every adapter requirement. Anything missing = nothing is posted (the manual package is prepared instead)."""
     from instai.production.models import PageProductionConfig
 
@@ -177,7 +179,9 @@ def can_auto_publish(page, target) -> tuple[bool, str]:
 
 
 def why_not_fa(text: str) -> str:
-    """The Persian twin of what `can_auto_publish` says (the English text stays the machine-readable one)."""
+    """همتای فارسیِ آنچه `can_auto_publish` می‌گوید (متنِ انگلیسی همان ماشین‌خوان می‌ماند).
+
+    The Persian twin of what `can_auto_publish` says (the English text stays the machine-readable one)."""
     known = {"automatic publishing is not enabled for this page": "انتشار خودکار برای این صفحه روشن نشده است.",
              "no API publish target": "هدفِ انتشار از راهِ API تنظیم نشده است."}
     if text in known:

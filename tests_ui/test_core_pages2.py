@@ -86,7 +86,9 @@ def test_the_episode_events_and_production_tabs_are_plain_persian(browser, serve
 
 
 def _running_job(text_fa: str, text_en: str) -> dict:
-    """A running job as the API sends it (what `describe.activity` builds is pinned by tests/test_core_audit_progress.py)."""
+    """یک کارِ در حال اجرا همان‌طور که API می‌فرستد (آنچه `describe.activity` می‌سازد در tests/test_core_audit_progress.py سنجیده می‌شود).
+
+    A running job as the API sends it (what `describe.activity` builds is pinned by tests/test_core_audit_progress.py)."""
     return {"id": 9001, "kind": "prod.final", "resource": "cpu", "title": "ساخت نسخهٔ نهایی", "status": "running", "payload": {}, "result": {}, "progress": 0.4,
             "progress_text": text_en, "priority": 0, "attempts": 1, "max_attempts": 3, "cancel_requested": False, "error": "", "error_code": "", "waiting_reason": "",
             "created_at": "2026-11-15T10:00:00Z", "started_at": "2026-11-15T10:00:05Z", "finished_at": None, "duration_sec": None, "gpu_seconds": 0, "estimated_sec": None,

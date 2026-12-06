@@ -29,7 +29,9 @@ def _filter_scan(path: Path, vf: str) -> str:
 
 def technical(path: Path, *, expected_duration: float = 0, width: int | None = None, height: int | None = None, target_lufs: float = -16.0,
               loudness: float | None = None, settled: dict | None = None) -> dict:
-    """Each check: {name, level: ok|warn|fail|info, value, message (Persian), message_en}. `settled` = what `loudness.settle` reported for this file (kept on the
+    """هر بررسی `{name, level, ...}`؛ کنترلِ فنیِ کیفیتِ ویدئو.
+
+    Each check: {name, level: ok|warn|fail|info, value, message (Persian), message_en}. `settled` = what `loudness.settle` reported for this file (kept on the
     asset's provenance): it adds the before/after numbers and the true peak to the loudness rows."""
     info = ffmpeg.probe(path)
     checks: list[dict] = []

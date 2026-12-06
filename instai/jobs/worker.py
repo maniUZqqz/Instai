@@ -29,7 +29,9 @@ LEASE_SEC = 90
 
 
 def execute(job: Job, worker: str = "inline") -> str:
-    """Run one claimed job to its end state. Returns the resulting status. Never raises."""
+    """یک کارِ برداشته‌شده را تا وضعِ پایانی اجرا می‌کند.
+
+    Run one claimed job to its end state. Returns the resulting status. Never raises."""
     load_handlers()
     ctx = JobContext(job, worker, LEASE_SEC)
     started_ts = time.time()
@@ -98,7 +100,9 @@ def execute(job: Job, worker: str = "inline") -> str:
 
 
 def _after_success(job: Job) -> None:
-    """A finished production step lets the pipeline decide what comes next. Done AFTER the job is marked succeeded, so two
+    """یک گامِ تولیدِ تمام‌شده به خطِ لوله می‌گوید بعد چه بشود؛ بعد از موفق‌شدنِ کار انجام می‌شود.
+
+    A finished production step lets the pipeline decide what comes next. Done AFTER the job is marked succeeded, so two
     steps finishing at the same moment cannot both see the other as 'still running' (which would stall the episode)."""
     if (job.kind in ("prod.keyframes", "prod.tts", "prod.clips") or (job.kind == "remotion.render" and (job.payload or {}).get("shot_id"))) and job.episode_id:
         from instai.production import pipeline
@@ -113,11 +117,15 @@ def _after_success(job: Job) -> None:
 
 
 def _on_cancel(job: Job) -> None:
-    """A cancelled production job leaves the episode where it was (nothing is thrown away)."""
+    """یک کارِ تولیدِ لغوشده قسمت را همان‌جا که بود می‌گذارد (چیزی دور ریخته نمی‌شود).
+
+    A cancelled production job leaves the episode where it was (nothing is thrown away)."""
 
 
 def _on_final_failure(job: Job) -> None:
-    """Production jobs that fail for good move their episode to `failed` (retry resumes there); story jobs just report."""
+    """کارهای تولیدی که برای همیشه شکست می‌خورند قسمتشان را به `failed` می‌برند (تلاشِ دوباره از همان‌جا ادامه می‌دهد).
+
+    Production jobs that fail for good move their episode to `failed` (retry resumes there); story jobs just report."""
     if (job.kind.startswith("prod.") or (job.kind == "remotion.render" and (job.payload or {}).get("shot_id"))) and job.episode_id:
         from instai.story import services
         from instai.story.models import Episode
@@ -148,7 +156,9 @@ TICK_LABELS = {
 
 
 def tick_steps() -> list[tuple[str, object]]:
-    """(key, callable) in order. Imports happen inside each callable so a broken module only fails its own step."""
+    """`(کلید، تابع)` به ترتیب؛ گام‌های خودکارسازیِ تیکِ کارگر.
+
+    (key, callable) in order. Imports happen inside each callable so a broken module only fails its own step."""
     def reap():
         """کارهای کارگرانِ مرده را به صف برمی‌گرداند (`workers.reap_expired`)."""
         from instai.jobs import workers
@@ -202,7 +212,9 @@ def tick_steps() -> list[tuple[str, object]]:
 
 
 def run_tick_steps(steps) -> dict[str, str]:
-    """Run every step, whatever the others do. Returns {key: error text} for the ones that raised (empty = all fine)."""
+    """هر گام را اجرا می‌کند، هرچه بقیه بکنند.
+
+    Run every step, whatever the others do. Returns {key: error text} for the ones that raised (empty = all fine)."""
     errors: dict[str, str] = {}
     for key, fn in steps:
         try:
@@ -224,7 +236,9 @@ class WorkerRunner:
         self.threads: list[threading.Thread] = []
 
     def run_once(self, resources=("cpu", "net", "gpu")) -> bool:
-        """Claim and run at most one job (tests and `manage.py run_worker --once`)."""
+        """حداکثر یک کار را برمی‌دارد و اجرا می‌کند (آزمون‌ها و `manage.py run_worker --once`).
+
+        Claim and run at most one job (tests and `manage.py run_worker --once`)."""
         job = queue.claim(self.name, tuple(resources), LEASE_SEC)
         if not job:
             return False
@@ -275,7 +289,9 @@ class WorkerRunner:
         self._record_tick_errors(errors)
 
     def _record_tick_errors(self, errors: dict[str, str]) -> None:
-        """Keep the last error of each automation step on this worker's row (`info.tick_errors`) so the Monitor page can say which one is broken."""
+        """آخرین خطای هر گامِ خودکارسازی را روی ردیفِ این کارگر (`info.tick_errors`) نگه می‌دارد تا صفحهٔ «مانیتور» نشانش دهد.
+
+        Keep the last error of each automation step on this worker's row (`info.tick_errors`) so the Monitor page can say which one is broken."""
         try:
             row = Worker.objects.filter(name=self.name).first()
             if not row:
@@ -291,7 +307,9 @@ class WorkerRunner:
             log.debug("could not record the tick errors", exc_info=True)
 
     def _ensure_gpu_lanes(self) -> None:
-        """One GPU lane per usable device: this PC plus every enabled paired worker (up to 2 extra). A lane only waits for a free device."""
+        """برای هر دستگاهِ قابل‌استفاده یک خطِ GPU می‌سازد.
+
+        One GPU lane per usable device: this PC plus every enabled paired worker (up to 2 extra). A lane only waits for a free device."""
         try:
             from instai.jobs.models import WorkerNode
 

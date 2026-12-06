@@ -86,14 +86,18 @@ def _text_align(c: Ctx) -> str:
 
 
 def _fade_side(c: Ctx, side: str) -> str:
-    """The edge of the subject photo that must fade out so it reaches the text."""
+    """لبه‌ای از عکسِ سوژه که باید محو شود تا به متن برسد.
+
+    The edge of the subject photo that must fade out so it reaches the text."""
     if c.orient == "wide":
         return "right" if side == "left" else "left"
     return "top"
 
 
 def _logo_emblem(c: Ctx, cx: float, cy: float, radius: float) -> bool:
-    """Without a character picture the ring in the middle of the layout looked empty and "unfinished"; when the channel has a logo it (on a white disc) takes its place."""
+    """بدونِ تصویرِ شخصیت حلقهٔ وسطِ چیدمان خالی و «ناتمام» دیده می‌شد؛ این یک نشانِ لوگو می‌گذارد.
+
+    Without a character picture the ring in the middle of the layout looked empty and "unfinished"; when the channel has a logo it (on a white disc) takes its place."""
     if c.inp.logo is None:
         return False
     side = radius * 2 * 0.66
@@ -105,7 +109,9 @@ def _logo_emblem(c: Ctx, cx: float, cy: float, radius: float) -> bool:
 
 
 def _fallback_hero(c: Ctx, rect, accent: str | None = None, alt: str | None = None) -> None:
-    """When there is no character picture: an "abstract scene" (a soft halo, two rings, a few floating dots) so no space stays empty.
+    """وقتی تصویرِ شخصیت نیست قهرمانِ جایگزین.
+
+    When there is no character picture: an "abstract scene" (a soft halo, two rings, a few floating dots) so no space stays empty.
 
     It deliberately draws no cartoon shape (burst, spark) so the final result does not look like a placeholder; the report also warns that there is no character picture."""
     c.warn_no_subject()
@@ -751,7 +757,9 @@ def versus(c: Ctx) -> None:
 
 
 def _arrow_accent(c: Ctx, sr, side: str, color: str | None = None) -> None:
-    """A big "look here" arrow that points at the subject (beside the head, not on the face); ``accents.arrow`` turns it off."""
+    """پیکانِ بزرگِ «اینجا را ببین» که به سوژه اشاره می‌کند (کنارِ سر، نه روی چهره).
+
+    A big "look here" arrow that points at the subject (beside the head, not on the face); ``accents.arrow`` turns it off."""
     if not c.spec.get("accents", {}).get("arrow", True) or c.inp.subject is None:
         return
     p = c.pal
@@ -774,7 +782,9 @@ def _arrow_accent(c: Ctx, sr, side: str, color: str | None = None) -> None:
 
 
 def _badge_center(c: Ctx, sr, side: str, rad: float):
-    """The place of the round badge: on the subject's shoulder (not the face) and outside the avoid zones."""
+    """جای نشانِ گرد.
+
+    The place of the round badge: on the subject's shoulder (not the face) and outside the avoid zones."""
     x0, y0, x1, y1 = c.safe
     if c.orient == "wide":
         edge = sr[2] if side == "left" else sr[0]
@@ -787,7 +797,9 @@ def _badge_center(c: Ctx, sr, side: str, rad: float):
 # ───────────────────────────── 13. magazine cover
 
 def magazine_cover(c: Ctx) -> None:
-    """Magazine cover: a big masthead at the top that the subject's head / shoulder overlaps a little; the cover lines below (or a side column in a wide frame)."""
+    """جلدِ مجله: نامِ بزرگِ نشریه در بالا که سر/شانهٔ سوژه کمی رویش می‌افتد.
+
+    Magazine cover: a big masthead at the top that the subject's head / shoulder overlaps a little; the cover lines below (or a side column in a wide frame)."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe
@@ -870,7 +882,9 @@ def magazine_cover(c: Ctx) -> None:
 # ───────────────────────────── 14. retro poster
 
 def _retro_grade(img: Image.Image, dark: str, light: str, strength: float = 0.3) -> Image.Image:
-    """Old-print colour grading on the subject (transparency is kept)."""
+    """رنگ‌بندیِ چاپِ قدیمی روی سوژه (شفافیت حفظ می‌شود).
+
+    Old-print colour grading on the subject (transparency is kept)."""
     rgba = img.convert("RGBA")
     graded = P.tint_duotone(rgba, dark, light, strength).convert("RGBA")
     graded.putalpha(rgba.getchannel("A"))
@@ -878,7 +892,9 @@ def _retro_grade(img: Image.Image, dark: str, light: str, strength: float = 0.3)
 
 
 def retro_poster(c: Ctx) -> None:
-    """Old printed poster: cream paper, a rayed sun, concentric rings, a title ribbon with notched ends and a double frame."""
+    """پوسترِ چاپیِ قدیمی: کاغذِ کرم، خورشیدِ پرتویی، حلقه‌های هم‌مرکز، روبانِ عنوان با سرِ دندانه‌دار و قابِ دوتایی.
+
+    Old printed poster: cream paper, a rayed sun, concentric rings, a title ribbon with notched ends and a double frame."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe
@@ -961,7 +977,9 @@ def retro_poster(c: Ctx) -> None:
 # ───────────────────────────── 15. quote card
 
 def _avatar(c: Ctx, img: Image.Image, cut: bool, radius: float) -> Image.Image:
-    """The subject in a circle (for the quote): a cut-out sits on a coloured disc, a photo is cropped round."""
+    """سوژه در یک دایره (برای نقل‌قول).
+
+    The subject in a circle (for the quote): a cut-out sits on a coloured disc, a photo is cropped round."""
     d = int(radius * 2)
     disc = P.rounded_mask((d, d), radius)
     if cut:
@@ -975,7 +993,9 @@ def _avatar(c: Ctx, img: Image.Image, cut: bool, radius: float) -> Image.Image:
 
 
 def quote_card(c: Ctx) -> None:
-    """Quote card: a big quotation mark, centred text with a coloured word, a divider and the speaker's name; the subject (optional) in a circle."""
+    """کارتِ نقل‌قول: علامتِ بزرگ، متنِ وسط‌چین با یک واژهٔ رنگی، جداکننده و نامِ گوینده.
+
+    Quote card: a big quotation mark, centred text with a coloured word, a divider and the speaker's name; the subject (optional) in a circle."""
     p = c.pal
     W, H = c.W, c.H
     x0, y0, x1, y1 = c.safe

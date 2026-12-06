@@ -118,7 +118,9 @@ def server():
 
 @pytest.fixture(scope="session")
 def seeded(server):
-    """One page of each format with a plan; the anime episode goes all the way to a rendered preview."""
+    """از هر قالب یک صفحه با یک طرح.
+
+    One page of each format with a plan; the anime episode goes all the way to a rendered preview."""
     api = Api(server)
     out = {}
     for fmt in ("anime_whatif", "recurring_character", "concept_explainer"):
@@ -164,7 +166,9 @@ def browser():
 
 
 def _any_chromium() -> str | None:
-    """A chromium that an earlier Playwright already installed (a different build than this Playwright expects still drives fine)."""
+    """یک chromium که Playwrightِ قبلی نصب کرده (حتی ساختی متفاوت از آنچه این Playwright می‌خواهد).
+
+    A chromium that an earlier Playwright already installed (a different build than this Playwright expects still drives fine)."""
     env = os.environ.get("INSTAI_UI_CHROMIUM")
     if env and Path(env).exists():
         return env

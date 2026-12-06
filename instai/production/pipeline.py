@@ -68,7 +68,9 @@ def render_options(ep: Episode, mode: str) -> asm.RenderOptions:
 
 
 def look(ep: Episode) -> dict:
-    """The look in force for this episode: the series' own pick (made once per project) over the page's, composed from the style library."""
+    """ظاهرِ برقرار برای این قسمت.
+
+    The look in force for this episode: the series' own pick (made once per project) over the page's, composed from the style library."""
     return style_library.compose_for_episode(ep)
 
 
@@ -88,13 +90,17 @@ def style_negative(ep: Episode) -> str:
 
 
 def style_video(ep: Episode) -> tuple[str, str]:
-    """(positive, negative) motion fragments of the look for the image-to-video model."""
+    """قطعه‌های حرکتیِ (مثبت، منفی) ظاهر برای مدلِ تصویر‌به‌ویدئو.
+
+    (positive, negative) motion fragments of the look for the image-to-video model."""
     comp = look(ep)
     return comp["video_positive"], comp["video_negative"]
 
 
 def style_steps(ep: Episode, default: int = 24) -> int:
-    """Sampler steps the look recommends (final quality only); never below 12 or above 40."""
+    """گام‌های sampler که ظاهر پیشنهاد می‌کند (فقط در کیفیتِ نهایی).
+
+    Sampler steps the look recommends (final quality only); never below 12 or above 40."""
     try:
         n = int((look(ep).get("gen") or {}).get("steps") or default)
     except (TypeError, ValueError):
@@ -116,7 +122,9 @@ def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
 
 
 def _reference_key(shot: Shot, ep: Episode) -> str:
-    """Changes when the character sheet used as a reference for a hero keyframe changes, or a locked identity in the shot changes (so the keyframe is made again)."""
+    """وقتی برگهٔ شخصیتِ مرجعِ یک کی‌فریمِ قهرمان یا هویتِ قفل‌شده عوض شود تغییر می‌کند.
+
+    Changes when the character sheet used as a reference for a hero keyframe changes, or a locked identity in the shot changes (so the keyframe is made again)."""
     from instai.identity import service as identity
 
     ident = identity.hash_part(shot, ep)
@@ -139,7 +147,9 @@ def narration_hash(shot: Shot, ep: Episode) -> str:
 
 
 def voice_for(shot: Shot, ep: Episode) -> dict:
-    """Voice of a shot: VoiceCast of the speaking character (per language), else the character's older voice setting, else the page's
+    """صدای یک شات: VoiceCastِ شخصیتِ گوینده (برای هر زبان)، وگرنه تنظیمِ صدای قدیمیِ شخصیت.
+
+    Voice of a shot: VoiceCast of the speaking character (per language), else the character's older voice setting, else the page's
     narration voice (see production/voices.py)."""
     from . import voices
 
@@ -178,7 +188,9 @@ def wan_shots(ep: Episode) -> list[Shot]:
 
 
 def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
-    """The keyframe of the shot that follows (the end image of a first/last-frame transition)."""
+    """کی‌فریمِ شاتِ بعدی (تصویرِ پایانیِ گذرِ کادرِ اول/آخر).
+
+    The keyframe of the shot that follows (the end image of a first/last-frame transition)."""
     shots = services.all_shots(ep)
     for i, s in enumerate(shots):
         if s.pk == shot.pk and i + 1 < len(shots):
@@ -217,7 +229,9 @@ def _enqueue_step(ep: Episode, kind: str, mode: str, digest: str, title: str, es
 
 
 def start(ep: Episode, mode: str, actor: str = "user") -> list[Job]:
-    """User pressed "produce": move the episode into asset_generation (from any editing state) and advance."""
+    """کاربر «تولید کن» را زده است.
+
+    User pressed "produce": move the episode into asset_generation (from any editing state) and advance."""
     if mode not in (PREVIEW, FINAL):
         raise DomainError("validation_error", "حالت باید preview یا final باشد.", http_status=400)
     ep.refresh_from_db()
@@ -235,7 +249,9 @@ def start(ep: Episode, mode: str, actor: str = "user") -> list[Job]:
 
 
 def advance(ep: Episode, mode: str) -> list[Job]:
-    """Enqueue what is missing or move the state forward. Returns the jobs enqueued/awaited."""
+    """آنچه کم است را در صف می‌گذارد یا وضعیت را جلو می‌برد.
+
+    Enqueue what is missing or move the state forward. Returns the jobs enqueued/awaited."""
     ep.refresh_from_db()
     jobs: list[Job] = []
     if ep.state == states.ASSET_GENERATION:
@@ -312,7 +328,9 @@ def media_dir(ep: Episode) -> Path:
 
 
 def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
-    """Keyframes. Placeholders (demo mode) run here on the CPU. Real images go through the GPU router: every shot is one ComfyUI task, so a
+    """کی‌فریم‌ها؛ جانشین‌ها (حالتِ دمو) اینجا روی CPU اجرا می‌شوند.
+
+    Keyframes. Placeholders (demo mode) run here on the CPU. Real images go through the GPU router: every shot is one ComfyUI task, so a
     worker PC takes shots in parallel; hero shots start from the approved character sheet (img2img / Qwen-Image-Edit) when one exists."""
     shots = missing_keyframes(ep, mode)
     engine = image_engine()
@@ -402,7 +420,9 @@ def _cancelled(ctx) -> bool:
 
 
 def _shot_live(ctx, shots: list, shot) -> None:
-    """The queue screen says 'shot 3 of 8' (which shot of the episode this job is working on right now)."""
+    """صفحهٔ صف «شاتِ ۳ از ۸» را می‌گوید (این کار الان روی کدام شاتِ قسمت است).
+
+    The queue screen says 'shot 3 of 8' (which shot of the episode this job is working on right now)."""
     try:
         ctx.live(shot=shots.index(shot) + 1, shots=len(shots))
     except ValueError:
@@ -446,7 +466,9 @@ def step_tts(ctx, ep: Episode, mode: str) -> dict:
 
 
 def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed):
-    """One line of speech. MOSS (GPU) goes through the GPU router, so a worker PC can speak while this PC renders video; CPU/online engines
+    """یک خط گفتار؛ MOSS (GPU) از مسیریابِ GPU می‌گذرد تا رایانهٔ کارگر وقتی این رایانه ویدئو رندر می‌کند حرف بزند.
+
+    One line of speech. MOSS (GPU) goes through the GPU router, so a worker PC can speak while this PC renders video; CPU/online engines
     (Piper, Pocket, Edge) run right here in parallel with the GPU."""
     kw = dict(voice=voice["voice"] or None, language=lang, seed=seed, reference=voice["reference"] or None)
     if tts.resource == "gpu" and tts.id == "moss":
@@ -480,7 +502,9 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed):
 
 
 def step_clips(ctx, ep: Episode, mode: str) -> dict:
-    """Wan 2.2 hero shots (image-to-video, first/last-frame transitions, chained for long shots) from the approved keyframes. Every shot is one or
+    """شات‌های قهرمانِ Wan 2.2 (تصویر‌به‌ویدئو، گذرِ کادرِ اول/آخر، زنجیره برای شات‌های بلند) از کی‌فریم‌های تأییدشده.
+
+    Wan 2.2 hero shots (image-to-video, first/last-frame transitions, chained for long shots) from the approved keyframes. Every shot is one or
     more ComfyUI tasks on the GPU router (this PC and worker PCs); colour matched to the keyframe and checked against it and the character sheet.
     No device able to run Wan is not fatal: those shots keep the Ken Burns motion."""
     from instai.gpu import compute
@@ -526,13 +550,17 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
 
 
 def shot_specs(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[str]]:
-    """ShotSpecs from current assets + notes about fallbacks (English technical notes)."""
+    """`ShotSpec`ها از دارایی‌ها و یادداشت‌های جاری و تنزل‌ها (یادداشت‌های فنیِ انگلیسی).
+
+    ShotSpecs from current assets + notes about fallbacks (English technical notes)."""
     specs, notes, _fallbacks = shot_specs_full(ep, mode)
     return specs, notes
 
 
 def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[str], list[dict]]:
-    """ShotSpecs from current assets, notes, and the STRUCTURED list of shots that fall back to a still with a camera move
+    """`ShotSpec`ها، یادداشت‌ها و فهرستِ ساختاریِ شات‌هایی که به تصویرِ ثابت با دوربین تنزل می‌کنند.
+
+    ShotSpecs from current assets, notes, and the STRUCTURED list of shots that fall back to a still with a camera move
     (`production.fallbacks`): the job log, the video's provenance and the quality check all read that list."""
     from . import fallbacks as fb_mod
 
@@ -696,7 +724,9 @@ def run_qc(ep: Episode, video: Asset) -> dict:
 
 
 def _voice_engines_used(ep: Episode) -> list[dict]:
-    """Licence facts of every speech engine behind the current narration assets of the episode (from asset provenance)."""
+    """حقایقِ مجوزِ هر موتورِ گفتار پشتِ داراییِ روایتِ جاریِ قسمت (از منشأِ دارایی).
+
+    Licence facts of every speech engine behind the current narration assets of the episode (from asset provenance)."""
     from instai.providers.tts import licence_of
 
     seen: dict[str, dict] = {}

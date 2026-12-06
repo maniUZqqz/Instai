@@ -7,7 +7,7 @@ import { api } from '../api/client'
 import { StylePicker, type Look } from '../components/StylePicker'
 import { useConfirm } from '../components/feedback'
 import { AreaField, Badge, Button, Card, ErrorState, Loading, Notice, NumberField, SelectField, StringListField, TextField } from '../components/ui'
-import { useAction, useJobRunner, useQuery } from '../hooks'
+import { useAction, useJobRunner, useLightMode, useQuery } from '../hooks'
 import { ConsistencyBoard } from './Identity'
 import { useLibrary, nm, vocab } from '../library'
 import { ErrorLine, JobLine, STAGE_TONE, usePL, word } from './kit'
@@ -45,7 +45,10 @@ const WHERE: Record<string, (id: number, scope: string) => { to: string; fa: str
   compositing: (id) => ({ to: `/episodes/${id}#production`, fa: 'تولید', en: 'Production tab' }),
 }
 
-/** The studio ladder of a series (development stages) or of an episode (all stages): every output versioned and approved before the next one. */
+/**
+ * نردبانِ استودیوی یک سریال (مرحله‌های توسعه) یا یک قسمت (همهٔ مرحله‌ها): خروجیِ هر مرحله نسخه‌دار می‌شود و پیش از مرحلهٔ بعد تأیید می‌گیرد.
+ * The studio ladder of a series (development stages) or of an episode (all stages): every output versioned and approved before the next one.
+ */
 export function LadderPanel({ scope, id }: { scope: 'series' | 'episode'; id: number; characters?: { id: number; name: string }[] }) {
   const { L, n } = usePL()
   const base = scope === 'series' ? `/series/${id}/ladder` : `/episodes/${id}/ladder`
@@ -83,7 +86,10 @@ interface STRow { key: string; group: string; fa: string; en: string; verdict: '
 interface STPayload { report: { stamp: string; version: string; finished_at: string; gpu_run_at: string | null; checks: STRow[]; summary: Record<string, number>; ok: boolean } | null; running: boolean; stale: boolean }
 const VERDICT_TONE: Record<string, 'neutral' | 'ok' | 'warn' | 'err' | 'info'> = { ok: 'ok', warn: 'warn', fail: 'err', skip: 'neutral', pending: 'neutral' }
 
-/** The automatic self-test of the studio pipeline: what was checked by itself, what passed, what was skipped and why (models not installed yet, GPU PC off). */
+/**
+ * خودآزمونِ خودکارِ خطِ استودیو: چه چیزی خودبه‌خود بررسی شد، چه گذشت، چه رد شد و چرا (مدل‌ها هنوز نصب نیستند، رایانهٔ GPU خاموش است).
+ * The automatic self-test of the studio pipeline: what was checked by itself, what passed, what was skipped and why (models not installed yet, GPU PC off).
+ */
 function SelfTestCard() {
   const { L, lang, n } = usePL()
   /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
@@ -93,6 +99,7 @@ function SelfTestCard() {
   const text: Record<string, string> = { ok: L('درست', 'Passed'), warn: L('هشدار', 'Warning'), fail: L('خطا', 'Failed'), skip: L('رد شد', 'Skipped'), pending: L('منتظر', 'Waiting') }
   /** عمل را اجرا می‌کند. */
   const run = (gpu: boolean) => runner.start(() => api.post<{ job: any }>('/studio/selftest', { gpu }))
+  const light = useLightMode()
   const rep = q.data?.report
   const waiting = rep ? rep.checks.filter((c) => c.verdict === 'pending').length : 0           // checks that wait for the GPU PC: "all sound" would be a claim about what has not run
   return (
@@ -108,7 +115,7 @@ function SelfTestCard() {
       </div>
       <p className="small muted">{L('برنامه خودش این بخش‌ها را آزمایش می‌کند: بخش‌های بدون GPU با هر نسخهٔ تازه، و بخش‌های مدل (متن، تصویر، بینایی) به‌محض این‌که رایانهٔ GPU روشن و آماده شود. چیزی را لازم نیست بزنید.',
         'The app tests these by itself: the parts that need no GPU with every new version, and the model parts (text, image, vision) as soon as the GPU PC is on and ready. You do not need to press anything.')}</p>
-      {!q.data ? <Loading /> : !rep ? <Notice tone="info">{L('هنوز اجرا نشده؛ تا چند دقیقهٔ دیگر خودکار اجرا می‌شود.', 'Not run yet; it starts by itself within a few minutes.')}</Notice> : (
+      {!q.data ? <Loading /> : !rep ? <Notice tone="info">{light ? L('این بخش روی کامپیوترِ گرافیکی اجرا می‌شود؛ روی این سرورِ سبک خودآزمون اجرا نمی‌شود.', 'The self-test runs on the graphics computer; it does not run on this light server.') : L('هنوز اجرا نشده؛ تا چند دقیقهٔ دیگر خودکار اجرا می‌شود.', 'Not run yet; it starts by itself within a few minutes.')}</Notice> : (
         <div className="stack-sm">
           {rep.checks.map((c) => (
             <div key={c.key} className="row between small" style={{ flexWrap: 'nowrap', alignItems: 'flex-start' }} data-check={c.key}>
@@ -120,8 +127,8 @@ function SelfTestCard() {
         </div>
       )}
       <div className="row">
-        <Button size="sm" icon="spark" busy={runner.busy} onClick={() => run(false)}>{L('اجرای همین حالا (بدون GPU)', 'Run now (no GPU)')}</Button>
-        <Button size="sm" busy={runner.busy} onClick={() => run(true)}>{L('اجرا با GPU و مدل‌ها', 'Run with the GPU and models')}</Button>
+        <Button size="sm" icon="spark" busy={runner.busy} disabled={light} onClick={() => run(false)}>{L('اجرای همین حالا (بدون GPU)', 'Run now (no GPU)')}</Button>
+        <Button size="sm" busy={runner.busy} disabled={light} onClick={() => run(true)}>{L('اجرا با GPU و مدل‌ها', 'Run with the GPU and models')}</Button>
       </div>
       <JobLine job={runner.job} offline={runner.offline} />
     </section>
@@ -251,7 +258,10 @@ function Versions({ s, base, setPayload }: { s: Stage; base: string; setPayload:
   )
 }
 
-/** The art style of the series as the owner reads it: the style's name, the realism level and the colour theme - never the internal keys. */
+/**
+ * سبکِ هنریِ سریال آن‌گونه که مالک می‌خواند: نامِ سبک، سطحِ واقع‌گرایی و تمِ رنگ؛ هرگز کلیدهای داخلی.
+ * The art style of the series as the owner reads it: the style's name, the realism level and the colour theme - never the internal keys.
+ */
 function StyleLine({ data }: { data: Data }) {
   const { L, lang } = usePL()
   const lib = useLibrary()

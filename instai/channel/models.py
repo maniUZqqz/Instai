@@ -5,7 +5,9 @@ from django.db import models
 
 
 class Channel(models.Model):
-    """The channel settings and season slate of one series (episodes, recurring original characters, hooks and cliffhangers, posting schedule)."""
+    """تنظیم‌های کانال و برنامهٔ فصلِ یک سریال (قسمت‌ها، شخصیت‌های اصلیِ تکرارشونده، قلاب‌ها و کلیف‌هنگرها).
+
+    The channel settings and season slate of one series (episodes, recurring original characters, hooks and cliffhangers, posting schedule)."""
 
     STATUS = [("draft", "draft"), ("planned", "planned"), ("approved", "approved")]
     series = models.OneToOneField("story.Series", related_name="channel", on_delete=models.CASCADE)

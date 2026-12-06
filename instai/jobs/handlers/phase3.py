@@ -45,7 +45,9 @@ def retake_run(ctx):
 
 @handler("audio.generate", resource="gpu", timeout=3600)
 def audio_generate(ctx):
-    """Generate one or all planned tracks of an episode's mix."""
+    """یک یا همهٔ ترک‌های برنامه‌ریزی‌شدهٔ میکسِ یک قسمت را می‌سازد.
+
+    Generate one or all planned tracks of an episode's mix."""
     from instai.production import mixing
     from instai.production.models import MixTrack
 

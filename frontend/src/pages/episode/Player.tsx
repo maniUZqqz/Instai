@@ -9,12 +9,18 @@ import { useI18n } from '../../i18n'
 export const PLAYER_STATES = ['quality_review', 'ready_for_approval', 'approved', 'scheduled', 'published']
 export const REVIEW_STATES = ['quality_review', 'ready_for_approval']
 
-/** The video the top of the page shows (the newest), or null when this state / this episode has none. */
+/**
+ * ویدئویی که بالای صفحه نشان داده می‌شود (تازه‌ترین) یا null اگر این وضعیت / این قسمت ویدئویی ندارد.
+ * The video the top of the page shows (the newest), or null when this state / this episode has none.
+ */
 export function topVideo(ep: Episode): VideoAsset | null {
   return PLAYER_STATES.includes(ep.state) && ep.videos.length > 0 ? ep.videos[0] : null
 }
 
-/** One <video>. A tall (9:16) video is limited to a phone-like width, a wide one takes the room it is given; it never stretches into black bars. */
+/**
+ * یک `<video>`؛ ویدئوی بلند (۹:۱۶) به عرضِ گوشی‌مانند محدود می‌شود و پهن همان جایی را می‌گیرد که به آن داده شده؛ هرگز با نوارِ سیاه کش نمی‌آید.
+ * One <video>. A tall (9:16) video is limited to a phone-like width, a wide one takes the room it is given; it never stretches into black bars.
+ */
 export function VideoPlayer({ ep, v, label }: { ep: Episode; v: VideoAsset; label: string }) {
   const known = !!(v.width && v.height)
   const portrait = !known || (v.height as number) > (v.width as number)
@@ -27,7 +33,10 @@ export function VideoPlayer({ ep, v, label }: { ep: Episode; v: VideoAsset; labe
   )
 }
 
-/** What the quality check found, in three lines: the verdict and the checks that are not plain «ok». The full list stays on the production tab. */
+/**
+ * یافته‌های کنترلِ کیفیت در سه خط: حکم و بررسی‌هایی که «ok» ساده نیستند؛ فهرستِ کامل در زبانهٔ تولید می‌ماند.
+ * What the quality check found, in three lines: the verdict and the checks that are not plain «ok». The full list stays on the production tab.
+ */
 export function QcSummary({ ep, more }: { ep: Episode; more?: ReactNode }) {
   const { t, tr } = useI18n()
   const checks = ep.qc?.checks ?? []

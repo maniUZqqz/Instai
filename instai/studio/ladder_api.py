@@ -28,7 +28,9 @@ def _ep(pk) -> Episode:
 
 
 def _target(request, series_pk=None, ep_pk=None):
-    """(series, episode or None) of the URL; a stage must belong to the right scope."""
+    """`(سریال، قسمت یا None)` از نشانی؛ یک مرحله باید به محدودهٔ درست تعلق داشته باشد.
+
+    (series, episode or None) of the URL; a stage must belong to the right scope."""
     if ep_pk is not None:
         e = _ep(ep_pk)
         return e.series, e
@@ -221,7 +223,9 @@ def episode_stage_restore(request, pk, key):
 
 @api_view(["GET", "POST"])
 def studio_selftest(request):
-    """GET: the latest automatic self-test report (what passed, what was skipped and why, when). POST {gpu, only}: run it now."""
+    """GET: آخرین گزارشِ خودآزمونِ خودکار (چه گذشت، چه رد شد و چرا، کی).
+
+    GET: the latest automatic self-test report (what passed, what was skipped and why, when). POST {gpu, only}: run it now."""
     if request.method == "POST":
         d = request.data if isinstance(request.data, dict) else {}
         gpu = bool(d.get("gpu"))

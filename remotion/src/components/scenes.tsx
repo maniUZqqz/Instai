@@ -14,7 +14,10 @@ type SC = React.FC<{ sc: Scene }>;
 
 // ───────────────────────────────────────────── scene templates
 
-/** The episode card: a number badge with the series name, the episode title, an accent rule and the hook (cliffhanger) line. */
+/**
+ * قالب‌های صحنه؛ این‌یکی کارتِ قسمت است: نشانِ شماره با نامِ سریال، عنوانِ قسمت و خطِ تأکید.
+ * The episode card: a number badge with the series name, the episode title, an accent rule and the hook (cliffhanger) line.
+ */
 const Title: SC = ({ sc }) => {
   const { wide, rtl, faDigits, spec, u } = useCtx();
   const series = spec.series ?? {};
@@ -107,7 +110,10 @@ const Stat: SC = ({ sc }) => {
   );
 };
 
-/** The series sting: rings that pulse out of the series logo (or its name written big), and a tagline. */
+/**
+ * استینگِ سریال: حلقه‌هایی که از لوگوی سریال (یا نامش به‌صورتِ درشت) می‌تپند و یک شعار.
+ * The series sting: rings that pulse out of the series logo (or its name written big), and a tagline.
+ */
 const LogoSting: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, W, H, pal, spec, fps } = ctx;

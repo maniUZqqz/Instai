@@ -3,7 +3,7 @@
 این فایل خودکار ساخته می‌شود (`python scripts/gen_files_doc.py`)؛ دستی ویرایشش نکنید. توضیحِ هر فایل از «سرِ فایل» (docstring/کامنتِ فارسی) می‌آید و برای داده و فایل‌های تولیدشده از جدولِ `EXTRA` ِ همان اسکریپت.
 معماری و جریان‌ها: [`ARCHITECTURE-fa.md`](ARCHITECTURE-fa.md). پیشرفتِ مستندسازی: [`DOCS-PROGRESS.md`](DOCS-PROGRESS.md).
 
-خروجیِ ساخته‌شدهٔ رابط (`instai/static/app/**`) و فایل‌های lock در فهرست نیامده‌اند؛ آن‌ها تولیدشده‌اند و دست نمی‌خورند.
+خروجیِ ساخته‌شدهٔ رابط (`instai/static/app/**`) هم در فهرست آمده است؛ آن‌ها تولیدشده‌اند و دست نمی‌خورند (نامِ فایل‌های `assets/` در هر ساخت عوض می‌شود: بعد از ساختِ تازه دوباره `python scripts/gen_files_doc.py` را بزنید).
 
 
 ## ریشهٔ مخزن
@@ -500,6 +500,19 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 
 - `instai/static/light/banner.js` — نوارِ «حالتِ سبک» برای InstAIِ روی سرور (بدونِ کارت گرافیک): یک نوارِ باریکِ پایینِ صفحه می‌گوید ساختِ متن/تصویر/صدا/ویدئو روی کامپیوترِ گرافیکی اجرا می‌شود، وقتی سرور برای یک کارِ سازنده جواب ۵۰۳ با کدِ `gpu_pc_only` می‌دهد همان جمله …
 
+## `instai/static/app/`
+
+_خروجیِ ساخته‌شدهٔ رابط React (commit می‌شود تا رایانهٔ GPUدار به Node نیاز نداشته باشد)؛ دست نزنید._
+
+- `instai/static/app/.build-hash` — هشِ SHA-256 منبعِ رابط (`frontend/` و `remotion/src`) در لحظهٔ آخرین ساخت؛ `scripts/build_ui.py` با آن می‌فهمد منبع عوض شده یا نه و `tests/test_platform_version.py` تازه‌بودنش را می‌سنجد.
+- `instai/static/app/assets/RemotionPage-Cn8y0Qgy.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-DJroLCBp.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
+- `instai/static/app/assets/index-xNxr99Fb.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/fonts/OFL.txt` — متنِ مجوزِ SIL Open Font License فونتِ Vazirmatn.
+- `instai/static/app/fonts/Vazirmatn-Bold.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ ضخیم (مجوزِ SIL OFL).
+- `instai/static/app/fonts/Vazirmatn-Regular.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ معمولی (مجوزِ SIL OFL).
+- `instai/static/app/index.html` — صفحهٔ HTMLِ ساخته‌شدهٔ رابط: به بستهٔ جاوااسکریپت و CSS لینک می‌دهد؛ سرور آن را برای هر آدرسِ صفحه‌های رابط برمی‌گرداند.
+
 ## `instai/story/`
 
 _سریال، قسمت، فیلم‌نامه، استوری‌بورد و ماشینِ وضعیتِ قسمت._
@@ -586,6 +599,8 @@ _اسکریپت‌های راه‌اندازی و نگهداری و ابزاره
 - `scripts/bootstrap.py` — بررسی و خودترمیمِ START.bat با پایتونِ venv پروژه: بسته‌های requirements (با آینه‌های جایگزین)، `.env`، ffmpeg، ساختِ UI، migrate، checklist و آزادی/اشغالیِ درگاه. متنِ کنسول انگلیسی/ASCII.
 - `scripts/build_ui.py` — ساختِ UIِ React در `instai/static/app` (در git commit می‌شود تا رایانهٔ GPUدار فقط پایتون بخواهد). فقط وقتی منبع عوض شده باشد می‌سازد (هشِ محتوا، نه زمان). START.bat آن را وقتی Node هست اجرا می‌کند؛
 - `scripts/check_comments_only.py` — اثبات «فقط کامنت»: هر فایلِ تغییرکرده را با نسخهٔ پایه می‌سنجد و ثابت می‌کند رفتارش عوض نشده است.
+- `scripts/docs_fa_py.py` — ابزارِ «افزودنِ توضیحِ فارسی به docstringِ انگلیسی» برای پایتون (فقط docstring؛ رفتارِ کد عوض نمی‌شود).
+- `scripts/docs_fa_ts.mjs` — ابزارِ «افزودنِ توضیحِ فارسی به کامنتِ انگلیسی» برای TypeScript/JS (فقط کامنت؛ رفتارِ کد عوض نمی‌شود).
 - `scripts/docs_tool.py` — ابزار مستندسازی (فقط کامنت و docstring): فهرستِ بی‌مستندها، نمای فشردهٔ کد، و درج مستندات از روی یک فایلِ نقشه.
 - `scripts/docs_ts.mjs` — ابزار مستندسازیِ TypeScript/JavaScript (فقط کامنت): فهرستِ توابع و کامپوننت‌ها، نمای فشرده، و درج کامنتِ JSDoc از روی فایل نقشه.
 - `scripts/download_models.py` — دانلودکنندهٔ InstAI: «یک» ابزار برای هر مدل/ابزاری که برنامه می‌تواند استفاده کند (فقط کتابخانهٔ استاندارد). مانیفست‌های `manifests/*.json` می‌گویند چه چیزی کجا برود؛
@@ -936,6 +951,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_delivery_selftest.py` — خودآزمونِ تحویل (بلندی و پژواک).
 - `tests/test_delivery_table.py` — جدولِ ۹ شبکهٔ تحویل: اندازه‌ها، نسبت‌ها و ناحیه‌های امن.
 - `tests/test_discovery.py` — کشفِ خودکارِ ComfyUI، Ollama، Piper و موتورهای صدا.
+- `tests/test_docs_fa_py.py` — آزمونِ ابزارِ `scripts/docs_fa_py.py` (افزودنِ docstringِ فارسی بالای docstringِ انگلیسی): با فایل‌های ساختگی ثابت می‌کند که فقط docstring عوض می‌شود (AST بدونِ docstring یکی است)، متنِ انگلیسی می‌ماند، docstringِ فارسیِ موجود دست نمی‌خورد …
 - `tests/test_docs_tools.py` — آزمونِ ابزارهای مستندسازی (`scripts/docs_tool.py`، `scripts/check_comments_only.py`، `scripts/gen_files_doc.py`): با فایل‌های ساختگیِ کوچک ثابت می‌کند که درجِ docstring رفتارِ کد را عوض نمی‌کند و بازرسِ «فقط کامنت» هر تغییرِ واقعیِ کد را …
 - `tests/test_gpu_share.py` — اشتراکِ GPU با برنامه‌های دیگر (داور، آزادسازی).
 - `tests/test_gpu_smoke.py` — دودِ GPU: آزمون روی رایانهٔ واقعی (علامتِ gpu).

@@ -25,7 +25,9 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 
 def ts_keys(file: str, block: str) -> set:
-    """The keys of `export const <block> ... = { a: A, b: B }` in a TS file of remotion/src/components."""
+    """کلیدهای `export const <block> ...` در یک فایلِ TS.
+
+    The keys of `export const <block> ... = { a: A, b: B }` in a TS file of remotion/src/components."""
     text = (COMP / file).read_text(encoding="utf-8")
     m = re.search(r"export const %s[^=]*=\s*\{(.*?)\n?\};?" % re.escape(block), text, re.S)
     assert m, f"{block} not found in {file}"
@@ -56,7 +58,9 @@ def test_the_shop_vocabulary_was_left_out():
 
 
 def test_the_page_definitions_equal_the_server_library():
-    """remotion/src/components/defs.ts (what the page lists) = instai/motion_plan/components.py (what the server validates) = toolchain.SCENE_COMPOSITIONS."""
+    """`remotion/src/components/defs.ts` (آنچه صفحه فهرست می‌کند) با `instai/motion_plan/components.py` (آنچه سرور اعتبارسنجی می‌کند) یکی است.
+
+    remotion/src/components/defs.ts (what the page lists) = instai/motion_plan/components.py (what the server validates) = toolchain.SCENE_COMPOSITIONS."""
     from instai.motion_plan import components
     from instai.remotion import toolchain
 
@@ -146,7 +150,9 @@ def test_ease_spring_camera_exit_enter_and_transition_names_match_the_engine():
 
 
 def test_the_adapter_covers_every_animation_and_family_of_the_style_library():
-    """StyleKit -> component tokens: ONE table (adapter.json) read by the bundle and by Python. Every one of the ten ways of moving and of the eight families has an entry."""
+    """StyleKit ⇐ توکن‌های مؤلفه؛ هر انیمیشن و خانوادهٔ کتابخانهٔ سبک پوشش دارد.
+
+    StyleKit -> component tokens: ONE table (adapter.json) read by the bundle and by Python. Every one of the ten ways of moving and of the eight families has an entry."""
     from instai.motion_plan import motionlib
     from instai.styles import schema
 
@@ -187,7 +193,9 @@ TIMELINE_CASES = [
 
 
 def test_the_timeline_of_python_equals_the_timeline_of_the_renderer():
-    """computeTimeline (TS) and timeline.compute (Python) give the same frames over several plans: the clip is exactly as long as the renderer draws it."""
+    """`computeTimeline` (TS) و `timeline.compute` (پایتون) روی چند طرح فریم‌های یکسان می‌دهند.
+
+    computeTimeline (TS) and timeline.compute (Python) give the same frames over several plans: the clip is exactly as long as the renderer draws it."""
     from instai.motion_plan import timeline
     from instai.remotion import kit as kitmod
 
@@ -297,7 +305,9 @@ def test_an_unknown_style_falls_back_with_a_note_and_never_breaks_a_plan():
 
 
 def test_numbers_are_examples_unless_a_verified_source_is_named():
-    """InstAI's explainer policy: the five number components (stat, counter, three charts) say «example» unless the scene names a VERIFIED source."""
+    """سیاستِ توضیحیِ InstAI: عدد «نمونه» است مگر منبعِ راستی‌آزمایی‌شده نام برده شود.
+
+    InstAI's explainer policy: the five number components (stat, counter, three charts) say «example» unless the scene names a VERIFIED source."""
     from instai.motion_plan import components, specs
 
     for cid in components.DATA_IDS:
@@ -920,7 +930,9 @@ def test_the_storyboard_gives_every_motion_shot_a_first_plan_that_production_rew
 
 
 def test_the_frames_really_go_to_the_owners_vision_model_through_instais_own_ollama_provider(monkeypatch):
-    """The wire format against a fake Ollama (tests/fakes.py): the vision model installed among the owner's models is chosen (qwen3:8b has no eyes), the request carries the frames as base64
+    """قالبِ سیم در برابر Ollamaی جعلی (tests/fakes.py): فریم‌ها از راهِ ارائه‌دهندهٔ Ollamaِ خودِ InstAI به مدلِ بینایی می‌رسند.
+
+    The wire format against a fake Ollama (tests/fakes.py): the vision model installed among the owner's models is chosen (qwen3:8b has no eyes), the request carries the frames as base64
     images in the user message and the verdict schema in `format`, and the answer is read back."""
     import base64
 
@@ -946,7 +958,9 @@ def test_the_frames_really_go_to_the_owners_vision_model_through_instais_own_oll
 
 
 def test_the_three_self_test_rows_judge_what_they_see(monkeypatch, tmp_path):
-    """The rows of the PC self-test (instai/ops/pcselftest.py): the library (always), the frames of every component (when Remotion is ready), the visual critique (when Ollama has a vision model)."""
+    """ردیف‌های خودآزمونِ رایانه (instai/ops/pcselftest.py) آنچه می‌بینند را قضاوت می‌کنند.
+
+    The rows of the PC self-test (instai/ops/pcselftest.py): the library (always), the frames of every component (when Remotion is ready), the visual critique (when Ollama has a vision model)."""
     from instai.motion_plan import critique, qa_browser, selftest
     from instai.ops import pcselftest as st
     from instai.providers.base import ProviderError

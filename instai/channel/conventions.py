@@ -71,7 +71,9 @@ def genre(key: str) -> dict:
 
 
 def beat_plan(genre_key: str, runtime_sec: int) -> list[dict]:
-    """The beat template of the genre scaled to `runtime_sec`: [{name, start_sec, end_sec, seconds}]."""
+    """قالبِ بیت‌های ژانر، مقیاس‌شده به `runtime_sec`.
+
+    The beat template of the genre scaled to `runtime_sec`: [{name, start_sec, end_sec, seconds}]."""
     g = genre(genre_key)
     out = []
     for name, a, b in g["beats"]:

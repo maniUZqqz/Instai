@@ -23,7 +23,9 @@ log = logging.getLogger("instai.motion_plan")
 
 
 def _fake_plan(meta: dict) -> dict:
-    """The fake provider's answer to a `motion_plan` request: the deterministic plan (the same function the fallback uses)."""
+    """پاسخِ ارائه‌دهندهٔ جعلی به یک درخواستِ `motion_plan`.
+
+    The fake provider's answer to a `motion_plan` request: the deterministic plan (the same function the fallback uses)."""
     kit = meta.get("kit") or None
     plan = fallback.make_plan(str(meta.get("narration") or ""), float(meta.get("seconds") or 6), lang=meta.get("lang") or "fa", style=meta.get("style") or "", theme=meta.get("theme") or "",
                               size=meta.get("size") or "vertical", series=meta.get("series") or {}, platform=meta.get("platform") or "", sources=meta.get("sources"), kit=kit)
@@ -44,7 +46,9 @@ fake._TASKS.update({"motion_plan": _fake_plan, "motion_patch": _fake_patch})
 
 def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", theme: str = "", size: str = "vertical", lang: str = "fa", series: dict | None = None,
                platform: str = "", sources=None, allowed_sources=None, provider=None) -> tuple[dict, dict]:
-    """=> (plan, info). The plan is validated and its total is `seconds` long (the scenes are re-timed to the shot). info = {origin: 'ai'|'fallback', why?: str, model?, attempts?}.
+    """⇐ `(طرح، info)`؛ طرح معتبر است و مجموعش `seconds` ثانیه (صحنه‌ها با شات دوباره زمان‌بندی می‌شوند).
+
+    => (plan, info). The plan is validated and its total is `seconds` long (the scenes are re-timed to the shot). info = {origin: 'ai'|'fallback', why?: str, model?, attempts?}.
     A provider that cannot answer (Ollama off, model missing, the answer unusable after the retries) gives the deterministic plan: never an error."""
     ids = None
     meta = {"narration": narration, "seconds": seconds, "lang": lang, "style": style, "theme": theme, "size": size, "series": series or {}, "platform": platform,
@@ -72,7 +76,9 @@ def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", th
 
 
 def retime(plan: dict, seconds: float, kit: dict) -> dict:
-    """Scale the scene durations so the plan's total (transitions overlap) equals the shot's length; word timings are estimated from the narration pieces."""
+    """طولِ صحنه‌ها را مقیاس می‌دهد تا مجموعِ طرح (با هم‌پوشانیِ گذارها) برابرِ طولِ شات شود.
+
+    Scale the scene durations so the plan's total (transitions overlap) equals the shot's length; word timings are estimated from the narration pieces."""
     scenes = [dict(s) for s in plan["scenes"]]
     base = {k: v for k, v in plan.items() if k not in ("scenes", "total_s", "safe")}
     secs = [max(1.0, float(s.get("duration") or 3)) for s in scenes]
@@ -95,7 +101,9 @@ def retime(plan: dict, seconds: float, kit: dict) -> dict:
 
 
 def write_patch(plan: dict, request: str, *, lang: str = "fa", provider=None) -> dict:
-    """A request («make the title bigger») => {"ops": [...], "say": "...", "by": "model"|"rules"}. The rules of patch.rules_patch answer without a model; a model is
+    """یک درخواست («عنوان را بزرگ‌تر کن») ⇐ `{"ops": [...]}` وصله.
+
+    A request («make the title bigger») => {"ops": [...], "say": "...", "by": "model"|"rules"}. The rules of patch.rules_patch answer without a model; a model is
     asked only when they do not understand and a provider is reachable. Every op is checked by patch.apply_patch later (nothing is trusted)."""
     r = patch_mod.rules_patch(request, plan, lang)
     if r["ops"]:

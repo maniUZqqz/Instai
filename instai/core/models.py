@@ -5,7 +5,9 @@ from django.db import models
 
 
 class AppSetting(models.Model):
-    """Non-secret settings edited in the UI (provider choice, URLs, model names). Secrets stay in .env."""
+    """تنظیم‌های غیرمحرمانه‌ای که در رابط ویرایش می‌شوند (انتخابِ ارائه‌دهنده، آدرس‌ها، نامِ مدل‌ها).
+
+    Non-secret settings edited in the UI (provider choice, URLs, model names). Secrets stay in .env."""
 
     key = models.CharField(max_length=80, primary_key=True)
     value = models.JSONField(default=None, null=True, blank=True)
@@ -13,7 +15,9 @@ class AppSetting(models.Model):
 
 
 class BenchmarkRun(models.Model):
-    """One run of the Phase 0 benchmark on a real machine. Nothing here is ever invented."""
+    """یک بار اجرای بنچمارکِ فازِ ۰ روی یک ماشینِ واقعی.
+
+    One run of the Phase 0 benchmark on a real machine. Nothing here is ever invented."""
 
     STATUS = [("queued", "queued"), ("running", "running"), ("done", "done"), ("failed", "failed"), ("cancelled", "cancelled")]
     created_at = models.DateTimeField(auto_now_add=True)

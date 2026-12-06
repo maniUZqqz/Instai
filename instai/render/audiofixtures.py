@@ -18,7 +18,9 @@ SR = 16000
 
 
 def speechlike(seconds: float, *, seed: int = 1, sr: int = SR, level_db: float = -22.0, pause_every: int = 6, pause_s: float = 0.55) -> np.ndarray:
-    """Mono float32 signal of `seconds`: 0.16-0.30 s syllables of formant-shaped noise, a pause of `pause_s` after every `pause_every` syllables (the quiet
+    """سیگنالِ تک‌کاناله float32 به طولِ `seconds` که شبیهِ گفتار است (برای آزمون).
+
+    Mono float32 signal of `seconds`: 0.16-0.30 s syllables of formant-shaped noise, a pause of `pause_s` after every `pause_every` syllables (the quiet
     stretches that make a one-pass loudness filter miss its target). RMS of the speaking parts is `level_db` dBFS."""
     rng = np.random.default_rng(seed)
     n = int(seconds * sr)
@@ -47,7 +49,9 @@ def speechlike(seconds: float, *, seed: int = 1, sr: int = SR, level_db: float =
 
 
 def pulse_music(seconds: float, *, sr: int = SR, level_db: float = -24.0, freq: float = 220.0) -> np.ndarray:
-    """A steady two-chord pad with a slow pulse: a stand-in for a music bed (tonal, rhythmic, nothing like speech)."""
+    """پدِ دو‌آکوردیِ ثابت با ضربانِ آهسته (برای آزمون).
+
+    A steady two-chord pad with a slow pulse: a stand-in for a music bed (tonal, rhythmic, nothing like speech)."""
     t = np.arange(int(seconds * sr)) / sr
     env = 0.6 + 0.4 * np.sin(2 * np.pi * 0.5 * t)
     sig = np.sin(2 * np.pi * freq * t) + 0.7 * np.sin(2 * np.pi * freq * 1.5 * t) + 0.5 * np.sin(2 * np.pi * freq * 2.0 * t)
@@ -57,7 +61,9 @@ def pulse_music(seconds: float, *, sr: int = SR, level_db: float = -24.0, freq: 
 
 
 def delayed_copy(x: np.ndarray, delay_s: float, gain: float = 1.0, sr: int = SR) -> np.ndarray:
-    """`x` plus a copy of itself `delay_s` later at `gain` (the doubled-narration case); the result is the length of `x`."""
+    """`x` به‌علاوهٔ نسخه‌ای از خودش با `delay_s` تأخیر و بهرهٔ `gain` (حالتِ روایتِ دوبل)؛ نتیجه هم‌طولِ `x` است.
+
+    `x` plus a copy of itself `delay_s` later at `gain` (the doubled-narration case); the result is the length of `x`."""
     d = int(delay_s * sr)
     y = x.astype(np.float32).copy()
     if 0 < d < len(x):
@@ -66,7 +72,9 @@ def delayed_copy(x: np.ndarray, delay_s: float, gain: float = 1.0, sr: int = SR)
 
 
 def write_wav(path, data: np.ndarray, sr: int = SR) -> Path:
-    """16-bit PCM wav; a 2-D array (n, 2) writes stereo."""
+    """WAVِ ۱۶بیتی PCM؛ آرایهٔ دوبعدیِ (n, 2) استریو می‌نویسد.
+
+    16-bit PCM wav; a 2-D array (n, 2) writes stereo."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     arr = np.clip(np.asarray(data, dtype=np.float32), -1.0, 1.0)
@@ -81,7 +89,9 @@ def write_wav(path, data: np.ndarray, sr: int = SR) -> Path:
 
 def synthetic_video(out_mp4, wav, *, ffmpeg_exe: str, seconds: float = 3.0, size: str = "270x480", fps: int = 15, loudnorm_to: float | None = None,
                     stereo: bool = True, gain_db: float = 0.0) -> Path:
-    """A small mp4 (a moving test picture + the given sound as AAC). `loudnorm_to` runs the same ONE-pass `loudnorm` the assembly uses
+    """یک mp4 کوچک (تصویرِ آزمونِ متحرک + صدای داده‌شده با AAC).
+
+    A small mp4 (a moving test picture + the given sound as AAC). `loudnorm_to` runs the same ONE-pass `loudnorm` the assembly uses
     (`I=<x>:TP=-1.5:LRA=11`), so the file starts where a real render starts: close to the target but not on it. `gain_db` makes a hot file (peaks above full scale)."""
     out_mp4 = Path(out_mp4)
     out_mp4.parent.mkdir(parents=True, exist_ok=True)

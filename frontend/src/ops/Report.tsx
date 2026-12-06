@@ -17,7 +17,10 @@ function ymd(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
 }
 
-/** The date filter as a query string for the API (and the CSV links). */
+/**
+ * فیلترِ تاریخ به شکلِ query string برای API (و پیوندهای CSV).
+ * The date filter as a query string for the API (and the CSV links).
+ */
 function rangeQuery(preset: Preset, from: string, to: string): string {
   if (preset === 'today') return `from=${ymd(new Date())}&to=${ymd(new Date())}`
   if (preset === 'custom' && from) return `from=${from}&to=${to || ymd(new Date())}`
@@ -26,7 +29,10 @@ function rangeQuery(preset: Preset, from: string, to: string): string {
 
 // ---------------------------------------------------------------- small drawings (inline SVG / CSS, no chart library)
 
-/** Online timeline: the whole bar is the chosen period (dim = offline), the bright pieces are the online stretches. */
+/**
+ * خطِ زمانیِ روشن‌بودن: کلِ نوار بازهٔ انتخاب‌شده است (کم‌رنگ = خاموش) و تکه‌های پررنگ بازه‌های روشن‌اند؛ نمودارِ کوچکِ درون‌خط بدونِ کتابخانهٔ نمودار.
+ * Online timeline: the whole bar is the chosen period (dim = offline), the bright pieces are the online stretches.
+ */
 function Timeline({ from, to, sessions, label }: { from: string; to: string; sessions: { start: string; end: string }[]; label: string }) {
   const a = new Date(from).getTime()
   const b = Math.min(new Date(to).getTime(), Date.now())

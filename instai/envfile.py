@@ -32,13 +32,17 @@ def read_env(path: Path = ENV_PATH) -> dict[str, str]:
 
 
 def load_env(path: Path = ENV_PATH) -> None:
-    """Real environment variables win over the file."""
+    """متغیرهای محیطیِ واقعی بر فایل برنده‌اند.
+
+    Real environment variables win over the file."""
     for k, v in read_env(path).items():
         os.environ.setdefault(k, v)
 
 
 def write_env_value(key: str, value: str, path: Path = ENV_PATH) -> None:
-    """Set one key in .env (keeps comments and other keys) and in the running process."""
+    """یک کلید را در `.env` (با حفظِ کامنت‌ها و کلیدهای دیگر) و در پردازهٔ در حالِ اجرا می‌نویسد.
+
+    Set one key in .env (keeps comments and other keys) and in the running process."""
     if "\n" in value or "\r" in value:
         raise ValueError("value must be a single line")
     lines = []

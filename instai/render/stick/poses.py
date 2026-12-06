@@ -159,7 +159,9 @@ EXTRA_MOTIONS = {"run": _run_motion, "sneak": _sneak_motion, "panic": _panic_mot
 
 
 def register() -> None:
-    """Add the stick poses (as one-second constant motions named pose_<name>) and the extra motions to the puppet library (idempotent)."""
+    """ژست‌های آدمک‌چوبی (حرکت‌های ثابتِ یک‌ثانیه‌ای به نامِ pose_<name>) و حرکت‌های اضافه را در کتابخانهٔ حرکتِ عروسک ثبت می‌کند.
+
+    Add the stick poses (as one-second constant motions named pose_<name>) and the extra motions to the puppet library (idempotent)."""
     for name, pose in POSES.items():
         motions.MOTIONS.setdefault(f"pose_{name}", _constant(pose))
     for name, make in EXTRA_MOTIONS.items():

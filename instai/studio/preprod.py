@@ -84,7 +84,9 @@ def animatic_hash(ep: Episode) -> str:
 
 
 def animatic_shape_hash(ep: Episode) -> str:
-    """What the animatic is ABOUT - the shots, their words, lengths and techniques - without the pictures. The pictures only change from placeholders to real keyframes
+    """انیماتیک دربارهٔ چیست: شات‌ها، واژه‌ها، طول‌ها و تکنیک‌هایشان، بدونِ تصویرها.
+
+    What the animatic is ABOUT - the shots, their words, lengths and techniques - without the pictures. The pictures only change from placeholders to real keyframes
     once production has run, which is no reason to ask the owner to look at the animatic (the timing check) again; `animatic_hash` still includes them so the
     Pre-production tab can offer a rebuild with the real pictures."""
     rows = [[s.pk, s.description, s.narration, s.duration_sec, s.technique] for s in story_services.all_shots(ep)]
@@ -110,7 +112,9 @@ def animatic_info(ep: Episode) -> dict:
 # ------------------------------------------------------------------ characters and voices
 
 def episode_characters(ep: Episode) -> list[Character]:
-    """Characters that appear in the episode: named in a scene or speaking a shot (page characters only)."""
+    """شخصیت‌هایی که در قسمت هستند.
+
+    Characters that appear in the episode: named in a scene or speaking a shot (page characters only)."""
     page = ep.series.page
     names: set[str] = set()
     for sc in ep.scenes.prefetch_related("characters"):
@@ -125,7 +129,9 @@ def episode_characters(ep: Episode) -> list[Character]:
 
 
 def voice_options(language: str = "") -> list[dict]:
-    """Voices this machine can speak with right now, from the voice stack (instai.production.voices): one entry per engine voice, with
+    """صداهایی که این ماشین همین حالا می‌تواند بخواند، از پشتهٔ صدا (`instai.production.voices`).
+
+    Voices this machine can speak with right now, from the voice stack (instai.production.voices): one entry per engine voice, with
     the engine's availability and licence (non-commercial engines are listed but flagged; the AI casting never picks them)."""
     from instai.production import voices as voice_stack
 
@@ -171,7 +177,9 @@ def casting_rows(ep: Episode) -> list[dict]:
 
 
 def set_voice(character: Character, option_id: str, language: str = "") -> Character:
-    """option_id from voice_options(); '' removes the cast. Written as a VoiceCast (character, language), which production resolves first."""
+    """`option_id` از `voice_options()`؛ صدای یک شخصیت را تنظیم می‌کند.
+
+    option_id from voice_options(); '' removes the cast. Written as a VoiceCast (character, language), which production resolves first."""
     from instai.production.models import VoiceCast
 
     lang = _language(character, language)
@@ -229,7 +237,9 @@ def update_sheet(sheet: DesignSheet, data: dict) -> DesignSheet:
 
 
 def save_ai_sheets(ep: Episode, sheets: list[dict]) -> list[DesignSheet]:
-    """Replace the previous AI sheets that nobody approved; hand-made and approved sheets stay."""
+    """برگه‌های هوش مصنوعیِ قبلی را که کسی تأیید نکرده جایگزین می‌کند.
+
+    Replace the previous AI sheets that nobody approved; hand-made and approved sheets stay."""
     ep.design_sheets.filter(author="ai", approved=False, asset__isnull=True).delete()
     made = [add_sheet(ep, s, author="ai") for s in sheets]
     clear_approval(ep, "design")
@@ -246,7 +256,9 @@ def retake_dict(r: RetakeRequest) -> dict:
 
 
 def effective_retake_status(r: RetakeRequest) -> str:
-    """An open retake counts as done once a newer asset of the requested kind exists for that shot."""
+    """بازسازیِ باز وقتی تمام حساب می‌شود که دارایی تازه‌تری از نوعِ خواسته‌شده برای آن شات هست.
+
+    An open retake counts as done once a newer asset of the requested kind exists for that shot."""
     if r.status != "open" or not r.shot_id:
         return r.status
     roles = {"keyframe": ["keyframe"], "narration": ["narration"], "clip": ["shot_clip", "render_clip"], "all": ["keyframe", "narration", "shot_clip"]}[r.scope]
@@ -340,7 +352,9 @@ def revoke_stage(ep: Episode, key: str) -> dict:
 
 
 def assert_gate(ep: Episode) -> None:
-    """Called by the episode state machine before storyboarding -> asset_generation: with studio mode on, the gate must be approved."""
+    """ماشینِ وضعیتِ قسمت پیش از «استوری‌بورد ⇐ تولیدِ دارایی» صدا می‌زند؛ دروازه باز نباشد خطا می‌دهد.
+
+    Called by the episode state machine before storyboarding -> asset_generation: with studio mode on, the gate must be approved."""
     if not studio_mode(ep):
         return
     if not stage_report(ep)["gate_approved"]:

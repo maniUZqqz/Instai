@@ -10,7 +10,10 @@ import type { CoverTarget } from './types'
 
 type What = 'episode' | 'series' | 'banner'
 
-/** /covers: pick a page, then an episode (or a series, or the channel banner), then the cover editor. `?page=&episode=` links straight to an episode. */
+/**
+ * مسیرِ /covers: انتخابِ صفحه، بعد قسمت (یا سریال یا بنرِ کانال) و سپس ویرایشگرِ کاور؛ `?page=&episode=` مستقیم به یک قسمت می‌رود.
+ * /covers: pick a page, then an episode (or a series, or the channel banner), then the cover editor. `?page=&episode=` links straight to an episode.
+ */
 export default function CoversPage() {
   const { t } = useI18n()
   useTitle(t('cv.title'))

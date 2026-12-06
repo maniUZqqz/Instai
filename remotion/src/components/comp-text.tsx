@@ -349,7 +349,10 @@ export const TEXT_COMPONENTS: { [k: string]: SC } = {
   kinetic_title: KineticTitle, lower_third: LowerThirdScene, checklist: Checklist, steps: Steps, captions: CaptionsScene, sticker: StickerScene,
   social_cta: SocialCta, image_hero: ImageHero,
 };
-/** a compact social handle (an overlay: icon + @handle) */
+/**
+ * شناسهٔ فشردهٔ شبکهٔ اجتماعی (یک رویه: آیکون + @handle).
+ * a compact social handle (an overlay: icon + @handle)
+ */
 const SocialBug: SC = ({ sc }) => {
   const ctx = useCtx();
   const { u, pal, rtl } = ctx;

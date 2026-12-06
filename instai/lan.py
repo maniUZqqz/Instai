@@ -20,7 +20,9 @@ ALLOWED_PREFIX = "/api/worker/"
 
 
 class WorkerGate:
-    """WSGI wrapper: only the worker API passes; the Host header is normalised so Django's localhost-only host check still applies
+    """لفافِ WSGI که فقط API کارگر را عبور می‌دهد.
+
+    WSGI wrapper: only the worker API passes; the Host header is normalised so Django's localhost-only host check still applies
     to every other entrance."""
 
     def __init__(self, app):
@@ -39,7 +41,9 @@ class WorkerGate:
 
 
 def lan_addresses() -> list[str]:
-    """IPv4 addresses of this PC that another PC on the network could use (no loopback / link-local)."""
+    """نشانی‌های IPv4ِ این رایانه که رایانهٔ دیگری در شبکه می‌تواند به کار ببرد (بدونِ loopback و link-local).
+
+    IPv4 addresses of this PC that another PC on the network could use (no loopback / link-local)."""
     found: list[str] = []
     try:
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:      # no packet is sent: this only picks the outgoing interface
@@ -113,7 +117,9 @@ LAN = LanServer()
 
 
 def apply_saved_setting() -> None:
-    """At server start-up: open the worker listener again if the owner had enabled it."""
+    """هنگامِ شروعِ سرور: اگر مالک شنودگرِ کارگر را فعال کرده بود دوباره بازش می‌کند.
+
+    At server start-up: open the worker listener again if the owner had enabled it."""
     from instai.core import settings_store
 
     if settings_store.get_setting("lan_worker_enabled"):

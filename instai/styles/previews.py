@@ -25,7 +25,9 @@ SUBJECT = "a young person sitting at a desk in a small cozy room with a window, 
 
 
 def prompt_for(style: dict) -> tuple[str, str]:
-    """(positive, negative) of a style's sample: the one fixed subject + the composed look (style + default colour theme)."""
+    """`(مثبت، منفی)` نمونهٔ یک سبک.
+
+    (positive, negative) of a style's sample: the one fixed subject + the composed look (style + default colour theme)."""
     comp = library.compose(style["key"])
     positive = ", ".join(x for x in (SUBJECT, comp["positive"]) if x)
     return positive, comp["negative"]
@@ -57,7 +59,9 @@ def builtin_styles() -> list[dict]:
 
 
 def pending(workflow: str, keys: list[str] | None = None, force: bool = False) -> list[str]:
-    """Style keys that still need a sample image (none made yet, or made from an older prompt)."""
+    """کلیدِ سبک‌هایی که هنوز تصویرِ نمونه می‌خواهند (هنوز ساخته نشده یا از پرامپتِ قدیمی ساخته شده).
+
+    Style keys that still need a sample image (none made yet, or made from an older prompt)."""
     try:
         have = {r.style_key: r.prompt_hash for r in StylePreview.objects.exclude(asset=None)}
     except DatabaseError:
@@ -89,7 +93,9 @@ _LAST_AUTO = [0.0]
 
 
 def auto_queue(force: bool = False):
-    """Queue the sample-making job by itself when everything needed is there: a real image engine, ComfyUI answering with the image workflow
+    """وقتی هرچه لازم است هست کارِ ساختنِ نمونه‌ها را خودبه‌خود در صف می‌گذارد.
+
+    Queue the sample-making job by itself when everything needed is there: a real image engine, ComfyUI answering with the image workflow
     ready, samples still missing and no such job already waiting.
 
     The owner asked that nothing be left for him to do once the GPU PC is on. The work is cut into chunks of `AUTO_CHUNK` styles at low priority

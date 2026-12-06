@@ -94,7 +94,9 @@ def read_status() -> dict:
 
 
 def write_status(**fields) -> dict:
-    """Merge `fields` into data/remotion/status.json (atomic). The page polls this file."""
+    """`fields` را در `data/remotion/status.json` ادغام می‌کند (اتمی).
+
+    Merge `fields` into data/remotion/status.json (atomic). The page polls this file."""
     f = folders()
     st = read_status()
     st.update(fields)
@@ -140,7 +142,9 @@ def node_ok(version: str) -> bool:
 
 
 def find_node() -> dict | None:
-    """{path, version, source} of a usable Node.js (>= 18) or None. Order: INSTAI_NODE_EXE, tools/node (ours), the PC's own."""
+    """`{path, version, source}` یک Node.jsِ قابل‌استفاده (≥ ۱۸) یا None.
+
+    {path, version, source} of a usable Node.js (>= 18) or None. Order: INSTAI_NODE_EXE, tools/node (ours), the PC's own."""
     f = folders()
     exe = "node.exe" if WIN else "node"
     cands: list[tuple[str, str]] = []
@@ -182,7 +186,9 @@ def sha256_file(path: str) -> str:
 
 
 def download(urls: list[str], dest: str, *, sha256: str | None = None, label: str = "file", retries: int = 3) -> bool:
-    """Download with the links in rotation (a blocked host costs one failed try, not minutes); resumes the .part file; checks the sha256."""
+    """با چرخشِ پیوندها دانلود می‌کند (میزبانِ مسدود یک تلاشِ ناموفق است، نه چند دقیقه).
+
+    Download with the links in rotation (a blocked host costs one failed try, not minutes); resumes the .part file; checks the sha256."""
     part = dest + ".part"
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     live = list(urls)
@@ -226,7 +232,9 @@ def download(urls: list[str], dest: str, *, sha256: str | None = None, label: st
 
 
 def ensure_node() -> dict:
-    """A usable Node.js; downloads the portable zip into tools/node when the PC has none. Raises RuntimeError with a plain reason."""
+    """یک Node.jsِ قابل‌استفاده؛ اگر رایانه ندارد zipِ قابل‌حمل را در `tools/node` می‌گیرد.
+
+    A usable Node.js; downloads the portable zip into tools/node when the PC has none. Raises RuntimeError with a plain reason."""
     found = find_node()
     if found:
         say("OK", f"Node.js {found['version']} ({found['source']}): {found['path']}")
@@ -311,7 +319,9 @@ def packages_ready(project: str | None = None) -> bool:
 
 
 def npm_cli(node: str) -> str | None:
-    """npm's own script that belongs to this Node (run as `node npm-cli.js ...`: no .cmd files, no quoting trouble with spaces)."""
+    """اسکریپتِ خودِ npm که مالِ این Node است (به‌صورتِ `node npm-cli.js ...` اجرا می‌شود).
+
+    npm's own script that belongs to this Node (run as `node npm-cli.js ...`: no .cmd files, no quoting trouble with spaces)."""
     d = os.path.dirname(os.path.abspath(node))
     for rel in (("node_modules", "npm", "bin", "npm-cli.js"), ("..", "lib", "node_modules", "npm", "bin", "npm-cli.js")):
         p = os.path.normpath(os.path.join(d, *rel))
@@ -337,7 +347,9 @@ def run_stream(cmd: list[str], cwd: str, env: dict | None = None, timeout: float
 
 
 def isolated_npmrc(registry: str) -> str:
-    """A minimal npm config file of our own (data/remotion/npmrc): this registry for every package, no scope overrides, no auth, no proxy tricks."""
+    """فایلِ تنظیمِ حداقلیِ npmِ خودمان (`data/remotion/npmrc`).
+
+    A minimal npm config file of our own (data/remotion/npmrc): this registry for every package, no scope overrides, no auth, no proxy tricks."""
     f = folders()
     os.makedirs(f["work"], exist_ok=True)
     path = os.path.join(f["work"], "npmrc")
@@ -426,7 +438,9 @@ def browser_candidates() -> list[tuple[str, str]]:
 
 
 def find_browser() -> dict | None:
-    """{path, source, mode}: `mode` is Remotion's chromeMode: a headless-shell binary -> 'headless-shell', a normal Chrome / Edge -> 'chrome-for-testing'."""
+    """`{path, source, mode}` مرورگرِ لازمِ رندر.
+
+    {path, source, mode}: `mode` is Remotion's chromeMode: a headless-shell binary -> 'headless-shell', a normal Chrome / Edge -> 'chrome-for-testing'."""
     for p, s in browser_candidates():
         return {"path": p, "source": s, "mode": "headless-shell" if is_headless_shell(p) else "chrome-for-testing"}
     return None
@@ -490,7 +504,9 @@ def probe(node: dict, project: str | None = None) -> dict:
 # ------------------------------------------------------------------ the whole run
 
 def status_now() -> dict:
-    """What is ready right now, without installing anything: {ready, node, packages, browser}."""
+    """آنچه همین حالا آماده است، بدونِ نصبِ چیزی.
+
+    What is ready right now, without installing anything: {ready, node, packages, browser}."""
     node = find_node()
     pk = packages_ready()
     br = find_browser()
@@ -565,7 +581,9 @@ def setup() -> int:
 
 
 def background() -> int:
-    """START.bat: when something is missing, run the setup in a detached process and return at once (the start-up must not wait for 300 MB)."""
+    """START.bat: وقتی چیزی کم است راه‌اندازی را در یک پردازهٔ جدا اجرا می‌کند و بی‌درنگ برمی‌گردد (شروع نباید منتظر بماند).
+
+    START.bat: when something is missing, run the setup in a detached process and return at once (the start-up must not wait for 300 MB)."""
     if env_value("INSTAI_REMOTION_AUTO") in ("0", "false", "no"):
         say("..", "the automatic Remotion setup is switched off (INSTAI_REMOTION_AUTO=0)")
         return 0

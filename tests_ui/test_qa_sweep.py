@@ -171,7 +171,9 @@ def player_text(page) -> str:
 
 
 def test_remotion_page_every_composition_and_every_style_plays(browser, server):
-    """Every style of the library in the TitleCard; every (animation, family) combination of the library in the other three templates."""
+    """هر سبکِ کتابخانه در TitleCard و هر ترکیب پخش می‌شود.
+
+    Every style of the library in the TitleCard; every (animation, family) combination of the library in the other three templates."""
     from tests_ui.conftest import Api
 
     SHOTS.mkdir(parents=True, exist_ok=True)
@@ -213,7 +215,9 @@ def test_remotion_page_every_composition_and_every_style_plays(browser, server):
 @pytest.mark.parametrize("comp,frame", [("TitleCard", 45), ("TitleCard", 140), ("KineticText", 70), ("KineticText", 200), ("Explainer", 40), ("Explainer", 160), ("Explainer", 430),
                                         ("LowerThird", 40), ("LowerThird", 140)])
 def test_remotion_later_frames_of_every_style_do_not_break(browser, server, comp, frame):
-    """The player is opened at a later frame (?frame=) for every animation family: stepped, bouncy, 3-D, parallax ... none may throw."""
+    """پخش‌کننده برای هر خانوادهٔ انیمیشن در یک فریمِ دیرتر (`?frame=`) باز می‌شود و نمی‌شکند.
+
+    The player is opened at a later frame (?frame=) for every animation family: stepped, bouncy, 3-D, parallax ... none may throw."""
     ctx, page, problems = visit(browser, server, f"/remotion?comp={comp}&frame={frame}&size=vertical", "desktop", "fa")
     failures = []
     try:

@@ -39,7 +39,9 @@ MAX_UPLOAD = 4 * 1024 ** 3
 
 
 def lock_safe(view):
-    """A view that hits "database is locked" even after the retries answers 503 + Retry-After (not 500): the worker agent treats that as
+    """viewی که با وجودِ تلاش‌های دوباره «database is locked» می‌گیرد با ۵۰۳ و `Retry-After` جواب می‌دهد (نه ۵۰۰).
+
+    A view that hits "database is locked" even after the retries answers 503 + Retry-After (not 500): the worker agent treats that as
     "try again", so a busy database never fails or loses a worker's task."""
     @functools.wraps(view)
     def wrapper(request, *args, **kwargs):
@@ -75,7 +77,9 @@ def _error(code: str, message: str, status: int):
 
 
 def _auth(request):
-    """(worker, None) or (None, error response)."""
+    """`(کارگر، None)` یا `(None، پاسخِ خطا)`؛ احرازِ هویتِ کارگر.
+
+    (worker, None) or (None, error response)."""
     client = _client(request)
     if workers.too_many_failures(client):
         return None, _error("too_many_attempts", "Too many failed attempts; wait a few minutes.", 429)
@@ -105,7 +109,9 @@ def pair(request):
 
 
 def _record(w: WorkerNode, data: dict) -> None:
-    """Report bookkeeping of a hello (online session, resource sample, the agent's own log lines). Never raises."""
+    """حسابداریِ یک hello را گزارش می‌دهد (نشستِ روشن، نمونهٔ منابع، خط‌های لاگِ خودِ عامل).
+
+    Report bookkeeping of a hello (online session, resource sample, the agent's own log lines). Never raises."""
     from instai.ops import report
 
     info = data.get("info") if isinstance(data.get("info"), dict) else {}

@@ -122,7 +122,9 @@ class ProgressWatcher(threading.Thread):
         sock.sendall(head + mask + masked)
 
     def _need(self, sock: socket.socket, buf: bytearray, n: int) -> bool:
-        """Fill buf to at least n bytes; False when stopped. A socket timeout just retries (so stop() is noticed within a second)."""
+        """بافر را تا دست‌کم n بایت پر می‌کند.
+
+        Fill buf to at least n bytes; False when stopped. A socket timeout just retries (so stop() is noticed within a second)."""
         while len(buf) < n:
             if self._stop_evt.is_set():
                 return False

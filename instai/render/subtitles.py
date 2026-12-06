@@ -25,7 +25,9 @@ class Cue:
 
 
 def split_text(text: str) -> list[str]:
-    """Chunks of at most MAX_WORDS words / MAX_CHARS characters, preferring to break after punctuation."""
+    """تکه‌هایی حداکثر MAX_WORDS واژه / MAX_CHARS نویسه که شکستن بعد از نشانه‌گذاری را ترجیح می‌دهد.
+
+    Chunks of at most MAX_WORDS words / MAX_CHARS characters, preferring to break after punctuation."""
     words = text.split()
     chunks, cur = [], []
     for w in words:

@@ -119,7 +119,9 @@ def test_budget_usage_counts_gpu_minutes_and_api_dollars(api):
 # ------------------------------------------------------------------ automation levels drive the pipeline
 
 def storyboarded_episode(api, worker, level):
-    """A page at `level` with episode 1 at `storyboarding` (script + storyboard done)."""
+    """صفحه‌ای در سطحِ `level` با قسمتِ ۱ در `storyboarding` (فیلم‌نامه و استوری‌بورد انجام شده).
+
+    A page at `level` with episode 1 at `storyboarding` (script + storyboard done)."""
     from tests.test_pipeline_e2e import build_episode
 
     page, sid, ep_id = build_episode(api, worker)

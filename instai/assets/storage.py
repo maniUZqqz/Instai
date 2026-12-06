@@ -93,7 +93,9 @@ def sha256_file(p: Path) -> str:
 
 def register(src: Path, rel: str, *, kind: str, role: str = "other", page=None, episode=None, shot=None, input_hash: str = "",
              provenance: dict | None = None, probe: bool = True, approved: bool = False, loudness: bool = False) -> Asset:
-    """Move/copy `src` into the media folder at `rel`, probe it, and create the Asset (older versions of the same slot stay as history)."""
+    """`src` را به پوشهٔ رسانه در `rel` منتقل/کپی می‌کند، می‌سنجد و `Asset` می‌سازد (نسخه‌های قدیمیِ همان جایگاه کهنه می‌شوند).
+
+    Move/copy `src` into the media folder at `rel`, probe it, and create the Asset (older versions of the same slot stay as history)."""
     storage.import_file(Path(src), rel)
     full = storage.path_for(rel)
     meta: dict = {}

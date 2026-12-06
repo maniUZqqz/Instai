@@ -25,7 +25,9 @@ def gpu_live(request):
 
 @api_view(["POST"])
 def gpu_check(request):
-    """Runs ComfyUI's own python once (5-20 s). Two presses in a row share one run."""
+    """پایتونِ خودِ ComfyUI را یک بار اجرا می‌کند (۵ تا ۲۰ ثانیه) تا ببیند PyTorch کارت گرافیک را می‌بیند.
+
+    Runs ComfyUI's own python once (5-20 s). Two presses in a row share one run."""
     with _CHECK_LOCK:
         now = time.time()
         if _LAST["value"] is None or now - _LAST["at"] > CHECK_CACHE_SECONDS:
@@ -35,7 +37,9 @@ def gpu_check(request):
 
 @api_view(["GET"])
 def coexist_view(request):
-    """The neighbours on this PC (NMarketing's agent), the ports, who holds the graphics card's memory, and the Ollama settings."""
+    """همسایه‌های این رایانه (عاملِ NMarketing)، پورت‌ها، اینکه حافظهٔ کارت گرافیک دست کیست و تنظیم‌های Ollama.
+
+    The neighbours on this PC (NMarketing's agent), the ports, who holds the graphics card's memory, and the Ollama settings."""
     from instai.gpu import coexist
 
     return Response(coexist.report())
@@ -43,7 +47,9 @@ def coexist_view(request):
 
 @api_view(["POST"])
 def ollama_apply(request):
-    """Save the recommended Ollama settings (flash attention, compressed KV cache) in the Windows user environment; with `restart: true` also
+    """تنظیم‌های پیشنهادیِ Ollama (flash attention و KV cacheِ فشرده) را در متغیرِ محیطیِ کاربرِ ویندوز ذخیره می‌کند.
+
+    Save the recommended Ollama settings (flash attention, compressed KV cache) in the Windows user environment; with `restart: true` also
     restart Ollama when nothing is loaded (or `force: true`). The owner's models are not touched."""
     from instai.core import runtime
     from instai.gpu import ollama_tune

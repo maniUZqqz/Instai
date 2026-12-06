@@ -66,7 +66,9 @@ def kit_of_episode(ep) -> dict:
 
 
 def render_size(ep) -> str:
-    """The size the assembly renders in (it follows RenderOptions: today always 9:16)."""
+    """اندازه‌ای که مونتاژ در آن رندر می‌کند (از RenderOptions پیروی می‌کند).
+
+    The size the assembly renders in (it follows RenderOptions: today always 9:16)."""
     from instai.production import pipeline
 
     o = pipeline.render_options(ep, pipeline.FINAL)
@@ -82,7 +84,9 @@ PLATFORM_OF = {"instagram": "reels", "youtube": "shorts", "tiktok": "tiktok", "t
 
 
 def platform_of(ep) -> str:
-    """The safe area the layout keeps: the page's publishing network for a vertical video, the usual one of its size otherwise."""
+    """ناحیهٔ امنی که چیدمان رعایت می‌کند.
+
+    The safe area the layout keeps: the page's publishing network for a vertical video, the usual one of its size otherwise."""
     size = render_size(ep)
     if size != "vertical":
         return motionlib.DEFAULT_PLATFORM.get(size, "")
@@ -90,7 +94,9 @@ def platform_of(ep) -> str:
 
 
 def render_scale(ep, mode: str) -> float:
-    """The renderer's scale of the composition (1 = 1080 x 1920): the preview is drawn small, the final at the page's final height. Remotion needs the scaled width and height to be
+    """مقیاسِ ترکیب در رندرکننده (۱ = ۱۰۸۰×۱۹۲۰).
+
+    The renderer's scale of the composition (1 = 1080 x 1920): the preview is drawn small, the final at the page's final height. Remotion needs the scaled width and height to be
     whole numbers (and h264 even ones): the scale is a multiple of 1/120 for which that holds in every size (a rounded 0.333 once made 638.361 and the render failed)."""
     from instai.production import pipeline
 
@@ -109,7 +115,9 @@ def narration_of(shot):
 
 
 def target_seconds(shot, ep) -> float:
-    """The clip's length: the assembly's own rule (narration drives the length)."""
+    """طولِ کلیپ: قاعدهٔ خودِ مونتاژ (روایت طول را تعیین می‌کند).
+
+    The clip's length: the assembly's own rule (narration drives the length)."""
     from instai.production import pipeline
     from instai.render import assemble as asm
 
@@ -129,7 +137,9 @@ def series_context(ep, shot=None) -> dict:
 
 
 def verified_sources(ep) -> list:
-    """[{title, extract}] of the episode's VERIFIED sources (the only thing that lets a number on screen drop the «example» label)."""
+    """`[{title, extract}]` منبع‌های راستی‌آزمایی‌شدهٔ قسمت (تنها چیزی که اجازه می‌دهد عددِ روی صفحه «ex ...» را کنار بگذارد).
+
+    [{title, extract}] of the episode's VERIFIED sources (the only thing that lets a number on screen drop the «example» label)."""
     out = []
     try:
         for s in ep.sources.all():
@@ -141,7 +151,9 @@ def verified_sources(ep) -> list:
 
 
 def inputs_hash(shot, ep, seconds: float) -> str:
-    """What a generated plan depends on; when it changes an UNEDITED generated plan is written again."""
+    """طرحِ تولیدشده به چه چیزی وابسته است.
+
+    What a generated plan depends on; when it changes an UNEDITED generated plan is written again."""
     style, theme = look_keys(ep)
     ser = series_context(ep, shot)
     return _h("plan", narration_of(shot), round(seconds, 1), style, theme, render_size(ep), platform_of(ep), page_of(ep).language, ser["title"], ser["episode"], ser["episode_title"])
@@ -158,7 +170,9 @@ def edited_by_owner(plan: MotionPlan) -> bool:
 
 
 def ensure_plan(shot, ep, *, ctx=None, provider=None, force: bool = False) -> MotionPlan:
-    """The plan of this shot: made when missing, written again when its inputs changed and the owner never edited it (or when `force`). The owner's own
+    """طرحِ این شات (اگر نباشد می‌سازد).
+
+    The plan of this shot: made when missing, written again when its inputs changed and the owner never edited it (or when `force`). The owner's own
     edits are never thrown away: a stale edited plan stays, the clip is fitted to the shot by the assembly."""
     seconds = target_seconds(shot, ep)
     ih = inputs_hash(shot, ep, seconds)
@@ -190,7 +204,9 @@ def ensure_plan(shot, ep, *, ctx=None, provider=None, force: bool = False) -> Mo
 
 
 def prepare_plans(ep) -> int:
-    """A first plan for every motion shot that has a narration and none yet: the deterministic one (no model, instant), so the storyboard shows it. The speech does not exist yet, so the
+    """طرحِ اولِ هر شاتِ موشن که روایت دارد و هنوز طرح ندارد.
+
+    A first plan for every motion shot that has a narration and none yet: the deterministic one (no model, instant), so the storyboard shows it. The speech does not exist yet, so the
     plan's inputs hash differs from the one production computes: production writes an UNEDITED plan again, with the model, once the length of the speech is known. => how many were made."""
     n = 0
     kit = kit_of_episode(ep)
@@ -220,7 +236,9 @@ def current_clip(shot) -> Asset | None:
 
 
 def missing(ep, mode: str) -> list:
-    """The motion shots with no up-to-date clip. A shot whose narration is still missing waits (its clip is as long as the speech)."""
+    """شات‌های موشنی که کلیپِ به‌روز ندارند.
+
+    The motion shots with no up-to-date clip. A shot whose narration is still missing waits (its clip is as long as the speech)."""
     from instai.production import pipeline
 
     out = []
@@ -266,7 +284,9 @@ def _data_uri(path: Path) -> str:
 
 
 def resolve_assets(spec: dict, shot=None) -> dict:
-    """{ref: data URI} for every picture a plan names: `keyframe` = the shot's current keyframe, `asset:<id>` = an image asset of the same page. Unknown refs are left out."""
+    """`{ref: data URI}` برای هر تصویری که یک طرح نام می‌برد.
+
+    {ref: data URI} for every picture a plan names: `keyframe` = the shot's current keyframe, `asset:<id>` = an image asset of the same page. Unknown refs are left out."""
     from instai.production import pipeline
 
     out: dict = {}
@@ -288,7 +308,9 @@ def resolve_assets(spec: dict, shot=None) -> dict:
 
 
 def render_props(plan: MotionPlan, shot, ep) -> dict:
-    """The props of the `ScenePlan` composition for a shot: the plan + the pictures it names (inline)."""
+    """propsِ ترکیبِ `ScenePlan` برای یک شات.
+
+    The props of the `ScenePlan` composition for a shot: the plan + the pictures it names (inline)."""
     spec = {k: v for k, v in plan.spec.items() if k not in ("total_s",)}
     spec["assets"] = resolve_assets(spec, shot)
     return {"spec": spec}
@@ -297,7 +319,9 @@ def render_props(plan: MotionPlan, shot, ep) -> dict:
 # ───────────────────────────────────────────── the QA before the render (rule checks; the geometry check needs the renderer and is part of the render job)
 
 def quality_check(plan: MotionPlan, ep=None, *, measure=None, kit: dict | None = None, rounds: int = 3, on_round=None) -> MotionPlan:
-    """The rule checks (and, when `measure` is given, the geometry from real frames) with their automatic fixes, saved as new versions of the plan. => the plan."""
+    """بررسی‌های قاعده‌ای (و وقتی `measure` داده شود هندسهٔ فریم‌های واقعی) با اصلاح‌های خودکارشان، ذخیره می‌شود.
+
+    The rule checks (and, when `measure` is given, the geometry from real frames) with their automatic fixes, saved as new versions of the plan. => the plan."""
     kit = kit or (kit_of_episode(ep) if ep is not None else timeline.kit_of(plan.spec))
     allowed = plans.verified_sources(plan)
     report = qa.run_loop(plan.spec, measure=measure, kit=kit, allowed_sources=allowed, rounds=rounds, on_round=on_round)

@@ -50,7 +50,9 @@ def schema() -> dict:
 
 
 def _fake_critique(meta: dict) -> dict:
-    """The fake provider (tests, demo): the answer the test asks for in meta['critique'] (default: all fine)."""
+    """ارائه‌دهندهٔ جعلی (آزمون و دمو).
+
+    The fake provider (tests, demo): the answer the test asks for in meta['critique'] (default: all fine)."""
     return dict(meta.get("critique") or {"verdict": "ok", "issues": [], "ops": []})
 
 
@@ -67,7 +69,9 @@ def vision_model(url: str) -> str:
 
 
 def vision_provider():
-    """The provider that answers with pictures: a forced provider (tests), else InstAI's Ollama with the owner's vision model.
+    """ارائه‌دهنده‌ای که با تصویر جواب می‌دهد.
+
+    The provider that answers with pictures: a forced provider (tests), else InstAI's Ollama with the owner's vision model.
     Ollama off => ProviderError(ollama_down) (the job waits); Ollama on but no vision model => ProviderError(code=no_vision_model, not a wait)."""
     forced = registry._OVERRIDE
     if forced is not None:
@@ -88,7 +92,9 @@ def vision_provider():
 
 
 def pick_frames(spec: dict, limit: int = MAX_FRAMES, kit: dict | None = None) -> list:
-    """3 to 6 scenes: the first, the last and the ones with the most to read; the «late» frame (the end of the entrance) of each."""
+    """۳ تا ۶ صحنه: اولی، آخری و آن‌هایی که بیشترین چیز برای خواندن دارند.
+
+    3 to 6 scenes: the first, the last and the ones with the most to read; the «late» frame (the end of the entrance) of each."""
     n = len(spec["scenes"])
     order = sorted(range(n), key=lambda i: -qa._scene_words(spec["scenes"][i]))
     chosen = {0, n - 1}
@@ -111,7 +117,9 @@ def _b64(shot) -> str:
 
 
 def ask(prov, spec: dict, shots: list) -> dict:
-    """One question to the vision model with the pictures. => {verdict, issues[], ops[]}. A broken answer is one round with verdict ok (nothing applied)."""
+    """یک پرسش با تصویرها به مدلِ بینایی.
+
+    One question to the vision model with the pictures. => {verdict, issues[], ops[]}. A broken answer is one round with verdict ok (nothing applied)."""
     listing = ", ".join(f"image {k + 1} = scene {s['scene']}" for k, s in enumerate(shots))
     user = f"Images: {listing}.\nPLAN:\n{promptkit.compact_plan(spec)}\nStyle: {spec.get('style') or 'default'}; size {spec.get('size')}; platform {spec.get('platform') or 'none'}."
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user, "images": [_b64(s) for s in shots]}]
@@ -133,7 +141,9 @@ def ask(prov, spec: dict, shots: list) -> dict:
 
 
 def apply_valid(spec: dict, ops: list, *, allowed_sources=None, kit=None) -> tuple:
-    """Every op is tried alone; the valid ones are applied in order. => (new spec, ops applied, ops rejected)."""
+    """هر عملِ وصله جداگانه امتحان می‌شود و فقط معتبرها اعمال می‌شوند.
+
+    Every op is tried alone; the valid ones are applied in order. => (new spec, ops applied, ops rejected)."""
     cur, ok, bad = spec, [], []
     for op in ops:
         try:
@@ -165,7 +175,9 @@ def _finish(plan, state, name: str, fa: str, en: str) -> dict:
 
 
 def run(plan: MotionPlan, *, measure, provider=None, kit: dict | None = None, max_rounds: int = MAX_ROUNDS, allowed_sources=None) -> dict:
-    """One complete critique of a plan; writes the state into plan.critique and returns it. `measure(spec)` gives the frames (qa_browser.make_measure).
+    """یک نقدِ کاملِ یک طرح.
+
+    One complete critique of a plan; writes the state into plan.critique and returns it. `measure(spec)` gives the frames (qa_browser.make_measure).
     A ProviderError from the provider (Ollama off) is NOT caught: the job waits and the whole run starts again when Ollama is back."""
     kit = kit or timeline.kit_of(plan.spec)
     state = {"state": "running", "message": "نقد تصویری در حال اجراست…", "message_en": "The visual critique is running...", "rounds": [], "started_at": timezone.now().isoformat()}

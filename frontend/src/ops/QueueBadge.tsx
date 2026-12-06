@@ -5,7 +5,9 @@ import { useQuery } from '../hooks'
 import { useI18n } from '../i18n'
 import type { QueueSummary } from './types'
 
-/** In the top bar of every screen: how many jobs WAIT (for a computer, Ollama, ComfyUI or the graphics card) and how many are scheduled.
+/**
+ * در نوارِ بالای هر صفحه: چند کار منتظرند (برای رایانه، Ollama، ComfyUI یا کارت گرافیک) و چند کار زمان‌بندی شده‌اند؛ اگر هیچ نیست چیزی نشان نمی‌دهد.
+ * In the top bar of every screen: how many jobs WAIT (for a computer, Ollama, ComfyUI or the graphics card) and how many are scheduled.
  *  Nothing is shown while nothing waits. A click opens the processing queue. */
 export function QueueBadge() {
   const { t, f } = useI18n()

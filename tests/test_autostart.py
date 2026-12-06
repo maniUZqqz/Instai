@@ -20,7 +20,9 @@ import self_update as su  # noqa: E402
 
 
 class Home:
-    """A pretend InstAI folder and a pretend Windows user."""
+    """یک پوشهٔ InstAIِ ساختگی و یک کاربرِ ویندوزِ ساختگی.
+
+    A pretend InstAI folder and a pretend Windows user."""
 
     def __init__(self, tmp: Path):
         """تابعِ کمکیِ آزمون: init."""
@@ -38,7 +40,9 @@ class Home:
         return self.appdata / "Microsoft" / "Windows" / "Start Menu" / "Programs" / "Startup"
 
     def run(self, cmd, **kw):
-        """Fake PowerShell: creates the shortcut file named in the script."""
+        """PowerShellِ جعلی: فایلِ میان‌بُرِ نام‌برده در اسکریپت را می‌سازد.
+
+        Fake PowerShell: creates the shortcut file named in the script."""
         self.ps_calls.append(cmd)
         if self.ps_works:
             m = re.search(r"CreateShortcut\('((?:[^']|'')*)'\)", cmd[-1])

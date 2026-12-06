@@ -86,7 +86,9 @@ def test_art_style_is_chosen_once_and_locks_the_series_look():
 
 
 def test_the_art_style_stage_only_accepts_a_style_the_library_has(api):
-    """Review of 0.11.0: PUT art_style with style_key 'zzz_not_a_style' (or '') answered 200, approve answered 200, and the series look became an unknown style, so
+    """بازبینیِ ۰٫۱۱٫۰: `PUT art_style` با `style_key` «zzz_not_a_style» (یا خالی) ۲۰۰ می‌داد و تأیید هم ۲۰۰.
+
+    Review of 0.11.0: PUT art_style with style_key 'zzz_not_a_style' (or '') answered 200, approve answered 200, and the series look became an unknown style, so
     /api/library/compose gave an EMPTY prompt to every generator without any error."""
     from instai.styles import library
     from instai.styles.builtin_styles import LEGACY_ALIASES
@@ -229,7 +231,9 @@ def test_the_ladder_gate_keeps_an_episode_out_of_production_until_pre_production
 
 
 def _walk_to_the_storyboard(api, page, series, ep):
-    """Approve every stage in front of the animatic and the design stage (the normal order of the studio)."""
+    """هر مرحلهٔ پیش از انیماتیک و مرحلهٔ طراحی را تأیید می‌کند (ترتیبِ عادیِ استودیو).
+
+    Approve every stage in front of the animatic and the design stage (the normal order of the studio)."""
     from instai.studio.models import SeriesBible
 
     for key, data in (("logline", {"logline": "یک جمله"}), ("treatment", {"synopsis": ["x"], "acts": [{"name": "a", "summary": "b"}]}),
@@ -251,7 +255,9 @@ def _walk_to_the_storyboard(api, page, series, ep):
 
 
 def test_the_ladder_survives_design_sheets_and_an_animatic_which_carry_datetimes(api, worker):
-    """Regression (review of 0.9.0): the live snapshots of the design sheets and the animatic hold datetimes (updated_at / created_at). Writing them into a version raised
+    """رگرسیون (بازبینیِ ۰٫۹٫۰): برگه‌های طراحی و انیماتیکِ دارای datetime نردبان را نمی‌شکنند.
+
+    Regression (review of 0.9.0): the live snapshots of the design sheets and the animatic hold datetimes (updated_at / created_at). Writing them into a version raised
     'Object of type datetime is not JSON serializable': the ladder was HTTP 500, approving the animatic or the design too, and the layout job failed - for every episode that
     had design sheets or an animatic, which is the normal pre-production flow."""
     from instai.assets.models import Asset
@@ -284,7 +290,9 @@ def test_the_ladder_survives_design_sheets_and_an_animatic_which_carry_datetimes
 
 
 def test_the_animatic_stays_approved_when_production_replaces_its_placeholders_with_keyframes(api):
-    """Review of 0.11.0: right after production the animatic turned 'stale' because its stills changed from placeholders to real keyframes, and re-approving refreshed
+    """بازبینیِ ۰٫۱۱٫۰: بلافاصله پس از تولید انیماتیک «کهنه» می‌شد چون تصویرها از جانشین به کی‌فریم عوض می‌شدند.
+
+    Review of 0.11.0: right after production the animatic turned 'stale' because its stills changed from placeholders to real keyframes, and re-approving refreshed
     nothing. Only a change of the shots themselves (words, lengths, technique) makes it stale now; the pictures are offered as a rebuild (`newer_pictures`)."""
     from instai.assets.models import Asset
     from instai.story import services as story_services
@@ -321,7 +329,9 @@ def test_json_safe_makes_any_snapshot_storable():
 
 
 def test_animation_is_ready_when_production_finished_with_the_ken_burns_fallback_for_a_missing_clip():
-    """On a PC without ComfyUI a shot that asks for a model clip gets none and production assembles the episode with the fallback. The ladder must not stay stuck at
+    """روی رایانهٔ بدونِ ComfyUI شاتی که کلیپِ مدل می‌خواهد کلیپ نمی‌گیرد و تولید قسمت را با Ken Burns می‌چسباند؛ انیمیشن آماده است.
+
+    On a PC without ComfyUI a shot that asks for a model clip gets none and production assembles the episode with the fallback. The ladder must not stay stuck at
     "animation" (and compositing, edit, grade, delivery behind it) for work that is done; before any production run it is still "empty"."""
     from instai.assets.models import Asset
     from instai.story import services as story_services

@@ -34,7 +34,9 @@ def _resource(task: str):
 
 
 class _Llm:
-    """The page's provider for `task`; holds the GPU arbiter only while a local (Ollama) model runs."""
+    """ارائه‌دهندهٔ متنیِ صفحه برای `task`.
+
+    The page's provider for `task`; holds the GPU arbiter only while a local (Ollama) model runs."""
 
     def __init__(self, ctx, page, task: str):
         """ارائه‌دهندهٔ متنِ صفحه برای این وظیفه را انتخاب می‌کند."""
@@ -63,7 +65,9 @@ def page_meta(page) -> dict:
 
 
 def bible_digest(series: Series) -> dict:
-    """The series bible (approved or draft), trimmed for prompts: tone, themes, world rules, characters, arcs."""
+    """کتابِ سریال (تأییدشده یا پیش‌نویس)، کوتاه‌شده برای پرامپت‌ها.
+
+    The series bible (approved or draft), trimmed for prompts: tone, themes, world rules, characters, arcs."""
     from instai.studio import services as studio
 
     b = studio.bible_dict(series)
@@ -117,7 +121,9 @@ def episode_meta(ep: Episode) -> dict:
 
 @handler("story.strategy", resource=_resource("strategy"), timeout=900)
 def strategy(ctx):
-    """Idea -> strategy proposal. Nothing is saved: the owner edits it in the wizard first."""
+    """ایده ⇐ پیشنهادِ استراتژی.
+
+    Idea -> strategy proposal. Nothing is saved: the owner edits it in the wizard first."""
     meta = ctx.payload
     ctx.progress(0.1, "strategy")
     with _Llm(ctx, _page_of(ctx.payload), "strategy") as prov:
@@ -127,7 +133,9 @@ def strategy(ctx):
 
 @handler("story.plan", resource=_resource("series_plan"), timeout=1200)
 def plan(ctx):
-    """Series plan proposal (arcs + episodes), built on the series bible when there is one. Saved only when the owner applies it."""
+    """پیشنهادِ طرحِ سریال (کمان‌ها و قسمت‌ها)، بر پایهٔ کتابِ سریال اگر باشد.
+
+    Series plan proposal (arcs + episodes), built on the series bible when there is one. Saved only when the owner applies it."""
     series = Series.objects.select_related("page").get(pk=ctx.payload["series_id"])
     meta = series_meta(series)
     for k in ("episodes_count", "premise", "branch_point", "title"):
@@ -190,7 +198,9 @@ def storyboard(ctx):
 
 
 def _style(page, series=None) -> str:
-    """The visual style in force as one text: the style preset + colour theme + the owner's notes (the library composes them); the series' own pick wins."""
+    """سبکِ بصریِ برقرار به‌صورتِ یک متن.
+
+    The visual style in force as one text: the style preset + colour theme + the owner's notes (the library composes them); the series' own pick wins."""
     from instai.styles import library
 
     vis = page.profile("visual")
@@ -203,7 +213,9 @@ def _style(page, series=None) -> str:
 
 @handler("story.research", resource=_resource("research_queries"), timeout=1800)
 def research_job(ctx):
-    """Explainers: queries -> fetched sources (system-verified) + owner's sources -> sourced claims, stance-labelled."""
+    """توضیحی‌ها: پرسش‌ها ⇐ منبع‌های واکشی‌شده (راستی‌آزمایی‌شده توسط سیستم) + منبع‌های مالک ⇐ ادعاهای منبع‌دار با برچسبِ موضع.
+
+    Explainers: queries -> fetched sources (system-verified) + owner's sources -> sourced claims, stance-labelled."""
     ep = Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"])
     topic = ctx.payload.get("topic") or ep.title or ep.series.title
     meta = episode_meta(ep)

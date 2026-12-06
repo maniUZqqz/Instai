@@ -37,7 +37,10 @@ const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩'
 /** ارقامِ فارسی را به لاتین می‌برد. */
 const toLatinDigits = (v: string) => v.replace(/[۰-۹٠-٩]/g, (d) => String(Math.max(DIGITS.indexOf(d), ARABIC_DIGITS.indexOf(d))))
 
-/** objects <-> text lines «a | b | c» (one object per line, one column per field of `cols`) */
+/**
+ * تبدیلِ آبجکت‌ها ⇄ سطرهای متن «a | b | c» (هر آبجکت یک سطر، هر فیلدِ `cols` یک ستون).
+ * objects <-> text lines «a | b | c» (one object per line, one column per field of `cols`)
+ */
 const rowsToText = (rows: Record<string, any>[] | undefined, cols: Cols) =>
   (rows ?? []).map((r) => cols.map((c) => String(r[c.key] ?? '')).join(' | ').replace(/(\s*\|\s*)+$/, '')).join('\n')
 /** متن را به ردیف‌های جدول برمی‌گرداند. */
@@ -57,7 +60,10 @@ const textToRows = (text: string, cols: Cols) =>
     })
     .filter((o) => Object.keys(o).length)
 
-/** the scene plan the JSON box holds: the parsed plan, or why it cannot be read */
+/**
+ * طرحِ صحنه‌ای که کادرِ JSON دارد: طرحِ خوانده‌شده یا دلیلِ ناخوانا بودنش.
+ * the scene plan the JSON box holds: the parsed plan, or why it cannot be read
+ */
 function parsePlan(text: string): { value?: Values; error?: string } {
   try {
     const v = JSON.parse(text)
@@ -96,7 +102,10 @@ function propsOf(def: CompositionDef, draft: Draft, lastPlan?: Values): Values {
   return p
 }
 
-/** The toolchain card: Node.js, the npm packages and a browser, set up by itself (START.bat starts it; the button repeats it). */
+/**
+ * کارتِ زنجیرهٔ ابزار: Node.js، بسته‌های npm و یک مرورگر که خودکار آماده می‌شوند (START.bat آن را شروع می‌کند؛ دکمه تکرارش می‌کند).
+ * The toolchain card: Node.js, the npm packages and a browser, set up by itself (START.bat starts it; the button repeats it).
+ */
 function SetupCard({ st, reload }: { st: RmStatus; reload: () => void }) {
   const { t, lang } = useI18n()
   const act = useAction()
@@ -131,7 +140,10 @@ function SetupCard({ st, reload }: { st: RmStatus; reload: () => void }) {
   )
 }
 
-/** A style's picture must never take the page down: a composition that fails for one look shows the palette strip instead. */
+/**
+ * تصویرِ یک سبک هرگز نباید صفحه را از کار بیندازد: ترکیبی که برای یک ظاهر خطا بدهد نوارِ پالت را نشان می‌دهد.
+ * A style's picture must never take the page down: a composition that fails for one look shows the palette strip instead.
+ */
 class ThumbBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false }
   // اگر پخش‌کننده خطا داد، به‌جای ازکارافتادنِ صفحه حالتِ «خراب» را نگه می‌دارد.
@@ -144,7 +156,10 @@ class ThumbBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-/** True once the element has come near the screen (and for good): the 116 pictures are made only for the cards that are looked at. */
+/**
+ * وقتی المان نزدیکِ صفحه آمد (و برای همیشه) true می‌شود: ۱۱۶ تصویر فقط برای کارت‌هایی که دیده می‌شوند ساخته می‌شود.
+ * True once the element has come near the screen (and for good): the 116 pictures are made only for the cards that are looked at.
+ */
 function useSeen<T extends Element>(): [RefObject<T>, boolean] {
   const ref = useRef<T>(null)
   const [seen, setSeen] = useState(false)
@@ -246,7 +261,10 @@ function Renders({ data }: { data: RmRenders | undefined }) {
   )
 }
 
-/** The rule checks of a scene plan, live: the cleaned plan's length, the silent corrections and what the QA would fix (no browser needed). */
+/**
+ * بررسی‌های قاعده‌ایِ یک طرحِ صحنه، زنده: طولِ طرحِ پاک‌شده، اصلاح‌های بی‌صدا و آنچه QA درست می‌کرد (بدونِ مرورگر).
+ * The rule checks of a scene plan, live: the cleaned plan's length, the silent corrections and what the QA would fix (no browser needed).
+ */
 function PlanChecks({ plan, lang }: { plan: Values | undefined; lang: 'fa' | 'en' }) {
   const { t } = useI18n()
   const [res, setRes] = useState<MotionValidate | { error: string } | null>(null)
@@ -276,7 +294,10 @@ function PlanChecks({ plan, lang }: { plan: Values | undefined; lang: 'fa' | 'en
   )
 }
 
-/** Plan from words: the narration of a shot becomes a plan by the deterministic builder (no model), to start from. */
+/**
+ * ساختنِ طرح از واژه‌ها: روایتِ یک شات با سازندهٔ قطعی (بدونِ مدل) به طرحی تبدیل می‌شود تا کار از آن شروع شود.
+ * Plan from words: the narration of a shot becomes a plan by the deterministic builder (no model), to start from.
+ */
 function PlanFromText({ lang, style, size, onPlan }: { lang: 'fa' | 'en'; style: string; size: SizeId; onPlan: (spec: Values) => void }) {
   const { t } = useI18n()
   const act = useAction()

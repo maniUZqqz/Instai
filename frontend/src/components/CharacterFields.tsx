@@ -20,7 +20,10 @@ export interface CharDraft {
 /** یک پیش‌نویسِ خالیِ شخصیت می‌سازد. */
 export const emptyChar = (): CharDraft => ({ name: '', role: '', personality: '', appearance: '', is_original: true, franchise: '' })
 
-/** The fields of one character. `extended` adds abilities, motivations, background and voice settings (page workspace). */
+/**
+ * فیلدهای یک شخصیت؛ `extended` توانایی‌ها، انگیزه‌ها، پیشینه و تنظیمِ صدا را هم می‌افزاید (فضای کارِ صفحه).
+ * The fields of one character. `extended` adds abilities, motivations, background and voice settings (page workspace).
+ */
 export function CharacterFields({ value, onChange, extended, children }: { value: CharDraft; onChange: (c: CharDraft) => void; extended?: boolean; children?: ReactNode }) {
   const { t } = useI18n()
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */

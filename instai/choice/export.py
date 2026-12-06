@@ -23,7 +23,9 @@ END_COL = {"good": (46, 158, 91), "bad": (217, 74, 61), "secret": (139, 79, 209)
 
 
 def map_image(story, out: Path) -> Path:
-    """A picture of the whole graph (columns = depth), for the owner's own overview."""
+    """تصویرِ کلِ گراف (ستون‌ها = عمق) برای دیدِ کلیِ مالک.
+
+    A picture of the whole graph (columns = depth), for the owner's own overview."""
     g = story.graph
     lay = G.layout(g)
     cw, rh, bw, bh, pad = 230, 130, 150, 80, 60
@@ -76,7 +78,9 @@ README_FA = ("تصویرها را به ترتیب شماره (۰۰۱، ۰۰۲، 
 
 
 def build(story, image_for: dict[str, Path], out_zip: Path, work: Path) -> Path:
-    """Zip: NNN.png pictures, captions.txt, schedule.csv, graph.json, map.png, README.txt. `image_for` maps node id -> rendered PNG."""
+    """زیپ: تصویرهای NNN.png، captions.txt، schedule.csv، graph.json، map.png و README.txt.
+
+    Zip: NNN.png pictures, captions.txt, schedule.csv, graph.json, map.png, README.txt. `image_for` maps node id -> rendered PNG."""
     g = story.graph
     out_zip.parent.mkdir(parents=True, exist_ok=True)
     mp = map_image(story, work / "map.png")

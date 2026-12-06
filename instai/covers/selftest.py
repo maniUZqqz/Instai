@@ -49,7 +49,9 @@ def sample_inputs(lang: str = "fa") -> R.Inputs:
 
 
 def judge(res: R.RenderResult, fmt: F.Format, *, size_exact: bool = False) -> list[str]:
-    """The problems of one render (empty = fine): wrong size, blank, no title, text outside the canvas / safe area / in an avoid zone."""
+    """مشکل‌های یک رندر (خالی = خوب).
+
+    The problems of one render (empty = fine): wrong size, blank, no title, text outside the canvas / safe area / in an avoid zone."""
     problems: list[str] = []
     if size_exact and res.image.size != fmt.size:
         problems.append(f"size {res.image.size} != {fmt.size}")
@@ -111,7 +113,9 @@ def check_covers(work: Path) -> dict:
 
 
 def check_covers_bg(work: Path) -> dict:
-    """One real 512x512 background from ComfyUI, composited under a layout. WAITS (pending) when ComfyUI / the model is not there; runs by itself later."""
+    """یک پس‌زمینهٔ واقعیِ ۵۱۲×۵۱۲ از ComfyUI که زیرِ یک چیدمان ترکیب می‌شود.
+
+    One real 512x512 background from ComfyUI, composited under a layout. WAITS (pending) when ComfyUI / the model is not there; runs by itself later."""
     from instai.ops import pcselftest
     from instai.providers.base import ProviderError
 

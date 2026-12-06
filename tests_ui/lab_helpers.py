@@ -19,7 +19,9 @@ PERSIAN = re.compile(r"[؀-ۿ]")
 
 
 def open_lab(browser, base: str, size: str, path: str, lang: str = "fa"):
-    """(context, page, problems): console errors, page errors and HTTP >= 400 are collected in `problems`."""
+    """`(context، page، problems)` آزمایشگاه را باز می‌کند و مشکل‌های کنسول را جمع می‌کند.
+
+    (context, page, problems): console errors, page errors and HTTP >= 400 are collected in `problems`."""
     ctx = browser.new_context(viewport=VIEWPORTS[size], locale="fa-IR" if lang == "fa" else "en-US", has_touch=(size == "phone"))
     ctx.add_init_script(f"try {{ localStorage.setItem('instai.lang', '{lang}'); }} catch (e) {{}}")
     page = ctx.new_page()
@@ -33,7 +35,9 @@ def open_lab(browser, base: str, size: str, path: str, lang: str = "fa"):
 
 
 def digits(text: str) -> str:
-    """Persian/Arabic-Indic digits -> ASCII, so assertions work in both languages."""
+    """رقم‌های فارسی/عربی‌هندی ⇐ ASCII تا ادعاها در هر دو زبان کار کنند.
+
+    Persian/Arabic-Indic digits -> ASCII, so assertions work in both languages."""
     return (text or "").translate(PERSIAN_DIGITS)
 
 

@@ -22,7 +22,10 @@ import type { Overlay, Scene, Spec } from "./types";
 
 export type ScenePlanProps = { kit: StyleKit; size?: "landscape" | "vertical" | "square"; spec: Spec; fontBase?: string }
 
-/** Width, height, frame rate and length of a plan (the page's player and the render both ask this). */
+/**
+ * عرض، ارتفاع، نرخِ فریم و طولِ یک طرح (پخش‌کنندهٔ صفحه و رندر هر دو این را می‌پرسند).
+ * Width, height, frame rate and length of a plan (the page's player and the render both ask this).
+ */
 export function planMeta(props: Partial<ScenePlanProps>): { width: number; height: number; fps: number; durationInFrames: number } {
   const spec = (props.spec ?? { scenes: [] }) as Spec;
   const [width, height] = SIZE_PIXELS[(props.size ?? spec.size ?? "vertical") as string] ?? SIZE_PIXELS.vertical;
@@ -32,7 +35,10 @@ export function planMeta(props: Partial<ScenePlanProps>): { width: number; heigh
   return { width, height, fps, durationInFrames: tl.total };
 }
 
-/** where an overlay sits inside the safe area (anchor + offsets as fractions of the area) */
+/**
+ * جای یک رویه (overlay) درونِ ناحیهٔ امن (لنگر + جابه‌جایی به‌صورتِ کسری از ناحیه).
+ * where an overlay sits inside the safe area (anchor + offsets as fractions of the area)
+ */
 function overlayBox(ctx: Ctx, ov: Overlay): React.CSSProperties {
   const a = area(ctx, ov.type === "captions");            // the captions track sits in its own band below / above the content area
   const { W, H, rtl, safe } = ctx;
@@ -91,6 +97,7 @@ const SceneView: React.FC<{ sc: Scene; i: number; base: Omit<Ctx, "scene">; tl: 
   const exit = exiting ? exitCss(exitKind, (f - (tl.frames[i] - EX)) / EX, base.rtl ? -1 : 1) : {};
   const par = sc.camera?.move === "parallax";
   // the slow camera (the style's push-in, the scene's own move) is decoration: the QA measures the layout itself, without the zoom that would push a text over a safe-area line
+  /** دوربینِ آهستهٔ مجازی (پیش‌روی سبک و حرکتِ خودِ صحنه) تزئینی است؛ QA چیدمان را بدونِ زوم اندازه می‌گیرد. */
   const cam = (layer: "mid" | "fg") => (base.qa ? {} : cameraCss(ctx, f, tl.frames[i], sc.camera, par ? layer : "all"));
   const overlays: Overlay[] = (Array.isArray(sc.overlays) ? sc.overlays : []).filter((o) => o && OVERLAYS[o.type]);
   const globalCaptions = !!base.spec.captions?.on && ctx.cues.length > 0 && !overlays.some((o) => o.type === "captions");

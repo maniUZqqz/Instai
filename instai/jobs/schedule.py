@@ -19,7 +19,9 @@ _FA = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
 
 class ScheduleError(ValueError):
-    """Bad time input; `str(e)` is a plain Persian sentence for the owner, `en` the English one."""
+    """ورودیِ زمانِ بد؛ `str(e)` جملهٔ ساده‌ی فارسی برای مالک است و `en` همتای انگلیسی.
+
+    Bad time input; `str(e)` is a plain Persian sentence for the owner, `en` the English one."""
 
     def __init__(self, fa: str, en: str = ""):
         """پیامِ فارسی و انگلیسیِ خطای زمان‌بندی را نگه می‌دارد."""
@@ -42,20 +44,26 @@ def _ascii(text) -> str:
 
 
 def local_offset(at: datetime | None = None) -> timedelta:
-    """UTC offset of this computer's clock at that moment (DST aware through the OS)."""
+    """اختلافِ UTC ساعتِ این رایانه در آن لحظه (با DST از راهِ سیستم‌عامل).
+
+    UTC offset of this computer's clock at that moment (DST aware through the OS)."""
     at = at or timezone.now()
     off = at.astimezone().utcoffset()
     return off if off is not None else timedelta(0)
 
 
 def local_now(now: datetime | None = None) -> datetime:
-    """Wall-clock "now" as a datetime whose hour/minute are the local ones (aware, fixed offset)."""
+    """«حالا»ی ساعتِ دیواری به‌صورتِ datetime که ساعت/دقیقه‌اش محلی است (aware، با offsetِ ثابت).
+
+    Wall-clock "now" as a datetime whose hour/minute are the local ones (aware, fixed offset)."""
     now = now or timezone.now()
     return now.astimezone(dt_timezone(local_offset(now)))
 
 
 def parse_window(window: str):
-    """"02:00-07:00" -> (start minute, end minute), or None when empty/invalid. start == end is invalid (no window)."""
+    """«02:00-07:00» ⇐ `(دقیقهٔ شروع، دقیقهٔ پایان)`، یا None اگر خالی/نامعتبر.
+
+    "02:00-07:00" -> (start minute, end minute), or None when empty/invalid. start == end is invalid (no window)."""
     m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*", _ascii(window))
     if not m:
         return None
@@ -73,7 +81,9 @@ def norm_window(window: str) -> str:
 
 
 def in_window(window: str, now: datetime | None = None) -> bool:
-    """Is it inside the window now (local time)? An empty/invalid window means always. A window over midnight (22:00-04:00) works."""
+    """آیا الان (به وقتِ محلی) داخلِ بازه است؟ بازهٔ خالی/نامعتبر یعنی همیشه.
+
+    Is it inside the window now (local time)? An empty/invalid window means always. A window over midnight (22:00-04:00) works."""
     p = parse_window(window)
     if not p:
         return True
@@ -89,7 +99,9 @@ def _to_utc(local: datetime) -> datetime:
 
 
 def next_window_start(window: str, now: datetime | None = None) -> datetime:
-    """The next moment (UTC) the window opens; right now when it is open."""
+    """لحظهٔ بعدی (UTC) که بازه باز می‌شود.
+
+    The next moment (UTC) the window opens; right now when it is open."""
     now = now or timezone.now()
     p = parse_window(window)
     if not p or in_window(window, now):
@@ -102,7 +114,9 @@ def next_window_start(window: str, now: datetime | None = None) -> datetime:
 
 
 def window_end(window: str, now: datetime | None = None) -> datetime | None:
-    """When the CURRENT window closes (UTC); None when there is no window or it is closed now."""
+    """وقتی بازهٔ جاری بسته می‌شود (UTC).
+
+    When the CURRENT window closes (UTC); None when there is no window or it is closed now."""
     now = now or timezone.now()
     p = parse_window(window)
     if not p or not in_window(window, now):
@@ -115,7 +129,9 @@ def window_end(window: str, now: datetime | None = None) -> datetime | None:
 
 
 def next_clock_time(hhmm: str, now: datetime | None = None) -> datetime | None:
-    """"03:30" -> the next moment (UTC) the local clock shows it; None when invalid."""
+    """«03:30» ⇐ لحظهٔ بعدی (UTC) که ساعتِ محلی آن را نشان می‌دهد.
+
+    "03:30" -> the next moment (UTC) the local clock shows it; None when invalid."""
     now = now or timezone.now()
     m = re.fullmatch(r"(\d{1,2}):(\d{2})", _ascii(hhmm))
     if not m:
@@ -131,7 +147,9 @@ def next_clock_time(hhmm: str, now: datetime | None = None) -> datetime | None:
 
 
 def config() -> dict:
-    """The saved defaults (Downloads page): {download_mode: now|window, download_window, max_wait_hours, retention_days}."""
+    """پیش‌فرض‌های ذخیره‌شده (صفحهٔ «دانلودها»).
+
+    The saved defaults (Downloads page): {download_mode: now|window, download_window, max_wait_hours, retention_days}."""
     from instai.core import settings_store
 
     raw = settings_store.get_setting("ops_config") or {}
@@ -150,7 +168,9 @@ def config() -> dict:
 
 
 def resolve(when=None, cfg: dict | None = None, now: datetime | None = None) -> dict:
-    """What the owner chose -> {"not_before": datetime | None, "window": "02:00-07:00" | ""}.
+    """آنچه مالک انتخاب کرده ⇐ `{"not_before": ..., ...}`.
+
+    What the owner chose -> {"not_before": datetime | None, "window": "02:00-07:00" | ""}.
 
     `when` is None/"" (the saved default), "now", "03:30", or {"mode": default|now|at|window, "time": "03:30", "window": "01:00-05:00"}.
     """
@@ -187,7 +207,9 @@ def resolve(when=None, cfg: dict | None = None, now: datetime | None = None) -> 
 
 
 def first_moment(not_before: datetime | None, window: str, now: datetime | None = None) -> datetime | None:
-    """When can the work first start? None = right now (no time chosen, or the window is open)."""
+    """کار از کی می‌تواند شروع شود؟ None = همین حالا (زمانی انتخاب نشده یا بازه باز است).
+
+    When can the work first start? None = right now (no time chosen, or the window is open)."""
     now = now or timezone.now()
     moment = not_before if (not_before and not_before > now) else None
     if window and not in_window(window, now):

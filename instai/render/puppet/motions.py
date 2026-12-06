@@ -19,7 +19,9 @@ CHANNELS = ("dx", "dy", "rot", "sx", "sy")
 
 
 def _loop(amp: float, period: float, phase: float = 0.0, easing: str = "inout", n: int = 4) -> list:
-    """A smooth back-and-forth keyframe list over one period."""
+    """فهرستِ کی‌فریمِ رفت‌وبرگشتِ نرم در یک دوره.
+
+    A smooth back-and-forth keyframe list over one period."""
     out = []
     for i in range(n + 1):
         u = i / n
@@ -87,7 +89,9 @@ def local_time(m: dict, t: float) -> float:
 
 
 def evaluate(motion: str, t: float, *, speed: float = 1.0) -> dict[str, dict[str, float]]:
-    """{part: {channel: value}} of a motion at time `t` (seconds since the clip started)."""
+    """`{قطعه: {کانال: مقدار}}` یک حرکت در زمانِ `t` (ثانیه از شروعِ کلیپ).
+
+    {part: {channel: value}} of a motion at time `t` (seconds since the clip started)."""
     m = MOTIONS[motion]
     lt = local_time(m, t * speed)
     out: dict[str, dict[str, float]] = {}
@@ -117,14 +121,18 @@ class Clip:
 
 @dataclass
 class Timeline:
-    """layers: {"base": [Clip...], "overlay": [Clip...], ...} added in layer order. The base layer falls back to idle."""
+    """`layers` = `{"base": [Clip...], "overlay": [...]}` خطِ زمانیِ حرکت‌ها.
+
+    layers: {"base": [Clip...], "overlay": [Clip...], ...} added in layer order. The base layer falls back to idle."""
 
     duration: float
     layers: dict[str, list[Clip]] = field(default_factory=dict)
 
     @classmethod
     def from_spec(cls, duration: float, spec: list[dict] | None) -> "Timeline":
-        """spec: [{"layer": "base", "clips": [{"motion": "walk", "start": 0, "end": 3}]}]; unknown motions are ignored."""
+        """از مشخصات `[{"layer": "base", "clips": [...]}]` خطِ زمانی می‌سازد.
+
+        spec: [{"layer": "base", "clips": [{"motion": "walk", "start": 0, "end": 3}]}]; unknown motions are ignored."""
         tl = cls(duration=duration)
         for layer in spec or []:
             clips = [Clip(c["motion"], float(c["start"]), float(c["end"]), float(c.get("speed", 1.0)), float(c.get("blend", 0.2)))
@@ -135,7 +143,9 @@ class Timeline:
         return tl
 
     def pose(self, t: float) -> dict[str, tuple[float, float, float, float, float]]:
-        """Combined pose of every layer: dx, dy, rot add; scales multiply (each weighted by its clip's blend weight)."""
+        """ژستِ ترکیبیِ همهٔ لایه‌ها.
+
+        Combined pose of every layer: dx, dy, rot add; scales multiply (each weighted by its clip's blend weight)."""
         acc: dict[str, list[float]] = {}
         gap_fill = True
         for layer, clips in self.layers.items():
@@ -163,7 +173,9 @@ class Timeline:
         return {k: tuple(v) for k, v in acc.items()}  # type: ignore[misc]
 
     def root_x(self, t: float) -> float:
-        """Distance (design px) the character has travelled by time t: the integral of the base clips' root speed."""
+        """فاصله‌ای (پیکسلِ طراحی) که شخصیت تا زمانِ t رفته است.
+
+        Distance (design px) the character has travelled by time t: the integral of the base clips' root speed."""
         total = 0.0
         for c in self.layers.get("base", []):
             sp = MOTIONS[c.motion].get("root_speed", 0.0) * c.speed
@@ -173,7 +185,9 @@ class Timeline:
 
 
 def blink_times(duration: float, seed: int = 1, every: tuple[float, float] = (2.4, 5.0)) -> list[float]:
-    """Deterministic blink start times (a blink lasts ~0.16 s)."""
+    """زمان‌های قطعیِ شروعِ پلک‌زدن (هر پلک ~۰٫۱۶ ثانیه).
+
+    Deterministic blink start times (a blink lasts ~0.16 s)."""
     rnd = random.Random(seed)
     t, out = rnd.uniform(*every) * 0.6, []
     while t < duration:
@@ -188,7 +202,9 @@ def is_blinking(times: list[float], t: float, length: float = 0.16) -> bool:
 
 
 def talk_timeline(duration: float, speaking: list[tuple[float, float]], base: str = "idle", gestures: list[tuple[str, float]] | None = None) -> list[dict]:
-    """Convenience: base motion for the whole shot, `talk` overlays while someone speaks, optional timed gestures [(motion, start)]."""
+    """میان‌بر: حرکتِ پایهٔ کلِ شات، `talk` وقتی کسی حرف می‌زند و ژست‌های زمان‌دارِ اختیاری.
+
+    Convenience: base motion for the whole shot, `talk` overlays while someone speaks, optional timed gestures [(motion, start)]."""
     layers = [{"layer": "base", "clips": [{"motion": base, "start": 0.0, "end": duration, "blend": 0.0}]},
               {"layer": "overlay", "clips": [{"motion": "talk", "start": s, "end": e} for s, e in speaking if e - s > 0.2]}]
     for motion, start in gestures or []:

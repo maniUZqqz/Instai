@@ -1,5 +1,31 @@
 [
   {
+    "version": "0.25.3",
+    "date": "2026-12-05",
+    "title": {
+      "fa": "مستنداتِ واقعاً فارسی، جملهٔ درستِ خودآزمون در حالتِ سبک و راهنمای دقیق‌تر",
+      "en": "Documentation that really is Persian, the right self-test sentence in light mode and a more exact guide"
+    },
+    "items": [
+      {
+        "fa": "همهٔ کلاس‌ها و توابعِ پایتون (۵٬۱۸۳ مورد) و همهٔ توابع و کامپوننت‌های TypeScript (۱٬۰۳۵ مورد) اکنون توضیحِ فارسی دارند؛ پیش‌تر ۱٬۳۲۱ مورد پایتون و ۲۰۷ مورد TypeScript فقط توضیحِ انگلیسی داشتند و سند خلافش را می‌گفت. ابزارهای `scripts/docs_fa_py.py` و `scripts/docs_fa_ts.mjs` (`scan` و `apply`) باقی‌ماندهٔ احتمالی را نشان می‌دهند. رفتارِ برنامه عوض نشده (اثباتِ «فقط کامنت» با `scripts/check_comments_only.py`).",
+        "en": "Every Python class and function (5,183) and every TypeScript function and component (1,035) now has a Persian description; before, 1,321 Python and 207 TypeScript items had an English-only one while the document said otherwise. `scripts/docs_fa_py.py` and `scripts/docs_fa_ts.mjs` (`scan`, `apply`) list anything that is left. The behaviour did not change (comment-only proof with `scripts/check_comments_only.py`)."
+      },
+      {
+        "fa": "کارت‌های «آزمون خودکار» (صفحهٔ سیستم و نردبانِ استودیو) روی سرورِ سبک دیگر نمی‌گویند «تا چند دقیقهٔ دیگر خودکار اجرا می‌شود» (که هرگز نمی‌شد)؛ می‌گویند «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود؛ روی این سرورِ سبک خودآزمون اجرا نمی‌شود» و دکمه‌های اجرا غیرفعال‌اند.",
+        "en": "The «automatic self-test» cards (the system page and the studio ladder) no longer say «it starts by itself within a few minutes» on the light server (it never did); they say the self-test runs on the graphics computer, and the run buttons are disabled."
+      },
+      {
+        "fa": "`docs/FILES-fa.md` اکنون هشت فایلِ ساخته‌شدهٔ رابط (`instai/static/app/**`) را هم فهرست می‌کند؛ و `README-fa.md` می‌گوید `/api/health` هم پشتِ رمزِ nginx است (بدونِ ورود ۴۰۱ می‌آید و فقط بعد از ورود JSON می‌دهد).",
+        "en": "`docs/FILES-fa.md` now also lists the eight built UI files (`instai/static/app/**`); `README-fa.md` says `/api/health` is behind the nginx password too (401 without a login, JSON only after it)."
+      },
+      {
+        "fa": "بستهٔ nm_insight به ۱٫۱٫۳ می‌رسد: تغییرِ آزمایش‌های A/B (شروع/توقف) در چند ثانیه روی همهٔ کارگرها اثر می‌کند، نه تا ۳۰ ثانیه.",
+        "en": "nm_insight goes to 1.1.3: starting or stopping an A/B experiment takes effect on every worker within a few seconds instead of up to 30 s."
+      }
+    ]
+  },
+  {
     "version": "0.25.2",
     "date": "2026-12-03",
     "title": {

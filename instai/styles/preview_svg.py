@@ -374,7 +374,9 @@ DRAWERS = {"sky": _sky, "blobs": _blobs, "dots": _dots, "strokes": _strokes, "bl
 
 
 def render(style: dict) -> str:
-    """The preview SVG of a style (`palette`, `motif`, `key`)."""
+    """SVGِ پیش‌نمایشِ یک سبک (`palette`، `motif`، `key`).
+
+    The preview SVG of a style (`palette`, `motif`, `key`)."""
     pal = [c for c in (style.get("palette") or []) if isinstance(c, str) and c.startswith("#") and len(c) == 7] or ["#D0D7EA", "#8D9BD0", "#5B6AA8", "#F2C14E", "#20274A", "#FFFFFF"]
     key = str(style.get("key") or style.get("name_en") or "style")
     drawer, variant = MOTIFS.get(str(style.get("motif") or ""), ("shapes", "flat"))

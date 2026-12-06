@@ -76,14 +76,18 @@ class RenderOptions:
 
 
 def shot_duration(s: ShotSpec) -> float:
-    """Narration drives the length: never cut speech off."""
+    """روایت طولِ شات را تعیین می‌کند.
+
+    Narration drives the length: never cut speech off."""
     if s.audio and s.audio_duration:
         return round(max(s.duration, LEAD_IN + s.audio_duration + TAIL), 3)
     return round(s.duration, 3)
 
 
 def plan_timeline(shots: list[ShotSpec]) -> list[dict]:
-    """[{key, start, duration, end, overlap_next, audio_start}] on one absolute timeline (crossfades overlap clips)."""
+    """`[{key, start, duration, end, overlap_next, audio_start}]` روی یک خطِ زمانیِ مطلق (crossfade‌ها هم‌پوشانی دارند).
+
+    [{key, start, duration, end, overlap_next, audio_start}] on one absolute timeline (crossfades overlap clips)."""
     out, t = [], 0.0
     for i, s in enumerate(shots):
         d = shot_duration(s)
@@ -102,7 +106,9 @@ def total_duration(timeline: list[dict]) -> float:
 # ------------------------------------------------------------------ stage 1: shot clips
 
 def render_shot_clip(spec: ShotSpec, opts: RenderOptions, out_path: Path, *, duration: float | None = None, ctx=None) -> Path:
-    """One silent clip. Stills get camera motion (Ken Burns, or parallax when layers exist); videos are fitted and padded."""
+    """یک کلیپِ بی‌صدا؛ تصویرِ ثابت حرکتِ دوربین می‌گیرد (Ken Burns یا پارالاکس وقتی لایه هست).
+
+    One silent clip. Stills get camera motion (Ken Burns, or parallax when layers exist); videos are fitted and padded."""
     d = duration or shot_duration(spec)
     frames = max(2, int(round(d * opts.fps)))
     w, h, fps = opts.width, opts.height, opts.fps
@@ -148,7 +154,9 @@ def build_cues(shots: list[ShotSpec], timeline: list[dict]) -> list[subtitles.Cu
 
 
 def caption_segments(shots: list[ShotSpec], timeline: list[dict]) -> list[dict]:
-    """One segment per spoken shot for the caption engine: the KNOWN text, where its narration is audible and for how long, and the real word times when a shot has them.
+    """یک قطعه برای هر شاتِ گفتاری برای موتورِ زیرنویس.
+
+    One segment per spoken shot for the caption engine: the KNOWN text, where its narration is audible and for how long, and the real word times when a shot has them.
     Without real word times the estimate is spread over the AUDIBLE part of the narration file (a voice engine's file starts and ends with a breath of silence), found by
     `captions.speech_span`; a file that cannot be read keeps the whole duration."""
     segs: list[dict] = []
@@ -221,7 +229,9 @@ def build_filter(shots: list[ShotSpec], timeline: list[dict], opts: RenderOption
 
 
 def track_filters(tracks: list[dict], first_input: int, total: float) -> tuple[list[str], list[str], list[str]]:
-    """Filter chains for the mix tracks. Returns (chains, labels of tracks that duck under dialogue, labels of the others).
+    """زنجیره‌های فیلتر برای ترک‌های میکس.
+
+    Filter chains for the mix tracks. Returns (chains, labels of tracks that duck under dialogue, labels of the others).
     Each track: trimmed/looped to its span, faded, set to its gain, delayed to its start."""
     chains, duck, plain = [], [], []
     for i, t in enumerate(tracks):
@@ -243,7 +253,9 @@ def track_filters(tracks: list[dict], first_input: int, total: float) -> tuple[l
 
 
 def mix_with_tracks(parts: list[str], voice: str, duck: list[str], plain: list[str]) -> str:
-    """Append the graph that sums dialogue + tracks; the `duck` group is lowered by a side-chain compressor keyed on the dialogue."""
+    """گرافی را که دیالوگ و ترک‌ها را جمع می‌کند اضافه می‌کند.
+
+    Append the graph that sums dialogue + tracks; the `duck` group is lowered by a side-chain compressor keyed on the dialogue."""
     label = voice
     if duck:
         bed = duck[0]
@@ -264,7 +276,9 @@ def mix_with_tracks(parts: list[str], voice: str, duck: list[str], plain: list[s
 
 def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_path: Path, workdir: Path, *, ctx=None,
              on_progress=None) -> dict:
-    """Join already-rendered clips. Returns {path, timeline, duration, cues}. Output is probed by the caller."""
+    """کلیپ‌های از قبل رندرشده را به هم می‌چسباند.
+
+    Join already-rendered clips. Returns {path, timeline, duration, cues}. Output is probed by the caller."""
     if not shots or len(shots) != len(clips):
         raise ffmpeg.FFmpegError("assemble needs one clip per shot")
     timeline = plan_timeline(shots)
@@ -322,6 +336,8 @@ def extract_cover(video: Path, out_png: Path, at: float = 1.0) -> Path:
 
 
 def estimate_render_seconds(total_sec: float, opts: RenderOptions) -> float:
-    """Rough CPU estimate (labelled as such in the UI); replaced by measured job times once renders have run."""
+    """تخمینِ تقریبیِ CPU (در رابط «تخمین» برچسب می‌خورد).
+
+    Rough CPU estimate (labelled as such in the UI); replaced by measured job times once renders have run."""
     px = opts.width * opts.height * opts.fps
     return round(total_sec * math.sqrt(px / (540 * 960 * 15)) * 1.2, 1)

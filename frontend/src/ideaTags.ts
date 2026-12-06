@@ -169,7 +169,10 @@ export const TAG_FA: Record<string, string> = {
   'writing': 'نوشتن',
 }
 
-/** The tag in the interface language: Persian name in Persian (when we have one), the stored word otherwise. */
+/**
+ * برچسب به زبانِ رابط: در فارسی نامِ فارسی (اگر داریم) وگرنه همان واژهٔ ذخیره‌شده.
+ * The tag in the interface language: Persian name in Persian (when we have one), the stored word otherwise.
+ */
 export function tagLabel(tag: string, lang: Lang): string {
   return lang === 'fa' ? TAG_FA[tag] ?? tag : tag
 }

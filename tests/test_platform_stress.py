@@ -79,7 +79,9 @@ def test_no_retry_inside_a_transaction(monkeypatch):
 
 @pytest.mark.parametrize("busy_ms", [30000, 40])
 def test_stress_many_writers_no_lost_or_duplicated_job_and_no_lock_error(busy_ms):
-    """30000 = the real setting. 40 = a database that gives up after 40 ms, so "database is locked" really happens and only the retry
+    """۳۰۰۰۰ = تنظیمِ واقعی؛ بارِ نویسندگانِ زیاد بدونِ کارِ گم‌شده یا تکراری و بدونِ خطای قفل.
+
+    30000 = the real setting. 40 = a database that gives up after 40 ms, so "database is locked" really happens and only the retry
     layer (core/dbretry.py) stands between the callers and an error."""
     from instai.ops import report
 

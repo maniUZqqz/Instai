@@ -37,6 +37,7 @@ export default function LibraryPage() {
 }
 
 // ---------------------------------------------------------------- import / export toolbar
+/** نوارِ ابزارِ درون‌ریزی / برون‌بری در صفحهٔ کتابخانه. */
 function Toolbar({ kind, onNew, extraExport }: { kind: 'style' | 'theme'; onNew: () => void; extraExport?: string }) {
   const { t } = useI18n()
   const toast = useToast()
@@ -159,7 +160,9 @@ function StylesTab() {
   )
 }
 
-/** Real sample pictures of the built-in styles, made by the image model (ComfyUI) on the GPU: how many exist, the time the rest needs, one button.
+/**
+ * عکس‌های نمونهٔ واقعیِ سبک‌های آماده که مدلِ تصویر (ComfyUI) روی GPU می‌سازد: چند تا هست، زمانِ لازم برای بقیه و یک دکمه.
+ * Real sample pictures of the built-in styles, made by the image model (ComfyUI) on the GPU: how many exist, the time the rest needs, one button.
  *  The job waits by itself when ComfyUI is off and goes on with the next style after each finished picture. */
 function SamplesBar() {
   const { t, lang } = useI18n()

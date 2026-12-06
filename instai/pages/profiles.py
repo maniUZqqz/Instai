@@ -80,7 +80,9 @@ def _coerce(value: Any, default: Any) -> Any:
 
 
 def normalize_llm(v: Any) -> dict:
-    """Keep only known providers and task groups; models are free text (names of installed Ollama models / API models)."""
+    """فقط ارائه‌دهنده‌ها و گروه‌های کارِ شناخته‌شده را نگه می‌دارد.
+
+    Keep only known providers and task groups; models are free text (names of installed Ollama models / API models)."""
     def spec(x: Any) -> dict:
         """مشخصاتِ ارائه‌دهنده/مدلِ یک گروهِ وظیفه را نرمال می‌کند."""
         x = x if isinstance(x, dict) else {}
@@ -93,7 +95,9 @@ def normalize_llm(v: Any) -> dict:
 
 
 def normalize(kind: str, data: dict | None) -> dict:
-    """Merge into the defaults. Nested dicts (e.g. visual.subtitle) are merged one level deep."""
+    """در پیش‌فرض‌ها ادغام می‌کند.
+
+    Merge into the defaults. Nested dicts (e.g. visual.subtitle) are merged one level deep."""
     if kind not in DEFAULTS:
         raise ValueError(f"unknown profile kind: {kind}")
     base = default_data(kind)

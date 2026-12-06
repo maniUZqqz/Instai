@@ -7,7 +7,9 @@ from django.core.management.base import BaseCommand
 
 
 def migrations_pending() -> bool:
-    """True while the database lacks a table or column a migration adds (the server applies them when it starts)."""
+    """تا وقتی دیتابیس جدول یا ستونی را که یک migration می‌افزاید ندارد True است (سرور هنگامِ شروع آن‌ها را اعمال می‌کند).
+
+    True while the database lacks a table or column a migration adds (the server applies them when it starts)."""
     from django.db import OperationalError, connection
     from django.db.migrations.executor import MigrationExecutor
 
@@ -19,7 +21,9 @@ def migrations_pending() -> bool:
 
 
 def wait_for_database(sleep, tries: int = 90) -> bool:
-    """The server may still be migrating when both are started together (after an update, new migrations): wait for ALL of them, not just for the
+    """وقتی سرور و کارگر با هم شروع می‌شوند سرور شاید هنوز در حالِ migrate باشد (بعد از به‌روزرسانی)؛ این تابع صبر می‌کند.
+
+    The server may still be migrating when both are started together (after an update, new migrations): wait for ALL of them, not just for the
     first table, otherwise the worker dies on `no such column`. Gives up after `tries` seconds (it then starts anyway and says what is wrong)."""
     for _ in range(tries):
         if not migrations_pending():

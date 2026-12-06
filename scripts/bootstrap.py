@@ -98,7 +98,9 @@ def _is_instai(port: int, host: str = "127.0.0.1") -> bool:
 
 
 def ensure_port() -> int:
-    """InstAI shares this PC with other programs (NMarketing's agent, ComfyUI, Ollama ...). When the port InstAI would use (INSTAI_PORT, default
+    """InstAI این رایانه را با برنامه‌های دیگر (عاملِ NMarketing، ComfyUI، Ollama ...) شریک است؛ این تابع پورتِ آزاد را مطمئن می‌شود.
+
+    InstAI shares this PC with other programs (NMarketing's agent, ComfyUI, Ollama ...). When the port InstAI would use (INSTAI_PORT, default
     8765) is held by another program, the next free port is chosen and saved in .env (once), so START.bat never fails on a port clash."""
     envfile = os.path.join(ROOT, ".env")
     chosen = os.environ.get("INSTAI_PORT") or _env_value(envfile, "INSTAI_PORT")

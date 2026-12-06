@@ -7,7 +7,9 @@ from django.db import models
 
 
 class CharacterLock(models.Model):
-    """The identity of one character, fixed once and reused in every shot, picture and clip.
+    """هویتِ یک شخصیت که یک بار ثابت می‌شود و در هر شات، تصویر و کلیپ دوباره به کار می‌رود.
+
+    The identity of one character, fixed once and reused in every shot, picture and clip.
 
     `status = locked` means the owner approved the reference set. Everything that makes a picture of the character reads this row:
     the English identity `anchor`, the `palette` (colour key), the identity `seed`, the approved sheets (CharacterReference ids in `refs`),
@@ -42,7 +44,9 @@ class CharacterLock(models.Model):
 
 
 class ConsistencyCheck(models.Model):
-    """One consistency check of a picture against its character's locked identity (kept as history; the newest per shot+character counts)."""
+    """یک بررسیِ هماهنگیِ یک تصویر با هویتِ قفل‌شدهٔ شخصیتش (به‌صورتِ تاریخچه نگه داشته می‌شود).
+
+    One consistency check of a picture against its character's locked identity (kept as history; the newest per shot+character counts)."""
 
     character = models.ForeignKey("pages.Character", related_name="consistency_checks", on_delete=models.CASCADE)
     shot = models.ForeignKey("story.Shot", null=True, blank=True, related_name="consistency_checks", on_delete=models.CASCADE)

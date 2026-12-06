@@ -34,7 +34,9 @@ def rescan(request):
 
 @api_view(["PUT"])
 def manual_paths(request):
-    """Folders to search first (for an unusual layout): a ComfyUI folder, NMarketing's folder, a drive... Saved in Settings."""
+    """پوشه‌هایی که اول جست‌وجو می‌شوند (برای چینشِ غیرمعمول).
+
+    Folders to search first (for an unusual layout): a ComfyUI folder, NMarketing's folder, a drive... Saved in Settings."""
     raw = request.data.get("paths")
     if not isinstance(raw, list) or len(raw) > MAX_PATHS:
         raise DomainError("validation_error", "فهرست پوشه‌ها نامعتبر است.", http_status=400, message_en="The folder list is not valid.")
@@ -74,7 +76,9 @@ def start_comfyui(request):
 
 @api_view(["POST"])
 def download_offer(request, offer_id: str):
-    """Download one optional model (plus the pieces it needs that are missing). Only with `confirm: true`: the UI shows the name, the
+    """یک مدلِ اختیاری را (به‌علاوهٔ تکه‌های لازمِ ناموجودش) دانلود می‌کند.
+
+    Download one optional model (plus the pieces it needs that are missing). Only with `confirm: true`: the UI shows the name, the
     size, the licence and why first, and sends the confirmation the owner gave."""
     from instai.jobs.api import job_response
     from instai.ops import downloads
@@ -95,7 +99,9 @@ def download_offer(request, offer_id: str):
 
 @api_view(["POST"])
 def test_model(request):
-    """Test one model with a real (tiny) run: `{id}` = 'ollama:<model>' | 'comfy:<file>' | 'voice:moss|sfx|music' | 'piper'. The test is a queue job
+    """یک مدل را با اجرای واقعیِ کوچک آزمایش می‌کند.
+
+    Test one model with a real (tiny) run: `{id}` = 'ollama:<model>' | 'comfy:<file>' | 'voice:moss|sfx|music' | 'piper'. The test is a queue job
     (it waits its turn at the GPU like real work); its result is `job.result` (see core/model_tests.py)."""
     from instai.jobs import queue
     from instai.jobs.api import job_response

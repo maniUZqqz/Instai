@@ -44,7 +44,10 @@ const BASE: Record<string, Base> = {
 
 export const ANIMATION_IDS = Object.keys(BASE)
 
-/** The motion personality of a style: `animation` is the style's key, `fpsFeel` its poses per second, `fps` the video's frame rate. */
+/**
+ * شخصیتِ حرکتیِ یک سبک: `animation` کلیدِ سبک، `fpsFeel` ژستِ بر ثانیه‌اش و `fps` نرخِ فریمِ ویدئو.
+ * The motion personality of a style: `animation` is the style's key, `fpsFeel` its poses per second, `fps` the video's frame rate.
+ */
 export function motionFor(animation: string, fpsFeel: number, fps: number): Motion {
   const b = BASE[animation] ?? BASE.motion_graphics
   const step = b.stepped ? Math.max(1, Math.round(fps / Math.max(4, fpsFeel))) : 1
@@ -52,18 +55,27 @@ export function motionFor(animation: string, fpsFeel: number, fps: number): Moti
   return { id: BASE[animation] ? animation : 'motion_graphics', step, ...rest }
 }
 
-/** The frame whose pose is shown: frames are held `step` at a time ("on twos"). */
+/**
+ * فریمی که ژستش نشان داده می‌شود: فریم‌ها `step` تا نگه داشته می‌شوند («دوتا دوتا»).
+ * The frame whose pose is shown: frames are held `step` at a time ("on twos").
+ */
 export function pose(frame: number, m: Motion): number {
   return m.step > 1 ? Math.floor(frame / m.step) * m.step : frame
 }
 
-/** Deterministic pseudo-random number in [0,1) for (a, b): the same frame always renders the same wobble. */
+/**
+ * عددِ شبه‌تصادفیِ قطعی در [0,1) برای (a, b): یک فریم همیشه یک لرزشِ یکسان را رندر می‌کند.
+ * Deterministic pseudo-random number in [0,1) for (a, b): the same frame always renders the same wobble.
+ */
 export function rand(a: number, b = 0): number {
   const s = Math.sin(a * 127.1 + b * 311.7 + 17.13) * 43758.5453
   return s - Math.floor(s)
 }
 
-/** 0..1 progress of an entrance that starts at `start` and takes `dur` frames (default: the style's own). May overshoot above 1 for bouncy styles. */
+/**
+ * پیشرفتِ ۰ تا ۱ برای ورودی که در `start` شروع می‌شود و `dur` فریم طول می‌کشد (پیش‌فرض: مدتِ خودِ سبک)؛ برای سبک‌های جهنده ممکن است از ۱ بگذرد.
+ * 0..1 progress of an entrance that starts at `start` and takes `dur` frames (default: the style's own). May overshoot above 1 for bouncy styles.
+ */
 export function enter(frame: number, start: number, m: Motion, fps: number, dur?: number): number {
   const f = pose(frame, m)
   const d = dur ?? m.enterFrames
@@ -75,13 +87,19 @@ export function enter(frame: number, start: number, m: Motion, fps: number, dur?
   return t + (t > 0 && t < 1 ? Math.sin(t * Math.PI) * m.overshoot : 0)
 }
 
-/** Exit progress 0..1 that starts at `start`. */
+/**
+ * پیشرفتِ خروجِ ۰ تا ۱ که از `start` شروع می‌شود.
+ * Exit progress 0..1 that starts at `start`.
+ */
 export function leave(frame: number, start: number, m: Motion, dur = 12): number {
   const f = pose(frame, m)
   return interpolate(f, [start, start + dur], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.in(Easing.quad) })
 }
 
-/** Hand-made unrest of one element: {rot, dx, dy} that changes once per held pose (paper cut-outs, stop-motion, toon). */
+/**
+ * بی‌قراریِ دست‌سازِ یک المان: {rot, dx, dy} که با هر ژستِ نگه‌داشته‌شده یک بار عوض می‌شود (برش‌های کاغذی، استاپ‌موشن، تون).
+ * Hand-made unrest of one element: {rot, dx, dy} that changes once per held pose (paper cut-outs, stop-motion, toon).
+ */
 export function unrest(frame: number, m: Motion, seed: number): { rot: number; dx: number; dy: number } {
   if (!m.wobbleDeg && !m.jitterPx) return { rot: 0, dx: 0, dy: 0 }
   const f = pose(frame, m)
@@ -93,7 +111,10 @@ export function unrest(frame: number, m: Motion, seed: number): { rot: number; d
   }
 }
 
-/** Camera push-in factor (1 .. 1+camera) at `frame` of `total`. */
+/**
+ * ضریبِ پیش‌روی دوربین (۱ تا ۱+camera) در فریمِ `frame` از `total`.
+ * Camera push-in factor (1 .. 1+camera) at `frame` of `total`.
+ */
 export function push(frame: number, total: number, m: Motion): number {
   return 1 + m.camera * interpolate(frame, [0, Math.max(1, total)], [0, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' })
 }

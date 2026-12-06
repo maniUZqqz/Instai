@@ -30,7 +30,9 @@ def _plan_resource(payload: dict) -> str:
 
 
 def render_shot(ctx) -> dict:
-    """One motion-graphics shot => its clip: plan (made when missing), rule + geometry checks with fixes, the render, the `shot_clip` asset."""
+    """یک شاتِ موشن‌گرافیک ⇐ کلیپش.
+
+    One motion-graphics shot => its clip: plan (made when missing), rule + geometry checks with fixes, the render, the `shot_clip` asset."""
     from instai.assets import storage as asset_storage
     from instai.jobs.handlers import remotion as rh
     from instai.remotion import toolchain
@@ -82,7 +84,9 @@ def render_shot(ctx) -> dict:
 
 @handler("motion.plan", resource=_plan_resource, timeout=3600)
 def plan_job(ctx) -> dict:
-    """Write (or rewrite) the plan of a shot: payload {shot_id, force?} - or a stand-alone plan from a narration: {narration, seconds, style, theme, size, lang}."""
+    """طرحِ یک شات را می‌نویسد (یا دوباره می‌نویسد).
+
+    Write (or rewrite) the plan of a shot: payload {shot_id, force?} - or a stand-alone plan from a narration: {narration, seconds, style, theme, size, lang}."""
     from instai.story.models import Shot
 
     p = ctx.payload
@@ -103,7 +107,9 @@ def plan_job(ctx) -> dict:
 
 @handler("motion.qa", resource="cpu", timeout=2 * 3600)
 def qa_job(ctx) -> dict:
-    """The rule checks and the geometry of real frames (when Remotion is ready) of a plan, with the automatic fixes: payload {plan_id}."""
+    """بررسی‌های قاعده‌ای و هندسهٔ فریم‌های واقعی (وقتی Remotion آماده است) یک طرح، با اصلاح‌های خودکار.
+
+    The rule checks and the geometry of real frames (when Remotion is ready) of a plan, with the automatic fixes: payload {plan_id}."""
     from instai.jobs.handlers import remotion as rh
     from instai.remotion import kit as kitmod
     from instai.remotion import toolchain
@@ -127,7 +133,9 @@ def qa_job(ctx) -> dict:
 
 @handler("motion.critique", resource="gpu", timeout=4 * 3600)
 def critique_job(ctx) -> dict:
-    """The vision model's review of key frames, at most 3 rounds of «look => patch => look again»: payload {plan_id}. Ollama off => the job WAITS (ollama_down)."""
+    """بازبینیِ مدلِ بینایی از فریم‌های کلیدی، حداکثر ۳ دورِ «نگاه ⇐ وصله ⇐ دوباره نگاه».
+
+    The vision model's review of key frames, at most 3 rounds of «look => patch => look again»: payload {plan_id}. Ollama off => the job WAITS (ollama_down)."""
     from instai.jobs.handlers import remotion as rh
     from instai.remotion import kit as kitmod
 

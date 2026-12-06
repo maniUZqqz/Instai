@@ -18,7 +18,9 @@ LARGE_MIN = 3.0         # decorations and large text
 
 
 def norm(value, default: str) -> str:
-    """'#RRGGBB' (upper-case) from '#rgb' / '#rrggbb'; `default` for anything else."""
+    """«#RRGGBB» (حروفِ بزرگ) از «#rgb» / «#rrggbb».
+
+    '#RRGGBB' (upper-case) from '#rgb' / '#rrggbb'; `default` for anything else."""
     text = str(value or "").strip()
     if _HEX.match(text):
         return text.upper()
@@ -33,7 +35,9 @@ def channels(c: str) -> tuple[int, int, int]:
 
 
 def luminance(c: str) -> float:
-    """Relative luminance of a '#RRGGBB' colour, 0 (black) .. 1 (white)."""
+    """روشناییِ نسبیِ یک رنگِ «#RRGGBB» از ۰ (سیاه) تا ۱.
+
+    Relative luminance of a '#RRGGBB' colour, 0 (black) .. 1 (white)."""
     def f(v: int) -> float:
         """یک کانال را به نورِ خطی تبدیل می‌کند."""
         s = v / 255
@@ -50,19 +54,25 @@ def contrast(a: str, b: str) -> float:
 
 
 def mix(a: str, b: str, t: float) -> str:
-    """`a` moved the fraction `t` of the way to `b`."""
+    """`a` را به نسبتِ `t` به سمتِ `b` می‌برد.
+
+    `a` moved the fraction `t` of the way to `b`."""
     (r1, g1, b1), (r2, g2, b2) = channels(a), channels(b)
     m = lambda x, y: f"{round(x + (y - x) * t):02X}"  # noqa: E731
     return f"#{m(r1, r2)}{m(g1, g2)}{m(b1, b2)}"
 
 
 def best_plain(bg: str) -> str:
-    """White or black, whichever reads better on `bg`."""
+    """سفید یا سیاه، هرکدام روی `bg` بهتر خوانده می‌شود.
+
+    White or black, whichever reads better on `bg`."""
     return WHITE if contrast(WHITE, bg) >= contrast(BLACK, bg) else BLACK
 
 
 def readable_on(bg: str, preferred: list[str] | tuple[str, ...] = (), minimum: float = TEXT_MIN) -> str:
-    """The first preferred colour that has enough contrast on `bg`, else white or black."""
+    """اولین رنگِ ترجیحی که روی `bg` کنتراستِ کافی دارد، وگرنه سفید یا سیاه.
+
+    The first preferred colour that has enough contrast on `bg`, else white or black."""
     for c in preferred:
         c = norm(c, "")
         if c and contrast(c, bg) >= minimum:
@@ -71,7 +81,9 @@ def readable_on(bg: str, preferred: list[str] | tuple[str, ...] = (), minimum: f
 
 
 def accent_on(bg: str, accent: str, minimum: float = LARGE_MIN) -> str:
-    """The accent as it is when it reads on `bg`, else pulled toward the readable plain colour until it does."""
+    """رنگِ تأکید همان‌طور که هست وقتی روی `bg` می‌خواند، وگرنه به سمتِ رنگِ سادهٔ خوانا کشیده می‌شود تا بخواند.
+
+    The accent as it is when it reads on `bg`, else pulled toward the readable plain colour until it does."""
     accent = norm(accent, WHITE)
     if contrast(accent, bg) >= minimum:
         return accent
@@ -84,12 +96,16 @@ def accent_on(bg: str, accent: str, minimum: float = LARGE_MIN) -> str:
 
 
 def distance(a: str, b: str) -> float:
-    """A rough 0..1 distance between two colours (largest channel difference), to tell 'another colour' from 'the same colour'."""
+    """فاصلهٔ تقریبیِ ۰ تا ۱ بینِ دو رنگ (بزرگ‌ترین اختلافِ کانال) تا «رنگِ دیگر» از «همان رنگ» جدا شود.
+
+    A rough 0..1 distance between two colours (largest channel difference), to tell 'another colour' from 'the same colour'."""
     return max(abs(x - y) for x, y in zip(channels(a), channels(b))) / 255
 
 
 def dark_of(bg: str, max_lum: float = 0.06) -> str:
-    """A dark surface taken from `bg`: the look's own colour when it is dark enough, else pulled toward black until its luminance is at most `max_lum`
+    """یک سطحِ تیره که از `bg` گرفته می‌شود.
+
+    A dark surface taken from `bg`: the look's own colour when it is dark enough, else pulled toward black until its luminance is at most `max_lum`
     (white text passes 4.5:1 up to a luminance of 0.18; 0.06 leaves room for the accent colours that sit next to it)."""
     bg = norm(bg, BLACK)
     for t in (0.0, 0.3, 0.5, 0.7, 0.85, 1.0):
@@ -100,13 +116,17 @@ def dark_of(bg: str, max_lum: float = 0.06) -> str:
 
 
 def chroma(c: str) -> float:
-    """How colourful a colour is, 0 (a grey) .. 1 (fully saturated): the spread of its channels. A pale blue next to white has little."""
+    """رنگ‌مندیِ یک رنگ از ۰ (خاکستری).
+
+    How colourful a colour is, 0 (a grey) .. 1 (fully saturated): the spread of its channels. A pale blue next to white has little."""
     r, g, b = channels(c)
     return (max(r, g, b) - min(r, g, b)) / 255
 
 
 def vivid_on(bg: str, color: str, minimum: float = TEXT_MIN) -> str | None:
-    """`color` made lighter (on a dark surface) or darker (on a light one) while KEEPING its hue and its saturation, until it reads on `bg`; None when it cannot.
+    """`color` را (روی سطحِ تیره روشن‌تر، روی روشن تیره‌تر) می‌کند با حفظِ رنگ‌مایه و اشباعش.
+
+    `color` made lighter (on a dark surface) or darker (on a light one) while KEEPING its hue and its saturation, until it reads on `bg`; None when it cannot.
     Mixing toward white (`accent_on`) turns a teal into a washed-out grey; this keeps it a teal, only brighter - what a highlight should be."""
     import colorsys
 

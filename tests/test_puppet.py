@@ -149,7 +149,9 @@ def test_blinks_are_deterministic_and_short():
 # ------------------------------------------------------------------ lip-sync
 
 def speech_like_wav(path, pattern=((0.0, 0.5, 0.0), (0.5, 1.5, 0.5), (1.5, 2.0, 0.0), (2.0, 3.0, 0.9)), rate=16000):
-    """Silence, a quiet vowel, silence, a loud vowel."""
+    """سکوت، یک واکهٔ آرام، سکوت، یک واکهٔ بلند.
+
+    Silence, a quiet vowel, silence, a loud vowel."""
     total = max(e for _, e, _ in pattern)
     frames = bytearray()
     for i in range(int(total * rate)):
@@ -180,7 +182,9 @@ def test_amplitude_mouth_follows_loudness(tmp_path):
 
 
 def fake_rhubarb(tmp_path: Path, cues: list, fail: bool = False) -> str:
-    """A stand-in `rhubarb` executable that follows its command line: -o <json file>, last argument = audio."""
+    """یک فایلِ اجراییِ `rhubarb`ِ جانشین که از خطِ فرمانش پیروی می‌کند.
+
+    A stand-in `rhubarb` executable that follows its command line: -o <json file>, last argument = audio."""
     script = tmp_path / "fake_rhubarb.py"
     script.write_text(
         "import sys, json\n"

@@ -45,7 +45,9 @@ def captions_catalogue(request):
 
 @api_view(["GET"])
 def captions_previews(request):
-    """Pictures of every preset for a page (or an episode: its series look): `?page=<id>` or `?episode=<id>`, `&shape=vertical|landscape`, `&zone=<key>`."""
+    """تصویرِ هر پریستِ زیرنویس برای یک صفحه (یا یک قسمت).
+
+    Pictures of every preset for a page (or an episode: its series look): `?page=<id>` or `?episode=<id>`, `&shape=vertical|landscape`, `&zone=<key>`."""
     q = request.query_params
     shape = q.get("shape") if q.get("shape") in caption_previews.SHAPES else "vertical"
     zone = q.get("zone") if q.get("zone") in safezones.KEYS else safezones.AUTO

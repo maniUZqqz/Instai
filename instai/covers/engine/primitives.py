@@ -59,7 +59,9 @@ def _apply_stops(t: np.ndarray, stops) -> np.ndarray:
 
 
 def gradient(size: tuple[int, int], stops, angle: float = 90.0) -> Image.Image:
-    """Linear gradient. ``angle`` is the direction of travel: 0 = left to right, 90 = top to bottom (y points down)."""
+    """گرادیانِ خطی؛ `angle` جهتِ حرکت است.
+
+    Linear gradient. ``angle`` is the direction of travel: 0 = left to right, 90 = top to bottom (y points down)."""
     w, h = size
     a = math.radians(angle)
     dx, dy = math.cos(a), math.sin(a)
@@ -73,7 +75,9 @@ def gradient(size: tuple[int, int], stops, angle: float = 90.0) -> Image.Image:
 
 
 def radial(size: tuple[int, int], center: tuple[float, float], radius: float, stops) -> Image.Image:
-    """Radial gradient; ``center`` and ``radius`` in pixels (t=1 at the radius)."""
+    """گرادیانِ شعاعی؛ `center` و `radius` به پیکسل (t=1 در شعاع).
+
+    Radial gradient; ``center`` and ``radius`` in pixels (t=1 at the radius)."""
     w, h = size
     xs = (np.arange(w, dtype=np.float32) - center[0])[None, :]
     ys = (np.arange(h, dtype=np.float32) - center[1])[:, None]
@@ -83,7 +87,9 @@ def radial(size: tuple[int, int], center: tuple[float, float], radius: float, st
 
 def glow_blob(size: tuple[int, int], center: tuple[float, float], radius: float, color: str, strength: float = 0.8,
               power: float = 1.8) -> Image.Image:
-    """Soft light blob (RGBA): one colour, alpha falls smoothly from the centre to the edge."""
+    """لکهٔ نورِ نرم (RGBA).
+
+    Soft light blob (RGBA): one colour, alpha falls smoothly from the centre to the edge."""
     w, h = size
     xs = (np.arange(w, dtype=np.float32) - center[0])[None, :]
     ys = (np.arange(h, dtype=np.float32) - center[1])[:, None]
@@ -97,7 +103,9 @@ def glow_blob(size: tuple[int, int], center: tuple[float, float], radius: float,
 
 def rays(size: tuple[int, int], center: tuple[float, float], n: int, color: str, alpha: float = 0.18, rot: float = 0.0,
          fade: float = 1.0) -> Image.Image:
-    """Sun rays (RGBA): n alternating wedges that fade softly towards the edge."""
+    """پرتوهای خورشید (RGBA): n گوهٔ متناوب که آرام به سمتِ لبه محو می‌شوند.
+
+    Sun rays (RGBA): n alternating wedges that fade softly towards the edge."""
     w, h = size
     xs = (np.arange(w, dtype=np.float32) - center[0])[None, :]
     ys = (np.arange(h, dtype=np.float32) - center[1])[:, None]
@@ -114,7 +122,9 @@ def rays(size: tuple[int, int], center: tuple[float, float], n: int, color: str,
 
 def halftone(size: tuple[int, int], color: str, alpha: float = 0.25, spacing: float = 18.0, angle: float = 30.0,
              direction: float | None = 90.0, floor_amp: float = 0.12, ceil_amp: float = 0.48) -> Image.Image:
-    """Halftone dots (RGBA). ``direction``: the direction in which the dots grow (None = uniform)."""
+    """نقطه‌های هافتون (RGBA).
+
+    Halftone dots (RGBA). ``direction``: the direction in which the dots grow (None = uniform)."""
     w, h = size
     xs = np.arange(w, dtype=np.float32)[None, :]
     ys = np.arange(h, dtype=np.float32)[:, None]
@@ -151,7 +161,9 @@ def stripes(size: tuple[int, int], color: str, alpha: float = 0.1, width: float 
 
 
 def grain(img: Image.Image, amount: float = 0.05, seed: int = 1) -> Image.Image:
-    """Film grain over an RGB picture (additive, no colour shift)."""
+    """دانهٔ فیلم روی تصویرِ RGB (جمعی، بدونِ جابه‌جاییِ رنگ).
+
+    Film grain over an RGB picture (additive, no colour shift)."""
     rng = np.random.default_rng(seed)
     a = np.asarray(img.convert("RGB"), dtype=np.float32)
     n = rng.normal(0.0, amount * 255.0, a.shape[:2]).astype(np.float32)[..., None]
@@ -169,7 +181,9 @@ def vignette(img: Image.Image, strength: float = 0.45, power: float = 2.2) -> Im
 
 
 def edge_ramp(size: tuple[int, int], side: str, extent: float, start: float = 0.0, power: float = 1.0) -> Image.Image:
-    """L mask that starts at alpha 255 on ``side`` (top/bottom/left/right) and falls to 0 after ``extent`` (a fraction of the dimension)."""
+    """ماسکِ L که از آلفای ۲۵۵ در `side` (بالا/پایین/چپ/راست) شروع و بعد از `extent` به ۰ می‌رسد.
+
+    L mask that starts at alpha 255 on ``side`` (top/bottom/left/right) and falls to 0 after ``extent`` (a fraction of the dimension)."""
     w, h = size
     if side in ("top", "bottom"):
         t = (np.arange(h, dtype=np.float32) / max(1.0, h - 1))[:, None] * np.ones((1, w), dtype=np.float32)
@@ -186,7 +200,9 @@ def edge_ramp(size: tuple[int, int], side: str, extent: float, start: float = 0.
 # ───────────────────────────── crop and size
 
 def cover(img: Image.Image, size: tuple[int, int], focus: tuple[float, float] = (0.5, 0.5)) -> Image.Image:
-    """Fill ``size`` completely with a crop (like CSS object-fit: cover)."""
+    """`size` را کامل با یک برش پر می‌کند (مثلِ object-fit: cover در CSS).
+
+    Fill ``size`` completely with a crop (like CSS object-fit: cover)."""
     w, h = size
     iw, ih = img.size
     s = max(w / iw, h / ih)
@@ -223,7 +239,9 @@ def crop_to_alpha(img: Image.Image, pad: int = 0) -> Image.Image:
 
 
 def has_cutout(img: Image.Image, min_clear: float = 0.04) -> bool:
-    """Does the picture really have a transparent background (not merely a fully opaque alpha channel)?"""
+    """آیا تصویر واقعاً پس‌زمینهٔ شفاف دارد (نه فقط کانالِ آلفای کاملاً کدر)؟
+
+    Does the picture really have a transparent background (not merely a fully opaque alpha channel)?"""
     if img.mode != "RGBA":
         return False
     a = np.asarray(img.getchannel("A"))
@@ -231,7 +249,9 @@ def has_cutout(img: Image.Image, min_clear: float = 0.04) -> bool:
 
 
 def is_blank(img: Image.Image, edge_frac: float = 0.006, step: float = 10.0) -> bool:
-    """A picture "without a subject": a flat colour, a plain gradient or a low-detail decorative background (like a placeholder picture that is only a gradient with a few
+    """تصویرِ «بدونِ سوژه».
+
+    A picture "without a subject": a flat colour, a plain gradient or a low-detail decorative background (like a placeholder picture that is only a gradient with a few
     faint stripes and no object in it).
 
     Two measures on a small copy:
@@ -253,7 +273,9 @@ def is_blank(img: Image.Image, edge_frac: float = 0.006, step: float = 10.0) -> 
 # ───────────────────────────── masks and shapes
 
 def aa_mask(size: tuple[int, int], draw_fn, ss: int = 3) -> Image.Image:
-    """L mask with a smooth edge: ``draw_fn(draw, k)`` draws on a canvas k times larger (supersampling)."""
+    """ماسکِ L با لبهٔ نرم.
+
+    L mask with a smooth edge: ``draw_fn(draw, k)`` draws on a canvas k times larger (supersampling)."""
     w, h = size
     big = Image.new("L", (max(1, w * ss), max(1, h * ss)), 0)
     draw_fn(ImageDraw.Draw(big), ss)
@@ -281,7 +303,9 @@ def star_points(cx: float, cy: float, r_out: float, r_in: float, n: int, rot: fl
 
 
 def dilate(mask: Image.Image, px: float) -> Image.Image:
-    """Grow an L mask by px pixels (circular)."""
+    """ماسکِ L را به‌اندازهٔ px پیکسل (دایره‌ای) پهن می‌کند.
+
+    Grow an L mask by px pixels (circular)."""
     px = int(round(px))
     if px <= 0:
         return mask
@@ -315,7 +339,9 @@ def blur_alpha(mask: Image.Image, r: float) -> Image.Image:
 def stylized(mask: Image.Image, fill: str | Image.Image | None, outline: str | None = None, ow: float = 0.0,
              shadow: tuple[float, float, float, str, float] | None = None, glow: tuple[str, float, float] | None = None
              ) -> tuple[Image.Image, tuple[int, int]]:
-    """L mask -> (RGBA picture with outline/shadow/glow, the offset the padding added).
+    """ماسکِ L ⇐ (تصویرِ RGBA با دورخط/سایه/درخشش، جابه‌جاییِ حاشیهٔ افزوده).
+
+    L mask -> (RGBA picture with outline/shadow/glow, the offset the padding added).
 
     shadow = (dx, dy, blur, color, opacity)  ·  glow = (color, radius, strength)
     The picture is the mask size plus the padding; the offset is that padding (to align it again)."""
@@ -353,7 +379,9 @@ def stylized(mask: Image.Image, fill: str | Image.Image | None, outline: str | N
 
 def sticker(img: Image.Image, ow: float, outline: str = "#ffffff", shadow: tuple[float, float, float, str, float] | None = None,
             glow: tuple[str, float, float] | None = None, rim: str | None = None) -> tuple[Image.Image, tuple[int, int]]:
-    """Make an RGBA (a cut-out subject) sticker-like: wide outline + shadow/glow. -> (picture, offset of the padding)."""
+    """یک RGBA (سوژهٔ برش‌خورده) را استیکرمانند می‌کند: دورخطِ پهن + سایه/درخشش.
+
+    Make an RGBA (a cut-out subject) sticker-like: wide outline + shadow/glow. -> (picture, offset of the padding)."""
     img = img.convert("RGBA")
     a = img.getchannel("A")
     reach = ow + (glow[1] * 2.5 if glow else 0)
@@ -414,7 +442,9 @@ def tint_duotone(img: Image.Image, dark: str, light: str, strength: float = 1.0)
 
 
 def grade_teal_orange(img: Image.Image, strength: float = 0.5) -> Image.Image:
-    """Cinematic grade: shadows to teal, highlights to warm orange."""
+    """رنگ‌بندیِ سینمایی: سایه‌ها به فیروزه‌ای، روشن‌ها به نارنجیِ گرم.
+
+    Cinematic grade: shadows to teal, highlights to warm orange."""
     a = np.asarray(img.convert("RGB"), dtype=np.float32) / 255.0
     lum = (a[..., 0] * 0.3 + a[..., 1] * 0.59 + a[..., 2] * 0.11)[..., None]
     teal = np.array([0.05, 0.38, 0.45], dtype=np.float32)
@@ -447,7 +477,9 @@ def darken(img: Image.Image, amount: float, color: str = "#000000") -> Image.Ima
 
 @dataclass
 class Composer:
-    """An RGB canvas that places layers on top of each other in order and keeps one report row per layer (name, kind, real box).
+    """بومِ RGB که لایه‌ها را به ترتیب روی هم می‌گذارد و برای هر لایه یک ردیفِ گزارش (نام، نوع، جعبهٔ واقعی) نگه می‌دارد.
+
+    An RGB canvas that places layers on top of each other in order and keeps one report row per layer (name, kind, real box).
 
     ``keep=True`` -> every layer (cropped to its box) is kept for a layered export."""
     size: tuple[int, int]
@@ -462,7 +494,9 @@ class Composer:
 
     def add(self, name: str, kind: str, img: Image.Image, xy: tuple[int, int] = (0, 0), *, blend: str = "normal",
             opacity: float = 1.0, record: bool = True) -> tuple[int, int, int, int] | None:
-        """Place a layer. -> the real box of the visible pixels (x0,y0,x1,y1) on the canvas, or None when nothing is visible."""
+        """یک لایه می‌گذارد؛ جعبهٔ واقعیِ پیکسل‌های دیدنی `(x0,y0,x1,y1)` یا None اگر چیزی دیده نشود.
+
+        Place a layer. -> the real box of the visible pixels (x0,y0,x1,y1) on the canvas, or None when nothing is visible."""
         img = img if img.mode in ("RGB", "RGBA") else img.convert("RGBA")
         x, y = int(round(xy[0])), int(round(xy[1]))
         W, H = self.size
@@ -515,5 +549,7 @@ class Composer:
         self.canvas.paste(Image.fromarray(np.clip(out * 255.0 + 0.5, 0, 255).astype(np.uint8)), (box[0], box[1]))
 
     def replace(self, img: Image.Image) -> None:
-        """Replace the whole canvas (like film grain or a vignette that sits on everything)."""
+        """کلِ بوم را جایگزین می‌کند (مثلِ دانهٔ فیلم یا vignette که روی همه‌چیز می‌نشیند).
+
+        Replace the whole canvas (like film grain or a vignette that sits on everything)."""
         self.canvas = img.convert("RGB") if img.size == self.size else img.convert("RGB").resize(self.size)

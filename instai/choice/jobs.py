@@ -69,7 +69,9 @@ def _graph_from(posts: list[dict]) -> dict:
 
 
 def _fallback(story: ChoiceStory, meta: dict, why: dict) -> tuple[dict, dict, bool]:
-    """No usable model answer: the hand-written story of this genre when there is one (Persian), else the deterministic skeleton."""
+    """جوابِ قابل‌استفاده‌ای از مدل نیست؛ جایگزینِ بدونِ مدل.
+
+    No usable model answer: the hand-written story of this genre when there is one (Persian), else the deterministic skeleton."""
     tpl = story_templates.for_genre(story.genre) if story.language == "fa" else None
     if tpl is not None:
         from instai.identity import cast

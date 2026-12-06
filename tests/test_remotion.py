@@ -66,7 +66,9 @@ def test_the_catalog_the_api_and_the_files_agree():
 
 
 def test_every_animation_style_of_the_library_has_its_own_motion():
-    """The ten ways a style can move (instai/styles/schema.py ANIMATIONS) each have a motion personality in remotion/src/kit/motion.ts."""
+    """ده شیوهٔ حرکتِ یک سبک (`instai/styles/schema.py` ANIMATIONS) هرکدام شخصیتِ حرکتی در remotion/ دارند.
+
+    The ten ways a style can move (instai/styles/schema.py ANIMATIONS) each have a motion personality in remotion/src/kit/motion.ts."""
     from instai.styles import schema
 
     motion = (REMOTION / "src" / "kit" / "motion.ts").read_text(encoding="utf-8")
@@ -98,7 +100,9 @@ def _looks_table() -> tuple[dict[str, str], set[str], str]:
 
 
 def test_every_motif_of_the_library_has_a_drawn_look_or_is_plain_on_purpose():
-    """Review of 0.10.0: Pixel Art was not pixelated, the Chalkboard had no chalk, Stained Glass no glass, Glassmorphism no frosted card - eight named styles shared one circle
+    """بازبینیِ ۰٫۱۰٫۰: Pixel Art پیکسلی نبود، Chalkboard گچ نداشت، Stained Glass شیشه نداشت؛ هر نقشمایه یا ظاهرِ کشیده دارد یا عمداً ساده است.
+
+    Review of 0.10.0: Pixel Art was not pixelated, the Chalkboard had no chalk, Stained Glass no glass, Glassmorphism no frosted card - eight named styles shared one circle
     backdrop in different colours. Each style's `motif` (the word that picks its swatch) now selects a drawn surface in remotion/src/kit/Look.tsx."""
     from instai.styles.builtin_styles import BUILTIN_STYLES
 
@@ -135,7 +139,9 @@ def test_the_kit_carries_the_motif_and_the_stage_draws_the_look():
 
 
 def test_an_emphasised_word_reads_on_a_light_background():
-    """Review of 0.10.0: the starred word of KineticText under minimal_bw_essay was grey on light grey. Words are small text: they need 4.5:1, not the 3:1 of big shapes."""
+    """بازبینیِ ۰٫۱۰٫۰: واژهٔ ستاره‌دارِ KineticText زیرِ minimal_bw_essay خاکستری روی خاکستریِ روشن بود.
+
+    Review of 0.10.0: the starred word of KineticText under minimal_bw_essay was grey on light grey. Words are small text: they need 4.5:1, not the 3:1 of big shapes."""
     text = (REMOTION / "src" / "compositions" / "KineticText.tsx").read_text(encoding="utf-8")
     assert "accentOn(p.background, p.accent, 4.5)" in text
     assert "min = 3" in (REMOTION / "src" / "kit" / "theme.ts").read_text(encoding="utf-8")
@@ -414,7 +420,9 @@ def test_the_job_kinds_have_their_titles(api):
 
 @pytest.fixture
 def box(tmp_path, monkeypatch):
-    """A fake PC: its own data / tools folders and no Node.js of its own."""
+    """یک رایانهٔ ساختگی: پوشه‌های data / tools خودش و بدونِ Node.jsِ خودش.
+
+    A fake PC: its own data / tools folders and no Node.js of its own."""
     monkeypatch.setenv("INSTAI_DATA_DIR", str(tmp_path / "data"))
     monkeypatch.setenv("INSTAI_TOOLS_DIR", str(tmp_path / "tools"))
     monkeypatch.setenv("INSTAI_SETUP_FAST", "1")
@@ -605,7 +613,9 @@ def _folders(box: Path) -> dict:
 
 
 def test_the_whole_setup_end_to_end_with_stand_ins(box, monkeypatch, tmp_path):
-    """Node.js (portable zip) -> npm packages -> browser -> proof: the status file the page reads says ready, and a second run changes nothing."""
+    """Node.js (zip قابل‌حمل) ⇐ بسته‌های npm ⇐ مرورگر ⇐ اثبات، با جانشین‌ها.
+
+    Node.js (portable zip) -> npm packages -> browser -> proof: the status file the page reads says ready, and a second run changes nothing."""
     data = node_zip()
     m = Mirror({"/n.zip": data})
     edge = tmp_path / "Edge" / "msedge.exe"

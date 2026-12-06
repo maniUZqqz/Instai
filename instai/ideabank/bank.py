@@ -37,7 +37,9 @@ def _s(v: Any, limit: int = 2000) -> str:
 
 
 def normalize(data: dict | None) -> dict:
-    """A complete, safe idea dict: unknown keys dropped, enums clamped, style keys that do not exist removed."""
+    """دیکشنریِ کاملِ بی‌خطرِ یک ایده.
+
+    A complete, safe idea dict: unknown keys dropped, enums clamped, style keys that do not exist removed."""
     d = data or {}
     out: dict[str, Any] = {}
     for k, default in FIELDS.items():
@@ -193,7 +195,9 @@ def list_ideas(*, q: str = "", category: str = "", tag: str = "", fmt: str = "",
 
 
 def facets(rows: list[dict] | None = None) -> dict:
-    """Counts for the filter chips: categories (in the owner's order), formats and the most used tags."""
+    """شمارش‌ها برای چیپ‌های فیلتر.
+
+    Counts for the filter chips: categories (in the owner's order), formats and the most used tags."""
     rows = all_ideas() if rows is None else rows
     rows = [r for r in rows if not r["hidden"]]
     cats = [{"key": k, "fa": v["fa"], "en": v["en"], "count": sum(1 for r in rows if r["category"] == k)} for k, v in sorted(CATEGORIES.items(), key=lambda kv: kv[1]["order"])]
@@ -285,7 +289,9 @@ def set_mark(key: str, *, favorite: bool | None = None, hidden: bool | None = No
 
 
 def add_generated(items: list[dict], category: str) -> list[dict]:
-    """Save ideas written by the model as the owner's ideas (origin 'generated'); an idea whose title already exists is skipped."""
+    """ایده‌های نوشته‌شده توسطِ مدل را به‌عنوانِ ایدهٔ مالک ذخیره می‌کند (منشأ «generated»).
+
+    Save ideas written by the model as the owner's ideas (origin 'generated'); an idea whose title already exists is skipped."""
     have = {(i["title_en"].lower(), i["title_fa"]) for i in all_ideas()}
     made = []
     for it in items:
@@ -313,7 +319,9 @@ def _format_of(kind: str | None, category: str) -> str:
 # ------------------------------------------------------------------ start a project
 
 def start_project(key: str, data: dict) -> dict:
-    """Create the series (and the page when none is given) for an idea, with the look chosen once for the whole project.
+    """برای یک ایده سریال (و صفحه اگر داده نشده) می‌سازد، با ظاهری که یک بار برای کلِ پروژه انتخاب شده.
+
+    Create the series (and the page when none is given) for an idea, with the look chosen once for the whole project.
 
     data: page_id | page_name, language (fa|en), style_key, theme_key (optional), episodes, title. Returns {page_id, series_id, series_url}."""
     from instai.pages.models import ContentPage
@@ -395,7 +403,9 @@ def seed_development(series, idea: dict, lang: str) -> None:
 
 
 def start_idea_of(series) -> dict | None:
-    """The bank idea a series was started from (shown at the top of its development room), or None."""
+    """ایدهٔ بانکی که سریال از آن شروع شده (بالای اتاقِ توسعه نشان داده می‌شود) یا None.
+
+    The bank idea a series was started from (shown at the top of its development room), or None."""
     use = IdeaUse.objects.filter(series=series).order_by("id").first()
     idea = get_idea(use.key) if use else None
     if not idea:

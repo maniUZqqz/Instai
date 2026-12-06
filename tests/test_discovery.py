@@ -47,7 +47,9 @@ def venv(base: Path, name: str, home: Path, marker: bool = True) -> Path:
 
 @pytest.fixture
 def owner_pc(tmp_path):
-    """The owner's layout (user QQz): Desktop\\N\\ComfyUI_windows_portable and Desktop\\N\\Main V4\\processing-server, plus
+    """چینشِ رایانهٔ مالک (کاربر QQz).
+
+    The owner's layout (user QQz): Desktop\\N\\ComfyUI_windows_portable and Desktop\\N\\Main V4\\processing-server, plus
     %USERPROFILE%\\NMarketing-data where NMarketing is moving its heavy data."""
     user = tmp_path / "Users" / "QQz"
     desk = user / "Desktop"
@@ -214,7 +216,9 @@ def test_registry_matching_features_and_wiring(owner_pc, monkeypatch, api):
 
 
 def test_workflow_names_follow_what_comfyui_lists(owner_pc):
-    """Sub-folders, letter case and aliases: availability and the queued graph both use ComfyUI's own names."""
+    """زیرپوشه‌ها، حروفِ بزرگ/کوچک و نام‌های دیگر از آنچه ComfyUI فهرست می‌کند پیروی می‌کنند.
+
+    Sub-folders, letter case and aliases: availability and the queued graph both use ComfyUI's own names."""
     from instai.providers.comfy.workflows import adapt_graph, get_workflow, match_model, workflow_availability
 
     lo = "wan\\" + WAN_LO
@@ -278,7 +282,9 @@ def test_launcher_runs_the_bat_line_without_a_browser(owner_pc, monkeypatch):
 
 
 def test_launcher_starts_comfyui_when_a_task_needs_it(monkeypatch):
-    """ensure_running: nothing answers -> start the found ComfyUI -> wait until it answers (a fake server stands in)."""
+    """`ensure_running`: چیزی جواب نمی‌دهد ⇐ ComfyUIِ پیداشده شروع می‌شود ⇐ تا جواب‌دادن صبر می‌کند (یک سرورِ جعلی جایش را می‌گیرد).
+
+    ensure_running: nothing answers -> start the found ComfyUI -> wait until it answers (a fake server stands in)."""
     from instai.core import settings_store
     from instai.providers.comfy import launcher
 

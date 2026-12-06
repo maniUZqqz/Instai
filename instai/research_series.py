@@ -172,7 +172,9 @@ _WIKI_WANTED = ("plot", "premise", "synopsis", "story", "summary", "setting", "c
 
 
 def wiki_sections(text: str, limit: int = 9000) -> str:
-    """From a plain-text MediaWiki extract keep the lead plus the sections a writer needs (plot, premise, characters...), up to `limit` chars."""
+    """از یک خروجیِ متنِ سادهٔ MediaWiki مقدمه و بخش‌هایی که نویسنده لازم دارد (داستان، فرضیه، شخصیت‌ها ...) نگه می‌دارد.
+
+    From a plain-text MediaWiki extract keep the lead plus the sections a writer needs (plot, premise, characters...), up to `limit` chars."""
     parts = re.split(r"\n(={2,}[^=\n]+={2,})\n", "\n" + (text or ""))
     keep = [parts[0].strip()] if parts[0].strip() else []
     for i in range(1, len(parts) - 1, 2):
@@ -220,7 +222,9 @@ def _fandom_api(wiki: str) -> str:
 
 
 def fandom_wikitext_to_text(w: str, limit: int = 9000) -> str:
-    """Crude wikitext -> plain text: drop references, templates, files and link markup."""
+    """wikitextِ Fandom ⇐ متنِ ساده (خام).
+
+    Crude wikitext -> plain text: drop references, templates, files and link markup."""
     w = re.sub(r"<ref[^>]*>.*?</ref>|<ref[^>]*/>|<!--.*?-->", "", w or "", flags=re.S)
     for _ in range(4):  # nested templates
         w = re.sub(r"\{\{[^{}]*\}\}", "", w)
@@ -295,7 +299,9 @@ def _rank(cands: list[dict], query: str) -> list[dict]:
 
 
 def search_series(query: str, providers: list[str] | None = None, language: str = "en", fandom_wiki: str = "", limit: int = 6) -> dict:
-    """{candidates, errors: [{provider, message}], tried}. Never raises: failures are reported so the UI can say what went wrong."""
+    """`{candidates, errors: [{provider, message}], tried}` جست‌وجوی سریال.
+
+    {candidates, errors: [{provider, message}], tried}. Never raises: failures are reported so the UI can say what went wrong."""
     query = (query or "").strip()
     providers = [p for p in (providers or DEFAULT_PROVIDERS) if p in ALL_PROVIDERS] or list(DEFAULT_PROVIDERS)
     if not query:
@@ -325,7 +331,9 @@ def search_series(query: str, providers: list[str] | None = None, language: str 
 
 
 def fetch_material(cand: dict, language: str = "en", extra_wikipedia: bool = True, fandom_wiki: str = "") -> dict:
-    """Canon material of ONE chosen candidate: {material: [{title, url, publisher, extract, verified}], errors}. Wikipedia is added for plot text."""
+    """مادهٔ مرجعِ یک نامزدِ انتخاب‌شده.
+
+    Canon material of ONE chosen candidate: {material: [{title, url, publisher, extract, verified}], errors}. Wikipedia is added for plot text."""
     out: list[dict] = []
     errors: list[str] = []
 

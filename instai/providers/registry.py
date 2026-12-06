@@ -53,7 +53,9 @@ def get_text_provider(name: str | None = None) -> TextProvider:
 
 @contextlib.contextmanager
 def use_provider(provider: TextProvider):
-    """Tests: force one provider instance (e.g. FakeProvider(fail_first=2)) for everything in the block."""
+    """آزمون‌ها: یک نمونهٔ ارائه‌دهنده را اجباری می‌کند.
+
+    Tests: force one provider instance (e.g. FakeProvider(fail_first=2)) for everything in the block."""
     global _OVERRIDE
     prev, _OVERRIDE = _OVERRIDE, provider
     try:
@@ -72,7 +74,9 @@ _DESCRIBE_CACHE: dict = {"at": 0.0, "key": None, "value": None}
 
 
 def describe_text_providers() -> list[dict]:
-    """Provider list with live health (cached 8 s: health checks of a missing local service are slow to fail).
+    """فهرستِ ارائه‌دهنده‌ها با سلامتِ زنده (۸ ثانیه کش).
+
+    Provider list with live health (cached 8 s: health checks of a missing local service are slow to fail).
     In the light server mode no provider is asked at all: every row says «not here» and the sentence of the mode."""
     import time
 

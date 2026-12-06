@@ -16,7 +16,9 @@ type Group = (typeof GROUPS)[number]
 
 const TONE: Record<CuratedPackage['commercial'], Tone> = { yes: 'ok', conditional: 'warn', unknown: 'warn', no: 'err' }
 
-/** The curated, verified model library for the RTX 3060: every package lists its exact files (repository, commit, path, size, sha256,
+/**
+ * کتابخانهٔ مدل‌های برگزیده و راستی‌آزمایی‌شده برای RTX 3060؛ هر بسته فایل‌های دقیقش را فهرست می‌کند (مخزن، commit، مسیر، اندازه، sha256، پوشهٔ مقصد).
+ * The curated, verified model library for the RTX 3060: every package lists its exact files (repository, commit, path, size, sha256,
  *  destination folder, mirror) and what is already on the PC (de-duplicated). Non-commercial / unclear licences are never selected by
  *  default and need a separate confirmation. */
 export function CuratedLibrary({ cat, onAdded }: { cat: Catalog; onAdded: () => void }) {

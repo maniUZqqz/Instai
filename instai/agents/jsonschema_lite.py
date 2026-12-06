@@ -32,7 +32,9 @@ def _types(schema: dict) -> list[str]:
 
 
 def validate(data: Any, schema: dict, path: str = "$") -> list[str]:
-    """Return a list of human-readable problems ([] means valid)."""
+    """فهرستِ مشکل‌های قابل‌خواندن را برمی‌گرداند (`[]` یعنی معتبر).
+
+    Return a list of human-readable problems ([] means valid)."""
     errs: list[str] = []
     types = _types(schema)
     if types and not any(_is_type(data, t) for t in types):
@@ -73,7 +75,9 @@ def validate(data: Any, schema: dict, path: str = "$") -> list[str]:
 
 
 def repair(data: Any, schema: dict) -> Any:
-    """Fix what can be fixed without asking the model again: wrong scalar types, unknown fields, over-long lists,
+    """آنچه بدونِ پرسیدنِ دوبارهٔ مدل می‌شود درست کرد را درست می‌کند.
+
+    Fix what can be fixed without asking the model again: wrong scalar types, unknown fields, over-long lists,
     out-of-range numbers, a lone value where a list is expected. Never invents content for required fields."""
     types = _types(schema)
     if isinstance(data, str) and "integer" in types:

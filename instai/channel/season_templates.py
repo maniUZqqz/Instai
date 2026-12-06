@@ -150,7 +150,9 @@ def for_genre(genre: str) -> dict | None:
 
 
 def plan_of(template: dict) -> dict:
-    """The template as a season-planner answer that `services.apply_season_plan` accepts."""
+    """قالب به‌صورتِ پاسخِ برنامه‌ریزِ فصل که `services.apply_season_plan` می‌پذیرد.
+
+    The template as a season-planner answer that `services.apply_season_plan` accepts."""
     rows = copy.deepcopy(template["episodes"])
     for r in rows:
         r["runtime_sec"] = template["runtime_sec"]

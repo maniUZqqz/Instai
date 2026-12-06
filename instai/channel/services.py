@@ -107,7 +107,9 @@ def apply_season_plan(ch: Channel, plan: dict) -> Channel:
 # ------------------------------------------------------------------ ready-made seasons
 
 def apply_template(ch: Channel, key: str) -> Channel:
-    """Fill the channel from a ready-made season: genre, runtime, the recurring cast (characters created on the page, stick identity drawn and locked), the season slate."""
+    """کانال را از یک فصلِ آماده پر می‌کند.
+
+    Fill the channel from a ready-made season: genre, runtime, the recurring cast (characters created on the page, stick identity drawn and locked), the season slate."""
     from instai.identity import cast
 
     tpl = season_templates.get(key)
@@ -153,7 +155,9 @@ def revoke(ch: Channel) -> Channel:
 
 
 def beats_for_row(ch: Channel, row: dict) -> list[dict]:
-    """The beat sheet of one episode from the genre template and the slate row (hook, escalation, twist, cliffhanger), so the ladder starts from the plan."""
+    """برگهٔ بیت‌های یک قسمت از قالبِ ژانر و ردیفِ برنامه (قلاب، اوج‌گیری، پیچش، کلیف‌هنگر).
+
+    The beat sheet of one episode from the genre template and the slate row (hook, escalation, twist, cliffhanger), so the ladder starts from the plan."""
     texts = {"hook": row.get("hook", ""), "setup": row.get("logline", ""), "escalation": row.get("escalation", ""), "twist": row.get("twist", ""),
              "crisis": row.get("escalation", ""), "cliffhanger": row.get("cliffhanger", "")}
     runtime = int(row.get("runtime_sec") or ch.runtime_sec)
@@ -167,7 +171,9 @@ def beats_for_row(ch: Channel, row: dict) -> list[dict]:
 
 @transaction.atomic
 def write_episodes(ch: Channel) -> Channel:
-    """Write the approved slate into the series' episodes (new ones are created, existing ones keep their work) and start each episode's beat sheet from the plan."""
+    """برنامهٔ تأییدشده را در قسمت‌های سریال می‌نویسد (تازه‌ها ساخته می‌شوند و قسمت‌های موجود کارشان را نگه می‌دارند).
+
+    Write the approved slate into the series' episodes (new ones are created, existing ones keep their work) and start each episode's beat sheet from the plan."""
     if ch.status != "approved":
         raise _bad("not_ready", "ابتدا برنامهٔ فصل را تأیید کنید.", "Approve the season plan first.")
     series = ch.series
@@ -199,7 +205,9 @@ def write_episodes(ch: Channel) -> Channel:
 
 
 def script_context(series: Series, episode_number: int | None = None) -> dict | None:
-    """What the scriptwriter must know about the channel format (None when the series is not a channel)."""
+    """آنچه فیلم‌نامه‌نویس باید دربارهٔ قالبِ کانال بداند (None اگر سریال کانال نیست).
+
+    What the scriptwriter must know about the channel format (None when the series is not a channel)."""
     ch = Channel.objects.filter(series=series).first()
     if ch is None:
         return None

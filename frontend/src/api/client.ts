@@ -3,11 +3,15 @@
  */
 import { currentLang, translate } from '../i18n'
 
-/** Error from the API (`{"error": {"code", "message", "details"}}`) or from the network (`code: 'network'`). */
+/**
+ * خطای برگشتی از API (`{"error": {"code", "message", "details"}}`) یا خطای شبکه (`code: 'network'`).
+ * Error from the API (`{"error": {"code", "message", "details"}}`) or from the network (`code: 'network'`).
+ */
 export class ApiError extends Error {
   code: string
   status: number
   details: unknown
+  /** خطا را با کد (مثلاً `gpu_pc_only` یا `network`)، پیام، وضعیتِ HTTP و جزئیاتِ اختیاری می‌سازد؛ `message` همان متنِ آمادهٔ نمایش است. */
   constructor(code: string, message: string, status: number, details?: unknown) {
     super(message)
     this.code = code
@@ -58,7 +62,10 @@ export const api = {
   del: <T = void,>(path: string) => request<T>('DELETE', path),
 }
 
-/** Field names from a validation error, e.g. "name, handle" (the server text for each field is English, so only names are shown). */
+/**
+ * نامِ فیلدهای یک خطای اعتبارسنجی، مثلاً «name, handle» (متنِ سرور برای هر فیلد انگلیسی است، پس فقط نامِ فیلدها نشان داده می‌شود).
+ * Field names from a validation error, e.g. "name, handle" (the server text for each field is English, so only names are shown).
+ */
 export function detailFields(err: unknown): string {
   if (!(err instanceof ApiError) || !err.details || typeof err.details !== 'object') return ''
   const keys = Object.keys(err.details as object)

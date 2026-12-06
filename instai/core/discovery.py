@@ -111,7 +111,9 @@ def data_dir() -> str:
 # ------------------------------------------------------------------ where to look
 
 def fixed_drives() -> list[str]:
-    """Roots of local fixed disks only (C:\\, D:\\ ...). Network shares, removable and CD drives are never scanned."""
+    """فقط ریشهٔ دیسک‌های ثابتِ محلی (C:/, D:/ ...).
+
+    Roots of local fixed disks only (C:\\, D:\\ ...). Network shares, removable and CD drives are never scanned."""
     if not IS_WIN:
         return []
     try:
@@ -155,7 +157,9 @@ def defaults_enabled(env=None) -> bool:
 
 
 def scan_roots(manual=(), env=None, extra=()) -> list[list[tuple[str, int]]]:
-    """Groups of (folder, depth), most likely first; each group is searched completely before the next one starts, so a slow
+    """گروه‌هایی از `(پوشه، عمق)`، محتمل‌ترین اول، برای جست‌وجوی ComfyUI و مدل‌ها.
+
+    Groups of (folder, depth), most likely first; each group is searched completely before the next one starts, so a slow
     drive can never use up the time budget before the Desktop was searched. Manual folders and INSTAI_SCAN_ROOTS always count;
     the machine's usual places only when INSTAI_SCAN_DEFAULTS is not 0. `extra` = InstAI's own folders (checked, not walked)."""
     env = os.environ if env is None else env
@@ -185,7 +189,9 @@ def scan_roots(manual=(), env=None, extra=()) -> list[list[tuple[str, int]]]:
 # ------------------------------------------------------------------ ComfyUI
 
 def parse_extra_model_paths(path: str) -> list[tuple[str, str]]:
-    """[(kind, folder)] from a ComfyUI extra_model_paths.yaml, read without a YAML library: top-level sections with `base_path`,
+    """فهرستِ `(نوع، پوشه)` از `extra_model_paths.yaml`ِ ComfyUI که بدونِ کتابخانهٔ YAML خوانده می‌شود.
+
+    [(kind, folder)] from a ComfyUI extra_model_paths.yaml, read without a YAML library: top-level sections with `base_path`,
     `kind: folder` lines and `kind: |` blocks with one folder per line. Relative folders are relative to base_path; a relative
     base_path is relative to the yaml file (as ComfyUI does)."""
     try:
@@ -238,7 +244,9 @@ def parse_extra_model_paths(path: str) -> list[tuple[str, str]]:
 
 
 def _launcher_info(bat: str) -> dict:
-    """What run_nvidia_gpu.bat starts: the python + main.py + arguments (so InstAI can start it without opening a browser tab) and
+    """آنچه `run_nvidia_gpu.bat` اجرا می‌کند (پایتون، مسیرها، پورت).
+
+    What run_nvidia_gpu.bat starts: the python + main.py + arguments (so InstAI can start it without opening a browser tab) and
     the port. Falls back to running the .bat itself."""
     info = {"bat": bat, "port": 8188, "args": [], "python": None}
     try:
@@ -262,7 +270,9 @@ def _launcher_info(bat: str) -> dict:
 
 
 def _bat_python(head: str, bat_dir: str) -> str | None:
-    """The interpreter the .bat itself uses (the first word of its main.py line, e.g. `.\\python_embeded\\python.exe`), as a real file; None when it is
+    """مفسری که خودِ .bat به کار می‌برد (واژهٔ اولِ خطِ main.py).
+
+    The interpreter the .bat itself uses (the first word of its main.py line, e.g. `.\\python_embeded\\python.exe`), as a real file; None when it is
     `python` on the PATH or cannot be resolved. Using the .bat's own python is what makes InstAI start ComfyUI exactly as the owner does."""
     m = re.match(r'^\s*(?:call\s+|start\s+(?:"[^"]*"\s+)?(?:/\w+\s+)*)?("([^"]+)"|\S+)', head, re.I)
     if not m:
@@ -290,7 +300,9 @@ def _comfy_python(root: str) -> str | None:
 
 
 def comfy_install(root: str, desktop_base: bool = False) -> dict:
-    """Facts about one ComfyUI folder (the one with main.py, or ComfyUI Desktop's base folder)."""
+    """حقایقِ یک پوشهٔ ComfyUI (پوشه‌ای که main.py دارد یا پوشهٔ پایهٔ ComfyUI Desktop).
+
+    Facts about one ComfyUI folder (the one with main.py, or ComfyUI Desktop's base folder)."""
     root = os.path.abspath(root)
     parent = os.path.dirname(root)
     launcher = None
@@ -335,7 +347,9 @@ def comfy_install(root: str, desktop_base: bool = False) -> dict:
 
 
 def index_models(model_roots: list[dict], limit: int = 20000) -> dict[str, dict]:
-    """lower-case file name -> {name, path, size, kind, listed}. `listed` is the name ComfyUI shows in its loaders (relative to the
+    """نقشهٔ «نامِ فایل با حروفِ کوچک ⇐ {name، path، size، kind، listed}».
+
+    lower-case file name -> {name, path, size, kind, listed}. `listed` is the name ComfyUI shows in its loaders (relative to the
     kind folder, sub-folders included)."""
     out: dict[str, dict] = {}
     seen_dirs: set[str] = set()
@@ -377,7 +391,9 @@ def _http_json(url: str, timeout: float):
 
 
 def comfy_api_models(url: str, timeout: float = 20.0) -> dict | None:
-    """{lower file name: the exact name ComfyUI lists} from a running ComfyUI's /object_info; None when nothing answers."""
+    """`{نامِ فایل با حروفِ کوچک: نامِ دقیقی که ComfyUI فهرست می‌کند}` از `/object_info`ِ ComfyUIِ در حالِ اجرا.
+
+    {lower file name: the exact name ComfyUI lists} from a running ComfyUI's /object_info; None when nothing answers."""
     try:
         info = _http_json(url.rstrip("/") + "/object_info", timeout)
     except Exception:  # noqa: BLE001 - not running
@@ -412,7 +428,9 @@ def _venv_python(venvs: str, name: str) -> str:
 
 
 def _venv_broken(py: str) -> str:
-    """'' when the venv's base Python still exists, else why not (venvs are not relocatable)."""
+    """رشتهٔ خالی اگر پایتونِ پایهٔ venv هنوز هست، وگرنه دلیلش (venv قابلِ جابه‌جایی نیست).
+
+    '' when the venv's base Python still exists, else why not (venvs are not relocatable)."""
     cfg = os.path.join(os.path.dirname(os.path.dirname(py)), "pyvenv.cfg")
     try:
         for line in open(cfg, encoding="utf-8", errors="replace"):
@@ -436,7 +454,9 @@ class _Found:
         self.homes: set[str] = set()
 
     def visit(self, path: str, names: set[str]) -> bool:
-        """Check one folder for the markers. Returns True when the folder is an install (no need to look inside it)."""
+        """یک پوشه را برای نشانه‌های ComfyUI/مدل بررسی می‌کند.
+
+        Check one folder for the markers. Returns True when the folder is an install (no need to look inside it)."""
         if "main.py" in names and "comfy" in names and ("custom_nodes" in names or "models" in names):
             key = _norm(path)
             if key not in self.comfy:
@@ -491,7 +511,9 @@ def _is_link(entry) -> bool:
 
 
 def walk(groups: list[list[tuple[str, int]]], found: _Found, seconds: float = SCAN_SECONDS, max_dirs: int = SCAN_MAX_DIRS) -> dict:
-    """Breadth-first over each group of roots (shallow folders first), depth-limited, without following links/junctions."""
+    """پیمایشِ سطح‌به‌سطحِ هر گروه از ریشه‌ها (پوشه‌های کم‌عمق اول)، با محدودیتِ عمق و بدونِ دنبال‌کردنِ لینک/junction.
+
+    Breadth-first over each group of roots (shallow folders first), depth-limited, without following links/junctions."""
     t0 = time.time()
     depth_seen: dict[str, int] = {}
     visited: set[str] = set()
@@ -541,7 +563,9 @@ def walk(groups: list[list[tuple[str, int]]], found: _Found, seconds: float = SC
 
 
 def _choose(cands: list[str], complete, stamp=_mtime) -> tuple[str | None, list[str]]:
-    """Complete before incomplete, then the newest (by `stamp`, e.g. the marker file's time). Returns (choice, the others)."""
+    """کامل بر ناقص مقدم است، بعد تازه‌تر (بر پایهٔ `stamp`).
+
+    Complete before incomplete, then the newest (by `stamp`, e.g. the marker file's time). Returns (choice, the others)."""
     uniq: list[str] = []
     for c in cands:
         if _norm(c) not in {_norm(u) for u in uniq}:
@@ -643,7 +667,9 @@ def ollama_result(url: str | None, env=None) -> dict:
 # ------------------------------------------------------------------ the scan
 
 def _desktop_comfy(found: _Found, env) -> None:
-    """ComfyUI Desktop (Electron app): its base folder holds models/ and custom_nodes/, the code lives inside the app."""
+    """ComfyUI Desktop (برنامهٔ Electron) را شناسایی می‌کند.
+
+    ComfyUI Desktop (Electron app): its base folder holds models/ and custom_nodes/, the code lives inside the app."""
     appdata = env.get("APPDATA", "")
     if not appdata:
         return
@@ -659,7 +685,9 @@ def _desktop_comfy(found: _Found, env) -> None:
 
 
 def choose_comfy(installs: list[dict], preferred: str = "", wanted=()) -> dict | None:
-    """The ComfyUI InstAI uses: the folder set in Settings, else the one with most of the files InstAI needs, else the newest."""
+    """ComfyUIای که InstAI به کار می‌برد: تنظیمِ مالک، وگرنه بهترینِ پیدا‌شده.
+
+    The ComfyUI InstAI uses: the folder set in Settings, else the one with most of the files InstAI needs, else the newest."""
     if not installs:
         return None
     if preferred:
@@ -760,7 +788,9 @@ def _disk_mtime() -> float:
 
 
 def get(force: bool = False, max_age: float = 900.0, disk_age: float = 6 * 3600.0, background: bool = True, **kw) -> dict:
-    """Cached scan: memory -> data/discovery.json -> a new scan. A stale memory copy is returned at once and refreshed in the
+    """اسکنِ کش‌شده: حافظه ⇐ data/discovery.json ⇐ اسکنِ تازه.
+
+    Cached scan: memory -> data/discovery.json -> a new scan. A stale memory copy is returned at once and refreshed in the
     background, so callers on a hot path never wait for the disk. A newer file written by the other process (server / worker)
     replaces the memory copy."""
     key = cache_key(kw.get("manual", ()), kw.get("comfy_url"), kw.get("ollama_url"), kw.get("preferred_comfy", ""), kw.get("extra", ()))
@@ -808,7 +838,9 @@ def _refresh_in_background(key: str, kw: dict) -> None:
 
 
 def forget() -> None:
-    """Drop the in-memory copies (tests; after a download the next call re-reads the disk or rescans)."""
+    """نسخه‌های درون‌حافظه را دور می‌ریزد (برای آزمون‌ها).
+
+    Drop the in-memory copies (tests; after a download the next call re-reads the disk or rescans)."""
     _MEM.update(value=None, key=None, at=0.0)
     _PEEK.update(at=0.0, value=None)
 
@@ -817,7 +849,9 @@ _PEEK: dict = {"at": 0.0, "value": None}
 
 
 def peek(ttl: float = 30.0) -> dict | None:
-    """The last scan of any kind, without scanning (for cheap lookups that must never wait, e.g. the ComfyUI port)."""
+    """آخرین اسکن از هر نوع، بدونِ اسکنِ تازه (برای جست‌وجوهای ارزان که هرگز نباید منتظر بمانند).
+
+    The last scan of any kind, without scanning (for cheap lookups that must never wait, e.g. the ComfyUI port)."""
     if _MEM["value"] is not None:
         return _MEM["value"]
     if time.time() - _PEEK["at"] > ttl:
@@ -839,7 +873,9 @@ def selected_comfy(d: dict | None) -> dict | None:
 
 
 def comfy_visible_files(d: dict | None) -> dict[str, dict]:
-    """lower-case name -> entry for every model file the selected ComfyUI can load (disk index + the running API's names)."""
+    """نقشهٔ «نام با حروفِ کوچک ⇐ مدخل» برای هر فایلِ مدلی که ComfyUIِ انتخاب‌شده می‌تواند بار کند (فهرستِ دیسک + نام‌های API در حالِ اجرا).
+
+    lower-case name -> entry for every model file the selected ComfyUI can load (disk index + the running API's names)."""
     c = selected_comfy(d)
     out = dict((c or {}).get("files") or {})
     api = ((d or {}).get("comfyui") or {}).get("api") or {}

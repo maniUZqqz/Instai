@@ -19,7 +19,9 @@ pytestmark = pytest.mark.django_db(transaction=True)
 
 @pytest.fixture
 def no_comfyui(monkeypatch):
-    """A real image engine is chosen, but no PC can run any ComfyUI workflow (the GPU PC is off)."""
+    """موتورِ تصویرِ واقعی انتخاب شده ولی هیچ رایانه‌ای هیچ workflowِ ComfyUI را نمی‌تواند اجرا کند (رایانهٔ GPU خاموش است).
+
+    A real image engine is chosen, but no PC can run any ComfyUI workflow (the GPU PC is off)."""
     settings_store.set_setting("image_engine", "comfyui")
     state = {"up": False}
     monkeypatch.setattr(compute, "workflow_available", lambda wid: state["up"])
@@ -104,7 +106,9 @@ def test_design_sheet_pictures_wait_for_the_gpu_pc(api, worker, no_comfyui):
 
 
 def test_the_stick_renderer_and_demo_mode_never_wait(api, worker):
-    """Nothing changes for the work that needs no ComfyUI: stick pictures are drawn by code and demo mode uses placeholders."""
+    """کاری که ComfyUI لازم ندارد (آدمک‌چوبی و حالتِ دمو) هرگز منتظر نمی‌ماند.
+
+    Nothing changes for the work that needs no ComfyUI: stick pictures are drawn by code and demo mode uses placeholders."""
     page = make_page(api)
     sid = api.post(f"/api/pages/{page['id']}/choice-stories", {"template": "prison_escape", "title": "فرار"}, format="json").json()["id"]
     api.post(f"/api/choice-stories/{sid}/approve", {}, format="json")

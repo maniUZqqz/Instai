@@ -21,7 +21,10 @@ export function activeProdJobs(ep: Episode): Job[] {
   return ep.jobs.filter((j) => isActive(j) && j.kind.startsWith('prod.'))
 }
 
-/** Estimated GPU time: preview vs final. Always labelled as an estimate and says where the numbers come from. */
+/**
+ * زمانِ تخمینیِ GPU: پیش‌نمایش در برابرِ نهایی؛ همیشه «تخمین» برچسب می‌خورد و می‌گوید عددها از کجا آمده‌اند.
+ * Estimated GPU time: preview vs final. Always labelled as an estimate and says where the numbers come from.
+ */
 export function EstimateCard({ ep, page, fold, open }: { ep: Episode; page: PageDetail | undefined; fold?: boolean; open?: boolean }) {
   const { t, f } = useI18n()
   const est = ep.estimate as EpisodeEstimate | undefined

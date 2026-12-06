@@ -22,17 +22,23 @@ _SPACES = re.compile(r"\s+")
 
 
 def en_digits(text: str) -> str:
-    """Persian and Arabic-Indic digits -> ASCII digits."""
+    """رقم‌های فارسی و عربی‌هندی ⇐ رقم‌های ASCII.
+
+    Persian and Arabic-Indic digits -> ASCII digits."""
     return (text or "").translate(_FA_TO_EN)
 
 
 def fa_digits(text) -> str:
-    """ASCII digits -> Persian digits (for text a person will read)."""
+    """رقم‌های ASCII ⇐ رقم‌های فارسی (برای متنی که آدم می‌خواند).
+
+    ASCII digits -> Persian digits (for text a person will read)."""
     return str(text if text is not None else "").translate(_EN_TO_FA)
 
 
 def normalize(text: str) -> str:
-    """A comparison form: casefolded, ASCII digits, no half-spaces or marks, Persian letters unified, single spaces."""
+    """شکلِ مقایسه: casefold، رقمِ ASCII، بدونِ نیم‌فاصله و اعراب، حروفِ فارسی یکسان و فاصله‌های تکی.
+
+    A comparison form: casefolded, ASCII digits, no half-spaces or marks, Persian letters unified, single spaces."""
     t = en_digits(text or "")
     t = _STRIP.sub("", t)
     t = t.translate(_LETTERS).translate(_PERCENT)

@@ -15,7 +15,10 @@ import type { Catalog, OpsConfig, QueueRow, When } from './types'
 
 const HHMM = /^\d{2}:\d{2}$/
 
-/** The saved defaults: download now, or only inside the night window; the window; an optional longest wait; how long the report keeps its data. */
+/**
+ * پیش‌فرض‌های ذخیره‌شده: همین حالا دانلود یا فقط در بازهٔ شب، خودِ بازه، بیشینهٔ انتظارِ اختیاری و مدتِ نگه‌داشتنِ داده‌های گزارش.
+ * The saved defaults: download now, or only inside the night window; the window; an optional longest wait; how long the report keeps its data.
+ */
 function SettingsCard({ cfg, onSaved }: { cfg: OpsConfig; onSaved: () => void }) {
   const { t } = useI18n()
   const act = useAction()
@@ -48,7 +51,10 @@ function SettingsCard({ cfg, onSaved }: { cfg: OpsConfig; onSaved: () => void })
   )
 }
 
-/** Add a download: a package (models, voices, ffmpeg ...) or an Ollama model, to this PC or the second PC, now / at a time / in the night window. */
+/**
+ * افزودنِ یک دانلود: بسته (مدل، صدا، ffmpeg ...) یا مدلِ Ollama، به این رایانه یا رایانهٔ دوم، همین حالا / در زمانی مشخص / در بازهٔ شب.
+ * Add a download: a package (models, voices, ffmpeg ...) or an Ollama model, to this PC or the second PC, now / at a time / in the night window.
+ */
 function AddCard({ cat, onAdded }: { cat: Catalog; onAdded: () => void }) {
   const { t, lang, f } = useI18n()
   const act = useAction()

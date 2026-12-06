@@ -87,7 +87,9 @@ def story_graph(request, pk):
 
 @api_view(["POST"])
 def story_ops(request, pk):
-    """One edit of the graph: add_node | remove_node | update_node | set_choice | remove_choice | renumber. Returns the story."""
+    """یک ویرایشِ گراف.
+
+    One edit of the graph: add_node | remove_node | update_node | set_choice | remove_choice | renumber. Returns the story."""
     s = _story(pk)
     d = request.data if isinstance(request.data, dict) else {}
     g, op = s.graph, d.get("op")
@@ -127,7 +129,9 @@ def story_plan(request, pk):
 
 @api_view(["POST"])
 def story_template(request, pk):
-    """Replace the story's graph with a ready-made story (the old graph stays as a version)."""
+    """گرافِ داستان را با یک داستانِ آماده عوض می‌کند (گرافِ قدیمی به‌صورتِ نسخه می‌ماند).
+
+    Replace the story's graph with a ready-made story (the old graph stays as a version)."""
     s = _story(pk)
     services.load_template(s, str(request.data.get("key") or ""))
     return Response(services.story_dict(_story(pk)))
@@ -216,7 +220,9 @@ def story_captions_text(request, pk):
 
 @api_view(["GET"])
 def story_post_preview(request, pk, nid):
-    """The finished picture of ONE post, drawn now (stick renderer) or the latest rendered one (image renderer)."""
+    """تصویرِ تمام‌شدهٔ یک پست، همین حالا کشیده (رندرکنندهٔ آدمک‌چوبی) یا آخرین رندرشده (رندرکنندهٔ تصویر).
+
+    The finished picture of ONE post, drawn now (stick renderer) or the latest rendered one (image renderer)."""
     s = _story(pk)
     node = G.by_id(s.graph).get(nid)
     if node is None:

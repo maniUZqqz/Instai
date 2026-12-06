@@ -25,7 +25,9 @@ FORMAT_OF = {"explainer": "concept_explainer", "story": "custom", "character": "
 
 
 def idea(key, kind, tags, title, logline, hook, *, premise=None, styles=None, episodes=None, category=None):
-    """One built-in idea. `title` / `logline` / `hook` / `premise` are (persian, english) pairs; kind is explainer | story | character."""
+    """یک ایدهٔ داخلی؛ `title` / `logline` / `hook` / `premise` جفت‌های (فارسی، انگلیسی) هستند.
+
+    One built-in idea. `title` / `logline` / `hook` / `premise` are (persian, english) pairs; kind is explainer | story | character."""
     return key, {
         "category": category, "format": FORMAT_OF[kind], "tags": list(tags), "title_fa": title[0], "title_en": title[1],
         "logline_fa": logline[0], "logline_en": logline[1], "hook_fa": hook[0], "hook_en": hook[1],
@@ -35,7 +37,9 @@ def idea(key, kind, tags, title, logline, hook, *, premise=None, styles=None, ep
 
 
 def bundle(category: str, rows: list[tuple[str, dict]]) -> list[tuple[str, dict]]:
-    """Stamp the category on every idea and prefix its key, so keys are unique across the bank."""
+    """دسته را روی هر ایده می‌زند و کلیدش را پیشوند می‌دهد تا کلیدها در کلِ بانک یکتا باشند.
+
+    Stamp the category on every idea and prefix its key, so keys are unique across the bank."""
     out = []
     for k, d in rows:
         d = {**d, "category": category}

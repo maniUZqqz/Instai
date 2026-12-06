@@ -15,7 +15,9 @@ _LOCAL = threading.local()
 
 
 def current() -> "JobContext | None":
-    """The context of the job this thread is running (None outside a job: tests, scripts, the settings test button).
+    """بافتِ کاری که این نخ اجرا می‌کند (بیرون از کار None).
+
+    The context of the job this thread is running (None outside a job: tests, scripts, the settings test button).
     Providers use it to report what they are doing (tokens so far, sampler step, model and device) without every call site passing it along."""
     return getattr(_LOCAL, "ctx", None)
 
@@ -26,7 +28,9 @@ def set_current(ctx: "JobContext | None") -> None:
 
 
 def report_live(**fields) -> None:
-    """ctx.live(...) of the running job; does nothing outside a job and never raises (reporting must not break the work)."""
+    """`ctx.live(...)`ِ کارِ در حال اجرا.
+
+    ctx.live(...) of the running job; does nothing outside a job and never raises (reporting must not break the work)."""
     ctx = current()
     if ctx is not None:
         try:
@@ -48,7 +52,9 @@ class JobTimeout(Exception):
 
 
 class JobDeferred(Exception):
-    """Raised by a handler (or `JobContext.check` at the end of a scheduled window) to say: this job cannot go on NOW but nothing is
+    """را یک handler (یا `JobContext.check` در پایانِ بازهٔ زمان‌بندی‌شده) بالا می‌برد تا بگوید کار باید دوباره در صف بنشیند و منتظر بماند.
+
+    Raised by a handler (or `JobContext.check` at the end of a scheduled window) to say: this job cannot go on NOW but nothing is
     wrong - put it back in the queue. `run_after` is when to look again (None = soon, the queue's own pause); `count=False` marks a
     planned pause (the night window closed) rather than a broken thing. It never costs an attempt."""
 
@@ -89,7 +95,9 @@ class JobContext:
             self._check_window()
 
     def _check_window(self) -> None:
-        """A job that may only run inside a window (a scheduled download) stops cleanly when the window closes; it resumes at the next opening."""
+        """کاری که فقط در یک بازه (دانلودِ زمان‌بندی‌شده) اجازهٔ اجرا دارد وقتی بازه بسته شد تمیز می‌ایستد.
+
+        A job that may only run inside a window (a scheduled download) stops cleanly when the window closes; it resumes at the next opening."""
         from . import schedule
 
         if not schedule.in_window(self.job.window):
@@ -117,17 +125,23 @@ class JobContext:
         queue.log_job(self.job, message, level)
 
     def log_t(self, code: str, level: str = "info", **params) -> None:
-        """A line with a CODE and parameters (jobs/logtext.py): the report shows it in the interface language; the stored text is English."""
+        """یک خط با «کد» و پارامتر (jobs/logtext.py) تا رابط آن را به زبانِ خودش بسازد.
+
+        A line with a CODE and parameters (jobs/logtext.py): the report shows it in the interface language; the stored text is English."""
         from . import logtext
 
         queue.log_job(self.job, logtext.render(code, params, "en") or code, level, code=code, params=params)
 
     def log_bi(self, fa: str, en: str, level: str = "info") -> None:
-        """A line that exists in both languages already (e.g. a fallback warning)."""
+        """خطی که از قبل به هر دو زبان هست.
+
+        A line that exists in both languages already (e.g. a fallback warning)."""
         queue.log_job(self.job, en, level, code="bilingual", params={"fa": fa, "en": en})
 
     def log_note(self, note: str, level: str = "info") -> None:
-        """A technical English pipeline note: shown in Persian when `logtext.NOTE_RULES` knows it, as it is otherwise."""
+        """یادداشتِ فنیِ انگلیسیِ خطِ تولید.
+
+        A technical English pipeline note: shown in Persian when `logtext.NOTE_RULES` knows it, as it is otherwise."""
         from . import logtext
 
         fa = logtext.note_fa(note)
@@ -142,7 +156,9 @@ class JobContext:
         queue.heartbeat(self.job, self.worker, self.lease_sec)
 
     def live(self, force: bool = False, **fields) -> None:
-        """Tell the queue screen what is happening right now: phase, model, device, gpu_pct, tokens, tps, step, steps, shot, shots ...
+        """به صفحهٔ صف می‌گوید همین حالا چه می‌گذرد (فاز، مدل، دستگاه، توکن، گام ...).
+
+        Tell the queue screen what is happening right now: phase, model, device, gpu_pct, tokens, tps, step, steps, shot, shots ...
         A value of None removes a key. The database is written at most about once a second (a token stream calls this many times a
         second), except when the phase changes or `force` is set; `flush_live()` writes whatever is pending."""
         with self._live_lock:
@@ -182,7 +198,9 @@ class JobContext:
     # ---- helpers
     def run_cmd(self, cmd: list[str], *, cwd: str | None = None, on_line: Callable[[str], None] | None = None,
                 timeout: float | None = None, env: dict | None = None) -> tuple[int, str]:
-        """Run a subprocess that stays cancellable: killed on cancel/timeout. Returns (returncode, combined output tail)."""
+        """یک زیرپردازه را طوری اجرا می‌کند که قابلِ لغو بماند.
+
+        Run a subprocess that stays cancellable: killed on cancel/timeout. Returns (returncode, combined output tail)."""
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         p = subprocess.Popen(cmd, cwd=cwd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace",
                              creationflags=flags, env=env)

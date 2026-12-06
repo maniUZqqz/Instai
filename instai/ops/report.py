@@ -46,7 +46,9 @@ _LAST_MAINTAIN = [0.0]
 
 
 def reset_state() -> None:
-    """Forget the in-process throttles (tests)."""
+    """کنترل‌های درون‌پردازه (throttle) را فراموش می‌کند (آزمون‌ها).
+
+    Forget the in-process throttles (tests)."""
     _LAST_TOUCH.clear()
     _LAST_SAMPLE.clear()
     _LAST_MAINTAIN[0] = 0.0
@@ -60,7 +62,9 @@ def grace(node: str) -> int:
 # ------------------------------------------------------------------ recording
 
 def num(value, lo: float = -1e12, hi: float = 1e12):
-    """A usable number in [lo, hi] or None: whatever a worker PC sends is distrusted (bool, text, NaN, infinity are not numbers)."""
+    """عددِ قابل‌استفاده در بازهٔ [lo, hi] یا None.
+
+    A usable number in [lo, hi] or None: whatever a worker PC sends is distrusted (bool, text, NaN, infinity are not numbers)."""
     if isinstance(value, bool) or value is None:
         return None
     try:
@@ -71,7 +75,9 @@ def num(value, lo: float = -1e12, hi: float = 1e12):
 
 
 def local_stats() -> dict:
-    """What this PC reports about itself (GPU through nvidia-smi, RAM, the disk with the media folder)."""
+    """آنچه این رایانه دربارهٔ خودش گزارش می‌دهد (GPU با nvidia-smi، RAM و دیسکِ پوشهٔ رسانه).
+
+    What this PC reports about itself (GPU through nvidia-smi, RAM, the disk with the media folder)."""
     from instai.core import hardware
 
     return hardware.node_stats()
@@ -93,7 +99,9 @@ def record_event(node: str, kind: str, level: str = "info", message: str = "", d
 
 def record_heartbeat(node: str, *, stats: dict | None = None, stats_fn=None, version: str = "", info: dict | None = None,
                      now: datetime | None = None, force: bool = False) -> bool:
-    """A computer is alive. Opens / extends its session, writes a resource sample about once a minute. Returns True when this heartbeat
+    """«رایانه زنده است»: نشستش را باز/تمدید می‌کند و تقریباً دقیقه‌ای یک نمونهٔ منابع می‌نویسد.
+
+    A computer is alive. Opens / extends its session, writes a resource sample about once a minute. Returns True when this heartbeat
     started a NEW session (the computer just came online): the jobs waiting for it are woken. Never raises."""
     try:
         now = now or timezone.now()
@@ -165,7 +173,9 @@ def _int(v):
 
 
 def close_stale_sessions(now: datetime | None = None) -> int:
-    """Sessions whose computer stopped beating are closed at their last heartbeat (and an 'offline' event is written)."""
+    """نشست‌هایی که رایانه‌شان دیگر ضربان نمی‌زند در آخرین ضربان بسته می‌شوند (و رویدادِ «خاموش» نوشته می‌شود).
+
+    Sessions whose computer stopped beating are closed at their last heartbeat (and an 'offline' event is written)."""
     now = now or timezone.now()
     n = 0
     for s in NodeSession.objects.filter(ended_at__isnull=True):
@@ -177,7 +187,9 @@ def close_stale_sessions(now: datetime | None = None) -> int:
 
 
 def store_agent_log(node: str, lines: list) -> int:
-    """Lines of a worker PC's own log (sent in batches by the agent): kept as events so they can be searched in the report."""
+    """خط‌های لاگِ خودِ رایانهٔ کارگر (که عامل دسته‌دسته می‌فرستد) را ذخیره می‌کند.
+
+    Lines of a worker PC's own log (sent in batches by the agent): kept as events so they can be searched in the report."""
     n = 0
     now = timezone.now()
     for row in (lines or [])[:200]:
@@ -206,7 +218,9 @@ def _parse_ts(v) -> datetime | None:
 # ------------------------------------------------------------------ upkeep
 
 def maintain(now: datetime | None = None, force: bool = False) -> dict:
-    """Close silent sessions, thin raw samples older than 48 h to one per 15 minutes, delete rows older than the retention (days).
+    """نشست‌های ساکت را می‌بندد، نمونه‌های خامِ قدیمی‌تر از ۴۸ ساعت را به یکی در هر ۱۵ دقیقه کم می‌کند و ردیف‌های قدیمی‌تر از مدتِ نگه‌داشت را پاک می‌کند.
+
+    Close silent sessions, thin raw samples older than 48 h to one per 15 minutes, delete rows older than the retention (days).
     Bounded and repeatable; at most once per ten minutes unless forced."""
     if not force and time.time() - _LAST_MAINTAIN[0] < MAINTAIN_EVERY_S:
         return {}
@@ -297,7 +311,9 @@ UNKNOWN_EXPLAIN = {"code": "unknown", "known": False,
 
 
 def explain(text: str, code: str = "") -> dict:
-    """{"code", "known", "what_fa", "what_en", "advice_fa", "advice_en"}: a raw error (or stored error code) -> what happened, what to do."""
+    """`{"code", "known", "what_fa", "what_en", "advice_fa", "advice_en"}` توضیحِ یک کدِ خطا برای کاربر.
+
+    {"code", "known", "what_fa", "what_en", "advice_fa", "advice_en"}: a raw error (or stored error code) -> what happened, what to do."""
     raw = f"{code} {text or ''}"[:6000]
     for c, rx, what, advice in EXPLAIN_RULES:
         if rx.search(raw):
@@ -313,7 +329,9 @@ EVENT_TEXT = {
 
 
 def event_text(e: NodeEvent) -> tuple[str, str]:
-    """(Persian, English) text of an event. Lines of a worker PC's own log are shown as they came."""
+    """متنِ (فارسی، انگلیسی) یک رویداد.
+
+    (Persian, English) text of an event. Lines of a worker PC's own log are shown as they came."""
     if e.kind in EVENT_TEXT:
         d = e.data or {}
         v_fa = f" (نسخهٔ {schedule.fa_num(d['version'])})" if d.get("version") else ""
@@ -327,7 +345,9 @@ def event_text(e: NodeEvent) -> tuple[str, str]:
 # ------------------------------------------------------------------ the numbers
 
 def node_catalog() -> list[dict]:
-    """This PC first, then every paired worker (also the disabled ones: their history stays)."""
+    """اول همین رایانه و بعد هر کارگرِ جفت‌شده (غیرفعال‌ها هم).
+
+    This PC first, then every paired worker (also the disabled ones: their history stays)."""
     host = ""
     try:
         host = socket.gethostname()
@@ -345,7 +365,9 @@ def node_catalog() -> list[dict]:
 
 
 def parse_range(params, now: datetime | None = None) -> tuple[datetime, datetime]:
-    """`from` / `to` (YYYY-MM-DD or ISO) or `days` (default 7). `to` as a date means the end of that day (local time)."""
+    """بازهٔ `from` / `to` (YYYY-MM-DD یا ISO) یا `days` (پیش‌فرض ۷) از پارامترهای درخواست.
+
+    `from` / `to` (YYYY-MM-DD or ISO) or `days` (default 7). `to` as a date means the end of that day (local time)."""
     now = now or timezone.now()
 
     def one(v: str, end: bool) -> datetime | None:
@@ -395,7 +417,9 @@ def _stats(values: list[float]) -> dict:
 
 
 def queue_wait(j) -> float | None:
-    """Seconds the job waited in the queue before it first started (from the moment it was allowed to start)."""
+    """ثانیه‌هایی که کار پیش از اولین شروع در صف ماند (از لحظه‌ای که اجازهٔ شروع داشت).
+
+    Seconds the job waited in the queue before it first started (from the moment it was allowed to start)."""
     if not j.first_started_at:
         return None
     ready = j.ready_at or j.created_at
@@ -502,7 +526,9 @@ def _current(s: NodeSample | None) -> dict | None:
 
 
 def _series(samples: list[NodeSample], start: datetime, end: datetime) -> list[dict]:
-    """At most SERIES_POINTS points: the samples are averaged inside equal time slices."""
+    """حداکثر SERIES_POINTS نقطه برای نمودار.
+
+    At most SERIES_POINTS points: the samples are averaged inside equal time slices."""
     if not samples:
         return []
     span = max(1.0, (end - start).total_seconds())
@@ -603,7 +629,9 @@ def _main_version() -> str:
 # ------------------------------------------------------------------ logs (search)
 
 def search_logs(params, start: datetime, end: datetime) -> list[dict]:
-    """Job log lines and computer events, newest first. params: q (text), level, node, source (jobs|events|all), limit (<= 500)."""
+    """خط‌های لاگِ کار و رویدادهای رایانه‌ها، تازه‌ترین اول.
+
+    Job log lines and computer events, newest first. params: q (text), level, node, source (jobs|events|all), limit (<= 500)."""
     q = (params.get("q") or "").strip()
     level = (params.get("level") or "").strip().lower()
     node = (params.get("node") or "").strip()
@@ -647,7 +675,9 @@ def search_logs(params, start: datetime, end: datetime) -> list[dict]:
 # ------------------------------------------------------------------ CSV (UTF-8 with BOM so Excel shows Persian correctly)
 
 def _safe(cell):
-    """Text that starts with = + - @ is run as a formula by Excel (an error text or a log line from another PC could be anything): prefix it."""
+    """متنی که با = + - @ شروع شود Excel آن را فرمول اجرا می‌کند (متنِ خطا یا لاگِ رایانهٔ دیگر)؛ این تابع بی‌خطرش می‌کند.
+
+    Text that starts with = + - @ is run as a formula by Excel (an error text or a log line from another PC could be anything): prefix it."""
     return "'" + cell if isinstance(cell, str) and cell[:1] in ("=", "+", "-", "@", "\t", "\r") else cell
 
 
@@ -713,7 +743,9 @@ def _r(v):
 
 
 def _lt(log: JobLog) -> tuple[str, str]:
-    """(Persian, English) text of a coded job log line, ('', '') for an old / free-text row."""
+    """متنِ (فارسی، انگلیسی) یک خطِ لاگِ کدگذاری‌شده؛ برای ردیفِ قدیمی/متنِ آزاد `('', '')`.
+
+    (Persian, English) text of a coded job log line, ('', '') for an old / free-text row."""
     from instai.jobs import logtext
 
     return logtext.texts(log.code, log.params)

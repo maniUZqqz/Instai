@@ -28,6 +28,7 @@ const AppContext = createContext<AppCtx>({ demo: undefined, refreshDemo: () => {
 export const useApp = () => useContext(AppContext)
 
 // ---------------------------------------------------------------- theme (light / dark / follow the system)
+/** بخشِ پوسته (روشن / تیره / پیروی از سیستم) در Shell.tsx؛ این تابع می‌گوید سیستم تیره است یا نه. */
 function systemDark() {
   try {
     return window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -57,6 +58,7 @@ function useTheme() {
 }
 
 // ---------------------------------------------------------------- job indicator (all queued/running jobs, any screen)
+/** نشانگرِ کارها (همهٔ کارهای در صف و در حال اجرا) در هر صفحه. */
 function JobIndicator() {
   const { t, f, lang } = useI18n()
   const jobTitle = useJobTitle()

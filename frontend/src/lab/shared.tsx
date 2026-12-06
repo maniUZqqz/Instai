@@ -8,7 +8,10 @@ import { useAction, useQuery } from '../hooks'
 import type { CharacterLite, PageLite } from './api'
 import { useL } from './useL'
 
-/** Re-render every `ms` while mounted (countdowns). */
+/**
+ * تا وقتی نمایش داده می‌شود هر `ms` میلی‌ثانیه دوباره رندر می‌کند (شمارش‌معکوس‌ها).
+ * Re-render every `ms` while mounted (countdowns).
+ */
 export function useTicker(ms = 1000): number {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
@@ -76,6 +79,7 @@ export interface Picked {
 }
 
 /**
+ * انتخابگرِ صفحه ⇐ شخصیت که در آدرس (?page=&character=) می‌ماند؛ حالتِ خالی را خودش نشان می‌دهد و `children(picked)` را فقط وقتی شخصیتی انتخاب شد رندر می‌کند.
  * Page -> character pickers kept in the URL (?page=&character=). Shows the empty states itself and renders `children(picked)` only
  * when a character is chosen. A character can be added inline (a name) so nobody is stuck on an empty page.
  */

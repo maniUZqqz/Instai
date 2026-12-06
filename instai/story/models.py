@@ -89,7 +89,9 @@ class Episode(models.Model):
 
 
 class EpisodeEvent(models.Model):
-    """Audit trail of state transitions (episode history)."""
+    """ردِ ممیزیِ گذارهای وضعیت (تاریخچهٔ قسمت).
+
+    Audit trail of state transitions (episode history)."""
 
     episode = models.ForeignKey(Episode, related_name="events", on_delete=models.CASCADE)
     from_state = models.CharField(max_length=20)
@@ -105,7 +107,9 @@ class EpisodeEvent(models.Model):
 
 
 class EpisodeVersion(models.Model):
-    """Snapshot of script or storyboard before it is replaced (version history)."""
+    """عکسِ فوریِ فیلم‌نامه یا استوری‌بورد پیش از جایگزین‌شدن (تاریخچهٔ نسخه).
+
+    Snapshot of script or storyboard before it is replaced (version history)."""
 
     episode = models.ForeignKey(Episode, related_name="versions", on_delete=models.CASCADE)
     kind = models.CharField(max_length=12)  # script | storyboard
@@ -168,7 +172,9 @@ class Shot(models.Model):
 
 
 class StoryMemory(models.Model):
-    """One per series. Continuity never relies on chat history: everything established lives in typed entries."""
+    """یکی برای هر سریال؛ پیوستگی هرگز به تاریخچهٔ چت تکیه نمی‌کند.
+
+    One per series. Continuity never relies on chat history: everything established lives in typed entries."""
 
     series = models.OneToOneField(Series, related_name="memory", on_delete=models.CASCADE)
     updated_at = models.DateTimeField(auto_now=True)
@@ -197,7 +203,9 @@ class StoryMemoryEntry(models.Model):
 
 
 class Source(models.Model):
-    """Research reference. `verified` is True only when the system itself fetched the text (never for model-proposed links)."""
+    """مرجعِ پژوهش؛ `verified` فقط وقتی True است که خودِ سیستم متن را واکشی کرده باشد (هرگز برای پیوندهای پیشنهادیِ مدل).
+
+    Research reference. `verified` is True only when the system itself fetched the text (never for model-proposed links)."""
 
     STANCES = [("established", "established"), ("contested", "contested"), ("speculative", "speculative"),
                ("unsupported", "unsupported")]

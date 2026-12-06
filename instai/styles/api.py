@@ -105,7 +105,9 @@ def import_view(request):
 
 @api_view(["POST", "GET"])
 def compose_view(request):
-    """What a look sends to the models. `series` / `page` ids give the look IN FORCE there (the series' own pick over the page's)."""
+    """آنچه یک ظاهر به مدل‌ها می‌فرستد.
+
+    What a look sends to the models. `series` / `page` ids give the look IN FORCE there (the series' own pick over the page's)."""
     d = request.data if request.method == "POST" else request.query_params
     if d.get("series"):
         from instai.story.models import Series
@@ -126,7 +128,9 @@ def compose_view(request):
 
 @api_view(["GET"])
 def style_preview_svg(request, key):
-    """The built-in swatch of a style (small SVG drawn from its palette and motif)."""
+    """نمونهٔ داخلیِ یک سبک (SVGِ کوچک از پالت و نقشمایه‌اش).
+
+    The built-in swatch of a style (small SVG drawn from its palette and motif)."""
     st = library.get_style(key)
     if not st:
         raise DomainError("not_found", http_status=404)
@@ -146,7 +150,9 @@ def _image_workflow():
 
 @api_view(["GET", "POST"])
 def preview_samples(request):
-    """GET: how many built-in styles already have a real sample image and how long the rest would take. POST: queue the sample-making job
+    """GET: چند سبکِ داخلی تصویرِ نمونهٔ واقعی دارند و بقیه چقدر زمان می‌خواهند.
+
+    GET: how many built-in styles already have a real sample image and how long the rest would take. POST: queue the sample-making job
     (`keys` = only these styles, `force` = remake). It waits by itself when ComfyUI is not running."""
     from instai.jobs import queue
 
@@ -168,7 +174,9 @@ def preview_samples(request):
 
 @api_view(["POST"])
 def thumbnail_upload(request, key):
-    """Preview image for a user style (base64 JSON {data}); stored as an Asset and linked in `thumbnail_asset`."""
+    """تصویرِ پیش‌نمایش برای سبکِ کاربر (JSON با base64 در `{data}`).
+
+    Preview image for a user style (base64 JSON {data}); stored as an Asset and linked in `thumbnail_asset`."""
     from PIL import Image, UnidentifiedImageError
 
     from instai.assets import storage as asset_storage

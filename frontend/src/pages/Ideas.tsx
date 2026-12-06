@@ -16,7 +16,10 @@ import { allWordsIn, fold, queryWords, useLibrary } from '../library'
 import { TAG_FA, tagLabel } from '../ideaTags'
 
 type Text = 'title' | 'logline' | 'hook' | 'premise'
-/** The text of an idea in the interface language (falls back to the other language when one is empty). */
+/**
+ * متنِ یک ایده به زبانِ رابط (اگر یکی خالی بود از زبانِ دیگر).
+ * The text of an idea in the interface language (falls back to the other language when one is empty).
+ */
 export function ideaText(i: BankIdea, f: Text, lang: Lang): string {
   const fa = i[`${f}_fa` as const]
   const en = i[`${f}_en` as const]
@@ -345,7 +348,10 @@ function StartPanel({ idea, onClose, onStarted }: { idea: BankIdea; onClose: () 
   )
 }
 
-/** More ideas from the text model (Ollama on this PC). It waits by itself when the model is not running. */
+/**
+ * ایده‌های بیشتر از مدلِ متنی (Ollama روی این رایانه)؛ اگر مدل روشن نباشد خودش صبر می‌کند.
+ * More ideas from the text model (Ollama on this PC). It waits by itself when the model is not running.
+ */
 function GenerateBar({ categories, category, onDone }: { categories: IdeasPayload['categories']; category: string; onDone: () => void }) {
   const { t, lang } = useI18n()
   const toast = useToast()

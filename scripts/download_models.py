@@ -91,7 +91,9 @@ def load_manifests() -> tuple[dict, list]:
 
 
 def _setting(key: str) -> str:
-    """A value saved from the Settings page (it lives in the database; read without Django)."""
+    """مقداری که از صفحهٔ تنظیمات ذخیره شده (در دیتابیس است و بدونِ Django خوانده می‌شود).
+
+    A value saved from the Settings page (it lives in the database; read without Django)."""
     try:
         import sqlite3
 
@@ -109,7 +111,9 @@ _FOUND: dict = {}
 
 
 def found() -> dict:
-    """What model discovery found on this PC (instai/core/discovery.py, stdlib only): the app's last scan, else a new one."""
+    """آنچه کشفِ مدل‌ها روی این رایانه پیدا کرده (instai/core/discovery.py، فقط کتابخانهٔ استاندارد).
+
+    What model discovery found on this PC (instai/core/discovery.py, stdlib only): the app's last scan, else a new one."""
     if "value" not in _FOUND:
         try:
             sys.path.insert(0, ROOT)
@@ -166,7 +170,9 @@ _TREE: dict = {}
 
 
 def comfy_tree(cd: str) -> dict:
-    """{lower-case file name: [paths]} of everything under ComfyUI's models folder, listed ONCE per process (a status run asks about ~40 files)."""
+    """`{نامِ فایل با حروفِ کوچک: ...}` درختِ فایل‌های مدلِ ComfyUI.
+
+    {lower-case file name: [paths]} of everything under ComfyUI's models folder, listed ONCE per process (a status run asks about ~40 files)."""
     if cd not in _TREE:
         out: dict = {}
         for f in glob.glob(os.path.join(cd, "models", "**", "*"), recursive=True):
@@ -176,7 +182,9 @@ def comfy_tree(cd: str) -> dict:
 
 
 def reuse_path(item: dict) -> str | None:
-    """Already here, so never downloaded again: a file with the same name (any letter case, any sub-folder) and size that the
+    """از قبل اینجاست، پس هرگز دوباره دانلود نمی‌شود.
+
+    Already here, so never downloaded again: a file with the same name (any letter case, any sub-folder) and size that the
     ComfyUI InstAI uses can see (its models folder, extra_model_paths.yaml, or the running ComfyUI's list), or a voice model file
     in a folder model discovery found (e.g. NMarketing's)."""
     if item.get("kind", "file") != "file":
@@ -265,7 +273,9 @@ def save_alias(item_id: str, path: str) -> None:
 
 
 def find_same_weights(item: dict, min_size: int | None = None) -> str | None:
-    """De-duplication by CONTENT: InstAI and NMarketing share this PC and its ComfyUI, so the same weights often sit under another name
+    """حذفِ تکراری بر پایهٔ «محتوا».
+
+    De-duplication by CONTENT: InstAI and NMarketing share this PC and its ComfyUI, so the same weights often sit under another name
     (or in another folder). A file anywhere under ComfyUI's models folder with EXACTLY the manifest's size is hashed once (the result is
     remembered) and counts only when its sha256 equals the manifest's. Needs a sha256 in the manifest; never reads small files."""
     want, size = (item.get("sha256") or "").lower(), item.get("size")
@@ -305,7 +315,9 @@ def find_same_weights(item: dict, min_size: int | None = None) -> str | None:
 
 
 def adopt_existing(item: dict) -> bool:
-    """Make a file ComfyUI already has under another name / folder available at this item's destination WITHOUT a second copy
+    """فایلی را که ComfyUI از قبل با نام/پوشهٔ دیگر دارد بدونِ نسخهٔ دوم در مقصدِ این مورد در دسترس می‌کند.
+
+    Make a file ComfyUI already has under another name / folder available at this item's destination WITHOUT a second copy
     (an NTFS hard link: same disk, no extra space). When linking is impossible the alias is remembered and the file counts as present."""
     src = find_same_weights(item)
     if not src:
@@ -393,7 +405,9 @@ def head(url: str) -> tuple[bool, int | None, str]:
 
 
 def download_file(urls: list[str], dest: str, size: int | None, retries: int = 12) -> bool:
-    """Resumable download. The links (the original first, then the mirror, e.g. hf-mirror.com) are used in ROTATION: after a failed
+    """دانلودِ قابلِ ازسرگیری؛ پیوندها به ترتیب (اصل اول، بعد آینه).
+
+    Resumable download. The links (the original first, then the mirror, e.g. hf-mirror.com) are used in ROTATION: after a failed
     attempt the next link is tried at once, so a blocked or slow host costs seconds, not minutes. A link that answers 401/403/404 leaves
     the rotation. The .part file is shared by all links (they serve the same pinned file), the final size / sha256 check decides."""
     part = dest + ".part"
@@ -468,7 +482,9 @@ def verify(item: dict, path: str) -> bool:
 
 
 def install_pypi_member(item: dict, dest: str) -> bool:
-    """Take one file out of a wheel on PyPI (PyPI is far more reachable from Iran than GitHub release assets).
+    """یک فایل را از یک wheelِ PyPI بیرون می‌کشد (PyPI از ایران بسیار بهتر از فایل‌های release گیت‌هاب در دسترس است).
+
+    Take one file out of a wheel on PyPI (PyPI is far more reachable from Iran than GitHub release assets).
     The wheel's sha256 comes from PyPI's own JSON API, so the download is verified without a hash in the manifest."""
     spec = item["pypi"]
     try:
@@ -618,7 +634,9 @@ def fallbacks_for(items: list, failed: list[str], skip_ids: set) -> list[dict]:
 
 
 def status_json(packages: dict, items: list, detail: bool = False) -> dict:
-    """Per package: how much is installed. With `detail`, every item too: {id, installed, where, reused}. `reused` = the file is not at
+    """برای هر بسته: چقدر نصب شده.
+
+    Per package: how much is installed. With `detail`, every item too: {id, installed, where, reused}. `reused` = the file is not at
     the package's own destination but ComfyUI (or NMarketing) already has the same weights, so nothing will be downloaded for it."""
     out: dict = {}
     for pid, p in packages.items():

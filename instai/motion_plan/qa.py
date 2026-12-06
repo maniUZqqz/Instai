@@ -54,7 +54,9 @@ hexof = colors.hexof
 
 
 def _finding(code, severity, scene, msg, ops=None, **extra) -> dict:
-    """msg = (persian, english)."""
+    """`msg = (فارسی، انگلیسی)`؛ یک یافته می‌سازد.
+
+    msg = (persian, english)."""
     lab = LABELS.get(code, (code, code))
     return {"code": code, "label": lab[0], "label_en": lab[1], "severity": severity, "scene": scene, "message": msg[0], "message_en": msg[1], "ops": ops or [],
             "auto": bool(ops), **extra}
@@ -87,7 +89,9 @@ def _scene_words(sc: dict) -> int:
 
 
 def reading_needed(sc: dict, lang: str = "fa") -> float:
-    """The seconds this scene needs to be read: the entrance + the words x the rate; the least of each component; and the scene's speech."""
+    """ثانیه‌هایی که این صحنه برای خوانده‌شدن لازم دارد.
+
+    The seconds this scene needs to be read: the entrance + the words x the rate; the least of each component; and the scene's speech."""
     comp = components.get(sc.get("type", "")) or {"dur": (2, 3, 6)}
     rate = motionlib.READ_S_PER_WORD if lang == "fa" else motionlib.READ_S_PER_WORD_EN
     n = _scene_words(sc)
@@ -118,7 +122,9 @@ def _items_count(sc: dict) -> int:
 
 
 def simultaneous(sc: dict) -> int:
-    """An estimate of the moving things at once: items + overlays + the parallax camera."""
+    """تخمینِ چیزهای متحرکِ هم‌زمان.
+
+    An estimate of the moving things at once: items + overlays + the parallax camera."""
     n = _items_count(sc) + 2 * len(sc.get("overlays") or []) + (3 if (sc.get("camera") or {}).get("move") == "parallax" else 0)
     return n + (2 if sc.get("title") or sc.get("text") else 1)
 
@@ -185,7 +191,9 @@ def static_findings(spec: dict, kit: dict | None = None) -> list:
 # ───────────────────────────────────────────── the frames to measure
 
 def key_frames(spec: dict, per_scene: int = 2, kit: dict | None = None) -> list:
-    """Two frames per scene, away from the transitions: «enter» (the entrance has settled) and «late» (the end of the scene, before its exit)."""
+    """دو فریم برای هر صحنه، دور از گذارها.
+
+    Two frames per scene, away from the transitions: «enter» (the entrance has settled) and «late» (the end of the scene, before its exit)."""
     t = timeline.compute(spec, kit=kit)
     fps, scenes, out = t["fps"], spec.get("scenes") or [], []
     n = len(scenes)
@@ -233,7 +241,9 @@ def _ancestors(box: dict, by_id: dict) -> set:
 
 
 def sample_background(image, box: dict, scale: float, text_rgb) -> tuple | None:
-    """The dominant colour behind the text: the pixels inside the text box that are far from the text's own colour, in buckets of 16; the fullest bucket."""
+    """رنگِ غالبِ پشتِ متن.
+
+    The dominant colour behind the text: the pixels inside the text box that are far from the text's own colour, in buckets of 16; the fullest bucket."""
     try:
         W, H = image.size
         x0, y0 = max(0, int((box["x"] + box["w"] * 0.06) * scale)), max(0, int((box["y"] + box["h"] * 0.12) * scale))
@@ -432,7 +442,9 @@ def _order(findings: list) -> list:
 
 
 def apply_fixes(spec: dict, findings: list, *, max_total: float = specs.MAX_TOTAL_S, allowed_sources=None, kit: dict | None = None) -> tuple:
-    """=> (new spec, applied[], unresolved[]). One fix per (scene, group of change) per round; structural ones from the bottom up so the numbers do not jump."""
+    """⇐ `(مشخصاتِ تازه، اعمال‌شده‌ها[]، حل‌نشده‌ها[])`.
+
+    => (new spec, applied[], unresolved[]). One fix per (scene, group of change) per round; structural ones from the bottom up so the numbers do not jump."""
     cur = spec
     applied, unresolved = [], []
     touched: set = set()
@@ -464,7 +476,9 @@ def apply_fixes(spec: dict, findings: list, *, max_total: float = specs.MAX_TOTA
 
 
 def run_loop(spec: dict, *, measure=None, rounds: int = 3, max_total: float = specs.MAX_TOTAL_S, on_round=None, allowed_sources=None, kit: dict | None = None) -> dict:
-    """measure(spec) => shots (or None). => {spec, rounds[], fixed, remaining[], geometry: bool, geometry_error?}"""
+    """`measure(spec)` ⇐ شات‌ها (یا None)؛ حلقهٔ اندازه‌گیری و اصلاح.
+
+    measure(spec) => shots (or None). => {spec, rounds[], fixed, remaining[], geometry: bool, geometry_error?}"""
     cur = spec
     kit = kit or timeline.kit_of(spec)
     report: dict = {"rounds": [], "fixed": 0, "remaining": [], "geometry": measure is not None}

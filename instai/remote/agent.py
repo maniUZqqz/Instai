@@ -41,7 +41,9 @@ class AuthError(Exception):
 
 
 class LogShipper(logging.Handler):
-    """Keeps this PC's own log lines (INFO and above, InstAI loggers only) so the next hello can send them to the main PC, where the
+    """خط‌های لاگِ خودِ این رایانه (INFO به بالا، فقط لاگرهای InstAI) را نگه می‌دارد تا hello بعدی به رایانهٔ اصلی بفرستد.
+
+    Keeps this PC's own log lines (INFO and above, InstAI loggers only) so the next hello can send them to the main PC, where the
     report page shows and searches them. A bounded buffer: a long outage cannot grow it."""
 
     def __init__(self) -> None:
@@ -70,7 +72,9 @@ class LogShipper(logging.Handler):
 
 
 class Server:
-    """Thin HTTP client for the main PC's /api/worker/* endpoints."""
+    """مشتریِ نازکِ HTTP برای `/api/worker/*`ِ رایانهٔ اصلی.
+
+    Thin HTTP client for the main PC's /api/worker/* endpoints."""
 
     def __init__(self, base: str, token: str = ""):
         """آدرسِ رایانهٔ اصلی و توکن را نگه می‌دارد."""
@@ -106,7 +110,9 @@ class Server:
 
 
 class AgentCtx:
-    """Looks like a JobContext to the GPU arbiter (waiting / check / progress / gpu seconds)."""
+    """برای داورِ GPU مثلِ JobContext دیده می‌شود (انتظار، بررسی، پیشرفت، ثانیه‌های GPU).
+
+    Looks like a JobContext to the GPU arbiter (waiting / check / progress / gpu seconds)."""
 
     def __init__(self, agent: "Agent", task_id: int):
         """جانشینِ `JobContext` برای executorها روی کارگر (کار با شناسهٔ کارِ راه‌دور)."""
@@ -296,7 +302,9 @@ class Agent:
         log.info("task %s (%s) %s in %.1fs", tid, task["kind"], "done" if body["ok"] else "failed: " + body.get("error", "")[:100], time.time() - t0)
 
     def report_finish(self, tid: int, body: dict) -> None:
-        """Tell the main PC the result. If it is restarting or busy (connection refused, 5xx) keep trying for about two minutes: the work
+        """نتیجه را به رایانهٔ اصلی می‌گوید.
+
+        Tell the main PC the result. If it is restarting or busy (connection refused, 5xx) keep trying for about two minutes: the work
         was done and must not be lost because the answer arrived a few seconds too early."""
         last = ""
         for attempt, pause in enumerate((0, 2, 4, 8, 16, 30, 30, 30)):

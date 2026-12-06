@@ -24,7 +24,9 @@ SOURCES = ("user", "ai", "chat", "patch", "qa", "critique", "import", "undo", "f
 
 
 class PlanError(ValueError):
-    """`str(e)` is Persian, `e.en` the English text."""
+    """`str(e)` فارسی و `e.en` متنِ انگلیسی است.
+
+    `str(e)` is Persian, `e.en` the English text."""
 
     def __init__(self, fa: str, en: str = ""):
         """پیامِ فارسی/انگلیسیِ خطای برنامه را نگه می‌دارد."""
@@ -34,7 +36,9 @@ class PlanError(ValueError):
 
 
 def verified_sources(plan: MotionPlan):
-    """The titles a number on screen may name (None = the plan is not tied to an episode: the owner's own source text is trusted)."""
+    """عنوان‌هایی که یک عددِ روی صفحه می‌تواند نام ببرد (None = طرح به قسمتی وصل نیست).
+
+    The titles a number on screen may name (None = the plan is not tied to an episode: the owner's own source text is trusted)."""
     if plan.shot_id is None:
         return None
     try:
@@ -79,7 +83,9 @@ def _same(a: dict, b: dict) -> bool:
 
 @transaction.atomic
 def commit(plan: MotionPlan, spec: dict, *, label: str = "", source: str = "user", ops: list | None = None, coalesce: bool = False) -> MotionPlan:
-    """A new version; if the plan did not change nothing happens. `coalesce`: quick successive edits by the owner (less than 15 s apart) become ONE version
+    """یک نسخهٔ تازه؛ اگر طرح عوض نشده باشد کاری نمی‌کند.
+
+    A new version; if the plan did not change nothing happens. `coalesce`: quick successive edits by the owner (less than 15 s apart) become ONE version
     (typing does not make a version of its own)."""
     plan = MotionPlan.objects.select_for_update().get(pk=plan.pk)
     clean = _clean(plan, spec)
@@ -107,7 +113,9 @@ def commit(plan: MotionPlan, spec: dict, *, label: str = "", source: str = "user
 
 
 def apply_ops(plan: MotionPlan, ops, *, label: str = "", source: str = "patch") -> tuple[MotionPlan, list]:
-    """A patch => a new version. => (plan, the summary [{fa, en}] of what changed + the silent corrections)."""
+    """یک وصله ⇐ نسخهٔ تازه.
+
+    A patch => a new version. => (plan, the summary [{fa, en}] of what changed + the silent corrections)."""
     notes: list = []
     try:
         new = patch_mod.apply_patch(plan.spec, ops, notes=notes, allowed_sources=verified_sources(plan))
@@ -127,7 +135,9 @@ def history(plan: MotionPlan) -> list:
 
 @transaction.atomic
 def step(plan: MotionPlan, direction: int) -> MotionPlan:
-    """direction -1 = undo, +1 = redo."""
+    """`direction` برابرِ ۱- = واگرد و ۱+ = بازگرد.
+
+    direction -1 = undo, +1 = redo."""
     plan = MotionPlan.objects.select_for_update().get(pk=plan.pk)
     target = plan.cursor + (1 if direction > 0 else -1)
     rev = MotionPlanRev.objects.filter(plan=plan, n=target).first()

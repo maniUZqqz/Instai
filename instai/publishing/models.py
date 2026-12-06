@@ -7,7 +7,9 @@ from django.db import models
 
 
 class PublishTarget(models.Model):
-    """Where a page publishes. Release 1 only exports a package for manual upload; nothing is coupled to Instagram."""
+    """جایی که یک صفحه منتشر می‌کند.
+
+    Where a page publishes. Release 1 only exports a package for manual upload; nothing is coupled to Instagram."""
 
     page = models.ForeignKey("pages.ContentPage", related_name="targets", on_delete=models.CASCADE)
     platform = models.CharField(max_length=24, default="instagram")
@@ -47,7 +49,9 @@ class Publication(models.Model):
 
 
 class Notification(models.Model):
-    """Something the owner should know about (shown in the UI bell): a decision is needed, a render finished, a budget ran out,
+    """چیزی که مالک باید بداند (در زنگِ رابط نشان داده می‌شود).
+
+    Something the owner should know about (shown in the UI bell): a decision is needed, a render finished, a budget ran out,
     a publication is due. `key` de-duplicates repeated notices (the same event is stored once)."""
 
     LEVELS = [(s, s) for s in ("info", "ok", "warn", "error")]

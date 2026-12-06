@@ -57,7 +57,9 @@ def _job(job) -> dict:
 
 @api_view(["GET"])
 def meta(request):
-    """Everything the screen needs to build its menus: formats, layouts (with fields in both languages), moods, fonts, the mood board and the AI state."""
+    """هرچه صفحه برای ساختنِ منوهایش لازم دارد.
+
+    Everything the screen needs to build its menus: formats, layouts (with fields in both languages), moods, fonts, the mood board and the AI state."""
     return Response({
         "formats": [f.public() for f in F.FORMATS.values()], "default_format": F.DEFAULT_FORMAT,
         "styles": [s.public() for s in STYLES.values()],
@@ -70,7 +72,9 @@ def meta(request):
 
 @api_view(["GET"])
 def context(request):
-    """The facts of a target and a ready spec for it (the screen starts from this)."""
+    """حقایقِ یک هدف و یک مشخصاتِ آماده برایش (صفحه از همین شروع می‌کند).
+
+    The facts of a target and a ready spec for it (the screen starts from this)."""
     q = request.query_params
     page, series, episode, kind = service.resolve_target({"episode": q.get("episode"), "series": q.get("series"), "page": q.get("page"), "kind": q.get("kind")})
     lang = q.get("lang") if q.get("lang") in ("fa", "en") else None
@@ -153,7 +157,9 @@ def cover_detail(request, pk):
 
 @api_view(["POST"])
 def cover_use(request, pk):
-    """Make one version the episode's cover (and the cover of its publications that are not published yet)."""
+    """یک نسخه را کاورِ قسمت (و کاورِ انتشارهای هنوز منتشرنشدهٔ آن) می‌کند.
+
+    Make one version the episode's cover (and the cover of its publications that are not published yet)."""
     c = get_object_or_404(Cover.objects.select_related("episode", "page"), pk=pk)
     if c.status not in ("ready", "waiting_bg") or not c.variants:
         raise service.err("not_ready", "این کاور هنوز آماده نیست.", "This cover is not ready yet.", 409)
@@ -163,7 +169,9 @@ def cover_use(request, pk):
 
 @api_view(["POST"])
 def cover_more(request, pk):
-    """More A/B versions of the same design (up to six)."""
+    """نسخه‌های A/B بیشترِ همان طرح (تا شش).
+
+    More A/B versions of the same design (up to six)."""
     c = get_object_or_404(Cover.objects.select_related("page", "episode"), pk=pk)
     if len(c.variants) >= service.MAX_VARIANTS:
         raise service.err("conflict", "هر طرح حداکثر ۶ نسخه دارد.", "A design has at most 6 versions.", 409)
@@ -210,7 +218,9 @@ def cover_zip(request, pk):
 @api_view(["POST"])
 @parser_classes([MultiPartParser, FormParser, JSONParser])
 def upload(request):
-    """A logo, a character picture or a background of the owner's own: stored as an Asset the spec can name (``logo.asset``, ``subject.asset``, ``background.asset``)."""
+    """لوگو، تصویرِ شخصیت یا پس‌زمینه‌ای از خودِ مالک را بارگذاری می‌کند.
+
+    A logo, a character picture or a background of the owner's own: stored as an Asset the spec can name (``logo.asset``, ``subject.asset``, ``background.asset``)."""
     page, _, _, _ = service.resolve_target({"page": request.data.get("page")})
     kind = str(request.data.get("kind") or "subject")
     f = request.FILES.get("file")

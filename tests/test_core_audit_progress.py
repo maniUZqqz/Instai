@@ -42,7 +42,9 @@ def test_anything_else_is_returned_unchanged(text):
 
 
 def _literal_progress_texts() -> list[tuple[str, int, str]]:
-    """Every `.progress(<fraction>, "<text>")` call of the program with a literal (or f-string) text, as a sample of what it writes."""
+    """هر فراخوانیِ `.progress(<کسر>, "<متن>")` برنامه با متنِ ثابت (یا f-string) به‌عنوانِ نمونه.
+
+    Every `.progress(<fraction>, "<text>")` call of the program with a literal (or f-string) text, as a sample of what it writes."""
     found = []
     for path in sorted((ROOT / "instai").rglob("*.py")):
         rel = path.relative_to(ROOT).as_posix()

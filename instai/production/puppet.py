@@ -28,7 +28,9 @@ BASE_WORDS = {"walk": ("walk", "walks", "walking", "strolls", "راه می", "ر
 
 
 def rig_for_shot(shot, ep):
-    """The approved rig of the speaking character, else of any character of the page (latest approved wins), else the newest draft."""
+    """ریگِ تأییدشدهٔ شخصیتِ گوینده، وگرنه هر شخصیتِ صفحه (آخرین تأییدشده)، وگرنه ریگِ نمایشی.
+
+    The approved rig of the speaking character, else of any character of the page (latest approved wins), else the newest draft."""
     from instai.production.models import CharacterRig
 
     page = ep.series.page
@@ -60,7 +62,9 @@ def plan_motion(shot, duration: float, speaking: tuple[float, float] | None) -> 
 
 
 def cues_for(narration: Asset | None, language: str, text: str, engine: str = "auto") -> tuple[list, dict]:
-    """Mouth cues for the narration audio (cached by audio hash): ([(start, end, shape)], {engine, note})."""
+    """نشانه‌های دهان برای صدای روایت (کش با هشِ صدا).
+
+    Mouth cues for the narration audio (cached by audio hash): ([(start, end, shape)], {engine, note})."""
     if narration is None:
         return [], {"engine": "none", "note": "silent shot"}
     path = asset_storage.storage.path_for(narration.path)
@@ -76,7 +80,9 @@ def cues_for(narration: Asset | None, language: str, text: str, engine: str = "a
 
 
 def build_scene(shot, ep, *, narration: Asset | None, keyframe: Asset | None, duration: float, language: str, demo_mode: bool = False) -> tuple[dict | None, list[str]]:
-    """The puppet part of a ShotSpec (everything except size/fps/duration, which the render options add). None = no rig, use Ken Burns."""
+    """بخشِ عروسکیِ یک ShotSpec (همه‌چیز جز اندازه/fps/مدت که گزینه‌های رندر می‌افزایند).
+
+    The puppet part of a ShotSpec (everything except size/fps/duration, which the render options add). None = no rig, use Ken Burns."""
     notes: list[str] = []
     rig, draft = rig_for_shot(shot, ep)
     if rig is None:

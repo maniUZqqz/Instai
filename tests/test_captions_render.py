@@ -40,7 +40,9 @@ def hexrgb(c: str) -> tuple[int, int, int]:
 
 
 def frame(items, t, w=240, h=426, bg=BG, work=None) -> Image.Image:
-    """One frame of the caption clips over a flat background."""
+    """یک فریم از کلیپ‌های زیرنویس روی پس‌زمینهٔ ساده.
+
+    One frame of the caption clips over a flat background."""
     d = Path(tempfile.mkdtemp(prefix="cap-render-"))
     try:
         (d / "sub.ass").write_text(titles_ass.build_ass(items, w, h), encoding="utf-8")
@@ -54,7 +56,9 @@ def frame(items, t, w=240, h=426, bg=BG, work=None) -> Image.Image:
 
 
 def mask(img: Image.Image, pred) -> Image.Image:
-    """255 where `pred(pixel)`. `ink` and `bright` (the two predicates used on big frames) take the fast path with Pillow's channel operations."""
+    """۲۵۵ جایی که `pred(pixel)` برقرار است.
+
+    255 where `pred(pixel)`. `ink` and `bright` (the two predicates used on big frames) take the fast path with Pillow's channel operations."""
     if pred is ink:
         r, g, b = ImageChops.difference(img, Image.new("RGB", img.size, (32, 32, 32))).split()
         return ImageChops.lighter(ImageChops.lighter(r, g), b).point(lambda v: 255 if v > 40 else 0)
@@ -101,7 +105,9 @@ def centroid(img, pred):
 
 
 def rows_of_ink(img, pred, gap) -> int:
-    """How many text lines: bands of inked rows, a gap of `gap` px or more between two bands (a Persian line has dots well away from its body)."""
+    """چند خطِ متن: دسته‌های ردیفِ جوهری که میانشان فاصلهٔ `gap` پیکسل یا بیشتر است.
+
+    How many text lines: bands of inked rows, a gap of `gap` px or more between two bands (a Persian line has dots well away from its body)."""
     ys = [y for y, v in enumerate(mask(img, pred).getprojection()[1]) if v]
     bands, prev = 0, None
     for y in ys:
@@ -172,7 +178,9 @@ def test_the_box_the_stroke_and_the_shadow_are_drawn_only_when_asked():
 
 @pytest.mark.parametrize("font", ["vazir", "vazir_black", "vazir_light"])
 def test_the_measured_text_width_is_what_libass_draws(font):
-    """The `line` ratio of each bundled font: a line is measured by Pillow with the same shaper and must be as wide as libass draws it (within 3 %)."""
+    """نسبتِ `line` هر فونتِ همراه؛ عرضِ اندازه‌گیری‌شده همان است که libass می‌کشد.
+
+    The `line` ratio of each bundled font: a line is measured by Pillow with the same shaper and must be as wide as libass draws it (within 3 %)."""
     text = "این یک آزمون"
     img = frame([{"text": text, "at": 0, "duration": 2, "font": font, "bold": False, "size": 6, "y": 0.5, "region": 0.98, "color": "#FFFFFF"}], 1.0, 540, 960)
     bbox = mask(img, bright).getbbox()
@@ -288,7 +296,9 @@ def test_the_captions_stay_inside_every_platforms_zone(zone, tmp_path):
 
 
 def test_a_light_series_look_still_gives_readable_letters(tmp_path):
-    """On a pale look the engine does not paint white on cream: the surface behind the letters is dark and the letters pass 4.5:1."""
+    """روی ظاهرِ روشن موتور سفید روی کرم نمی‌کشد.
+
+    On a pale look the engine does not paint white on cream: the surface behind the letters is dark and the letters pass 4.5:1."""
     for preset in captions.NEW_PRESETS:
         st = captions.resolve_style(preset, LIGHT_LOOK)
         assert contrast.contrast(st["color"], st["surface"]) >= 4.5 and contrast.contrast(st["hl_color"], st["surface"]) >= 4.5, preset
@@ -298,7 +308,9 @@ def test_a_light_series_look_still_gives_readable_letters(tmp_path):
 @pytest.mark.parametrize("look", [LOOK_CHAGHER, LIGHT_LOOK])
 @pytest.mark.parametrize("preset", ["box", "lower"])
 def test_a_translucent_box_over_a_pure_white_picture_still_gives_the_letters_their_contrast(preset, look, tmp_path):
-    """Measured on the picture, in the worst case (a white frame under a see-through box): the box fill the viewer sees against the plain words is >= 4.5:1."""
+    """روی خودِ تصویر اندازه گرفته شده، در بدترین حالت (کادرِ سفید زیرِ جعبهٔ نیمه‌شفاف).
+
+    Measured on the picture, in the worst case (a white frame under a see-through box): the box fill the viewer sees against the plain words is >= 4.5:1."""
     st = captions.resolve_style(preset, look)
     plan = captions.plan([{"text": "قهوه تازه امروز", "start": 0.0, "duration": 1.0}], {"preset": preset, "mode": "burned"}, 360, 640, look=look)
     d = tmp_path
@@ -326,7 +338,9 @@ CHAGHER_EN = ["Chagher is an AI assistant for coaches. It drafts each athlete's 
 @pytest.mark.parametrize("language,texts", [("fa", CHAGHER_FA), ("en", CHAGHER_EN)])
 @pytest.mark.parametrize("preset", captions.NEW_PRESETS)
 def test_no_word_state_of_a_real_sentence_draws_more_lines_than_the_preset_allows(preset, language, texts):
-    """Every caption line of a real two-sentence narration, at the moment each of its words is the spoken one (the swollen word, the marker around it, the thick edge all
+    """هر خطِ زیرنویسِ یک روایتِ واقعیِ دوجمله‌ای در لحظهٔ گفته‌شدنِ هر واژه بیش از خط‌های مجازِ پریست نمی‌کشد.
+
+    Every caption line of a real two-sentence narration, at the moment each of its words is the spoken one (the swollen word, the marker around it, the thick edge all
     widen the line): libass never draws more lines than the preset allows, so the block never grows into the platform's buttons."""
     w, h = 540, 960
     segments, t = [], 0.2
@@ -349,7 +363,9 @@ def test_no_word_state_of_a_real_sentence_draws_more_lines_than_the_preset_allow
 
 
 def test_the_spoken_word_of_the_brand_look_is_a_colour_not_a_grey(tmp_path):
-    """The Chagher look (teal, navy, pale blue) rendered: the word being spoken is clearly another hue than the white words, measured on the picture."""
+    """ظاهرِ چغر (فیروزه‌ای، سرمه‌ای، آبیِ کم‌رنگ) رندر شد؛ واژهٔ گفته‌شده رنگ است نه خاکستری.
+
+    The Chagher look (teal, navy, pale blue) rendered: the word being spoken is clearly another hue than the white words, measured on the picture."""
     seg = [{"text": "چغر دستیار هوش مصنوعیِ مربی‌ها است", "start": 0.0, "duration": 3.0}]
     plan = captions.plan(seg, {"preset": "clean", "mode": "burned"}, 360, 640, look=LOOK_CHAGHER_BRAND)
     hl = plan["info"]["colors"]["highlight"]

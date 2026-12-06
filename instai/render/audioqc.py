@@ -75,7 +75,9 @@ _FA_DIGITS = str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫")
 
 
 def fd(v) -> str:
-    """A number inside a Persian sentence is written with Persian digits."""
+    """عدد داخلِ جملهٔ فارسی با رقمِ فارسی نوشته می‌شود.
+
+    A number inside a Persian sentence is written with Persian digits."""
     return str(v).translate(_FA_DIGITS)
 
 
@@ -87,7 +89,9 @@ def _flags() -> int:
 # ---------------------------------------------------------------------------------------------------------------------------- decoding
 
 def decode_stereo(path, *, sr: int = SR, max_seconds: float = 600.0):
-    """The audio of a media file as two float32 channels at `sr`: `(left, right)`; two empty arrays when there is none (a mono file comes back as two equal channels)."""
+    """صدای یک فایلِ رسانه به‌صورتِ دو کانالِ float32 در `sr`.
+
+    The audio of a media file as two float32 channels at `sr`: `(left, right)`; two empty arrays when there is none (a mono file comes back as two equal channels)."""
     empty = np.zeros(0, dtype=np.float32)
     try:
         ff, _ = ffmpeg.binaries()
@@ -119,7 +123,9 @@ def _raw_mono(path: Path):
 # ---------------------------------------------------------------------------------------------------------------------------- the three tests
 
 def _whiten(x):
-    """Pre-emphasis: removes the slow tonal trend that makes speech correlate with itself at short lags, so what is left in the auto-correlation is repetition,
+    """پیش‌تأکید: روندِ تونالِ کُند را که گفتار را در تأخیرهای کوتاه با خودش همبسته می‌کند برمی‌دارد.
+
+    Pre-emphasis: removes the slow tonal trend that makes speech correlate with itself at short lags, so what is left in the auto-correlation is repetition,
     not voicing."""
     if len(x) < 4:
         return x
@@ -147,7 +153,9 @@ def _acorr(x, hi: int):
 
 
 def _tonal(band, peak: float, lag_index: int) -> bool:
-    """Does the lag search window hold a crowd of strong peaks away from the highest one instead of one peak? (see TONAL_PEAKS)"""
+    """آیا پنجرهٔ جست‌وجوی تأخیر به‌جای یک قله انبوهی از قله‌های قوی دور از بلندترین قله دارد (صدای تونال)؟
+
+    Does the lag search window hold a crowd of strong peaks away from the highest one instead of one peak? (see TONAL_PEAKS)"""
     floor = max(0.5 * peak, 0.6 * ECHO_R)
     mid = band[1:-1]
     idx = np.flatnonzero((mid >= band[:-2]) & (mid > band[2:]) & (mid >= floor)) + 1
@@ -156,7 +164,9 @@ def _tonal(band, peak: float, lag_index: int) -> bool:
 
 
 def echo_report(x, sr: int = SR, *, r_min: float = ECHO_R, share_min: float = ECHO_SHARE) -> dict:
-    """Is a delayed copy of the speech in this signal? `{"doubled", "lag_s", "strength", "share", "windows", "tonal", "spans"}`; `spans` = the windows
+    """آیا نسخهٔ تأخیردارِ گفتار در این سیگنال هست؟ `{"doubled", "lag_s", "strength", "share", "windows", "tonal", "spans"}`.
+
+    Is a delayed copy of the speech in this signal? `{"doubled", "lag_s", "strength", "share", "windows", "tonal", "spans"}`; `spans` = the windows
     (seconds) that show the repeat, so a caller can name the shots."""
     out = {"doubled": False, "lag_s": None, "strength": 0.0, "share": 0.0, "windows": 0, "tonal": 0, "spans": []}
     if np is None or len(x) < int(2 * sr):
@@ -240,13 +250,17 @@ def peak_db(x) -> float:
 
 
 def masking_report(voice, bed) -> dict:
-    """How far the voice stands above the bed when both are heard (their levels in the final mix, each measured alone)."""
+    """صدا چقدر بالاتر از بستر ایستاده وقتی هر دو شنیده می‌شوند (ترازِ هرکدام در میکسِ نهایی، جداگانه سنجیده).
+
+    How far the voice stands above the bed when both are heard (their levels in the final mix, each measured alone)."""
     v, m = level_db(voice), level_db(bed)
     return {"voice_db": v, "bed_db": m, "margin_db": round(v - m, 1), "masked": (v - m) < MASK_MARGIN_DB and m > BED_FLOOR_DB}
 
 
 def masking_by_window(voice, bed, windows: list[dict], sr: int = SR) -> list[dict]:
-    """Per narration window `{"shot", "from", "to"}`: the voice against the bed over the 50 ms frames in which the voice actually speaks (the pauses between
+    """برای هر پنجرهٔ روایت `{"shot", "from", "to"}` سنجشِ پوشانندگی.
+
+    Per narration window `{"shot", "from", "to"}`: the voice against the bed over the 50 ms frames in which the voice actually speaks (the pauses between
     words do not count as "quiet voice"). `[{"shot", "from", "to", "voice_db", "bed_db", "margin_db", "masked"}]`; windows with too little speech are left out."""
     rows: list[dict] = []
     fr = max(1, int(MASK_FRAME_S * sr))
@@ -270,7 +284,9 @@ def masking_by_window(voice, bed, windows: list[dict], sr: int = SR) -> list[dic
 
 
 def echo_by_shot(x, timeline: list[dict], sr: int = SR) -> list[dict]:
-    """The echo test on each shot's own slice of a signal: `[{"shot", "from", "to", "lag_s", "strength"}]` for the shots that are doubled. A single doubled shot in a
+    """آزمونِ پژواک روی برشِ خودِ هر شات از سیگنال.
+
+    The echo test on each shot's own slice of a signal: `[{"shot", "from", "to", "lag_s", "strength"}]` for the shots that are doubled. A single doubled shot in a
     long episode is far less than a third of the file, so the file-level test alone would never see it."""
     out = []
     for i, t in enumerate(timeline):
@@ -285,7 +301,9 @@ def echo_by_shot(x, timeline: list[dict], sr: int = SR) -> list[dict]:
 
 
 def merge_shot_echo(echo: dict, by_shot: list[dict]) -> dict:
-    """Fold the shots found one by one into the file-level echo report (`doubled`, the lag, the shots and the spans)."""
+    """شات‌هایی را که یکی‌یکی پیدا شدند در گزارشِ پژواکِ سطحِ فایل ادغام می‌کند.
+
+    Fold the shots found one by one into the file-level echo report (`doubled`, the lag, the shots and the spans)."""
     if not by_shot:
         return echo
     echo["doubled"] = True
@@ -299,7 +317,9 @@ def merge_shot_echo(echo: dict, by_shot: list[dict]) -> dict:
 # ---------------------------------------------------------------------------------------------------------------------------- stems of an episode
 
 def stem_graph(shots, timeline: list[dict], tracks: list[dict], total: float) -> tuple[str, list[str], dict] | None:
-    """The filter graph that renders the narration alone and the bed alone, built from the SAME pieces as the final mix (`assemble.track_filters`, the same
+    """گرافِ فیلتری که روایت و بستر را جدا رندر می‌کند، از همان قطعه‌هایی ساخته می‌شود که میکسِ نهایی دارد.
+
+    The filter graph that renders the narration alone and the bed alone, built from the SAME pieces as the final mix (`assemble.track_filters`, the same
     side-chain settings), so what is measured is what was heard. Returns `(graph, inputs, outputs)`; `outputs` maps a stem name (voice, ducked, plain) to its
     label; None when the episode has no narration or no track (nothing to compare)."""
     from . import assemble
@@ -342,7 +362,9 @@ def stem_graph(shots, timeline: list[dict], tracks: list[dict], total: float) ->
 
 
 def render_stems(shots, timeline: list[dict], tracks: list[dict], workdir: Path, total: float) -> dict | None:
-    """Render the stems to 16 kHz mono float files and read them: `{"voice": array, "ducked": array|None, "plain": array|None}`; None when there is nothing to compare."""
+    """stemها را به فایل‌های تک‌کانالهٔ ۱۶ کیلوهرتز float رندر می‌کند و می‌خواند.
+
+    Render the stems to 16 kHz mono float files and read them: `{"voice": array, "ducked": array|None, "plain": array|None}`; None when there is nothing to compare."""
     built = stem_graph(shots, timeline, tracks, total)
     if built is None:
         return None
@@ -369,7 +391,9 @@ KIND_EN = {"music": "music", "ambience": "ambience", "sfx": "effect"}
 
 
 def shots_between(timeline: list[dict], t0: float, t1: float) -> list[int]:
-    """1-based numbers of the shots whose span overlaps [t0, t1] (the numbering the ladder and the storyboard use)."""
+    """شماره‌های ۱-پایهٔ شات‌هایی که بازه‌شان با [t0, t1] هم‌پوشانی دارد (همان شماره‌گذاریِ نردبان و استوری‌بورد).
+
+    1-based numbers of the shots whose span overlaps [t0, t1] (the numbering the ladder and the storyboard use)."""
     return [i + 1 for i, t in enumerate(timeline) if t["start"] < t1 and t["end"] > t0]
 
 
@@ -397,7 +421,9 @@ def tracks_between(tracks: list[dict], t0: float, t1: float, groups: tuple[str, 
 
 
 def loudest_track(tracks: list[dict], t0: float, t1: float, group: str) -> dict | None:
-    """The track of `group` (ducked / plain) that sits loudest in the window, by its own level plus its mix gain."""
+    """ترکِ `group` (ducked / plain) که در پنجره بلندتر از همه نشسته (ترازِ خودش + بهرهٔ میکس).
+
+    The track of `group` (ducked / plain) that sits loudest in the window, by its own level plus its mix gain."""
     best, best_db = None, -999.0
     for t in tracks_between(tracks, t0, t1, (group,)):
         x = decode_mono(t["file"], max_seconds=30.0)
@@ -417,7 +443,9 @@ def _track_name(t: dict, lang: str) -> str:
 # ---------------------------------------------------------------------------------------------------------------------------- the report
 
 def analyze_file(path, *, with_loudness: bool = False) -> dict:
-    """Echo and phase of one rendered file (no stems: the project is not known). Never raises: `{"ok": False, "reason": ...}`."""
+    """پژواک و فازِ یک فایلِ رندرشده (بدونِ stem).
+
+    Echo and phase of one rendered file (no stems: the project is not known). Never raises: `{"ok": False, "reason": ...}`."""
     if np is None:
         return {"ok": False, "reason": "numpy_missing"}
     try:
@@ -441,7 +469,9 @@ def analyze_file(path, *, with_loudness: bool = False) -> dict:
 
 
 def analyze_episode(path, shots=None, timeline: list[dict] | None = None, tracks: list[dict] | None = None, workdir: Path | None = None) -> dict:
-    """`analyze_file` plus, when the episode's parts are given, the stems: the echo is attributed to the narration or to a track and to shots, and the voice is
+    """`analyze_file` و، اگر بخش‌های قسمت داده شود، stemها.
+
+    `analyze_file` plus, when the episode's parts are given, the stems: the echo is attributed to the narration or to a track and to shots, and the voice is
     compared with the ducked bed and the unducked effects shot by shot. Never raises."""
     rep = analyze_file(path)
     if not rep.get("ok"):
@@ -515,7 +545,9 @@ def _row(name: str, level: str, value, fa: str, en: str) -> dict:
 
 
 def qc_rows(rep: dict | None) -> list[dict]:
-    """Rows in `qc.technical`'s format (`name, level, value, message`) plus `message_en`: echo, music over voice, phase. A report without sound or without
+    """ردیف‌هایی به قالبِ `qc.technical` (`name, level, value, message`) به‌علاوهٔ `message_en`.
+
+    Rows in `qc.technical`'s format (`name, level, value, message`) plus `message_en`: echo, music over voice, phase. A report without sound or without
     numpy gives ONE info row that says why nothing was checked (never an invented "ok")."""
     if not rep or not rep.get("ok"):
         why = (rep or {}).get("reason", "error")

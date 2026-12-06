@@ -16,7 +16,10 @@ import { clamp, col, fmtNumber, onColor, rgba, toEnDigits } from "./util";
 
 type SC = React.FC<{ sc: Scene }>;
 
-/** area in px at 1080 */
+/**
+ * مساحت به پیکسل در کادرِ ۱۰۸۰ (مقیاسِ ابعادِ مؤلفه‌ها).
+ * area in px at 1080
+ */
 const A = (ctx: Ctx) => {
   const a = area(ctx);
   return { w: a.w / ctx.u, h: a.h / ctx.u };

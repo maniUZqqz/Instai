@@ -31,7 +31,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 class WorkerError(Exception):
-    """A failure the agent passes on as is: status 400 (bad request) / 500 / 507 (out of GPU memory)."""
+    """شکستی که عامل همان‌طور که هست پیش می‌فرستد.
+
+    A failure the agent passes on as is: status 400 (bad request) / 500 / 507 (out of GPU memory)."""
 
     def __init__(self, message, status=500):
         """پیام و کدِ HTTP خطای کارگر."""
@@ -62,7 +64,9 @@ def parent_alive(pid):
 
 
 def write_wav(path, samples, rate):
-    """float samples (list or 1-D sequence, -1..1) -> 16-bit mono WAV, without numpy."""
+    """نمونه‌های اعشاریِ -۱ تا ۱ (فهرست یا دنبالهٔ یک‌بعدی) ⇐ WAVِ ۱۶بیتیِ تک‌کاناله، بدونِ numpy.
+
+    float samples (list or 1-D sequence, -1..1) -> 16-bit mono WAV, without numpy."""
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with wave.open(path, "wb") as w:
         w.setnchannels(1)
@@ -84,7 +88,9 @@ def is_oom(exc):
 
 
 class Worker:
-    """Subclass: name, load(args) -> None (sets up self.*), run(body) -> dict, fake_run(body) -> dict."""
+    """زیرکلاس: `name`، `load(args)` (self.* را می‌سازد)، `run(body)` ⇐ dict، `fake_run(body)` ⇐ dict.
+
+    Subclass: name, load(args) -> None (sets up self.*), run(body) -> dict, fake_run(body) -> dict."""
 
     name = "worker"
 

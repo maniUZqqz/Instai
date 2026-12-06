@@ -176,7 +176,9 @@ def test_a_provider_error_is_stored_with_its_persian_line_first(worker):
 
 
 def test_story_strategy_through_streaming_ollama_shows_model_and_device(api, worker, monkeypatch):
-    """The job the owner saw time out: a story.strategy run on Ollama. It streams, picks a model that fits the card, and the queue knows the details."""
+    """کاری که مالک دید timeout شد؛ حالا مدل و دستگاه در وضعِ صف دیده می‌شوند.
+
+    The job the owner saw time out: a story.strategy run on Ollama. It streams, picks a model that fits the card, and the queue knows the details."""
     from instai.core import hardware, settings_store
 
     monkeypatch.setattr(hardware, "gpu_status", lambda: {"name": "NVIDIA GeForce RTX 3060", "total_mb": 12288, "used_mb": 900, "free_mb": 11388, "driver": "x",

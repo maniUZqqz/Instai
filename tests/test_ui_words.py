@@ -47,7 +47,9 @@ def test_the_screens_use_word_for_the_keys_they_print():
 
 
 def test_the_model_sheet_prints_the_same_persian_words_as_the_screens():
-    """Review of 0.11.0: the drawn model sheet of a Persian series had English labels (neutral, happy, 'limbs · blue', 'MODEL SHEET'). `spec.FA_WORDS` names every word the
+    """بازبینیِ ۰٫۱۱٫۰: برگهٔ مدلِ کشیده‌شدهٔ سریالِ فارسی برچسب‌های انگلیسی داشت (neutral، happy، «limbs · blue»).
+
+    Review of 0.11.0: the drawn model sheet of a Persian series had English labels (neutral, happy, 'limbs · blue', 'MODEL SHEET'). `spec.FA_WORDS` names every word the
     sheet prints and must agree, character for character, with the screens' `WORDS_FA`."""
     fa = _persian_words()
     printed = set(S.EXPRESSIONS) | set(S.PALETTE_NAMES.values()) | {"limbs", "head", "outline", "hat", "hair", "neck", "extra"}
@@ -57,7 +59,9 @@ def test_the_model_sheet_prints_the_same_persian_words_as_the_screens():
 
 
 def test_the_screens_name_a_character_role_and_the_ladder_labels_every_field():
-    """Review of 0.11.0: the character list printed the raw role 'hero'; the ladder editors showed no label and no column header because `pick()` read `fa`/`en` while the
+    """بازبینیِ ۰٫۱۱٫۰: فهرستِ شخصیت‌ها نقشِ خامِ «hero» را چاپ می‌کرد.
+
+    Review of 0.11.0: the character list printed the raw role 'hero'; the ladder editors showed no label and no column header because `pick()` read `fa`/`en` while the
     server sends `label_fa`/`label_en`."""
     root = KIT.parent
     chars = (root.parent / "pages" / "workspace" / "CharactersTab.tsx").read_text(encoding="utf-8")

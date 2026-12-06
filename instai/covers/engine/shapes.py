@@ -30,7 +30,9 @@ def _bezier(p0, p1, p2, n=48):
 
 def arrow(length: float, thick: float, fill: str, outline: str | None = "#0b1020", ow: float = 0.0, bend: float = 0.28,
           angle: float = 0.0, shadow: bool = True) -> Image.Image:
-    """A thick, slightly bent arrow (like a "look here" arrow); the tip points to the lower right of the ``angle`` axis (degrees, 0 = pointing right)."""
+    """پیکانِ کلفتِ کمی خمیده (مثلِ پیکانِ «اینجا را ببین»).
+
+    A thick, slightly bent arrow (like a "look here" arrow); the tip points to the lower right of the ``angle`` axis (degrees, 0 = pointing right)."""
     L, T = int(length), int(thick)
     pad = int(ow + thick * 0.8 + 6)
     W, H = L + 2 * pad + T * 2, int(L * (abs(bend) + 0.25)) + 2 * pad + T * 3
@@ -68,7 +70,9 @@ def arrow(length: float, thick: float, fill: str, outline: str | None = "#0b1020
 
 def burst(radius: float, fill: str, outline: str | None = None, ow: float = 0.0, points: int = 14, inner: float = 0.8,
           rot: float = 0.0, shadow: bool = True) -> Image.Image:
-    """Star burst (behind a badge); the centre of the picture is the centre of the shape."""
+    """انفجارِ ستاره‌ای (پشتِ یک نشان).
+
+    Star burst (behind a badge); the centre of the picture is the centre of the shape."""
     r = int(radius)
     pad = int(ow + radius * 0.25 + 6)
     S = 2 * r + 2 * pad
@@ -97,7 +101,9 @@ def circle(radius: float, fill: str | None = None, ring: str | None = None, ring
 
 
 def ring(radius: float, width: float, color: str, alpha: float = 1.0, dash: bool = False) -> Image.Image:
-    """Hollow ring (to circle something)."""
+    """حلقهٔ توخالی (برای دور چیزی خط‌کشیدن).
+
+    Hollow ring (to circle something)."""
     r, w = int(radius), max(1, int(width))
     pad = w + 6
     S = 2 * r + 2 * pad
@@ -116,7 +122,9 @@ def ring(radius: float, width: float, color: str, alpha: float = 1.0, dash: bool
 
 
 def brush_stripe(w: float, h: float, color: str, slant: float = 0.18, rough: float = 0.12, seed: int = 3) -> Image.Image:
-    """A highlighter-marker stripe behind a word: a slanted quadrilateral with a slightly rough edge."""
+    """نوارِ ماژیکِ هایلایت پشتِ یک واژه.
+
+    A highlighter-marker stripe behind a word: a slanted quadrilateral with a slightly rough edge."""
     rnd = random.Random(seed)
     W, H = int(w), int(h)
     sk = int(H * slant)
@@ -136,7 +144,9 @@ def tape(w: float, h: float, color: str = "#f6e7a6", rot: float = -6.0, alpha: f
 
 
 def checklist(w: float, h: float, fg: str, bg: str, accent: str, rows: int = 4) -> Image.Image:
-    """List icon (a ticked box + lines) for the "list" layout when no number is given."""
+    """آیکونِ فهرست (جعبهٔ تیک‌خورده + خط‌ها) برای چیدمانِ «list» وقتی عددی نیست.
+
+    List icon (a ticked box + lines) for the "list" layout when no number is given."""
     W, H = int(w), int(h)
     img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     rh = H / rows
@@ -165,7 +175,9 @@ def _at(layer: Image.Image, size, xy) -> Image.Image:
 
 def confetti(size: tuple[int, int], colors: list[str], count: int, seed: int = 5, min_px: float = 10, max_px: float = 36,
              avoid: list[tuple[int, int, int, int]] | None = None) -> Image.Image:
-    """Scattered confetti: circle, rotated square, triangle, dotted line and zigzag. ``avoid``: boxes they must not fall on (the main text)."""
+    """کاغذرنگیِ پراکنده: دایره، مربعِ چرخیده، مثلث، خطِ نقطه‌چین و زیگزاگ.
+
+    Scattered confetti: circle, rotated square, triangle, dotted line and zigzag. ``avoid``: boxes they must not fall on (the main text)."""
     rnd = random.Random(seed)
     W, H = size
     ss = 2
@@ -202,7 +214,9 @@ def confetti(size: tuple[int, int], colors: list[str], count: int, seed: int = 5
 
 
 def sparkle(radius: float, color: str = "#ffffff") -> Image.Image:
-    """Four-point sparkle."""
+    """درخششِ چهارپر.
+
+    Four-point sparkle."""
     r = int(radius)
     S = 2 * r + 4
     pts = []
@@ -214,7 +228,9 @@ def sparkle(radius: float, color: str = "#ffffff") -> Image.Image:
 
 
 def chevrons(w: float, h: float, color: str, n: int = 3, thick: float = 0.18, alpha: float = 1.0) -> Image.Image:
-    """Chevrons (for the before/after divider); pointing right."""
+    """پیکان‌های V (برای جداکنندهٔ قبل/بعد).
+
+    Chevrons (for the before/after divider); pointing right."""
     W, H = int(w), int(h)
 
     def fn(d, k):
@@ -248,7 +264,9 @@ def film_grain_overlay(size: tuple[int, int], amount: float = 0.04, seed: int = 
 
 
 def quote_mark(size: float, color: str, closing: bool = True, alpha: float = 1.0) -> Image.Image:
-    """Double quotation mark (closing or opening) drawn as two filled commas; independent of the font (always correct)."""
+    """نقل‌قولِ دوتایی (بسته یا باز) که با دو ویرگولِ پر کشیده می‌شود.
+
+    Double quotation mark (closing or opening) drawn as two filled commas; independent of the font (always correct)."""
     s = max(8, int(size))
     r = s * 0.2
     gap = r * 2.5

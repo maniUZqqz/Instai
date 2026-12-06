@@ -14,7 +14,10 @@ const STAGE_TONE: Record<StageRow['status'], Tone> = { todo: 'neutral', ready: '
 /** True اگر قسمت در حالتِ کار است. */
 const isActive = (s: string) => s === 'queued' || s === 'running'
 
-/** Pre-production of one episode, the studio way: animatic, design sheets, voice casting, retakes, translation and the approval gate. */
+/**
+ * پیش‌تولیدِ یک قسمت به شیوهٔ استودیو: انیماتیک، برگه‌های طراحی، انتخابِ صدا، بازسازی، ترجمه و دروازهٔ تأیید.
+ * Pre-production of one episode, the studio way: animatic, design sheets, voice casting, retakes, translation and the approval gate.
+ */
 export function Studio({ ep, page, onChanged }: { ep: Episode; page: PageDetail | undefined; onChanged: () => void }) {
   const { t } = useI18n()
   const jobsKey = ep.jobs.filter((j) => j.kind.startsWith('studio.')).map((j) => j.id + j.status).join(',')
@@ -97,6 +100,7 @@ function StageBoard({ ep, st, set }: { ep: Episode; st: StudioPayload; set: (d: 
 }
 
 // ---------------------------------------------------------------- animatic
+/** کارتِ انیماتیک. */
 function AnimaticCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload: () => void }) {
   const { t, f } = useI18n()
   const runner = useJobRunner({ onSucceeded: reload })
@@ -216,6 +220,7 @@ function SheetCard({ sheet, reload }: { sheet: DesignSheet; reload: () => void }
 }
 
 // ---------------------------------------------------------------- casting
+/** کارتِ انتخابِ صدا / بازیگر. */
 function CastingCard({ ep, st, set, reload }: { ep: Episode; st: StudioPayload; set: (d: StudioPayload) => void; reload: () => void }) {
   const { t, tr, lang } = useI18n()
   const act = useAction()
@@ -262,6 +267,7 @@ function CastingCard({ ep, st, set, reload }: { ep: Episode; st: StudioPayload; 
 }
 
 // ---------------------------------------------------------------- retakes
+/** کارتِ بازسازی‌ها. */
 function RetakeCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload: () => void }) {
   const { t } = useI18n()
   const act = useAction()
@@ -302,6 +308,7 @@ function RetakeCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload
 }
 
 // ---------------------------------------------------------------- translation
+/** کارتِ ترجمه. */
 function TranslateCard({ ep, st, page, reload }: { ep: Episode; st: StudioPayload; page: PageDetail | undefined; reload: () => void }) {
   const { t } = useI18n()
   const runner = useJobRunner({ onSucceeded: reload })
@@ -334,6 +341,7 @@ function TranslateCard({ ep, st, page, reload }: { ep: Episode; st: StudioPayloa
 }
 
 // ---------------------------------------------------------------- post-production (what production's pipeline does after the gate)
+/** کارتِ پس‌تولید (کارهایی که خطِ تولید بعد از دروازه می‌کند). */
 function PostCard({ ep }: { ep: Episode }) {
   const { t } = useI18n()
   const steps: { key: string; on: boolean }[] = [

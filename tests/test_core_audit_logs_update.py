@@ -89,7 +89,9 @@ def test_pipeline_notes_have_a_persian_twin():
 
 @pytest.fixture
 def updater(monkeypatch, tmp_path):
-    """The updater with a fake GitHub (no network) and its own status file."""
+    """به‌روزرسان با GitHubِ جعلی (بدونِ شبکه) و فایلِ وضعیتِ خودش.
+
+    The updater with a fake GitHub (no network) and its own status file."""
     from django.conf import settings
 
     from instai.ops import update

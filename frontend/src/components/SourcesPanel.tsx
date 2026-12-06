@@ -9,7 +9,10 @@ import { Async, AreaField, Badge, Button, Card, CardSkeletons, Empty, ExtLink, N
 
 const STANCES = ['established', 'contested', 'speculative']
 
-/** Sources of a page (explainers). Sources the owner adds are never marked "verified": only the system's own fetches are. */
+/**
+ * منبع‌های یک صفحه (توضیحی‌ها)؛ منبعی که مالک اضافه می‌کند هرگز «تأییدشده» نشان داده نمی‌شود، فقط واکشی‌های خودِ سیستم چنین‌اند.
+ * Sources of a page (explainers). Sources the owner adds are never marked "verified": only the system's own fetches are.
+ */
 export function SourcesPanel({ pageId, seriesId, episodeId, onChanged, version }: { pageId: number; seriesId?: number; episodeId?: number; onChanged?: () => void; version?: number }) {
   const { t, tr } = useI18n()
   const confirm = useConfirm()

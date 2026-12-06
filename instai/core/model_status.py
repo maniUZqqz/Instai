@@ -53,7 +53,9 @@ def scan_kwargs() -> dict:
 
 
 def current(force: bool = False) -> dict:
-    """The cached scan (data/discovery.json). `force` rescans now (the Rescan button, after a download)."""
+    """اسکنِ کش‌شده (data/discovery.json).
+
+    The cached scan (data/discovery.json). `force` rescans now (the Rescan button, after a download)."""
     return discovery.get(force=force, **scan_kwargs())
 
 
@@ -87,7 +89,9 @@ def _dest_name(dest: str) -> str:
 
 
 def comfy_registry() -> list[dict]:
-    """Every ComfyUI model file a workflow of InstAI loads, with its aliases, folder, download package and the workflows that need it."""
+    """هر فایلِ مدلِ ComfyUI که یکی از workflowهای InstAI بار می‌کند، با نام‌های دیگر، پوشه، بستهٔ دانلود و workflowهایی که به آن نیاز دارند.
+
+    Every ComfyUI model file a workflow of InstAI loads, with its aliases, folder, download package and the workflows that need it."""
     from instai.providers.comfy.workflows import MODEL_ALIASES, WORKFLOWS
 
     _, items = manifests()
@@ -128,7 +132,9 @@ def comfy_rows(d: dict) -> list[dict]:
 
 
 def custom_node_present(d: dict, node: str) -> bool | None:
-    """True/False when it can be told (the running ComfyUI's node list, else its custom_nodes folder); None when unknown."""
+    """اگر بشود فهمید True/False (فهرستِ گره‌های ComfyUIِ در حال اجرا، وگرنه پوشهٔ custom_nodes).
+
+    True/False when it can be told (the running ComfyUI's node list, else its custom_nodes folder); None when unknown."""
     from instai.providers.comfy.workflows import CUSTOM_NODE_PACKS
 
     api = (d.get("comfyui") or {}).get("api") or {}
@@ -142,7 +148,9 @@ def custom_node_present(d: dict, node: str) -> bool | None:
 
 
 def workflow_status(d: dict, rows: list[dict] | None = None) -> list[dict]:
-    """Can each workflow run on this PC (the running ComfyUI's lists, else the files on disk)?"""
+    """آیا هر workflow روی این رایانه اجرا می‌شود (فهرستِ ComfyUIِ در حال اجرا، وگرنه فایل‌های دیسک).
+
+    Can each workflow run on this PC (the running ComfyUI's lists, else the files on disk)?"""
     from instai.providers.comfy.workflows import CUSTOM_NODE_PACKS, WORKFLOWS
 
     rows = comfy_rows(d) if rows is None else rows
@@ -175,7 +183,9 @@ def comfy_startable(d: dict) -> bool:
 
 
 def workflows_ready_on_disk() -> dict[str, dict]:
-    """For routing while ComfyUI is NOT running but InstAI can start it: {workflow id: {available, missing}} from the files on disk."""
+    """برای مسیردهی وقتی ComfyUI روشن نیست ولی InstAI می‌تواند روشنش کند: کدام workflowها آماده‌اند.
+
+    For routing while ComfyUI is NOT running but InstAI can start it: {workflow id: {available, missing}} from the files on disk."""
     d = current()
     if not comfy_startable(d):
         return {}
@@ -185,7 +195,9 @@ def workflows_ready_on_disk() -> dict[str, dict]:
 # ------------------------------------------------------------------ the downloader's view (subprocess: the script is stdlib-only)
 
 def package_status(detail: bool = False) -> dict:
-    """Installed / missing per package from the downloader (`--status`); `detail` adds every item (installed, where, reused)."""
+    """نصب‌شده / ناموجود برای هر بسته از دانلودر (`--status`).
+
+    Installed / missing per package from the downloader (`--status`); `detail` adds every item (installed, where, reused)."""
     try:
         p = subprocess.run([sys.executable, str(ROOT / "scripts" / "download_models.py"), "--status"] + (["--detail"] if detail else []),
                            capture_output=True, text=True, timeout=120, cwd=str(ROOT), creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -195,7 +207,9 @@ def package_status(detail: bool = False) -> dict:
 
 
 def offers(pkg: dict | None = None) -> list[dict]:
-    """Optional downloads that make InstAI better (manifests: packages with an "offer" block). Nothing is fetched from here."""
+    """دانلودهای اختیاری که InstAI را بهتر می‌کنند (مانیفست‌ها).
+
+    Optional downloads that make InstAI better (manifests: packages with an "offer" block). Nothing is fetched from here."""
     packages, items = manifests()
     by_id = {it["id"]: it for it in items}
     pkg = package_status() if pkg is None else pkg
@@ -350,7 +364,9 @@ def payload(force: bool = False) -> dict:
 
 
 def _threaded(fn, *args):
-    """Run in a helper thread and close that thread's database connection afterwards (settings are read from the database)."""
+    """در یک نخِ کمکی اجرا می‌کند و بعد اتصالِ دیتابیسِ همان نخ را می‌بندد (تنظیم‌ها از دیتابیس خوانده می‌شوند).
+
+    Run in a helper thread and close that thread's database connection afterwards (settings are read from the database)."""
     from django.db import connections
 
     try:

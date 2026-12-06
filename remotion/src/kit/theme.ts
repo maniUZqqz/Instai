@@ -64,7 +64,10 @@ function hex(v: unknown, fallback: string): string {
   return typeof v === 'string' && HEX.test(v) ? v : fallback
 }
 
-/** A kit from whatever arrives (an API answer, a saved prop): every missing or invalid value falls back to the default. */
+/**
+ * ساختنِ کیت از هر چیزی که برسد (پاسخِ API یا prop ذخیره‌شده): هر مقدارِ ناموجود یا نامعتبر به پیش‌فرض برمی‌گردد.
+ * A kit from whatever arrives (an API answer, a saved prop): every missing or invalid value falls back to the default.
+ */
 export function normalizeKit(raw?: Partial<StyleKit> | null): StyleKit {
   const r = (raw ?? {}) as Partial<StyleKit>
   const p = (r.palette ?? {}) as Partial<Palette>
@@ -103,7 +106,10 @@ function channels(c: string): [number, number, number] {
   return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]
 }
 
-/** Relative luminance (WCAG) of a #RRGGBB colour, 0 (black) .. 1 (white). */
+/**
+ * روشناییِ نسبی (WCAG) یک رنگِ #RRGGBB از ۰ (سیاه) تا ۱ (سفید).
+ * Relative luminance (WCAG) of a #RRGGBB colour, 0 (black) .. 1 (white).
+ */
 export function luminance(c: string): number {
   // مؤلفهٔ رنگ (۰ تا ۲۵۵) را برای محاسبهٔ روشنایی به مقدارِ خطی (WCAG) درمی‌آورد.
   const f = (v: number) => {
@@ -120,13 +126,19 @@ export function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05)
 }
 
-/** The text colour that reads on `bg`: the style's highlight / accent when it has enough contrast, else black or white. */
+/**
+ * رنگِ متنِ خوانا روی `bg`: هایلایت / تأکیدِ سبک وقتی کنتراستِ کافی دارد، وگرنه سیاه یا سفید.
+ * The text colour that reads on `bg`: the style's highlight / accent when it has enough contrast, else black or white.
+ */
 export function readableOn(bg: string, preferred: string[] = []): string {
   for (const c of preferred) if (contrast(c, bg) >= 4.5) return c
   return contrast('#FFFFFF', bg) >= contrast('#000000', bg) ? '#FFFFFF' : '#000000'
 }
 
-/** The accent colour as it is when it reads on `bg` (contrast >= `min`: 3 for big shapes and large text, 4.5 for small text), else the accent pulled toward the readable text colour until it does. */
+/**
+ * رنگِ تأکید همان‌طور که هست وقتی روی `bg` خوانا باشد (کنتراست ≥ `min`: ۳ برای شکل‌های بزرگ و متنِ درشت، ۴٫۵ برای متنِ کوچک)، وگرنه به سمتِ سیاه/سفید کشیده می‌شود.
+ * The accent colour as it is when it reads on `bg` (contrast >= `min`: 3 for big shapes and large text, 4.5 for small text), else the accent pulled toward the readable text colour until it does.
+ */
 export function accentOn(bg: string, accent: string, min = 3): string {
   if (contrast(accent, bg) >= min) return accent
   const text = contrast('#FFFFFF', bg) >= contrast('#000000', bg) ? '#FFFFFF' : '#000000'
@@ -146,7 +158,10 @@ export function mix(a: string, b: string, t: number): string {
   return `#${m(r1, r2)}${m(g1, g2)}${m(b1, b2)}`
 }
 
-/** Persian / Arabic script is drawn right to left. */
+/**
+ * خطِ فارسی/عربی از راست به چپ کشیده می‌شود (آیا متن RTL است).
+ * Persian / Arabic script is drawn right to left.
+ */
 export function isRtlText(s: string): boolean {
   return /[֐-ࣿיִ-﷿ﹰ-﻿]/.test(s)
 }

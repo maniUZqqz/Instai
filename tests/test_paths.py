@@ -20,7 +20,9 @@ ODD = "پوشهٔ آزمون (نسخهٔ ۲) with spaces"
 
 @pytest.fixture
 def odd_root(tmp_path):
-    """A copy of the scripts and manifests in a folder with an awkward name: the scripts find their files relative to their own location."""
+    """رونوشتی از اسکریپت‌ها و مانیفست‌ها در پوشه‌ای با نامِ نامتعارف؛ اسکریپت‌ها فایل‌هایشان را نسبت به جای خودشان پیدا می‌کنند.
+
+    A copy of the scripts and manifests in a folder with an awkward name: the scripts find their files relative to their own location."""
     base = tmp_path / ODD / "Instai-main"
     (base / "scripts").mkdir(parents=True)
     for name in ("setup_remotion.py", "download_models.py", "self_update.py", "wait_ready.py"):
@@ -64,7 +66,9 @@ def test_the_update_check_runs_from_an_awkward_folder(odd_root):
 
 
 def test_media_is_registered_and_served_from_a_data_folder_with_persian_letters(tmp_path):
-    """A real Django process whose data folder has spaces and Persian letters registers a picture as an Asset and reads it back over HTTP."""
+    """یک پردازهٔ واقعیِ Django که پوشهٔ دادهاش فاصله و حروفِ فارسی دارد تصویری را به‌عنوانِ Asset ثبت می‌کند و می‌خواند.
+
+    A real Django process whose data folder has spaces and Persian letters registers a picture as an Asset and reads it back over HTTP."""
     base = tmp_path / ODD
     code = (
         "import os, sys, json\n"

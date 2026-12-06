@@ -51,7 +51,9 @@ NOTE_RULES: list[tuple[re.Pattern, str]] = [
 
 
 def note_fa(note: str) -> str:
-    """The Persian twin of a technical English pipeline note, or '' when there is none."""
+    """همتای فارسیِ یادداشتِ فنیِ انگلیسیِ خطِ تولید، یا رشتهٔ خالی اگر نیست.
+
+    The Persian twin of a technical English pipeline note, or '' when there is none."""
     for rx, tpl in NOTE_RULES:
         m = rx.match(note)
         if m:
@@ -71,7 +73,9 @@ class _Safe(dict):
 
 
 def render(code: str, params: dict | None, lang: str) -> str:
-    """The line for `code` in 'fa' or 'en' ('' when the code is unknown: the caller shows the stored message)."""
+    """خطِ مربوط به `code` به زبانِ fa یا en (اگر کد ناشناخته باشد رشتهٔ خالی).
+
+    The line for `code` in 'fa' or 'en' ('' when the code is unknown: the caller shows the stored message)."""
     row = TEXT.get(code)
     if not row:
         return ""
@@ -86,7 +90,9 @@ def render(code: str, params: dict | None, lang: str) -> str:
 
 
 def texts(code: str, params: dict | None) -> tuple[str, str]:
-    """(Persian, English) of a coded line; ('', '') for an old / free-text row."""
+    """`(فارسی، انگلیسی)` یک خطِ کدگذاری‌شده.
+
+    (Persian, English) of a coded line; ('', '') for an old / free-text row."""
     if not code:
         return "", ""
     return render(code, params, "fa"), render(code, params, "en")

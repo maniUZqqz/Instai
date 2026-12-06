@@ -33,7 +33,9 @@ PROBE_PROMPT = "soft abstract gradient background with gentle bokeh light, dark 
 
 
 def engine_state() -> dict:
-    """What the cover maker may do with the image model right now (for the UI): {engine, workflow, demo, available}."""
+    """کاورساز همین حالا با مدلِ تصویر چه می‌تواند بکند (برای رابط).
+
+    What the cover maker may do with the image model right now (for the UI): {engine, workflow, demo, available}."""
     from instai.gpu import compute
 
     engine = str(settings_store.effective("image_engine") or "auto")
@@ -47,7 +49,9 @@ def engine_state() -> dict:
 
 
 def size_for(width: int, height: int, megapixels: float = 1.0) -> tuple[int, int]:
-    """The generation size for a format: the same aspect, about ``megapixels`` MP, both sides a multiple of 16 (the model's grid); the cover covers it to its exact size later."""
+    """اندازهٔ تولید برای یک قالب.
+
+    The generation size for a format: the same aspect, about ``megapixels`` MP, both sides a multiple of 16 (the model's grid); the cover covers it to its exact size later."""
     aspect = width / float(height)
     w = math.sqrt(megapixels * 1_000_000 * aspect)
     h = w / aspect
@@ -92,7 +96,9 @@ def _run(ctx, wid: str, inputs: dict, work: Path) -> tuple[Path, dict]:
 
 
 def generate(ctx, cover, spec: dict, look: dict, *, scene: str = ""):
-    """Draw the background of ``cover`` and register it as an Asset. Raises ``ProviderError`` (a WAIT) when no PC can run the image workflow now."""
+    """پس‌زمینهٔ ``cover`` را می‌کشد و به‌صورتِ Asset ثبت می‌کند.
+
+    Draw the background of ``cover`` and register it as an Asset. Raises ``ProviderError`` (a WAIT) when no PC can run the image workflow now."""
     from .engine import formats as F
 
     st = engine_state()
@@ -113,7 +119,9 @@ def generate(ctx, cover, spec: dict, look: dict, *, scene: str = ""):
 
 
 def probe(ctx, work: Path) -> dict:
-    """The GPU self-test: ONE small 512x512 background through the real path. Raises ProviderError (wait) when ComfyUI / the model is not there yet."""
+    """خودآزمونِ GPU: یک پس‌زمینهٔ کوچکِ ۵۱۲×۵۱۲ از مسیرِ واقعی.
+
+    The GPU self-test: ONE small 512x512 background through the real path. Raises ProviderError (wait) when ComfyUI / the model is not there yet."""
     st = engine_state()
     if st["demo"]:
         return {"demo": True}

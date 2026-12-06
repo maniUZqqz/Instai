@@ -128,7 +128,9 @@ def _palette(v: Any) -> list[str]:
 
 
 def normalize_style(data: dict | None) -> dict:
-    """Complete, safe style dict: unknown keys dropped, enums clamped, palette limited to valid hex colours."""
+    """دیکشنریِ کامل و بی‌خطرِ سبک.
+
+    Complete, safe style dict: unknown keys dropped, enums clamped, palette limited to valid hex colours."""
     d = data or {}
     out: dict[str, Any] = {}
     for k, default in STYLE_FIELDS.items():
@@ -167,7 +169,9 @@ def normalize_style(data: dict | None) -> dict:
 
 
 def normalize_gen(v: Any) -> dict:
-    """Generation hints: clamped numbers, known base models and aspects, a short list of LoRA descriptions. Never raises."""
+    """نکته‌های تولید: عددهای محدودشده، مدل‌ها و نسبت‌های شناخته‌شده و فهرستِ کوتاهِ توصیفِ LoRA.
+
+    Generation hints: clamped numbers, known base models and aspects, a short list of LoRA descriptions. Never raises."""
     base = dict(GEN_FIELDS)
     d = v if isinstance(v, dict) else {}
     for k in ("sampler", "scheduler"):
@@ -225,7 +229,9 @@ def normalize_theme(data: dict | None) -> dict:
 
 
 def subtitle_profile(theme: dict) -> dict:
-    """The part of a theme that the render path already understands: the `visual.subtitle` profile dict."""
+    """بخشی از یک تم که مسیرِ رندر از قبل می‌فهمد.
+
+    The part of a theme that the render path already understands: the `visual.subtitle` profile dict."""
     t = (theme or {}).get("typography") or {}
     return {"font": "Vazirmatn", "size": t.get("subtitle_size", 64), "color": t.get("subtitle_color", "#FFFFFF"),
             "outline": t.get("subtitle_outline", "#000000"), "position": t.get("subtitle_position", "bottom")}

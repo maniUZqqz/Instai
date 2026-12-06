@@ -32,7 +32,9 @@ def _words(t: str) -> list:
 
 
 def chunks(narration: str, *, max_words: int = MAX_CHUNK_WORDS) -> list:
-    """Short readable pieces: sentences first, a long sentence is cut after a comma, else at the word limit. A one-word tail is joined to the piece before."""
+    """تکه‌های کوتاهِ خواندنی.
+
+    Short readable pieces: sentences first, a long sentence is cut after a comma, else at the word limit. A one-word tail is joined to the piece before."""
     text = re.sub(r"\s+", " ", (narration or "").replace("\r", "")).strip()
     if not text:
         return []
@@ -109,7 +111,9 @@ def _steps(chunk: str, lang: str):
 
 
 def estimate_cues(text: str, span: float, *, start: float = 0.05) -> list:
-    """Word timings inside a scene, scene-local seconds: the words are said from `start` on, for `span` seconds, and characters weigh the time a word takes
+    """زمان‌بندیِ واژه‌ها درونِ یک صحنه، به ثانیهٔ محلیِ صحنه.
+
+    Word timings inside a scene, scene-local seconds: the words are said from `start` on, for `span` seconds, and characters weigh the time a word takes
     (the way InstAI times its subtitles)."""
     words = _words(text)
     if not words or span <= 0:
@@ -126,7 +130,9 @@ def estimate_cues(text: str, span: float, *, start: float = 0.05) -> list:
 
 
 def _source_for(num: str, sources) -> str:
-    """The title of a VERIFIED source whose own text contains this number (else ''): the only way a number on screen is not an example."""
+    """عنوانِ یک منبعِ راستی‌آزمایی‌شده که متنش خودِ این عدد را دارد (وگرنه «»).
+
+    The title of a VERIFIED source whose own text contains this number (else ''): the only way a number on screen is not an example."""
     for s in sources or []:
         body = str(s.get("extract") or "").translate(_DIG)
         if num and re.search(rf"(?<![\d.]){re.escape(num)}(?![\d])", body):
@@ -161,14 +167,18 @@ def _scene_for(chunk: str, idx: int, count: int, *, lang: str, prev: str, source
 
 
 def _allocate(chunk_list: list, total: float) -> list:
-    """The seconds of each scene, in proportion to how long its words take to say; at least MIN_SCENE_S each (fewer scenes when the shot is too short)."""
+    """ثانیه‌های هر صحنه، به نسبتِ مدتِ گفتنِ واژه‌هایش.
+
+    The seconds of each scene, in proportion to how long its words take to say; at least MIN_SCENE_S each (fewer scenes when the shot is too short)."""
     w = [max(1, sum(len(x) + 1 for x in _words(c))) for c in chunk_list]
     s = float(sum(w))
     return [max(MIN_SCENE_S, total * x / s) for x in w]
 
 
 def _merge_to_fit(chunk_list: list, total: float) -> list:
-    """Fewer scenes when the shot cannot give every chunk MIN_SCENE_S seconds."""
+    """وقتی شات نمی‌تواند به هر تکه MIN_SCENE_S ثانیه بدهد صحنه‌ها کمتر می‌شوند.
+
+    Fewer scenes when the shot cannot give every chunk MIN_SCENE_S seconds."""
     cl = list(chunk_list)
     while len(cl) > 1 and total / len(cl) < MIN_SCENE_S + 0.25:
         i = min(range(len(cl) - 1), key=lambda k: len(cl[k]) + len(cl[k + 1]))
@@ -178,7 +188,9 @@ def _merge_to_fit(chunk_list: list, total: float) -> list:
 
 def make_plan(narration: str, duration: float, *, lang: str = "fa", style: str = "", theme: str = "", size: str = "vertical", series: dict | None = None,
               platform: str = "", sources=None, fps: int = 30, kit: dict | None = None, captions: bool = False, allowed_sources=None) -> dict:
-    """A validated plan whose total length is `duration` seconds (the shot's real length) and whose texts are pieces of `narration`.
+    """یک طرحِ معتبر که مجموعِ طولش `duration` ثانیه (طولِ واقعیِ شات) است و متن‌هایش تکه‌هایی از روایت‌اند.
+
+    A validated plan whose total length is `duration` seconds (the shot's real length) and whose texts are pieces of `narration`.
     An empty narration gives one `kinetic_title` of the episode title (or the series name); nothing at all => SpecError."""
     kit = kit or timeline.kit_of({"style": style, "theme": theme})
     cl = chunks(narration)

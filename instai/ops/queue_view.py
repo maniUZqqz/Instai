@@ -48,7 +48,9 @@ def _ago_en(since: datetime | None, now: datetime) -> str:
 
 
 def job_state(job: Job, now: datetime | None = None, position: int | None = None) -> dict:
-    """{"state", "fa", "en"}. States: running, waiting_node, waiting_service, waiting_gpu, window, scheduled, retry, waiting_turn,
+    """`{"state", "fa", "en"}` وضعیتِ ساده‌شدهٔ یک کار.
+
+    {"state", "fa", "en"}. States: running, waiting_node, waiting_service, waiting_gpu, window, scheduled, retry, waiting_turn,
     succeeded, failed, cancelled."""
     now = now or timezone.now()
     st = job.status
@@ -132,7 +134,9 @@ def job_row(job: Job, now: datetime, position: int | None, activity: dict | None
 
 
 def positions(queued: list[Job], now: datetime) -> dict[int, int]:
-    """Place in line of every queued job that is ready and not waiting for a thing: GPU jobs one line, CPU/net jobs another."""
+    """جای هر کارِ آماده و بی‌انتظار در صف.
+
+    Place in line of every queued job that is ready and not waiting for a thing: GPU jobs one line, CPU/net jobs another."""
     out: dict[int, int] = {}
     count = {"gpu": 0, "other": 0}
     for j in sorted(queued, key=lambda j: (-j.priority, j.pk)):
@@ -145,7 +149,9 @@ def positions(queued: list[Job], now: datetime) -> dict[int, int]:
 
 
 def summary(now: datetime | None = None) -> dict:
-    """The numbers of the header counter and the top of the queue page."""
+    """عددهای شمارندهٔ سربرگ و بالای صفحهٔ صف.
+
+    The numbers of the header counter and the top of the queue page."""
     now = now or timezone.now()
     queued = list(Job.objects.filter(status=Job.QUEUED))
     running = Job.objects.filter(status=Job.RUNNING).count()
@@ -159,7 +165,9 @@ def summary(now: datetime | None = None) -> dict:
 
 
 def node_status(now: datetime | None = None) -> list[dict]:
-    """Online / offline of this PC and every paired worker, from the same rule as the report."""
+    """روشن/خاموشِ این رایانه و هر کارگرِ جفت‌شده، با همان قاعدهٔ گزارش.
+
+    Online / offline of this PC and every paired worker, from the same rule as the report."""
     from django.db.models import Max
 
     now = now or timezone.now()

@@ -98,7 +98,9 @@ def test_the_owners_whole_list_is_searchable_by_the_names_he_uses():
 
 
 def test_the_owners_caption_typed_exactly_finds_its_style():
-    """Review of 0.9.0: "Lego-like bricks" (the caption shown on the style, and the owner's own wording) found nothing because 'like' had to hit too. Every caption must find
+    """بازبینیِ ۰٫۹٫۰: «Lego-like bricks» (زیرنویسِ روی سبک و واژه‌بندیِ خودِ مالک) چیزی نمی‌یافت.
+
+    Review of 0.9.0: "Lego-like bricks" (the caption shown on the style, and the owner's own wording) found nothing because 'like' had to hit too. Every caption must find
     its own style when typed exactly, with or without the filler words, and so must the owner's whole list."""
     lib = rows()
     for key, caption in aliases.KNOWN_AS.items():
@@ -109,7 +111,9 @@ def test_the_owners_caption_typed_exactly_finds_its_style():
 
 
 def test_a_full_name_pasted_with_its_brackets_and_quotes_still_finds_its_style():
-    """The verifier of 0.12.0 pasted 'Chrome 22K (chrome metallic type)' from the owner's list and got nothing: the '(' stuck to the word. Brackets, quotes and commas
+    """راستی‌آزمای ۰٫۱۲٫۰ نامِ «Chrome 22K (chrome metallic type)» را از فهرستِ مالک چسباند و چیزی نیافت.
+
+    The verifier of 0.12.0 pasted 'Chrome 22K (chrome metallic type)' from the owner's list and got nothing: the '(' stuck to the word. Brackets, quotes and commas
     around a word never change what it means."""
     lib = rows()
     for q in ("Chrome 22K (chrome metallic type)", "«Chrome 22K»", "(Chrome 22K)", "Chrome 22K, chrome", "\"Lego-like bricks\"", "(Pixel Art)", "«Glassmorphism»"):
@@ -119,7 +123,9 @@ def test_a_full_name_pasted_with_its_brackets_and_quotes_still_finds_its_style()
 
 
 def test_the_browser_side_search_ignores_the_same_punctuation_as_the_server():
-    """The Library and the pickers filter in the browser (`frontend/src/library.ts` fold): the set of ignored characters must be the server's."""
+    """کتابخانه و انتخابگرها در مرورگر فیلتر می‌کنند (`fold`ِ frontend/src/library.ts)؛ نشانه‌گذاریِ نادیده‌گرفته‌شده با سرور یکی است.
+
+    The Library and the pickers filter in the browser (`frontend/src/library.ts` fold): the set of ignored characters must be the server's."""
     from pathlib import Path
 
     ts = (Path(__file__).resolve().parents[1] / "frontend" / "src" / "library.ts").read_text(encoding="utf-8")
@@ -130,13 +136,17 @@ def test_the_browser_side_search_ignores_the_same_punctuation_as_the_server():
 
 
 def _tokens(text: str) -> set[str]:
-    """Lower-case word stems: 'Cel-shading' -> {cel, shading}; 'Particles' -> {particle}; 'colour' and 'color' agree."""
+    """ریشهٔ واژه‌ها با حروفِ کوچک.
+
+    Lower-case word stems: 'Cel-shading' -> {cel, shading}; 'Particles' -> {particle}; 'colour' and 'color' agree."""
     words = re.findall(r"[a-z0-9.]+", text.lower().replace("colour", "color"))
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words}
 
 
 def test_every_name_on_the_owners_list_is_a_visible_label_of_a_style():
-    """The owner complained that styles of his list were missing. Every name he wrote must be readable on a style card: either in the style's own
+    """مالک شکایت کرد سبک‌های فهرستش نیست؛ هر نامِ فهرست برچسبِ دیدنیِ یک سبک است.
+
+    The owner complained that styles of his list were missing. Every name he wrote must be readable on a style card: either in the style's own
     English name or in the display-only 'inspired by' caption (`known_as`) of the generic look that stands in for a studio / creator / brand."""
     labels = {}
     for r in rows():
@@ -270,7 +280,9 @@ def test_the_series_own_pick_wins_over_the_pages_look_and_defaults_its_theme(api
 
 
 def test_a_series_look_with_an_unknown_style_is_refused_not_stored(api):
-    """Review of 0.11.0: an unknown style key became the series look and every generator then got an empty style prompt. The development room's look is checked the same way
+    """بازبینیِ ۰٫۱۱٫۰: کلیدِ سبکِ ناشناخته ظاهرِ سریال می‌شد و هر مولد پرامپتِ سبکِ خالی می‌گرفت.
+
+    Review of 0.11.0: an unknown style key became the series look and every generator then got an empty style prompt. The development room's look is checked the same way
     as the ladder's art-style stage (`library.check_look`)."""
     page, series, ep = make_project(api)
     url = f"/api/series/{series.pk}/development"
@@ -304,7 +316,9 @@ def test_changing_the_look_makes_the_keyframes_and_clips_out_of_date(api):
 
 
 def test_video_clip_prompts_carry_the_looks_motion_fragments(monkeypatch):
-    """The Wan call gets the shot's own negative AND the look's motion negatives (e.g. 'too smooth interpolation' for limited animation)."""
+    """فراخوانیِ Wan هم منفیِ خودِ شات و هم منفی‌های حرکتیِ ظاهر را می‌گیرد.
+
+    The Wan call gets the shot's own negative AND the look's motion negatives (e.g. 'too smooth interpolation' for limited animation)."""
     from pathlib import Path
 
     from instai.gpu import compute
@@ -337,7 +351,9 @@ def test_video_clip_prompts_carry_the_looks_motion_fragments(monkeypatch):
 
 
 def test_design_sheet_image_uses_the_series_look(api, monkeypatch):
-    """A design sheet of an episode is rendered in the look of that episode's series (not only the page's), with the style's recommended steps."""
+    """برگهٔ طراحیِ یک قسمت با ظاهرِ سریالِ همان قسمت رندر می‌شود (نه فقط ظاهرِ صفحه).
+
+    A design sheet of an episode is rendered in the look of that episode's series (not only the page's), with the style's recommended steps."""
     from instai.core import settings_store
     from instai.gpu import compute
     from instai.studio.models import DesignSheet
@@ -449,7 +465,9 @@ def test_a_changed_prompt_makes_the_sample_out_of_date():
 
 
 def test_samples_are_queued_by_themselves_in_chunks_once_comfyui_is_ready(monkeypatch):
-    """Nothing is left for the owner: when ComfyUI answers with the image workflow, the sample job is queued by the worker's tick - a chunk of styles
+    """وقتی ComfyUI آماده شد نمونه‌ها خودبه‌خود دسته‌دسته در صف می‌نشینند؛ مالک کاری نمی‌کند.
+
+    Nothing is left for the owner: when ComfyUI answers with the image workflow, the sample job is queued by the worker's tick - a chunk of styles
     at low priority, the next chunk soon after a chunk that made pictures, a long pause after one that failed, the owner's download window respected."""
     from django.utils import timezone
 

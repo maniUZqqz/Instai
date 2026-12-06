@@ -129,7 +129,9 @@ def test_update_badge_is_absent_when_up_to_date(browser, server):
 
 
 def fresh_puppet_episode(api) -> int:
-    """A new recurring-character page (so no puppet exists yet, however often this runs against the same app) whose first shot is a puppet shot."""
+    """صفحهٔ تازهٔ شخصیتِ تکرارشونده (تا هر بار اجرا روی همان برنامه عروسکی از قبل نباشد) که قسمتش عروسکی است.
+
+    A new recurring-character page (so no puppet exists yet, however often this runs against the same app) whose first shot is a puppet shot."""
     strat = api.wait_job(api.post("/api/strategy", {"page_name": "نمونهٔ بدون عروسک", "format": "recurring_character", "language": "fa", "idea": "ایده"}))["result"]["strategy"]
     page = api.post("/api/pages", {"name": "نمونهٔ بدون عروسک", "format": "recurring_character", "languages": ["fa"], "idea": "ایده", "strategy": strat,
                                    "series": {**strat["series_ideas"][0], "episodes": 2}, "profiles": {"production": {"episode_length_sec": 20}}})

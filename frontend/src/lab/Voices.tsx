@@ -19,7 +19,10 @@ const MIN_SECONDS = 3
 const MAX_SECONDS = 30
 const MAX_BYTES = 10 * 1024 * 1024
 
-/** The warning text in the UI language: the API's `warning_text` first, our own text as the fallback. */
+/**
+ * متنِ هشدار به زبانِ رابط: اول `warning_text` از API و در غیابش متنِ خودمان.
+ * The warning text in the UI language: the API's `warning_text` first, our own text as the fallback.
+ */
 function useWarningText() {
   const { s, lang } = useL()
   return (key: string | null | undefined, text?: WarningText | null): string => {
@@ -47,6 +50,7 @@ function EngineWarning({ engine, testid }: { engine: Pick<EngineInfo, 'warning' 
 }
 
 // ---------------------------------------------------------------- engines and services overview
+/** نمای کلیِ موتورها و سرویس‌ها (بخشِ جداشده در Voices.tsx). */
 function EnginesOverview({ data }: { data: EnginesPayload }) {
   const { s } = useL()
   return (
@@ -103,6 +107,7 @@ function EnginesOverview({ data }: { data: EnginesPayload }) {
 }
 
 // ---------------------------------------------------------------- one cast (character x language)
+/** کارتِ یک بازیگر (شخصیت × زبان). */
 function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
   lang: Lang
   payload: EnginesPayload
@@ -212,6 +217,7 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
 }
 
 // ---------------------------------------------------------------- consented voice references
+/** مدتِ یک فایلِ صوتی را (به ثانیه) از روی خودِ فایل می‌خواند یا اگر نشد null می‌دهد؛ در بخشِ مرجع‌های صدایی که با رضایت ثبت می‌شوند. */
 function readDuration(file: File): Promise<number | null> {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(file)

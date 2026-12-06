@@ -224,7 +224,9 @@ def sample(cid: str, lang: str = "fa") -> dict:
 
 
 def field_doc(spec: dict) -> str:
-    """One field in compact form for the prompt: str<=60 · num 0..100 · enum a|b · [{label:str<=40,value:num}]x6"""
+    """یک فیلد به شکلِ فشرده برای پرامپت.
+
+    One field in compact form for the prompt: str<=60 · num 0..100 · enum a|b · [{label:str<=40,value:num}]x6"""
     k = spec["kind"]
     if k == "str":
         return f"str<={spec['max']}"
@@ -258,7 +260,9 @@ def _public_fields(fields: dict) -> dict:
 
 
 def public_list() -> list:
-    """For the API and the page: every component with its fields, labels (fa + en), samples (fa + en) and duration rule."""
+    """برای API و صفحه.
+
+    For the API and the page: every component with its fields, labels (fa + en), samples (fa + en) and duration rule."""
     out = []
     for c in COMPONENTS.values():
         gfa, gen = GROUP_LABELS[c["group"]]

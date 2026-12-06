@@ -46,7 +46,9 @@ SCHEMA = {
 
 
 class AIUnavailable(RuntimeError):
-    """The AI did not answer. ``fa`` / ``en`` carry the reason for the user."""
+    """هوش مصنوعی جواب نداد.
+
+    The AI did not answer. ``fa`` / ``en`` carry the reason for the user."""
 
     def __init__(self, fa: str, en: str):
         """دلیلِ دسترس‌ناپذیریِ مدل را به دو زبان نگه می‌دارد."""
@@ -85,7 +87,9 @@ def _reason(exc: Exception) -> tuple[str, str]:
 
 
 def _default_ask(page, ctx: hooks.Ctx, fmt_title: str, styles: list[str], count: int) -> tuple[dict, dict]:
-    """-> (the JSON, {label}). Any failure -> AIUnavailable. Under test the fake provider answers (no network)."""
+    """⇐ `(JSON، {label})` پرسشِ پیش‌فرض از مدل.
+
+    -> (the JSON, {label}). Any failure -> AIUnavailable. Under test the fake provider answers (no network)."""
     from instai.agents import llm
     from instai.agents.runner import AgentError, call_json
 
@@ -117,7 +121,9 @@ def _risky(text: str, source: str) -> bool:
 
 
 def _bad_number(text: str, allowed: set[str]) -> bool:
-    """A number in the text that the facts do not contain (an invented statistic)."""
+    """عددی در متن که حقایق ندارند (آمارِ ساختگی).
+
+    A number in the text that the facts do not contain (an invented statistic)."""
     for m in re.findall(r"[0-9۰-۹]+", text):
         if m.translate(_DIGITS) not in allowed:
             return True
@@ -125,7 +131,9 @@ def _bad_number(text: str, allowed: set[str]) -> bool:
 
 
 def clean_ai_ideas(parsed, *, ctx: hooks.Ctx, fmt: str, source_text: str) -> list[dict]:
-    """The raw JSON -> checked ideas (an idea with a bad title is dropped; any other bad field becomes empty)."""
+    """JSONِ خام ⇐ ایده‌های بررسی‌شده (ایده‌ای با عنوانِ بد کنار گذاشته می‌شود).
+
+    The raw JSON -> checked ideas (an idea with a bad title is dropped; any other bad field becomes empty)."""
     if not isinstance(parsed, dict) or not isinstance(parsed.get("ideas"), list):
         return []
     pref = hooks.preferred_styles(fmt)
@@ -171,7 +179,9 @@ def clean_ai_ideas(parsed, *, ctx: hooks.Ctx, fmt: str, source_text: str) -> lis
 # ───────────────────────────── the result
 
 def decorate(idea: dict, idx: int, fmt: str) -> dict:
-    """Add the layout title and a ready spec patch so the page applies the idea with one click."""
+    """عنوانِ چیدمان و وصلهٔ آمادهٔ مشخصات را می‌افزاید تا صفحه ایده را با یک کلیک اعمال کند.
+
+    Add the layout title and a ready spec patch so the page applies the idea with one click."""
     sd = STYLES[idea["style"]]
     content = {k: idea.get(k, "") for k in CONTENT_LIMITS}
     out = dict(idea)
@@ -181,7 +191,9 @@ def decorate(idea: dict, idx: int, fmt: str) -> dict:
 
 
 def ideate(ctx_dict: dict, *, fmt: str = "youtube", count: int = 6, use_ai: bool = True, variation: int = 0, page=None, ask=None) -> dict:
-    """-> {via, ai:{tried, ok, label, reason_fa, reason_en}, message_fa, message_en, ideas[], format, topic}. ``ask`` can be injected (tests)."""
+    """⇐ `{via, ai:{tried, ok, label, reason_fa, reason_en}, message_fa, message_en, ideas[], format, topic}` ایده‌های کاور.
+
+    -> {via, ai:{tried, ok, label, reason_fa, reason_en}, message_fa, message_en, ideas[], format, topic}. ``ask`` can be injected (tests)."""
     from .engine import formats as F
 
     ctx = hooks.make_ctx(ctx_dict)

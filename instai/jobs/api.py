@@ -94,7 +94,9 @@ def job_retry(request, pk):
 
 
 def tick_errors_of(w: Worker) -> list[dict]:
-    """The automation steps of this worker's 30-second tick that failed last time (see worker.run_tick_steps), named in both languages."""
+    """گام‌های خودکارسازیِ تیکِ ۳۰ثانیه‌ای این کارگر که بارِ قبل شکست خوردند (`worker.run_tick_steps`) با نام.
+
+    The automation steps of this worker's 30-second tick that failed last time (see worker.run_tick_steps), named in both languages."""
     from .worker import TICK_LABELS
 
     out = []
@@ -106,7 +108,9 @@ def tick_errors_of(w: Worker) -> list[dict]:
 
 @api_view(["GET"])
 def monitor(request):
-    """Queue + workers + GPU in one call for the production monitor."""
+    """صف + کارگرها + GPU در یک فراخوانی برای مانیتورِ تولید.
+
+    Queue + workers + GPU in one call for the production monitor."""
     from instai.core import hardware
     now = timezone.now()
     rel = ("page", "episode__series__page")

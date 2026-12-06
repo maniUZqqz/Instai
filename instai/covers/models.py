@@ -7,7 +7,9 @@ from django.db import models
 
 
 class Cover(models.Model):
-    """One cover DESIGN of an episode, a series, a season or the channel: the spec (layout, format, texts, colours ...) and up to six A/B versions made from it.
+    """یک «طرحِ» کاورِ یک قسمت، سریال، فصل یا کانال.
+
+    One cover DESIGN of an episode, a series, a season or the channel: the spec (layout, format, texts, colours ...) and up to six A/B versions made from it.
 
     The versions are pictures (``Asset`` rows) in ``variants``; ``asset`` is the chosen one, registered as the episode's cover (role "cover") so the publishing package
     already ships it. A design is never edited in place: "edit again" makes a NEW design from the old spec (``parent``), so the history keeps every earlier cover."""

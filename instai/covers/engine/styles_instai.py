@@ -28,7 +28,9 @@ def _st():
 
 
 def _fade_end(c: Ctx, frac: float = 0.5):
-    """A ``post`` function for ``Ctx.text``: the LAST line of the block dissolves over the last ``frac`` of its width, towards the end of the reading
+    """تابعِ `post` برای `Ctx.text` که انتهای متن را محو می‌کند.
+
+    A ``post`` function for ``Ctx.text``: the LAST line of the block dissolves over the last ``frac`` of its width, towards the end of the reading
     direction (left in Persian, right in English) - a headline that is cut off in the dark."""
     def post(img: Image.Image, blk) -> Image.Image:
         """پس از رسم، لبهٔ تصویر را محو می‌کند (با numpy)."""
@@ -256,7 +258,9 @@ def choice_split(c: Ctx) -> None:
 
 
 def build(StyleDef) -> list:
-    """The three StyleDef rows (the class is passed in because ``styles`` imports this module while it is being defined)."""
+    """سه ردیفِ StyleDef (کلاس پاس داده می‌شود چون `styles` این ماژول را در حینِ تعریفِ خودش import می‌کند).
+
+    The three StyleDef rows (the class is passed in because ``styles`` imports this module while it is being defined)."""
     return [
         StyleDef("episode_card", "کارتِ قسمت", "Episode card", "نامِ سریال، شمارهٔ بزرگِ قسمت و جملهٔ قلاب", "Series name, a big episode number and the hook line",
                  "کاورِ هر قسمت: نامِ سریال بالا، یک نشانِ گردِ بزرگ با شمارهٔ قسمت، عنوانِ درشتِ قسمت و جملهٔ قلابِ فیلم‌نامه زیرش؛ شخصیتِ ثابتِ سریال کنارِ متن. با همین قالب همهٔ قسمت‌ها یکدست می‌شوند.",

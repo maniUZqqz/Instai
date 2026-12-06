@@ -18,7 +18,10 @@ interface Gate {
 /** شناسهٔ آزمونِ در حال اجرا را (برای غیرفعال کردنِ بقیه) ثبت می‌کند. */
 const GateCtx = createContext<Gate>({ busyId: null, setBusyId: () => undefined })
 
-/** Wrap the page: a running test blocks the test buttons of every other row. */
+/**
+ * دورِ صفحه می‌پیچد تا آزمونِ در حال اجرا دکمه‌های آزمونِ ردیف‌های دیگر را قفل کند.
+ * Wrap the page: a running test blocks the test buttons of every other row.
+ */
 export function ModelTestGate({ children }: { children: ReactNode }) {
   const [busyId, setBusyId] = useState<string | null>(null)
   /** شیءِ زمینهٔ «دروازه»: شناسهٔ آزمونِ در حالِ اجرا و تغییردهندهٔ آن، برای فرزندان. */
@@ -26,7 +29,10 @@ export function ModelTestGate({ children }: { children: ReactNode }) {
   return <GateCtx.Provider value={value}>{children}</GateCtx.Provider>
 }
 
-/** One test per row: start it, follow the job, keep the last result until the row is left or the test is run again. */
+/**
+ * یک آزمون برای هر ردیف: شروعش، پیگیریِ کار و نگه‌داشتنِ آخرین نتیجه تا ردیف ترک شود یا آزمون دوباره اجرا شود.
+ * One test per row: start it, follow the job, keep the last result until the row is left or the test is run again.
+ */
 export function useModelTest(id: string, llm = false) {
   const gate = useContext(GateCtx)
   const { setBusyId } = gate
@@ -75,7 +81,10 @@ function VerdictBadge({ verdict }: { verdict: ModelTestResult['verdict'] }) {
   )
 }
 
-/** A metric value with its unit, in the active language. */
+/**
+ * مقدارِ یک سنجه با واحدش به زبانِ فعالِ رابط.
+ * A metric value with its unit, in the active language.
+ */
 function useMetricText() {
   const { t, f } = useI18n()
   return (value: number | string, unit: string): string => {

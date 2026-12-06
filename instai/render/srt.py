@@ -46,7 +46,9 @@ def _stamp(seconds: float) -> str:
 
 
 def wrap(text: str, width: int = MAX_LINE) -> str:
-    """Break one cue across at most two lines, on a space. Never mid-word: Persian joins letters, and a word split across two subtitle lines is unreadable."""
+    """یک cue را حداکثر در دو خط و روی فاصله می‌شکند.
+
+    Break one cue across at most two lines, on a space. Never mid-word: Persian joins letters, and a word split across two subtitle lines is unreadable."""
     words = text.split()
     lines, current = [], ""
     for word in words:
@@ -73,7 +75,9 @@ def _join(first: SrtCue, second: SrtCue) -> SrtCue:
 
 
 def tidy(cues: list[SrtCue]) -> list[SrtCue]:
-    """Merge cues too short to read, and cap ones that outstay their welcome. A short cue joins whichever neighbour it can: backwards normally, forwards
+    """cueهای خیلی کوتاه برای خواندن را ادغام و آن‌هایی را که بیش از حد می‌مانند محدود می‌کند.
+
+    Merge cues too short to read, and cap ones that outstay their welcome. A short cue joins whichever neighbour it can: backwards normally, forwards
     when it is the first one (a 0.3-second flash at the very start has no predecessor to merge into)."""
     if not cues:
         return []
@@ -117,7 +121,9 @@ def write_srt(cues: list[SrtCue], out_path) -> Path:
 
 
 def cues_from_groups(groups: list[dict]) -> list[SrtCue]:
-    """Word groups ([{text, s, e}] in timeline seconds) -> tidy, wrapped, numbered cues. A cue is held until the next one starts (a gap shorter than a
+    """گروه‌های واژه (`[{text, s, e}]` به ثانیهٔ خطِ زمانی) ⇐ cueهای مرتب، شکسته و شماره‌دار.
+
+    Word groups ([{text, s, e}] in timeline seconds) -> tidy, wrapped, numbered cues. A cue is held until the next one starts (a gap shorter than a
     second is closed, so the line does not blink between two sentences)."""
     cues = [SrtCue(i + 1, g["s"], g["e"], wrap(g["text"])) for i, g in enumerate(groups) if g.get("text", "").strip()]
     for a, b in zip(cues, cues[1:]):

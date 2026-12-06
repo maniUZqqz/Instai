@@ -51,7 +51,9 @@ def selected() -> dict | None:
 
 
 def clean_args(args: list[str]) -> tuple[list[str], list[str]]:
-    """(arguments without anything that turns the GPU off, what was removed)."""
+    """`(آرگومان‌ها بدونِ هرچه GPU را خاموش می‌کند، آنچه حذف شد)`.
+
+    (arguments without anything that turns the GPU off, what was removed)."""
     keep, removed = [], []
     for a in args:
         (removed if a in CPU_ARGS else keep).append(a)
@@ -59,7 +61,9 @@ def clean_args(args: list[str]) -> tuple[list[str], list[str]]:
 
 
 def command(install: dict) -> tuple[list[str], str] | None:
-    """(argv, working folder) to start this ComfyUI on the GPU without opening a browser, or None when it has no launcher."""
+    """`(argv، پوشهٔ کار)` برای شروعِ این ComfyUI روی GPU بدونِ باز کردنِ مرورگر، یا None اگر راه‌انداز ندارد.
+
+    (argv, working folder) to start this ComfyUI on the GPU without opening a browser, or None when it has no launcher."""
     launcher = install.get("launcher")
     if not launcher or not os.path.isfile(launcher):
         return None
@@ -79,7 +83,9 @@ def command(install: dict) -> tuple[list[str], str] | None:
 
 
 def launch_env(base: dict | None = None) -> dict:
-    """The environment ComfyUI is started with: ours, minus what hides the GPU or redirects its python."""
+    """محیطی که ComfyUI با آن شروع می‌شود.
+
+    The environment ComfyUI is started with: ours, minus what hides the GPU or redirects its python."""
     env = dict(os.environ if base is None else base)
     for k in DROP_ENV:
         env.pop(k, None)
@@ -97,7 +103,9 @@ def running_ours() -> bool:
 
 
 def start(install: dict | None = None) -> dict:
-    """Start ComfyUI in the background (no waiting). Returns {started, already_running, cmd, error}."""
+    """ComfyUI را در پس‌زمینه شروع می‌کند (بدونِ انتظار).
+
+    Start ComfyUI in the background (no waiting). Returns {started, already_running, cmd, error}."""
     from instai.core import runtime
 
     url = runtime.comfyui_url()
@@ -140,7 +148,9 @@ def start(install: dict | None = None) -> dict:
 # ------------------------------------------------------------------ is it really on the GPU?
 
 def device_info(url: str, timeout: float = 4.0) -> dict | None:
-    """What the RUNNING ComfyUI says about itself (/system_stats): {type: cuda|cpu|..., name, torch, argv, vram_total_mb, vram_free_mb}. None when it does not answer."""
+    """آنچه ComfyUIِ در حالِ اجرا دربارهٔ خودش می‌گوید (`/system_stats`).
+
+    What the RUNNING ComfyUI says about itself (/system_stats): {type: cuda|cpu|..., name, torch, argv, vram_total_mb, vram_free_mb}. None when it does not answer."""
     try:
         j = requests.get(url.rstrip("/") + "/system_stats", timeout=timeout).json()
     except Exception:  # noqa: BLE001
@@ -170,7 +180,9 @@ def cpu_reason_fa(info: dict) -> str:
 
 
 def require_gpu(url: str) -> dict | None:
-    """Stop with a plain message when this PC has an NVIDIA GPU but the running ComfyUI works on the CPU. Returns the device info.
+    """اگر این رایانه کارتِ NVIDIA دارد ولی ComfyUIِ در حالِ اجرا روی CPU کار می‌کند با پیامِ ساده می‌ایستد.
+
+    Stop with a plain message when this PC has an NVIDIA GPU but the running ComfyUI works on the CPU. Returns the device info.
     Unknown devices (an old ComfyUI without /system_stats details, tests) pass: only a clear 'cpu' stops the job."""
     info = device_info(url)
     if not info or info["type"] != "cpu":
@@ -197,7 +209,9 @@ def require_gpu(url: str) -> dict | None:
 
 
 def ensure_running(progress=None, cancelled=None, timeout: float = 420) -> str:
-    """Make sure ComfyUI answers; start it when it does not. Returns its URL. ProviderError (not_ready) says plainly what is missing,
+    """مطمئن می‌شود ComfyUI جواب می‌دهد (اگر لازم باشد شروعش می‌کند).
+
+    Make sure ComfyUI answers; start it when it does not. Returns its URL. ProviderError (not_ready) says plainly what is missing,
     and `comfy_on_cpu` says the running ComfyUI does not use the graphics card."""
     from instai.core import hardware, runtime
 

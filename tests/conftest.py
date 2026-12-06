@@ -35,7 +35,9 @@ def worker():
 
 
 def run_jobs(worker, limit: int = 50) -> int:
-    """Run queued jobs in the test thread (no lanes, no sleeping)."""
+    """کارهای صف را در نخِ آزمون اجرا می‌کند (بدونِ خط و بدونِ خواب).
+
+    Run queued jobs in the test thread (no lanes, no sleeping)."""
     return worker.drain(limit)
 
 
@@ -46,7 +48,9 @@ def run(worker):
 
 
 def finish(api, worker, resp, expect: str = "succeeded") -> dict:
-    """Drain the queue and return the finished job of a 202 response."""
+    """صف را تخلیه می‌کند و کارِ تمام‌شدهٔ پاسخِ ۲۰۲ را برمی‌گرداند.
+
+    Drain the queue and return the finished job of a 202 response."""
     assert resp.status_code in (200, 202), resp.content
     job_id = resp.json()["job"]["id"]
     for _ in range(40):

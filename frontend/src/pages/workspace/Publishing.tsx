@@ -229,7 +229,10 @@ export function PublishingPanel({ pageId }: { pageId: number }) {
   )
 }
 
-/** The «Cover» tab: pick an episode and make its cover (the chosen one goes into the publishing package by itself). */
+/**
+ * زبانهٔ «کاور»: انتخابِ یک قسمت و ساختنِ کاورش (کاورِ برگزیده خودبه‌خود به بستهٔ انتشار می‌رود).
+ * The «Cover» tab: pick an episode and make its cover (the chosen one goes into the publishing package by itself).
+ */
 function CoverTab({ pageId, episode, setEpisode }: { pageId: number; episode: number; setEpisode: (id: number) => void }) {
   const { t } = useI18n()
   const eps = useQuery<EpisodeBrief[]>(`/pages/${pageId}/episodes`)

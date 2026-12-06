@@ -53,7 +53,9 @@ class _Llm:
 
 
 def _row_numbers(key: str, data: dict) -> dict:
-    """Roles number shots/rows themselves; keep what they wrote but make sure every row list is a list of dicts."""
+    """نقش‌ها شمارهٔ شات/ردیف را خودشان می‌دهند.
+
+    Roles number shots/rows themselves; keep what they wrote but make sure every row list is a list of dicts."""
     return data
 
 

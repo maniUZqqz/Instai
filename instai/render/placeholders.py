@@ -38,7 +38,9 @@ def make_placeholder(path: str | Path, width: int, height: int, label: str, seed
 
 
 def make_parallax_layers(bg_path: str | Path, fg_path: str | Path, width: int, height: int, seed: str = "") -> tuple[Path, Path]:
-    """Background gradient + a foreground RGBA cut-out (a disc) - what BiRefNet will produce from real keyframes in Phase 3."""
+    """گرادیانِ پس‌زمینه و یک برشِ RGBA از پیش‌زمینه (یک دایره) — آنچه BiRefNet در فازِ ۳ از کی‌فریم‌های واقعی می‌سازد.
+
+    Background gradient + a foreground RGBA cut-out (a disc) - what BiRefNet will produce from real keyframes in Phase 3."""
     make_placeholder(bg_path, width, height, "background", seed)
     fg = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     d = ImageDraw.Draw(fg)

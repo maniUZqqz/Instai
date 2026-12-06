@@ -53,7 +53,9 @@ _NUM = re.compile(r"^\d+$")
 
 
 def persian(text: str) -> str:
-    """The Persian line for a stored progress text; the text itself when it is not one of the known lines."""
+    """خطِ فارسیِ یک متنِ پیشرفتِ ذخیره‌شده.
+
+    The Persian line for a stored progress text; the text itself when it is not one of the known lines."""
     t = (text or "").strip()
     if not t:
         return ""

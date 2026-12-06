@@ -12,7 +12,9 @@ DEFAULT_KEY = "cinematic_realistic"
 
 
 def _palette(style: dict, theme: dict | None) -> dict:
-    """background, primary, secondary, accent, shadow, highlight: the style's own colours, else its theme's, else the schema default."""
+    """پس‌زمینه، اصلی، فرعی، تأکید، سایه، هایلایت.
+
+    background, primary, secondary, accent, shadow, highlight: the style's own colours, else its theme's, else the schema default."""
     for src in (style.get("palette"), (theme or {}).get("palette")):
         if isinstance(src, list) and len(src) >= 6:
             return dict(zip(schema.PALETTE_ROLES, src[:6]))
@@ -20,7 +22,9 @@ def _palette(style: dict, theme: dict | None) -> dict:
 
 
 def style_kit(style_key: str | None = None, theme_key: str | None = None) -> dict:
-    """{key, theme_key, name, name_fa, name_en, animation, animation_fa, animation_en, family, motif, realism, fps_feel, palette, typography, mood}.
+    """`{key, theme_key, name, name_fa, name_en, animation, ..., family, motif, realism, fps_...}` کیتِ سبکِ یک سبک.
+
+    {key, theme_key, name, name_fa, name_en, animation, animation_fa, animation_en, family, motif, realism, fps_feel, palette, typography, mood}.
     An unknown style falls back to the first built-in one; `theme_key` (else the style's own `theme_key`) picks the typography."""
     style = library.get_style(style_key or "") or library.get_style(DEFAULT_KEY) or next(iter(library.list_presets("style")))
     theme = library.get_theme(theme_key or style.get("theme_key") or "")
@@ -39,7 +43,9 @@ def style_kit(style_key: str | None = None, theme_key: str | None = None) -> dic
 
 
 def all_kits() -> list[dict]:
-    """The kit of every style of the library (built-in and the owner's own), in the library's order: the style picker and its colour chips."""
+    """کیتِ هر سبکِ کتابخانه (داخلی و ساختهٔ مالک) به ترتیبِ کتابخانه.
+
+    The kit of every style of the library (built-in and the owner's own), in the library's order: the style picker and its colour chips."""
     out = []
     for s in library.list_presets("style"):
         k = style_kit(s["key"])

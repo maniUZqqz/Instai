@@ -82,7 +82,9 @@ NOTES: dict[str, dict] = {
 
 
 def public(styles) -> list[dict]:
-    """-> the notes of every layout for the API (``styles`` is ``styles.STYLES``)."""
+    """⇐ یادداشتِ هر چیدمان برای API (`styles` همان `styles.STYLES` است).
+
+    -> the notes of every layout for the API (``styles`` is ``styles.STYLES``)."""
     out = []
     for key, n in NOTES.items():
         sd = styles.get(key)

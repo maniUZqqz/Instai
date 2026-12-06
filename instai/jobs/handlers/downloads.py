@@ -56,7 +56,9 @@ def run(ctx):
 
 
 def _run_on_worker(ctx, worker_id: int, packages: list[str]) -> dict:
-    """The same download on a paired worker PC: a `download.pack` task pinned to it. It waits while that PC is off."""
+    """همان دانلود روی یک رایانهٔ کارگرِ جفت‌شده.
+
+    The same download on a paired worker PC: a `download.pack` task pinned to it. It waits while that PC is off."""
     from django.utils import timezone
 
     from instai.gpu import compute

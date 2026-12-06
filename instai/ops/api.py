@@ -73,7 +73,9 @@ def queue_summary(request):
 
 @api_view(["GET"])
 def queue_page(request):
-    """Active jobs (running + waiting, with the reason and the place in line) and the last finished ones."""
+    """کارهای فعال (در حال اجرا و منتظر، با دلیل و جای صف) و آخرین کارهای تمام‌شده.
+
+    Active jobs (running + waiting, with the reason and the place in line) and the last finished ones."""
     from instai.jobs.describe import activity
 
     now = timezone.now()

@@ -37,7 +37,9 @@ def rel_of(path: Path) -> str:
 
 
 def parse_results(data: list, frames: list, names: list, *, scale: float, media_dir: Path | None = None, item: int = 0) -> list:
-    """The QA results of one plan (render.mjs results.json) => shots. A frame that gave no geometry is an error (the page did not settle)."""
+    """نتیجه‌های QAِ یک طرح (`results.json`ِ render.mjs) ⇐ شات‌ها.
+
+    The QA results of one plan (render.mjs results.json) => shots. A frame that gave no geometry is an error (the page did not settle)."""
     shots_by_name = {s["name"]: s for s in (data[item]["shots"] if data else [])}
     out = []
     for nm, f in zip(names, frames):
@@ -59,7 +61,9 @@ def parse_results(data: list, frames: list, names: list, *, scale: float, media_
 
 def make_measure(ctx, st: dict, *, kit: dict, size: str, work: Path, shot=None, media_dir: Path | None = None, prefix: str = "r", per_scene: int = 2,
                  scale: float = QA_SCALE, frames_fn=None):
-    """=> measure(spec). Every call is one round of measuring (the files are named prefix + the round number). `frames_fn(spec)` may choose the frames itself."""
+    """⇐ `measure(spec)`؛ هر فراخوانی یک دورِ اندازه‌گیری است (نامِ فایل‌ها پیشوند + شمارهٔ دور).
+
+    => measure(spec). Every call is one round of measuring (the files are named prefix + the round number). `frames_fn(spec)` may choose the frames itself."""
     from instai.jobs.handlers import remotion as rh
 
     from . import shots as shots_mod

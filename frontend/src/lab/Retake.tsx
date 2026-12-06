@@ -78,7 +78,10 @@ function Result({ retake, onChanged }: { retake: VideoRetake; onChanged: () => v
   )
 }
 
-/** Retake panel of ONE episode: pick a time range of the rendered video, regenerate / mute / replace / cut it, compare and revert. */
+/**
+ * پنلِ بازسازیِ یک قسمت: انتخابِ بازهٔ زمانیِ ویدئوی ساخته‌شده و بازتولید / بی‌صدا / جایگزین / بریدنش، مقایسه و بازگردانی.
+ * Retake panel of ONE episode: pick a time range of the rendered video, regenerate / mute / replace / cut it, compare and revert.
+ */
 export function RetakePanel({ episodeId }: { episodeId: number }) {
   const { s, f } = useL()
   const ep = useQuery<EpisodeLite>(`/episodes/${episodeId}`)

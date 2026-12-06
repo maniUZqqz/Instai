@@ -34,7 +34,9 @@ _CACHE: dict = {}
 
 
 def kv_type_in_use() -> str:
-    """The KV cache type Ollama was told to use, as far as InstAI can see (this process and the Windows environment), else f16."""
+    """نوعِ KV cacheی که به Ollama گفته شده، تا آنجا که InstAI می‌بیند (این پردازه و محیطِ ویندوز)، وگرنه f16.
+
+    The KV cache type Ollama was told to use, as far as InstAI can see (this process and the Windows environment), else f16."""
     from instai.core import gpu_diag
 
     for where, val in gpu_diag.win_env("OLLAMA_KV_CACHE_TYPE").items():
@@ -44,13 +46,17 @@ def kv_type_in_use() -> str:
 
 
 def need_mb(size_mb: float, params_b: float | None, ctx: int, kv: str = "f16") -> float:
-    """VRAM one loaded model needs: weights + KV cache for the context (scaled by the cache type) + compute buffers."""
+    """VRAMی که یک مدلِ بارشده لازم دارد.
+
+    VRAM one loaded model needs: weights + KV cache for the context (scaled by the cache type) + compute buffers."""
     return size_mb + ollama_fit.kv_cache_mb(ctx, params_b) * KV_FACTOR.get(kv, 1.0) + ollama_fit.BUFFERS_MB
 
 
 def plan(model: dict, *, wanted_ctx: int, vram_total_mb: float | None, vram_free_mb: float | None = None, kv: str = "f16",
          forced_gpu: int | None = None, auto: bool = True) -> dict:
-    """What to send with a request for `model` (a row of ollama_fit.fetch_models): {num_ctx, num_gpu, fit, est_gpu_pct, note_fa, note_en}.
+    """آنچه با درخواست برای `model` (یک ردیفِ `ollama_fit.fetch_models`) باید فرستاد.
+
+    What to send with a request for `model` (a row of ollama_fit.fetch_models): {num_ctx, num_gpu, fit, est_gpu_pct, note_fa, note_en}.
 
     `num_gpu` is None (let Ollama decide) unless the whole model plainly fits right now; an explicit `forced_gpu` (the owner's own setting) always wins.
     The context shrinks only to keep the model completely on the GPU, and never below the default / 4096."""
@@ -87,7 +93,9 @@ def plan(model: dict, *, wanted_ctx: int, vram_total_mb: float | None, vram_free
 
 
 def plan_for(base_url: str, model: str, wanted_ctx: int, forced_gpu: int | None = None) -> dict:
-    """`plan()` for an installed model, from Ollama's own list and the GPU now. Cached for 20 s per (model, context); never raises."""
+    """`plan()` برای مدلِ نصب‌شده، از فهرستِ خودِ Ollama و وضعِ فعلیِ GPU.
+
+    `plan()` for an installed model, from Ollama's own list and the GPU now. Cached for 20 s per (model, context); never raises."""
     key = (base_url, model, int(wanted_ctx), forced_gpu)
     hit = _CACHE.get(key)
     if hit and time.time() - hit[0] < 20:
@@ -114,7 +122,9 @@ def plan_for(base_url: str, model: str, wanted_ctx: int, forced_gpu: int | None 
 # ------------------------------------------------------------------ the Ollama server's own settings
 
 def env_status() -> dict:
-    """{vars: [{name, recommended, current, where, ok}], ok, kv, restart_needed_hint} for the two recommended settings."""
+    """`{vars: [...], ok, kv, restart_needed_hint}` برای دو تنظیمِ پیشنهادی.
+
+    {vars: [{name, recommended, current, where, ok}], ok, kv, restart_needed_hint} for the two recommended settings."""
     from instai.core import gpu_diag
 
     rows, ok = [], True
@@ -129,7 +139,9 @@ def env_status() -> dict:
 
 
 def apply_env() -> dict:
-    """Save the recommended Ollama settings in the Windows USER environment (setx, no administrator needed). They reach Ollama the next time it
+    """تنظیم‌های پیشنهادیِ Ollama را در متغیرِ محیطیِ کاربرِ ویندوز ذخیره می‌کند (setx، بدونِ مدیرِ سیستم).
+
+    Save the recommended Ollama settings in the Windows USER environment (setx, no administrator needed). They reach Ollama the next time it
     starts. Returns {saved: [...], error}. On other systems nothing is changed."""
     if not sys.platform.startswith("win"):
         return {"saved": [], "error": "not Windows"}
@@ -157,7 +169,9 @@ def ollama_app_path() -> str:
 
 
 def restart_ollama(base_url: str, *, force: bool = False) -> dict:
-    """Quit and start Ollama again so it reads the new environment. Only when no model is generating (nothing loaded) unless `force`.
+    """Ollama را می‌بندد و دوباره شروع می‌کند تا محیطِ تازه را بخواند.
+
+    Quit and start Ollama again so it reads the new environment. Only when no model is generating (nothing loaded) unless `force`.
     Returns {restarted, reason}. The owner's models and files are not touched."""
     if not sys.platform.startswith("win"):
         return {"restarted": False, "reason": "not_windows"}

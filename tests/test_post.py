@@ -55,7 +55,9 @@ def audio_rms_db(path: Path, t0: float, t1: float, pre: str = "") -> float:
 
 
 def stream_durations(path: Path) -> tuple[float, float]:
-    """(video seconds = decoded frames / fps, audio seconds = decoded samples) - measured by decoding, not by trusting the container."""
+    """`(ثانیه‌های ویدئو = فریم‌های رمزگشایی‌شده ÷ fps، ثانیه‌های صدا = نمونه‌های رمزگشایی‌شده)`؛ با رمزگشایی اندازه‌گیری می‌شود نه با اعتماد به ابرداده.
+
+    (video seconds = decoded frames / fps, audio seconds = decoded samples) - measured by decoding, not by trusting the container."""
     p = subprocess.run([ff(), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:v", "-f", "null", "-"], capture_output=True, text=True)
     frames = int(re.findall(r"frame=\s*(\d+)", p.stderr)[-1]) if re.findall(r"frame=\s*(\d+)", p.stderr) else 0
     p2 = subprocess.run([ff(), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a", "-f", "null", "-"], capture_output=True, text=True)
@@ -91,7 +93,9 @@ def test_plan_range_is_exact_on_the_frame_grid_and_validates(tmp_path, ffmpeg_av
 
 
 def run_stitch(tmp_path, mode, audio_file=None, hue=90):
-    """Fake piece (testsrc with shifted hue) + stitch + verify, no database."""
+    """تکهٔ جعلی (testsrc با رنگ‌مایهٔ جابه‌جا) + دوخت + بررسی، بدونِ دیتابیس.
+
+    Fake piece (testsrc with shifted hue) + stitch + verify, no database."""
     from instai.render import colormatch, ffmpeg
     from instai.render import retake as rk
 
@@ -171,7 +175,9 @@ def test_filter_graph_of_the_mix_tracks():
 
 
 def test_ducking_lowers_the_bed_under_dialogue(tmp_path, ffmpeg_available):
-    """A constant 'music' tone next to a 2-second dialogue burst: through the real graph the tone is much quieter while someone speaks."""
+    """یک «موسیقیِ» تونِ ثابت کنارِ یک انفجارِ دیالوگِ ۲ثانیه‌ای.
+
+    A constant 'music' tone next to a 2-second dialogue burst: through the real graph the tone is much quieter while someone speaks."""
     from instai.render import assemble as asm
 
     chains, duck, plain = asm.track_filters([{"file": "x", "start": 0.0, "end": 5.0, "gain_db": -6, "duck": True, "fade_in": 0, "fade_out": 0, "loop": False}], 1, 5.0)
@@ -276,7 +282,9 @@ def test_mix_plan_generate_and_assemble_with_ducking_and_hash(api, worker, ffmpe
 
 
 def test_dialogue_uses_one_voice_per_character(api, worker, ffmpeg_available):
-    """Two characters speak in different shots: each shot's narration asset records the voice (engine/voice) of ITS speaker."""
+    """دو شخصیت در شات‌های مختلف حرف می‌زنند و هرکدام یک صدا دارد.
+
+    Two characters speak in different shots: each shot's narration asset records the voice (engine/voice) of ITS speaker."""
     from instai.assets.models import Asset
     from instai.pages.models import Character
     from tests.test_pipeline_e2e import build_episode, produce

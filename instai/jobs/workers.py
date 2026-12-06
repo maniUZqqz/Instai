@@ -64,7 +64,9 @@ def note_failure(client: str) -> None:
 # ------------------------------------------------------------------ pairing
 
 def new_pairing_code() -> tuple[str, PairingCode]:
-    """A fresh one-time code like 'K7QX-93MF'. Older unused codes stop working."""
+    """یک کدِ یک‌بارمصرفِ تازه مثلِ «K7QX-93MF».
+
+    A fresh one-time code like 'K7QX-93MF'. Older unused codes stop working."""
     PairingCode.objects.filter(used_at__isnull=True).update(used_at=timezone.now())
     raw = "".join(secrets.choice(CODE_ALPHABET) for _ in range(8))
     row = PairingCode.objects.create(code_hash=hash_secret(raw), expires_at=timezone.now() + timedelta(minutes=PAIRING_MINUTES))
@@ -120,7 +122,9 @@ def pending_for(w: WorkerNode):
 
 
 def claim(w: WorkerNode, caps: list[str] | None = None, free_mb: int | None = None) -> RemoteTask | None:
-    """Atomically take the best queued task this worker can do (compare-and-set, like the local job queue)."""
+    """بهترین کارِ صفی را که این کارگر می‌تواند انجام دهد به‌صورتِ اتمی (compare-and-set مثلِ صفِ محلی) برمی‌دارد.
+
+    Atomically take the best queued task this worker can do (compare-and-set, like the local job queue)."""
     have = set(caps if caps is not None else (w.capabilities or []))
     now = timezone.now()
     for t in pending_for(w).order_by("-priority", "id")[:10]:
@@ -138,7 +142,9 @@ def claim(w: WorkerNode, caps: list[str] | None = None, free_mb: int | None = No
 
 
 def progress(t: RemoteTask, w: WorkerNode, fraction: float, text: str) -> bool:
-    """Heartbeat: extend the lease and store progress. Returns True when the main PC wants the task cancelled."""
+    """ضربان: اجاره را تمدید و پیشرفت را ذخیره می‌کند.
+
+    Heartbeat: extend the lease and store progress. Returns True when the main PC wants the task cancelled."""
     now = timezone.now()
     n = RemoteTask.objects.filter(pk=t.pk, status=RemoteTask.RUNNING, worker=w).update(
         lease_expires=now + timedelta(seconds=LEASE_SECONDS), progress=max(0.0, min(1.0, fraction)), progress_text=str(text)[:300])
@@ -163,7 +169,9 @@ def finish(t: RemoteTask, w: WorkerNode, ok: bool, error: str, retryable: bool, 
 
 
 def store_benchmark(w: WorkerNode, result: dict) -> None:
-    """The per-worker benchmark: keep the report and turn the timings into the router's per-kind averages."""
+    """بنچمارکِ هر کارگر را ذخیره می‌کند.
+
+    The per-worker benchmark: keep the report and turn the timings into the router's per-kind averages."""
     w.refresh_from_db()
     m = dict(w.measured or {})
     avg = dict(m.get("avg") or {})
@@ -178,7 +186,9 @@ def store_benchmark(w: WorkerNode, result: dict) -> None:
 
 
 def reap_expired() -> int:
-    """A worker that stopped sending heartbeats loses its task: it fails (retryable) so the waiting job can use another device."""
+    """کارگری که ضربان نمی‌فرستد کارش را از دست می‌دهد.
+
+    A worker that stopped sending heartbeats loses its task: it fails (retryable) so the waiting job can use another device."""
     now = timezone.now()
     n = 0
     for t in RemoteTask.objects.filter(status=RemoteTask.RUNNING, lease_expires__lt=now):

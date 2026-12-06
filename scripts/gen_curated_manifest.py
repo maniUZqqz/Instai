@@ -41,7 +41,9 @@ _REPOS: dict[str, dict] = {}
 
 
 def repo(repo_id: str) -> dict:
-    """{id, sha, license, files: {path: {size, sha256}}} of a Hugging Face model repo (cached). `files` is filled directory by directory
+    """`{id, sha, license, files: ...}` مخزنِ مدلِ Hugging Face (کش‌شده).
+
+    {id, sha, license, files: {path: {size, sha256}}} of a Hugging Face model repo (cached). `files` is filled directory by directory
     (see file_info): the tree of a big repo (piper-voices) is paginated, one folder never is."""
     if repo_id not in _REPOS:
         info = get_json(HF_API + repo_id)
@@ -256,7 +258,9 @@ def build() -> dict:
 
 
 def flux_dev_facts() -> dict:
-    """The facts for the existing FLUX.1 [dev] FP8 item of manifests/image.json (its sha256 was null = unverified); printed, then pasted by hand."""
+    """حقایقِ مورد FLUX.1 [dev] FP8 موجود در `manifests/image.json` (sha256 آن null = راستی‌آزمایی‌نشده بود).
+
+    The facts for the existing FLUX.1 [dev] FP8 item of manifests/image.json (its sha256 was null = unverified); printed, then pasted by hand."""
     r = repo("Comfy-Org/flux1-dev")
     f = file_info("Comfy-Org/flux1-dev", "flux1-dev-fp8.safetensors")
     return {"size": f["size"], "sha256": f["sha256"], "commit": r["sha"], "license": r["license"]}

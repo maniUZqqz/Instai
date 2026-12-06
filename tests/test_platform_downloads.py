@@ -24,7 +24,9 @@ IRAN = timedelta(hours=3, minutes=30)
 
 @pytest.fixture(autouse=True)
 def iran_clock(monkeypatch):
-    """The owner's computer: Windows local time = UTC+3:30. `clock.at("2026-11-07 14:00")` sets the local time."""
+    """رایانهٔ مالک (ساعتِ ایران).
+
+    The owner's computer: Windows local time = UTC+3:30. `clock.at("2026-11-07 14:00")` sets the local time."""
     monkeypatch.setattr(schedule, "local_offset", lambda at=None: IRAN)
 
     class Clock:
@@ -209,7 +211,9 @@ def test_window_closing_stops_the_download_cleanly_and_the_next_night_resumes(re
 
 
 def test_the_real_downloader_process_is_stopped_when_the_window_closes(iran_clock, monkeypatch):
-    """downloads.run really starts a subprocess and run_cmd kills it at the window end (a stand-in script replaces download_models.py)."""
+    """`downloads.run` واقعاً یک زیرپردازه شروع می‌کند و `run_cmd` آن را در پایانِ بازه می‌کُشد (اسکریپتِ جایگزین دانلودر).
+
+    downloads.run really starts a subprocess and run_cmd kills it at the window end (a stand-in script replaces download_models.py)."""
     import sys
 
     from instai.jobs.handlers import downloads as dl
@@ -301,7 +305,9 @@ def test_download_for_a_second_pc_with_an_old_program_says_what_to_do(api):
 
 
 def test_download_pack_task_runs_the_downloader_on_the_worker_side(tmp_path, monkeypatch):
-    """The worker PC's executor: progress from the downloader's percent lines, failure -> a Persian error, cancel kills the process."""
+    """اجراکنندهٔ رایانهٔ کارگر دانلودر را روی خودِ کارگر اجرا می‌کند.
+
+    The worker PC's executor: progress from the downloader's percent lines, failure -> a Persian error, cancel kills the process."""
     import sys
 
     from instai.gpu import executors
@@ -366,7 +372,9 @@ def test_ollama_download_goes_through_the_queue_and_waits_for_ollama(api, monkey
 
 
 def test_ollama_pull_streams_progress_and_stops_on_request():
-    """The real OllamaProvider.pull against an in-process fake /api/pull."""
+    """`OllamaProvider.pull`ِ واقعی در برابر `/api/pull`ِ جعلیِ درون‌پردازه.
+
+    The real OllamaProvider.pull against an in-process fake /api/pull."""
     import json
     from http.server import BaseHTTPRequestHandler, HTTPServer
 

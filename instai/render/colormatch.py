@@ -41,7 +41,9 @@ def correction(frame_stats, ref_stats, strength: float) -> tuple[list[float], li
 
 
 def colour_distance(a: Image.Image, b: Image.Image) -> float:
-    """Mean absolute difference of the per-channel means (0-255): how far the overall colour/brightness is apart."""
+    """میانگینِ اختلافِ مطلقِ میانگین‌های هر کانال (۰ تا ۲۵۵).
+
+    Mean absolute difference of the per-channel means (0-255): how far the overall colour/brightness is apart."""
     am, _ = stats(a)
     bm, _ = stats(b)
     return sum(abs(x - y) for x, y in zip(am, bm)) / 3.0
@@ -65,7 +67,9 @@ def read_frames(path: Path, width: int, height: int):
 
 
 def match_clip(src: Path, reference: Path, out: Path, *, strength: float = 0.85, anchors: int = 5, ctx=None) -> dict:
-    """Write `out` = `src` with the colour pulled towards `reference`. Returns {gain, offset, before, after (colour distance of the last frame to the reference)}."""
+    """`out` را می‌نویسد = `src` با رنگی که به سمتِ `reference` کشیده شده.
+
+    Write `out` = `src` with the colour pulled towards `reference`. Returns {gain, offset, before, after (colour distance of the last frame to the reference)}."""
     info = ffmpeg.probe(src)
     w, h, fps = int(info["width"]), int(info["height"]), float(info["fps"] or 16)
     frames = list(read_frames(src, w, h))

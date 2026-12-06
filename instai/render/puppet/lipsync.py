@@ -55,7 +55,9 @@ def merge(cues: list[Cue]) -> list[Cue]:
 # ------------------------------------------------------------------ amplitude fallback
 
 def read_mono(path: str | Path, max_seconds: float = 600.0) -> tuple[list[float], int]:
-    """Samples in -1..1 (mono mix) and the sample rate of a WAV file (16-bit PCM or 8-bit)."""
+    """نمونه‌ها در -۱ تا ۱ (میکسِ تک‌کاناله) و نرخِ نمونه‌برداریِ یک WAV (۱۶بیتی PCM یا ۸بیتی).
+
+    Samples in -1..1 (mono mix) and the sample rate of a WAV file (16-bit PCM or 8-bit)."""
     with wave.open(str(path), "rb") as w:
         rate, ch, width = w.getframerate(), w.getnchannels(), w.getsampwidth()
         raw = w.readframes(min(w.getnframes(), int(max_seconds * rate)))
@@ -121,7 +123,9 @@ def amplitude_cues(path: str | Path, window: float = 0.02) -> list[Cue]:
 
 
 def silent_intervals(path: str | Path, window: float = 0.02, min_len: float = 0.12, floor: float = 0.10) -> list[tuple[float, float]]:
-    """Stretches of at least `min_len` seconds where the audio is quiet (below `floor` of its loud level): real pauses."""
+    """بازه‌هایی دست‌کم به‌طولِ `min_len` ثانیه که صدا ساکت است (زیرِ `floor` بلندیِ خودش).
+
+    Stretches of at least `min_len` seconds where the audio is quiet (below `floor` of its loud level): real pauses."""
     samples, rate = read_mono(path)
     env = envelope(samples, rate, window)
     if not env:
@@ -141,7 +145,9 @@ def silent_intervals(path: str | Path, window: float = 0.02, min_len: float = 0.
 
 
 def mask_silence(cues: list[Cue], silent: list[tuple[float, float]]) -> list[Cue]:
-    """Closed mouth (X) over real pauses. Measured on Persian speech: Rhubarb's `phonetic` recogniser labels pauses as speech (see DECISIONS)."""
+    """دهانِ بسته (X) روی مکث‌های واقعی.
+
+    Closed mouth (X) over real pauses. Measured on Persian speech: Rhubarb's `phonetic` recogniser labels pauses as speech (see DECISIONS)."""
     out: list[Cue] = []
     for s, e, v in cues:
         pieces = [(s, e)]
@@ -170,7 +176,9 @@ def rhubarb_exe() -> str | None:
 
 
 def rhubarb_cues(path: str | Path, *, language: str = "fa", text: str = "", timeout: float = 300.0) -> list[Cue]:
-    """Run Rhubarb and parse its JSON. Raises RuntimeError with the reason when it cannot produce cues."""
+    """Rhubarb را اجرا و JSONش را تجزیه می‌کند.
+
+    Run Rhubarb and parse its JSON. Raises RuntimeError with the reason when it cannot produce cues."""
     exe = rhubarb_exe()
     if not exe:
         raise RuntimeError("rhubarb is not installed (Download-Models.bat --only rhubarb)")
@@ -200,7 +208,9 @@ def rhubarb_cues(path: str | Path, *, language: str = "fa", text: str = "", time
 
 
 def visemes(path: str | Path, *, language: str = "fa", text: str = "", engine: str = "auto") -> dict:
-    """{"cues", "engine", "note"}. engine: auto (Rhubarb if installed, else amplitude) | rhubarb | amplitude."""
+    """`{"cues", "engine", "note"}` نشانه‌های دهان.
+
+    {"cues", "engine", "note"}. engine: auto (Rhubarb if installed, else amplitude) | rhubarb | amplitude."""
     note = ""
     if engine in ("auto", "rhubarb") and rhubarb_exe():
         try:

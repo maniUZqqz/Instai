@@ -27,7 +27,9 @@ _FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
 
 def fd(n) -> str:
-    """A number in a Persian sentence, in Persian digits."""
+    """عدد داخلِ جملهٔ فارسی با رقمِ فارسی.
+
+    A number in a Persian sentence, in Persian digits."""
     return str(n).translate(_FA_DIGITS)
 
 
@@ -37,7 +39,9 @@ def shot_label(shot) -> tuple[str, str]:
 
 
 def _character_name(shot, ep) -> str:
-    """The character a puppet shot needs a rig for: its speaker when that is a character of the page, else the page's first character."""
+    """شخصیتی که یک شاتِ عروسکی برای آن ریگ می‌خواهد.
+
+    The character a puppet shot needs a rig for: its speaker when that is a character of the page, else the page's first character."""
     chars = list(ep.series.page.characters.all())
     speaker = next((c for c in chars if shot.speaker and c.name == shot.speaker), None)
     return (speaker or (chars[0] if chars else None)).name if (speaker or chars) else ""
@@ -49,7 +53,9 @@ def _entry(shot, code: str, fa: str, en: str, **extra) -> dict:
 
 
 def shot_fallback(shot, ep, mode: str = "preview", *, have_clip: bool | None = None) -> dict | None:
-    """Why this shot will NOT be made with its planned technique, or None when it is made as planned. `have_clip` (assembly time only)
+    """چرا این شات با تکنیکِ برنامه‌ریزی‌شده ساخته نمی‌شود، یا None اگر طبقِ برنامه ساخته می‌شود.
+
+    Why this shot will NOT be made with its planned technique, or None when it is made as planned. `have_clip` (assembly time only)
     says whether a Wan clip exists for a Wan shot in FINAL mode."""
     t = shot.technique
     sl_fa, sl_en = shot_label(shot)
@@ -80,7 +86,9 @@ def shot_fallback(shot, ep, mode: str = "preview", *, have_clip: bool | None = N
 
 
 def episode_fallbacks(ep, mode: str = "preview", shots=None) -> list[dict]:
-    """Every downgraded shot of the episode, in shot order (no clip-availability check: that is only known at assembly)."""
+    """هر شاتِ تنزل‌یافتهٔ قسمت به ترتیبِ شات (بدونِ بررسیِ دسترس‌پذیریِ کلیپ).
+
+    Every downgraded shot of the episode, in shot order (no clip-availability check: that is only known at assembly)."""
     from instai.story import services
 
     out = []
@@ -152,7 +160,9 @@ def _rig_only(ch) -> None:
 
 
 def qc_check(fallbacks: list[dict]) -> dict:
-    """The quality-check row (same shape as the other rows of `pipeline.run_qc`): a warning that names the count and the shots."""
+    """ردیفِ کنترلِ کیفیت (هم‌شکلِ ردیف‌های `pipeline.run_qc`).
+
+    The quality-check row (same shape as the other rows of `pipeline.run_qc`): a warning that names the count and the shots."""
     if not fallbacks:
         return {"name": "fallbacks", "level": "ok", "value": [], "message": "همهٔ شات‌ها با همان روشی که در استوری‌بورد انتخاب شده ساخته شدند",
                 "message_en": "Every shot was made with the technique chosen in the storyboard"}

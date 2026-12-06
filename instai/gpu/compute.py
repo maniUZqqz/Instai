@@ -112,7 +112,9 @@ def local_speed(key: str) -> float | None:
 
 
 def record_speed(device: str, worker_id: int | None, key: str, seconds: float) -> None:
-    """Running average (last ~5 runs weigh most) of how long a kind of task takes on a device: the router's measured speed."""
+    """میانگینِ متحرکِ (آخرین ~۵ اجرا بیشترین وزن) مدتِ یک نوع کار روی یک دستگاه.
+
+    Running average (last ~5 runs weigh most) of how long a kind of task takes on a device: the router's measured speed."""
     def upd(d: dict) -> dict:
         """میانگینِ متحرکِ ۵ تایی را با زمانِ تازه به‌روز می‌کند."""
         row = d.get(key) or {"avg": seconds, "n": 0}
@@ -135,7 +137,9 @@ _DEVICE_LOCK = threading.Lock()
 
 
 def _note_device(ctx, device: str, seconds: float) -> None:
-    """Remember on the job which computer did how many seconds of its GPU work (the report's per-computer numbers). Never raises."""
+    """روی کار ثبت می‌کند کدام رایانه چند ثانیه از کارِ GPUاش را انجام داد (عددهای هر رایانهٔ گزارش).
+
+    Remember on the job which computer did how many seconds of its GPU work (the report's per-computer numbers). Never raises."""
     try:
         from instai.jobs.models import Job
 
@@ -150,7 +154,9 @@ def _note_device(ctx, device: str, seconds: float) -> None:
 
 
 def waiting_workers(needs: list[str], vram_mb: int) -> list:
-    """Paired, enabled worker PCs that could do this task but are offline right now (judged by what they reported the last time they were
+    """رایانه‌های کارگرِ جفت‌شده و فعال که می‌توانند این کار را بکنند ولی الان خاموش‌اند (بر پایهٔ آنچه آخرین بار گزارش دادند).
+
+    Paired, enabled worker PCs that could do this task but are offline right now (judged by what they reported the last time they were
     online). The job waits for them instead of failing."""
     from instai.jobs.models import WorkerNode
 
@@ -211,7 +217,9 @@ def choose(cands: list[Candidate]) -> Candidate | None:
 
 
 def overview() -> list[dict]:
-    """Devices for the UI: this PC and every paired worker, with what they can do right now."""
+    """دستگاه‌ها برای رابط: این رایانه و هر کارگرِ جفت‌شده با آنچه الان می‌توانند.
+
+    Devices for the UI: this PC and every paired worker, with what they can do right now."""
     lc = local_caps()
     rows = [{"name": LOCAL, "local": True, "online": True, "enabled": True, "busy": ARBITER.busy, "caps": lc["caps"], "vram_total_mb": lc["vram_total_mb"],
              "vram_free_mb": lc["vram_free_mb"], "speed": (settings_store.get_setting("device_speed.local") or {})}]
@@ -328,7 +336,9 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
 
 def run_task(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None = None, *, needs: list[str] | None = None, vram_mb: int | None = None,
              local_ok: bool = True, remote_ok: bool = True, timeout: float = 3600, wait_timeout: float = 7200) -> TaskResult:
-    """Run a GPU task on the best free device. Raises ProviderError when no device can ever do it."""
+    """یک کارِ GPU را روی بهترین دستگاهِ آزاد اجرا می‌کند.
+
+    Run a GPU task on the best free device. Raises ProviderError when no device can ever do it."""
     needs = capabilities.needs_for(kind, payload) if needs is None else needs
     vram = capabilities.vram_for(kind, payload) if vram_mb is None else vram_mb
     tried: list[str] = []
@@ -385,7 +395,9 @@ def run_task(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None = Non
 
 
 def fan_out(ctx, items: list, fn, *, kind: str, payload: dict | None = None, needs: list[str] | None = None, vram_mb: int | None = None) -> list:
-    """Run fn(item) for every item on as many threads as there are devices that can take this kind of task (this PC + workers), keeping the
+    """`fn(item)` را برای هر مورد روی به‌اندازهٔ دستگاه‌هایی که می‌توانند این نوع کار را بگیرند نخ اجرا می‌کند (این رایانه و کارگرها).
+
+    Run fn(item) for every item on as many threads as there are devices that can take this kind of task (this PC + workers), keeping the
     order of `items` in the result. The first error stops the rest. Each call of fn runs its own `run_task`, so a busy GPU just waits."""
     from concurrent.futures import ThreadPoolExecutor
 
@@ -416,19 +428,25 @@ def fan_out(ctx, items: list, fn, *, kind: str, payload: dict | None = None, nee
 
 
 def parallel_devices(kind: str, payload: dict, needs: list[str] | None = None, vram_mb: int | None = None) -> int:
-    """How many devices could run this kind of task at once (1 = only this PC)."""
+    """چند دستگاه می‌توانند این نوع کار را هم‌زمان اجرا کنند (۱ = فقط این رایانه).
+
+    How many devices could run this kind of task at once (1 = only this PC)."""
     needs = capabilities.needs_for(kind, payload) if needs is None else needs
     vram = capabilities.vram_for(kind, payload) if vram_mb is None else vram_mb
     return max(1, len(candidates(kind, payload, needs=needs, vram_mb=vram)))
 
 
 def workflow_available(workflow_id: str) -> bool:
-    """Can ANY device (this PC or an online worker) run this ComfyUI workflow right now (nodes + model files present)?"""
+    """آیا هیچ دستگاهی (این رایانه یا کارگرِ روشن) همین حالا می‌تواند این workflowِ ComfyUI را اجرا کند (گره‌ها و فایل‌های مدل هست).
+
+    Can ANY device (this PC or an online worker) run this ComfyUI workflow right now (nodes + model files present)?"""
     return bool(candidates("comfy.graph", {"workflow": workflow_id}, needs=[f"comfy:{workflow_id}"], vram_mb=0))
 
 
 def require_workflow(workflow_id: str) -> None:
-    """Make a job WAIT (never fail) while no PC can run this ComfyUI workflow: the GPU PC is off, ComfyUI is not up yet or the model files are still being fetched.
+    """تا وقتی هیچ رایانه‌ای این workflow را نمی‌تواند اجرا کند کار «منتظر» می‌ماند (هرگز شکست نمی‌خورد).
+
+    Make a job WAIT (never fail) while no PC can run this ComfyUI workflow: the GPU PC is off, ComfyUI is not up yet or the model files are still being fetched.
 
     The job goes back to the queue with a Persian reason (jobs/queue.py WAIT_CODES, code `comfy_down`), keeps its place, gives the attempt back and resumes by itself
     when a PC can run the workflow. Use this instead of raising a non-retryable `not_ready` for "the service is not there yet"."""

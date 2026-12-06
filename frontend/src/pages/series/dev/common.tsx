@@ -33,13 +33,19 @@ export function StepStatusBadge({ step }: { step: Pick<DevStepState, 'status' | 
   )
 }
 
-/** A job shown with its title in the interface language (the server stores Persian titles; `job.kind.*` has both). */
+/**
+ * کاری که با عنوانش به زبانِ رابط نشان داده می‌شود (سرور عنوانِ فارسی ذخیره می‌کند؛ `job.kind.*` هر دو زبان را دارد).
+ * A job shown with its title in the interface language (the server stores Persian titles; `job.kind.*` has both).
+ */
 export function LocalJob({ job, offline, onCancel }: { job: Job; offline?: boolean; onCancel?: () => void }) {
   const { tr } = useI18n()
   return <JobView job={{ ...job, title: tr('job.kind.' + job.kind, job.title) }} offline={offline} onCancel={onCancel} />
 }
 
-/** Title, help, status and the human gate buttons of one step; the step's own panel goes inside. */
+/**
+ * عنوان، راهنما، وضعیت و دکمه‌های دروازهٔ انسانیِ یک گام؛ پنلِ خودِ گام داخلش می‌نشیند.
+ * Title, help, status and the human gate buttons of one step; the step's own panel goes inside.
+ */
 export function StepFrame({ dev, step, setDev, children }: StepProps & { children: ReactNode }) {
   const { t, lang } = useI18n()
   const act = useAction()

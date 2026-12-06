@@ -160,7 +160,10 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   )
 }
 
-/** Show a skeleton while the first load runs, an error with retry, or the data. */
+/**
+ * تا پایانِ بارِ اول اسکلتِ بارگذاری، در خطا پیام همراه با «تلاش دوباره»، و در غیرِ این صورت خودِ داده را نشان می‌دهد.
+ * Show a skeleton while the first load runs, an error with retry, or the data.
+ */
 export function Async<T>({ q, skeleton, children }: { q: Query<T>; skeleton?: ReactNode; children: (data: T) => ReactNode }) {
   if (q.data !== undefined) return <>{children(q.data)}</>
   if (q.error) return <ErrorState error={q.error} onRetry={q.reload} />
@@ -355,7 +358,10 @@ export function SwitchField({ label, hint, checked, onChange, disabled }: { labe
   )
 }
 
-/** A group of big radio cards. */
+/**
+ * گروهی از کارت‌های رادیوییِ بزرگ.
+ * A group of big radio cards.
+ */
 export function ChoiceGrid<T extends string>({ legend, value, onChange, options, name }: {
   legend: string
   value: T
@@ -381,7 +387,10 @@ export function ChoiceGrid<T extends string>({ legend, value, onChange, options,
   )
 }
 
-/** Editable list of short strings shown as chips (hashtags, pillars...). Enter or comma adds. */
+/**
+ * فهرستِ قابلِ ویرایشِ رشته‌های کوتاه که چیپ نشان داده می‌شوند (هشتگ، ستون‌های محتوا ...)؛ Enter یا ویرگول اضافه می‌کند.
+ * Editable list of short strings shown as chips (hashtags, pillars...). Enter or comma adds.
+ */
 export function TagsField({ label, hint, value, onChange, placeholder, ltr }: { label: ReactNode; hint?: ReactNode; value: string[]; onChange: (v: string[]) => void; placeholder?: string; ltr?: boolean }) {
   const { t } = useI18n()
   const id = useId()
@@ -433,7 +442,10 @@ export function TagsField({ label, hint, value, onChange, placeholder, ltr }: { 
   )
 }
 
-/** Editable list of longer strings (rules, risks): one textarea per item. */
+/**
+ * فهرستِ قابلِ ویرایشِ رشته‌های بلندتر (قاعده‌ها، ریسک‌ها): برای هر مورد یک کادرِ متن.
+ * Editable list of longer strings (rules, risks): one textarea per item.
+ */
 export function StringListField({ label, hint, value, onChange, addLabel, rows = 2 }: { label: ReactNode; hint?: ReactNode; value: string[]; onChange: (v: string[]) => void; addLabel?: string; rows?: number }) {
   const { t } = useI18n()
   return (

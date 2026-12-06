@@ -55,7 +55,9 @@ def _get_json(url: str, timeout: float = 1.5) -> Any:
 # ---------------------------------------------------------------- system
 
 def ram_info() -> dict:
-    """Total/available RAM in MB (detected, never assumed: the owner's PC reported both 16 and 24 GB)."""
+    """کلِ حافظه و حافظهٔ در دسترس به مگابایت (تشخیص‌داده‌شده، هرگز فرض نمی‌شود).
+
+    Total/available RAM in MB (detected, never assumed: the owner's PC reported both 16 and 24 GB)."""
     try:
         if sys.platform.startswith("win"):
             class MEMSTAT(ctypes.Structure):
@@ -137,7 +139,9 @@ def _nvidia_smi() -> str | None:
 
 
 def gpu_status() -> dict | None:
-    """First NVIDIA GPU: name, memory (MB), driver, utilisation, other processes. None when there is no GPU/driver."""
+    """اولین کارتِ NVIDIA: نام، حافظه (MB)، درایور، بهره‌وری و پردازه‌های دیگر.
+
+    First NVIDIA GPU: name, memory (MB), driver, utilisation, other processes. None when there is no GPU/driver."""
     exe = _nvidia_smi()
     if not exe:
         return None
@@ -168,7 +172,9 @@ def gpu_status() -> dict | None:
 
 
 def node_stats() -> dict:
-    """What a processing computer reports about itself for the report: GPU load/temperature/VRAM, RAM, the free disk of the data folder.
+    """آنچه یک رایانهٔ پردازشی برای گزارش دربارهٔ خودش می‌گوید: بارِ GPU، دما، VRAM، RAM و فضای خالیِ پوشهٔ داده.
+
+    What a processing computer reports about itself for the report: GPU load/temperature/VRAM, RAM, the free disk of the data folder.
     Missing parts are simply absent (no GPU, no nvidia-smi). Never raises."""
     from . import runtime
 
@@ -231,7 +237,9 @@ def check_ollama(url: str | None = None) -> dict:
 
 
 def comfy_object_info(url: str | None = None, force: bool = False) -> dict | None:
-    """The running ComfyUI's /object_info (cached; it is large)."""
+    """`/object_info`ِ ComfyUIِ در حالِ اجرا (کش‌شده).
+
+    The running ComfyUI's /object_info (cached; it is large)."""
     url = (url or runtime.comfyui_url()).rstrip("/")
     now = time.time()
     if not force and _NODES_CACHE["url"] == url and _NODES_CACHE["info"] is not None and now - _NODES_CACHE["at"] < NODES_CACHE_SECONDS:
@@ -307,7 +315,9 @@ def check_tts() -> list[dict]:
 
 
 def check_models() -> dict:
-    """Summary of model discovery (the Models page has the details)."""
+    """خلاصهٔ کشفِ مدل‌ها (جزئیات در صفحهٔ «مدل‌ها»).
+
+    Summary of model discovery (the Models page has the details)."""
     try:
         from . import model_status
 

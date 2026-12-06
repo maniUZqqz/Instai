@@ -77,7 +77,9 @@ class ComfyClient:
 
     # ---- running graphs
     def adapt(self, graph: dict) -> dict:
-        """Use the model names THIS ComfyUI lists (sub-folders, letter case, aliases); see workflows.adapt_graph."""
+        """نامِ مدل‌هایی را که همین ComfyUI فهرست می‌کند به کار می‌برد (زیرپوشه‌ها، حروفِ بزرگ/کوچک، نام‌های دیگر).
+
+        Use the model names THIS ComfyUI lists (sub-folders, letter case, aliases); see workflows.adapt_graph."""
         try:
             from instai.core import hardware
             from instai.providers.comfy.workflows import adapt_graph
@@ -119,7 +121,9 @@ class ComfyClient:
             pass
 
     def queue_busy(self) -> bool | None:
-        """Is ComfyUI working on, or holding, ANY prompt (InstAI's own or another program's, e.g. the NMarketing agent)? None when it cannot tell (an old build without
+        """آیا ComfyUI روی هر promptی (از InstAI یا برنامهٔ دیگر) کار می‌کند یا نگهش داشته است.
+
+        Is ComfyUI working on, or holding, ANY prompt (InstAI's own or another program's, e.g. the NMarketing agent)? None when it cannot tell (an old build without
         GET /queue, a timeout): the caller then behaves as before."""
         try:
             q = self._get("/queue", timeout=4).json()
@@ -130,7 +134,9 @@ class ComfyClient:
         return bool(q.get("queue_running") or q.get("queue_pending"))
 
     def free(self) -> None:
-        """Unload models and free VRAM (what the GPU arbiter calls before an LLM or voice job)."""
+        """مدل‌ها را خالی و VRAM را آزاد می‌کند (آنچه داورِ GPU پیش از یک کارِ LLM یا صدا صدا می‌زند).
+
+        Unload models and free VRAM (what the GPU arbiter calls before an LLM or voice job)."""
         self._post("/free", json={"unload_models": True, "free_memory": True}, timeout=30)
 
     def upload_image(self, path: Path, name: str | None = None) -> str:
@@ -197,7 +203,9 @@ class ComfyClient:
         return dest
 
     def run(self, graph: dict, *, timeout: float = 3600, on_tick=None, cancel=None, on_progress=None) -> tuple[str, list[OutputFile]]:
-        """Queue a graph and wait for its files. `on_progress({step, steps, node, ...})` is called with the sampler's progress while it runs
+        """یک گراف را در صف می‌گذارد و منتظرِ فایل‌هایش می‌ماند.
+
+        Queue a graph and wait for its files. `on_progress({step, steps, node, ...})` is called with the sampler's progress while it runs
         (read from ComfyUI's websocket); inside a job the queue screen gets "step 8 of 20" and an estimate by default."""
         try:
             from instai.jobs import context as jobctx
@@ -223,7 +231,9 @@ class ComfyClient:
 
 
 def _live_reporter(ctx) -> Callable[[dict], None]:
-    """Sampler progress -> ctx.live: step x of y and an estimate of the seconds left for THIS sampler (a graph may run several)."""
+    """پیشرفتِ sampler را به `ctx.live` می‌رساند.
+
+    Sampler progress -> ctx.live: step x of y and an estimate of the seconds left for THIS sampler (a graph may run several)."""
     mem = {"steps": None, "t0": None, "k0": 0, "last": -1}
 
     def report(st: dict) -> None:

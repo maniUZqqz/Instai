@@ -45,7 +45,10 @@ function targetQuery(t: CoverTarget, extra: Record<string, string> = {}) {
   return q.toString()
 }
 
-/** A colour that can be left "automatic" (empty). */
+/**
+ * رنگی که می‌شود «خودکار» (خالی) رها کرد.
+ * A colour that can be left "automatic" (empty).
+ */
 function ColorPick({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   const { t } = useI18n()
   return (
@@ -92,7 +95,10 @@ function UploadButton({ page, kind, label, onDone }: { page: number; kind: 'logo
   )
 }
 
-/** The cover editor of one target (an episode, a series or the channel): layout, text, colours, character, background, logo, ideas, a live preview with safe-zone guides, the A/B versions and the history. */
+/**
+ * ویرایشگرِ کاورِ یک هدف (قسمت، سریال یا کانال): چیدمان، متن، رنگ‌ها، شخصیت، پس‌زمینه، لوگو، ایده‌ها و پیش‌نمایشِ زنده.
+ * The cover editor of one target (an episode, a series or the channel): layout, text, colours, character, background, logo, ideas, a live preview with safe-zone guides, the A/B versions and the history.
+ */
 export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChanged?: () => void }) {
   const { t, tr, f } = useI18n()
   const { pick, lang } = usePL()

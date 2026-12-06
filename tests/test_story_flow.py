@@ -109,7 +109,9 @@ def test_invalid_state_transition_is_rejected_in_persian(api, worker):
 
 
 def test_llm_repair_and_retry_with_broken_provider(api, worker):
-    """The first two answers are garbage; the third (after the problems are sent back) is valid."""
+    """دو پاسخِ اول زباله است؛ تعمیر و تلاشِ دوباره باید جواب بدهد.
+
+    The first two answers are garbage; the third (after the problems are sent back) is valid."""
     from instai.providers.fake import FakeProvider
     from instai.providers.registry import use_provider
 

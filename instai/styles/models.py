@@ -5,7 +5,9 @@ from django.db import models
 
 
 class UserPreset(models.Model):
-    """A style preset or theme created, duplicated or imported by the owner. Built-ins live in code and are never stored here."""
+    """پریستِ سبک یا تمی که مالک ساخته، کپی یا وارد کرده است.
+
+    A style preset or theme created, duplicated or imported by the owner. Built-ins live in code and are never stored here."""
 
     KINDS = [("style", "style"), ("theme", "theme")]
     kind = models.CharField(max_length=8, choices=KINDS)
@@ -24,7 +26,9 @@ class UserPreset(models.Model):
 
 
 class StylePreview(models.Model):
-    """A real sample image of a style, made by the GPU (job `styles.preview`). It replaces the built-in swatch in the gallery.
+    """تصویرِ نمونهٔ واقعیِ یک سبک که GPU ساخته (کارِ `styles.preview`).
+
+    A real sample image of a style, made by the GPU (job `styles.preview`). It replaces the built-in swatch in the gallery.
 
     Built-in styles live in code and cannot carry an asset themselves, so the picture is linked here by the style key.
     `prompt_hash` says what it was made from: when the style's prompt changes the sample is out of date and is made again.

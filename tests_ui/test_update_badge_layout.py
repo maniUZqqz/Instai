@@ -41,7 +41,9 @@ TOPBAR_JS = """() => {
 
 
 def open_page(browser, base: str, path: str, width: int, lang: str = "fa", worst: bool = False):
-    """A new context with a plain window `width` px wide (no mobile emulation), the update status faked to «available»; `worst` adds the other top-bar badges."""
+    """یک context تازه با پنجرهٔ ساده به عرضِ `width` پیکسل (بدونِ شبیه‌سازیِ موبایل) که وضعِ به‌روزرسانی را «موجود» جعل می‌کند.
+
+    A new context with a plain window `width` px wide (no mobile emulation), the update status faked to «available»; `worst` adds the other top-bar badges."""
     ctx = browser.new_context(viewport={"width": width, "height": 780}, locale="fa-IR" if lang == "fa" else "en-US", has_touch=width < 500)
     ctx.add_init_script(f"try {{ localStorage.setItem('instai.lang', '{lang}'); }} catch (e) {{}}")
     ctx.route(re.compile(r"/api/update/status"), lambda r: r.fulfill(json=STATUS))
@@ -101,7 +103,9 @@ def test_the_home_page_fits_every_width_with_the_update_badge_on(browser, server
 
 @pytest.mark.parametrize("width", [320, 390, 430, 640])
 def test_the_busiest_top_bar_fits_too(browser, server, width):
-    """The update badge next to the queue badge, a running-jobs counter, the bell, the language and theme buttons: the bar wraps instead of leaving the screen."""
+    """نشانِ به‌روزرسانی کنارِ نشانِ صف، شمارندهٔ کارهای در حال اجرا، زنگ و دکمه‌های زبان و تم؛ شلوغ‌ترین نوارِ بالا هم باید جا شود.
+
+    The update badge next to the queue badge, a running-jobs counter, the bell, the language and theme buttons: the bar wraps instead of leaving the screen."""
     ctx, page = open_page(browser, server, "/", width, worst=True)
     try:
         assert page.get_by_test_id("queue-badge").count() == 1, "the faked queue badge is not shown: the check would not mean anything"

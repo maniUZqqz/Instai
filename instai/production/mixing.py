@@ -32,7 +32,9 @@ def music_prompt(page) -> str:
 
 
 def plan(ep) -> list[MixTrack]:
-    """Create the planned (not yet generated) tracks of an episode if it has none: one music bed, one ambience per scene with a location,
+    """اگر قسمت ترک ندارد ترک‌های برنامه‌ریزی‌شده (هنوز تولیدنشده) را می‌سازد.
+
+    Create the planned (not yet generated) tracks of an episode if it has none: one music bed, one ambience per scene with a location,
     one effect per shot with `sfx` text. Existing tracks are never replaced."""
     if ep.mix_tracks.exists():
         return list(ep.mix_tracks.all())
@@ -55,7 +57,9 @@ def plan(ep) -> list[MixTrack]:
 
 
 def generate(ctx, track: MixTrack) -> dict:
-    """Make the audio of one track on the best free device and register it. Demo mode (sfx/music engine 'fake') makes test tones locally."""
+    """صدای یک ترک را روی بهترین دستگاهِ آزاد می‌سازد و ثبت می‌کند.
+
+    Make the audio of one track on the best free device and register it. Demo mode (sfx/music engine 'fake') makes test tones locally."""
     ep = track.episode
     seconds = 8.0
     if track.kind == "music":
@@ -102,7 +106,9 @@ def generate(ctx, track: MixTrack) -> dict:
 
 
 def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
-    """Ready tracks as absolute positions on the episode timeline: [{file, kind, start, end, gain_db, duck, fade_in, fade_out, loop}]."""
+    """ترک‌های آماده به‌صورتِ موقعیتِ مطلق روی خطِ زمانیِ قسمت.
+
+    Ready tracks as absolute positions on the episode timeline: [{file, kind, start, end, gain_db, duck, fade_in, fade_out, loop}]."""
     by_shot = {s.key: t for s, t in zip(specs, timeline)}
     total = timeline[-1]["end"] if timeline else 0.0
     scenes: dict[int, list[str]] = {}

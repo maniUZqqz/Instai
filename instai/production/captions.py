@@ -22,12 +22,16 @@ def page_config(page) -> dict:
 
 
 def config_for(ep: Episode) -> dict:
-    """The caption setting in force for an episode: the page's, with the episode's own keys on top."""
+    """تنظیمِ زیرنویسِ برقرار برای یک قسمت (انتخابِ قسمت بر صفحه مقدم است).
+
+    The caption setting in force for an episode: the page's, with the episode's own keys on top."""
     return captions.merge_config(page_config(ep.series.page), ep.caption_style if isinstance(ep.caption_style, dict) else {})
 
 
 def look_for(ep: Episode) -> dict:
-    """{palette, typography} of the look in force for this episode (the series' pick over the page's), from the style library."""
+    """`{palette, typography}` ظاهرِ برقرار برای این قسمت (انتخابِ سریال بر صفحه)، از کتابخانهٔ سبک.
+
+    {palette, typography} of the look in force for this episode (the series' pick over the page's), from the style library."""
     from instai.remotion import kit
     from instai.styles import library
 
@@ -48,7 +52,9 @@ def platform_of(page) -> str:
 
 
 def apply_to_options(opts, ep: Episode) -> None:
-    """Put the captions of an episode into the render options."""
+    """زیرنویسِ یک قسمت را در گزینه‌های رندر می‌گذارد.
+
+    Put the captions of an episode into the render options."""
     page = ep.series.page
     opts.captions = config_for(ep)
     opts.caption_look = look_for(ep)
@@ -57,13 +63,17 @@ def apply_to_options(opts, ep: Episode) -> None:
 
 
 def hash_part(ep: Episode) -> str:
-    """Changes whenever anything that changes the captions of this episode changes (so a render made with other captions counts as stale)."""
+    """هر وقت چیزی که زیرنویسِ این قسمت را عوض می‌کند عوض شود تغییر می‌کند (تا رندرِ با زیرنویسِ دیگر کهنه حساب شود).
+
+    Changes whenever anything that changes the captions of this episode changes (so a render made with other captions counts as stale)."""
     page = ep.series.page
     return captions.config_hash(config_for(ep), look_for(ep), page.language, platform_of(page), position_of(page))
 
 
 def srt_asset(ep: Episode, video: Asset | None = None) -> Asset | None:
-    """The soft caption file of the episode's render (of this video when given): the newest .srt registered as role 'subtitles'."""
+    """فایلِ زیرنویسِ نرمِ رندرِ قسمت (از همین ویدئو اگر داده شود).
+
+    The soft caption file of the episode's render (of this video when given): the newest .srt registered as role 'subtitles'."""
     qs = Asset.objects.filter(episode=ep, role="subtitles", path__endswith=".srt").order_by("-id")
     if video is not None:
         qs = [a for a in qs[:20] if (a.provenance or {}).get("from") == video.pk]
@@ -72,7 +82,9 @@ def srt_asset(ep: Episode, video: Asset | None = None) -> Asset | None:
 
 
 def summary(ep: Episode) -> dict:
-    """What the screens show for an episode: the page's choice, the episode's own override, the effective setting and the soft file."""
+    """آنچه صفحه‌ها برای یک قسمت نشان می‌دهند.
+
+    What the screens show for an episode: the page's choice, the episode's own override, the effective setting and the soft file."""
     page = ep.series.page
     srt = srt_asset(ep)
     cur = ep.caption_style if isinstance(ep.caption_style, dict) else {}
@@ -82,7 +94,9 @@ def summary(ep: Episode) -> dict:
 
 
 def set_override(ep: Episode, data: dict | None) -> dict:
-    """Save an episode's caption override ({} / None clears it). Unknown values are dropped; a key equal to the page's still counts as the episode's choice."""
+    """جایگزینیِ زیرنویسِ یک قسمت را ذخیره می‌کند (`{}` / None پاکش می‌کند).
+
+    Save an episode's caption override ({} / None clears it). Unknown values are dropped; a key equal to the page's still counts as the episode's choice."""
     data = data if isinstance(data, dict) else {}
     clean = {}
     for k in captions.DEFAULT_CONFIG:

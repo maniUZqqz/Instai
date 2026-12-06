@@ -4,7 +4,10 @@ import { useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
 import type { ChangelogEntry } from './types'
 
-/** "What is new": every version, newest first, in the language of the interface. Opened from the version badge. */
+/**
+ * «چه چیزی تازه است»: همهٔ نسخه‌ها، تازه‌ترین اول، به زبانِ رابط؛ از نشانِ نسخه باز می‌شود.
+ * "What is new": every version, newest first, in the language of the interface. Opened from the version badge.
+ */
 export default function WhatsNew() {
   const { t, lang, f } = useI18n()
   useTitle(t('ops.new.title'))

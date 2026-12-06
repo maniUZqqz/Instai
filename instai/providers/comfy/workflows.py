@@ -40,7 +40,9 @@ def _base(name: str) -> str:
 
 
 def match_model(fname: str, options) -> str | None:
-    """The entry of a loader's list that IS this model: the exact name, else the same file name in a sub-folder (ComfyUI lists
+    """مدخلِ فهرستِ یک loader که همین مدل است.
+
+    The entry of a loader's list that IS this model: the exact name, else the same file name in a sub-folder (ComfyUI lists
     "wan\\\\file.safetensors"), case-insensitive, then the known aliases. None when ComfyUI does not have it."""
     opts = list(options or [])
     if fname in opts:
@@ -101,7 +103,9 @@ class WorkflowSpec:
         return data
 
     def build(self, inputs: dict) -> dict:
-        """Validated inputs -> a ready-to-queue API graph (deep copy of the template with bindings applied)."""
+        """ورودی‌های اعتبارسنجی‌شده ⇐ گرافِ API آمادهٔ صف (رونوشتِ عمیقِ قالب با بستن‌ها).
+
+        Validated inputs -> a ready-to-queue API graph (deep copy of the template with bindings applied)."""
         data = self.validate_inputs(inputs)
         if self.prompt_suffix and data.get("prompt"):
             data["prompt"] = f"{data['prompt']}, {self.prompt_suffix}"
@@ -320,7 +324,9 @@ def get_workflow(id_: str) -> WorkflowSpec:
 
 
 def _loader_options(object_info: dict, node: str, key: str) -> list[str] | None:
-    """Model file names a loader node offers. Handles both /object_info shapes: [[names...], {...}] (classic) and
+    """نامِ فایل‌های مدلی که یک گرهٔ loader پیشنهاد می‌کند.
+
+    Model file names a loader node offers. Handles both /object_info shapes: [[names...], {...}] (classic) and
     ["COMBO", {"options": [names...]}] (newer nodes)."""
     try:
         spec = object_info[node]["input"]["required"][key]
@@ -335,7 +341,9 @@ def _loader_options(object_info: dict, node: str, key: str) -> list[str] | None:
 
 
 def workflow_availability(nodes_or_info, ) -> list[dict]:
-    """For each workflow: can it run on this ComfyUI? `nodes_or_info` is /object_info (dict) or just the node-name list.
+    """برای هر workflow: آیا روی این ComfyUI اجرا می‌شود؟ `nodes_or_info` همان `/object_info` (دیکشنری) یا فقط فهرستِ نامِ گره‌هاست.
+
+    For each workflow: can it run on this ComfyUI? `nodes_or_info` is /object_info (dict) or just the node-name list.
     A model counts when ComfyUI lists it under any sub-folder, in any letter case, or under a known alias (`resolved` says which)."""
     info = nodes_or_info if isinstance(nodes_or_info, dict) else None
     names = set(info.keys()) if info is not None else set(nodes_or_info or [])
@@ -362,7 +370,9 @@ def workflow_availability(nodes_or_info, ) -> list[dict]:
 
 
 def adapt_graph(graph: dict, info: dict | None) -> dict:
-    """Point every model file of a graph at the name THIS ComfyUI lists (sub-folder, letter case, alias). Done right before a graph is
+    """هر فایلِ مدلِ یک گراف را به نامی که همین ComfyUI فهرست می‌کند می‌رساند (زیرپوشه، حروف، نامِ دیگر).
+
+    Point every model file of a graph at the name THIS ComfyUI lists (sub-folder, letter case, alias). Done right before a graph is
     queued, on the PC that runs it, so a worker PC with another folder layout works too. Unknown files are left as they are."""
     if not info:
         return graph
@@ -381,7 +391,9 @@ def adapt_graph(graph: dict, info: dict | None) -> dict:
 # ------------------------------------------------------------------ character identity: up to three reference sheets in one picture (instai/identity)
 
 def _multiref_prune(graph: dict, data: dict) -> dict:
-    """Drop the reference-image nodes (and their links) that this call does not use: image2 / image3 are optional."""
+    """گره‌های تصویرِ مرجع (و پیوندهایشان) را که این فراخوانی به کار نمی‌برد حذف می‌کند.
+
+    Drop the reference-image nodes (and their links) that this call does not use: image2 / image3 are optional."""
     for n, (load, scale) in {"2": ("7b", "8b"), "3": ("7c", "8c")}.items():
         if data.get(f"image{n}"):
             continue

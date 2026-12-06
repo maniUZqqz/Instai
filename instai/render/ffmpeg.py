@@ -19,7 +19,9 @@ class FFmpegError(Exception):
 
 
 def binaries() -> tuple[str, str | None]:
-    """(ffmpeg, ffprobe). ffprobe is optional: the PyPI-sourced build has none and probe() then parses `ffmpeg -i`."""
+    """`(ffmpeg, ffprobe)`؛ ffprobe اختیاری است.
+
+    (ffmpeg, ffprobe). ffprobe is optional: the PyPI-sourced build has none and probe() then parses `ffmpeg -i`."""
     info = runtime.ffmpeg_info()
     if not info["ffmpeg"]:
         raise FFmpegError("ffmpeg not found (START.bat downloads a pinned build into the tools folder)")
@@ -40,7 +42,9 @@ def _frac(s: str | None) -> float | None:
 
 
 def probe(path: str | Path) -> dict:
-    """{duration, fps, width, height, vcodec, acodec, has_audio, has_video, size_bytes, bit_rate, sample_rate}"""
+    """`{duration, fps, width, height, vcodec, acodec, has_audio, has_video, size_bytes, bit_rate, sample_rate}` مشخصاتِ یک فایلِ رسانه.
+
+    {duration, fps, width, height, vcodec, acodec, has_audio, has_video, size_bytes, bit_rate, sample_rate}"""
     ffmpeg_exe, ffprobe = binaries()
     if ffprobe is None:
         return _probe_without_ffprobe(ffmpeg_exe, Path(path))
@@ -60,7 +64,9 @@ def probe(path: str | Path) -> dict:
 
 
 def _probe_without_ffprobe(ffmpeg_exe: str, path: Path) -> dict:
-    """Same dict from the banner of `ffmpeg -i file` (used when only ffmpeg.exe is installed)."""
+    """همان دیکشنری از بنرِ `ffmpeg -i file` (وقتی فقط ffmpeg.exe نصب است).
+
+    Same dict from the banner of `ffmpeg -i file` (used when only ffmpeg.exe is installed)."""
     p = subprocess.run([ffmpeg_exe, "-hide_banner", "-i", str(path)], capture_output=True, text=True, timeout=60, creationflags=_flags())
     text = p.stderr
     if "Input #0" not in text:
@@ -82,7 +88,9 @@ def _probe_without_ffprobe(ffmpeg_exe: str, path: Path) -> dict:
 
 
 def measure_loudness(path: str | Path) -> float | None:
-    """Integrated loudness in LUFS (EBU R128), or None when there is no audio."""
+    """بلندیِ یکپارچه به LUFS (EBU R128)، یا None اگر صدا نیست.
+
+    Integrated loudness in LUFS (EBU R128), or None when there is no audio."""
     ffmpeg, _ = binaries()
     p = subprocess.run([ffmpeg, "-hide_banner", "-nostats", "-i", str(path), "-vn", "-filter_complex", "ebur128=framelog=quiet", "-f", "null", "-"],
                        capture_output=True, text=True, timeout=300, creationflags=_flags())
@@ -101,7 +109,9 @@ def filter_complex_args(script_path: Path) -> list[str]:
 
 def run(args: list[str], *, ctx=None, cwd: str | Path | None = None, expected_sec: float | None = None,
         on_progress: Callable[[float], None] | None = None, timeout: float = 3600) -> str:
-    """Run ffmpeg. With a job context the run is cancellable and reports progress (fraction of expected_sec)."""
+    """ffmpeg را اجرا می‌کند؛ با بافتِ کار، اجرا قابلِ لغو است و پیشرفت (کسری از expected_sec) گزارش می‌شود.
+
+    Run ffmpeg. With a job context the run is cancellable and reports progress (fraction of expected_sec)."""
     ffmpeg, _ = binaries()
     cmd = [ffmpeg, "-y", "-hide_banner", "-nostdin", "-loglevel", "error", "-progress", "pipe:1", "-nostats", *args]
 

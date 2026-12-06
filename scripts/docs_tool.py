@@ -41,7 +41,9 @@ NL = chr(10)
 # ---------------------------------------------------------------- reading the map file
 
 def parse_map(path: str) -> dict[str, dict[str, str]]:
-    """Read a map file into {relative path: {key: text}}; continuation lines (they start with a space) are joined with newlines."""
+    """فایلِ نقشه را به `{مسیرِ نسبی: {کلید: متن}}` می‌خواند.
+
+    Read a map file into {relative path: {key: text}}; continuation lines (they start with a space) are joined with newlines."""
     out: dict[str, dict[str, str]] = {}
     cur: dict[str, str] | None = None
     last: str | None = None
@@ -72,7 +74,9 @@ def parse_map(path: str) -> dict[str, dict[str, str]]:
 # ---------------------------------------------------------------- Python structure
 
 def iter_defs(tree: ast.AST):
-    """Yield (key, node) for every class / function (nested ones as Outer.inner; a repeated name gets #2, #3 ...)."""
+    """برای هر کلاس/تابع (تودرتو به‌صورتِ Outer.inner) `(کلید، گره)` می‌دهد.
+
+    Yield (key, node) for every class / function (nested ones as Outer.inner; a repeated name gets #2, #3 ...)."""
     seen: dict[str, int] = {}
 
     def rec(node: ast.AST, prefix: str):
@@ -91,13 +95,17 @@ def iter_defs(tree: ast.AST):
 
 
 def tracked_files(patterns: list[str] | None = None) -> list[str]:
-    """Files tracked by git (relative paths), optionally limited to some folders / globs."""
+    """فایل‌های ردیابی‌شدهٔ git (مسیر نسبی)، اختیاراً محدود به چند پوشه / الگو.
+
+    Files tracked by git (relative paths), optionally limited to some folders / globs."""
     out = subprocess.check_output(["git", "ls-files", "-z"] + (patterns or []), cwd=ROOT).decode("utf-8").split(chr(0))
     return [p for p in out if p]
 
 
 def py_targets(paths: list[str]) -> list[str]:
-    """Expand folders / files into the tracked .py files below them (default: all of them)."""
+    """پوشه‌ها / فایل‌ها را به فایل‌های .pyِ ردیابی‌شدهٔ زیرشان بسط می‌دهد (پیش‌فرض: همه).
+
+    Expand folders / files into the tracked .py files below them (default: all of them)."""
     if not paths:
         return [p for p in tracked_files() if p.endswith(".py")]
     out: list[str] = []
@@ -111,7 +119,9 @@ def py_targets(paths: list[str]) -> list[str]:
 
 
 def read_text(rel: str) -> str:
-    """Read a source file as text (UTF-8, line endings untouched)."""
+    """یک فایلِ منبع را به‌صورتِ متن می‌خواند (UTF-8، پایانِ خط دست‌نخورده).
+
+    Read a source file as text (UTF-8, line endings untouched)."""
     with open(os.path.join(ROOT, rel), encoding="utf-8", newline="") as f:
         return f.read()
 
@@ -119,7 +129,9 @@ def read_text(rel: str) -> str:
 # ---------------------------------------------------------------- missing / keys / skeleton
 
 def cmd_missing(paths: list[str]) -> int:
-    """Print the files without a module docstring and the functions / classes without one, then totals per top folder."""
+    """فایل‌های بدونِ docstringِ ماژول و تابع/کلاس‌های بدونِ docstring را با جمع‌ها در هر پوشهٔ بالا چاپ می‌کند.
+
+    Print the files without a module docstring and the functions / classes without one, then totals per top folder."""
     total = nofn = nomod = 0
     per: dict[str, list[int]] = {}
     for rel in py_targets(paths):
@@ -145,7 +157,9 @@ def cmd_missing(paths: list[str]) -> int:
 
 
 def cmd_keys(paths: list[str]) -> int:
-    """Print `key  line  (doc|NODOC)` for every def of the given files."""
+    """`key line (doc|NODOC)` هر تعریفِ فایل‌های داده‌شده را چاپ می‌کند.
+
+    Print `key  line  (doc|NODOC)` for every def of the given files."""
     for rel in py_targets(paths):
         tree = ast.parse(read_text(rel))
         print(f"@@ {rel}")
@@ -155,13 +169,17 @@ def cmd_keys(paths: list[str]) -> int:
 
 
 def _clip(s: str, n: int) -> str:
-    """Shorten a line for the compact view."""
+    """یک خط را برای نمای فشرده کوتاه می‌کند.
+
+    Shorten a line for the compact view."""
     s = s.rstrip()
     return s if len(s) <= n else s[: n - 1] + "…"
 
 
 def _walk_no_defs(node: ast.AST):
-    """Walk a function body without entering nested functions / classes."""
+    """بدنهٔ یک تابع را بدونِ ورود به تابع/کلاس‌های تودرتو پیمایش می‌کند.
+
+    Walk a function body without entering nested functions / classes."""
     for child in ast.iter_child_nodes(node):
         if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
             continue
@@ -170,7 +188,9 @@ def _walk_no_defs(node: ast.AST):
 
 
 def cmd_skeleton(paths: list[str], body: int = 8, width: int = 118) -> int:
-    """Print a compact view of each file: module header, every def with its docstring state, and the first lines of the undocumented ones."""
+    """نمای فشردهٔ هر فایل را چاپ می‌کند.
+
+    Print a compact view of each file: module header, every def with its docstring state, and the first lines of the undocumented ones."""
     for rel in py_targets(paths):
         src = read_text(rel)
         lines = src.split(NL)
@@ -233,7 +253,9 @@ def cmd_skeleton(paths: list[str], body: int = 8, width: int = 118) -> int:
 # ---------------------------------------------------------------- rendering a docstring
 
 def render_doc(text: str, indent: str) -> list[str]:
-    """Docstring lines for `text` at `indent` (a long single line is wrapped; backslashes switch to an r-string)."""
+    """خط‌های docstring برای `text` در `indent` (خطِ تکیِ بلند شکسته می‌شود).
+
+    Docstring lines for `text` at `indent` (a long single line is wrapped; backslashes switch to an r-string)."""
     text = text.strip(NL).strip()
     if '"""' in text or text.endswith('"'):
         raise ValueError("a docstring text may not contain three double quotes or end with a quote: " + text[:60])
@@ -252,7 +274,9 @@ def render_doc(text: str, indent: str) -> list[str]:
 # ---------------------------------------------------------------- applying to Python
 
 def _header_colon(tokens: list[tokenize.TokenInfo], starts: list[tuple[int, int]], node: ast.AST) -> int:
-    """Index of the token `:` that ends the header of a def / class node (the first colon outside brackets)."""
+    """اندیسِ توکنِ `:` که سرایندِ یک def / class را می‌بندد (اولین دونقطهٔ بیرون از پرانتز).
+
+    Index of the token `:` that ends the header of a def / class node (the first colon outside brackets)."""
     i = bisect.bisect_left(starts, (node.lineno, node.col_offset))
     depth = 0
     while i < len(tokens):
@@ -269,12 +293,16 @@ def _header_colon(tokens: list[tokenize.TokenInfo], starts: list[tuple[int, int]
 
 
 def _comment_lines(text: str) -> list[str]:
-    """`text` as # comment lines."""
+    """`text` به‌صورتِ خط‌های کامنتِ `#`.
+
+    `text` as # comment lines."""
     return ["# " + l if l else "#" for l in text.strip().split(NL)]
 
 
 def apply_py(rel: str, entries: dict[str, str], dry: bool = False) -> tuple[int, list[str], list[str]]:
-    """Insert the docstrings of `entries` into one Python file.
+    """docstringِ `entries` را در یک فایلِ پایتون درج می‌کند.
+
+    Insert the docstrings of `entries` into one Python file.
 
     Returns (how many were inserted, keys that match nothing, keys skipped because the def already has a docstring). Writes the file unless `dry`.
     """
@@ -330,7 +358,9 @@ def apply_py(rel: str, entries: dict[str, str], dry: bool = False) -> tuple[int,
 
 
 def _module_doc(rel: str, tree: ast.Module, lines: list[str], text: str, edits: list) -> int:
-    """Queue the edit for the module docstring: a new docstring, the new text ABOVE an existing one, or # comments for a frozen module."""
+    """ویرایشِ docstringِ ماژول را در صف می‌گذارد.
+
+    Queue the edit for the module docstring: a new docstring, the new text ABOVE an existing one, or # comments for a frozen module."""
     first = tree.body[0] if tree.body else None
     has_doc = bool(first and isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str))
     if not has_doc:
@@ -356,7 +386,9 @@ def _module_doc(rel: str, tree: ast.Module, lines: list[str], text: str, edits: 
 # ---------------------------------------------------------------- .bat / .ps1 / .css files (header comment only)
 
 def apply_header(rel: str, text: str, dry: bool = False) -> int:
-    """Insert a header comment into a .bat (REM lines after @echo off), .ps1 (# lines) or .css (/* */ block) file."""
+    """یک کامنتِ سرفایل را در .bat (خط‌های REM بعد از `@echo off`)، .ps1 (خط‌های `#`) یا .css (بلوکِ `/* */`) درج می‌کند.
+
+    Insert a header comment into a .bat (REM lines after @echo off), .ps1 (# lines) or .css (/* */ block) file."""
     path = os.path.join(ROOT, rel)
     with open(path, encoding="utf-8", newline="") as f:
         src = f.read()
@@ -383,7 +415,9 @@ def apply_header(rel: str, text: str, dry: bool = False) -> int:
 
 
 def cmd_apply(mapfile: str, dry: bool) -> int:
-    """Apply every file section of a map file; prints one line per file and returns 1 if a key was unknown."""
+    """هر بخشِ فایلِ یک فایلِ نقشه را اعمال می‌کند.
+
+    Apply every file section of a map file; prints one line per file and returns 1 if a key was unknown."""
     bad = 0
     for rel, entries in parse_map(mapfile).items():
         if rel.endswith(".py"):
@@ -404,7 +438,9 @@ def cmd_apply(mapfile: str, dry: bool) -> int:
 
 
 def main() -> int:
-    """Command line entry point."""
+    """نقطهٔ ورودِ خط‌فرمان.
+
+    Command line entry point."""
     ap = argparse.ArgumentParser(description=__doc__.split(NL)[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("missing", "skeleton", "keys"):

@@ -52,7 +52,9 @@ def language_of(page) -> str:
 
 
 def resolve_target(data: dict):
-    """The request's ``episode`` / ``series`` / ``page`` ids -> (page, series, episode, kind)."""
+    """شناسه‌های `episode` / `series` / `page` درخواست ⇐ `(صفحه، سریال، قسمت، نوع)`.
+
+    The request's ``episode`` / ``series`` / ``page`` ids -> (page, series, episode, kind)."""
     from instai.pages.models import ContentPage
     from instai.story.models import Episode, Series
 
@@ -98,7 +100,9 @@ def _choices_of(series, page) -> list[str]:
 
 
 def build_context(page, series=None, episode=None, kind: str | None = None, lang: str | None = None) -> dict:
-    """The facts a cover needs, as the plain dict the engine's ideas read (never a store / price: series, episode, hook line, characters, dialogue, choices, channel)."""
+    """حقایقی که یک کاور لازم دارد، به‌صورتِ دیکشنریِ ساده‌ای که ایده‌های موتور می‌خوانند (هرگز قیمت/فروشگاه نه).
+
+    The facts a cover needs, as the plain dict the engine's ideas read (never a store / price: series, episode, hook line, characters, dialogue, choices, channel)."""
     lang = lang if lang in ("fa", "en") else language_of(page)
     ident = page.profile("identity")
     script = (episode.script if episode is not None else {}) or {}
@@ -127,7 +131,9 @@ _TITLE_FONT = {"black": "lalezar", "bold": "sahel", "regular": "vazirmatn"}
 
 
 def look_of(page, series=None) -> dict:
-    """The series look (or the page's when the series has none) as the cover maker needs it: the 6 colour roles, the image prompts and the theme's typography."""
+    """ظاهرِ سریال (یا صفحه اگر سریال ندارد) به شکلی که کاورساز می‌خواهد.
+
+    The series look (or the page's when the series has none) as the cover maker needs it: the 6 colour roles, the image prompts and the theme's typography."""
     from instai.styles import library
 
     lk = library.look_of(page, series)
@@ -142,7 +148,9 @@ def look_of(page, series=None) -> dict:
 # ───────────────────────────── the spec
 
 def default_spec(page, series, episode, kind: str, *, fmt: str = F.DEFAULT_FORMAT, style: str | None = None, lang: str | None = None, ctx: dict | None = None) -> dict:
-    """A ready spec for a target: the best idea for the layout (or the first idea), the series' colours and the characters as subjects."""
+    """مشخصاتِ آمادهٔ یک هدف.
+
+    A ready spec for a target: the best idea for the layout (or the first idea), the series' colours and the characters as subjects."""
     ctx = ctx or build_context(page, series, episode, kind, lang)
     lang = ctx["lang"]
     fmt = fmt if fmt in F.FORMATS else F.DEFAULT_FORMAT
@@ -176,7 +184,9 @@ MOOD_NOTE = {"cool": ("حالِ‌وهوای سرد", "A cool mood"), "warm": ("
 
 
 def variant_plan(spec: dict, i: int) -> dict:
-    """What version ``i`` (A=0 ...) changes: A is the design itself; B swaps the colours and puts the character on the other side; C to F try other moods (alternating the colour swap)."""
+    """نسخهٔ `i` (A=۰ ...) چه چیزی را عوض می‌کند.
+
+    What version ``i`` (A=0 ...) changes: A is the design itself; B swaps the colours and puts the character on the other side; C to F try other moods (alternating the colour swap)."""
     base = spec["colors"].get("mood") or STYLES[spec["style"]].mood
     if i == 0:
         return {"variation": 0, "mood": "", "fa": "طرحِ اصلی", "en": "The design as it is"}
@@ -190,7 +200,9 @@ def variant_plan(spec: dict, i: int) -> dict:
 
 
 def variant_spec(spec: dict, i: int) -> dict:
-    """Version ``i`` of a spec (see ``variant_plan``): another colour variation, often another mood, another seed."""
+    """نسخهٔ `i` از یک مشخصات (به `variant_plan` نگاه کنید).
+
+    Version ``i`` of a spec (see ``variant_plan``): another colour variation, often another mood, another seed."""
     sp = copy.deepcopy(spec)
     plan = variant_plan(spec, i)
     sp["colors"]["variation"] = (int(spec["colors"].get("variation") or 0) + plan["variation"]) % 8
@@ -203,7 +215,9 @@ def variant_spec(spec: dict, i: int) -> dict:
 # ───────────────────────────── the pictures a render needs
 
 def build_inputs(spec: dict, page, series, episode, *, bg: Image.Image | None = None) -> tuple[R.Inputs, dict]:
-    """The engine's ``Inputs`` from a spec: the character pictures, the logo, the background, the series colours. -> (inputs, info for the report)."""
+    """`Inputs`ِ موتور از یک مشخصات.
+
+    The engine's ``Inputs`` from a spec: the character pictures, the logo, the background, the series colours. -> (inputs, info for the report)."""
     ctx_look = look_of(page, series)
     inp = R.Inputs(channel_name=page.name, heading_font=ctx_look["font"], theme_roles=ctx_look["palette"] if len(ctx_look["palette"]) >= 4 else [],
                    brand_colors=ctx_look["palette"][1:3] if len(ctx_look["palette"]) >= 4 else [])
@@ -235,7 +249,9 @@ def _guides(fmt, size) -> dict:
 
 
 def preview(spec_in: dict, page, series, episode, *, side: int = PREVIEW_SIDE) -> dict:
-    """A small JPEG of a spec (as a data URL) with the render's report. No database write, no GPU."""
+    """یک JPEGِ کوچک از مشخصات (به‌صورتِ data URL) با گزارشِ رندر.
+
+    A small JPEG of a spec (as a data URL) with the render's report. No database write, no GPU."""
     import base64
 
     spec = R.clean_spec(spec_in, STYLES)
@@ -284,7 +300,9 @@ def _save_png(img: Image.Image, rel: str, *, cover: Cover, letter: str, variatio
 
 
 def render_variants(cover: Cover, spec: dict, inp: R.Inputs, n: int, info: dict, ctx=None) -> dict:
-    """Render ``n`` versions of the design and store them; -> the report. Pure CPU (Pillow)."""
+    """`n` نسخهٔ طرح را رندر و ذخیره می‌کند.
+
+    Render ``n`` versions of the design and store them; -> the report. Pure CPU (Pillow)."""
     fmt = F.get(spec["format"])
     key = _render_key(spec, n, spec["background"].get("asset"))
     variants, warnings, texts, palette = [], [], [], {}
@@ -307,7 +325,9 @@ def render_variants(cover: Cover, spec: dict, inp: R.Inputs, n: int, info: dict,
 
 
 def use_cover(cover: Cover, index: int | None = None) -> Cover:
-    """Make version ``index`` the cover of the episode: registered as the episode's current cover (role "cover" - what the publishing package ships) and put on every publication
+    """نسخهٔ `index` را کاورِ قسمت می‌کند.
+
+    Make version ``index`` the cover of the episode: registered as the episode's current cover (role "cover" - what the publishing package ships) and put on every publication
     of the episode that is not published yet."""
     index = cover.chosen if index is None else int(index)
     row = next((v for v in cover.variants if v["index"] == index), None)
@@ -340,7 +360,9 @@ def ai_wanted(spec: dict) -> bool:
 
 
 def make(cover: Cover, ctx) -> dict:
-    """The job body of ``covers.make``. Idempotent: a re-run (after a WAIT) re-uses the pictures that are already right and only does the missing step."""
+    """بدنهٔ کارِ `covers.make`.
+
+    The job body of ``covers.make``. Idempotent: a re-run (after a WAIT) re-uses the pictures that are already right and only does the missing step."""
     spec = R.clean_spec(cover.spec, STYLES)
     n = max(1, min(MAX_VARIANTS, int((cover.options or {}).get("variants") or 3)))
     use = bool((cover.options or {}).get("use", True))
@@ -380,7 +402,9 @@ def make(cover: Cover, ctx) -> dict:
 
 
 def add_variants(cover: Cover, extra: int, ctx=None) -> Cover:
-    """More A/B versions of the same design (up to six in all)."""
+    """نسخه‌های A/B بیشترِ همان طرح (در کل تا شش).
+
+    More A/B versions of the same design (up to six in all)."""
     have = len(cover.variants)
     total = min(MAX_VARIANTS, have + max(1, extra))
     cover.options = {**(cover.options or {}), "variants": total}
@@ -401,7 +425,9 @@ def jpeg_for(image: Image.Image, fmt_key: str) -> bytes:
 
 
 def jpeg_of_asset(asset: Asset) -> bytes | None:
-    """The platform-ready JPEG (under the format's size cap) of a cover picture; None when the file is gone."""
+    """JPEGِ آمادهٔ پلتفرمِ یک تصویرِ کاور (زیرِ سقفِ اندازهٔ قالب).
+
+    The platform-ready JPEG (under the format's size cap) of a cover picture; None when the file is gone."""
     if not asset_storage.storage.exists(asset.path):
         return None
     with Image.open(asset_storage.storage.path_for(asset.path)) as im:

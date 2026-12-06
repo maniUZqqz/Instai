@@ -160,6 +160,7 @@ export default function Models() {
 }
 
 // ---------------------------------------------------------------- language models (Ollama): size, fit on the GPU, test
+/** بخشِ مدل‌های زبانی (Ollama): اندازه، جاشدن روی GPU و آزمون؛ این نشان می‌گوید مدل روی کارت جا می‌شود یا نه. */
 function FitBadge({ d }: { d: OllamaModelDetail }) {
   const { t } = useI18n()
   if (d.fit === 'gpu') return <Badge tone="ok">{t('mdl.fit.gpu')}</Badge>
@@ -370,7 +371,10 @@ function FeaturesCard({ m }: { m: ModelsFound }) {
   )
 }
 
-/** One row of the "models and where they are" table, with its test button and (under it) the result of the test. */
+/**
+ * یک ردیفِ جدولِ «مدل‌ها و جایشان» با دکمهٔ آزمون و (زیرِ آن) نتیجهٔ آزمون.
+ * One row of the "models and where they are" table, with its test button and (under it) the result of the test.
+ */
 function ItemRow({ i }: { i: FoundItem }) {
   const { t, tr, f } = useI18n()
   const test = useModelTest(i.id)

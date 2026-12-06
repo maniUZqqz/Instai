@@ -33,7 +33,9 @@ _MOD = None
 
 
 def setup_module():
-    """scripts/setup_remotion.py as a module (loaded once)."""
+    """`scripts/setup_remotion.py` به‌صورتِ ماژول (یک بار بار می‌شود).
+
+    scripts/setup_remotion.py as a module (loaded once)."""
     global _MOD
     if _MOD is None:
         spec = importlib.util.spec_from_file_location("instai_setup_remotion", ROOT / "scripts" / "setup_remotion.py")
@@ -52,7 +54,9 @@ NOW_TTL = 6.0
 
 
 def _now_cached(m) -> dict:
-    """`status_now()` starts `node -v` and looks for a browser: the page polls the status every few seconds while the setup runs, so the answer is
+    """`status_now()` دستورِ `node -v` را اجرا و مرورگر را جست‌وجو می‌کند؛ نتیجه کش می‌شود.
+
+    `status_now()` starts `node -v` and looks for a browser: the page polls the status every few seconds while the setup runs, so the answer is
     reused for a few seconds (the status FILE the setup writes is read fresh every time)."""
     t = time.time()
     if _NOW["val"] is None or t - _NOW["at"] > NOW_TTL:
@@ -79,7 +83,9 @@ _FA_REASONS = (
 
 
 def fa_reason(error: str) -> str:
-    """A setup error (English, from scripts/setup_remotion.py) as one Persian sentence the owner can act on. Unknown texts get a generic line."""
+    """خطای راه‌اندازی (انگلیسی، از scripts/setup_remotion.py) به‌صورتِ یک جملهٔ فارسیِ قابلِ اقدام برای مالک.
+
+    A setup error (English, from scripts/setup_remotion.py) as one Persian sentence the owner can act on. Unknown texts get a generic line."""
     import re
 
     from instai.core.fa_digits import fa_numbers
@@ -97,7 +103,9 @@ def fa_reason(error: str) -> str:
 
 
 def status() -> dict:
-    """{ready, node, packages, browser, state, phase, message_fa, message_en, error, remotion, project} for the page. Installs nothing."""
+    """`{ready, node, packages, browser, state, phase, message_fa, message_en, error, remotion, project}` برای صفحه.
+
+    {ready, node, packages, browser, state, phase, message_fa, message_en, error, remotion, project} for the page. Installs nothing."""
     m = setup_module()
     now = _now_cached(m)
     saved = m.read_status()
@@ -123,7 +131,9 @@ def status() -> dict:
 
 
 def read_file(rel: str) -> str:
-    """A file of the remotion project for the code view. Only files under remotion/src, remotion/render.mjs and package.json; never node_modules."""
+    """یک فایلِ پروژهٔ remotion برای نمای کد.
+
+    A file of the remotion project for the code view. Only files under remotion/src, remotion/render.mjs and package.json; never node_modules."""
     p = (PROJECT / rel).resolve()
     allowed = [(PROJECT / "src").resolve(), (PROJECT / "render.mjs").resolve(), (PROJECT / "package.json").resolve()]
     if not any(p == a or a in p.parents for a in allowed) or not p.is_file():
@@ -132,7 +142,9 @@ def read_file(rel: str) -> str:
 
 
 def code_files() -> dict:
-    """{compositions: [{id, file, code}], shared: [{name, file, code}]} read from disk (always what is installed, never a copy)."""
+    """`{compositions: [{id, file, code}], shared: ...}` فایل‌های کدِ ترکیب‌ها.
+
+    {compositions: [{id, file, code}], shared: [{name, file, code}]} read from disk (always what is installed, never a copy)."""
     comps = []
     for cid in COMPOSITIONS:
         if cid in BASE_COMPOSITIONS or cid == PLAN_COMPOSITION:

@@ -21,7 +21,9 @@ IMPLEMENTED = {"still_kenburns", "parallax_25d", "wan_i2v", "wan_flf", "puppet_2
 
 
 def measured() -> dict[str, float]:
-    """Latest successful benchmark time per step (seconds), if the benchmark has ever run."""
+    """آخرین زمانِ بنچمارکِ موفقِ هر گام (ثانیه)، اگر بنچمارک تا حالا اجرا شده باشد.
+
+    Latest successful benchmark time per step (seconds), if the benchmark has ever run."""
     out: dict[str, float] = {}
     try:
         from instai.core.models import BenchmarkResult
@@ -42,7 +44,9 @@ def table() -> tuple[dict[str, float], str]:
 
 
 def shot_estimate(technique: str, duration_sec: float, mode: str = "final", costs: dict | None = None) -> dict:
-    """{gpu_seconds, cpu_seconds, notes[]} for one shot."""
+    """`{gpu_seconds, cpu_seconds, notes[]}` برای یک شات.
+
+    {gpu_seconds, cpu_seconds, notes[]} for one shot."""
     c = costs or table()[0]
     gpu, notes = 0.0, []
     cpu = max(1.0, duration_sec * (0.6 if mode == "preview" else 1.5))
@@ -65,7 +69,9 @@ def shot_estimate(technique: str, duration_sec: float, mode: str = "final", cost
 
 
 def episode_estimate(shots, mode_list=("preview", "final")) -> dict:
-    """shots: iterable of objects with .technique and .duration_sec."""
+    """`shots` = دنباله‌ای از اشیاءِ دارای `.technique` و `.duration_sec`؛ تخمینِ هزینهٔ قسمت.
+
+    shots: iterable of objects with .technique and .duration_sec."""
     costs, source = table()
     shots = list(shots)
     out = {"source": source, "shots": len(shots), "modes": {}}

@@ -17,7 +17,9 @@ class SourceFetcher(abc.ABC):
 
     @abc.abstractmethod
     def search(self, query: str, language: str = "en", limit: int = 2) -> list[dict]:
-        """[{title, url, publisher, extract, verified}]"""
+        """`[{title, url, publisher, extract, verified}]` جست‌وجوی منبع.
+
+        [{title, url, publisher, extract, verified}]"""
 
 
 class NullFetcher(SourceFetcher):
@@ -55,7 +57,9 @@ class WikipediaFetcher(SourceFetcher):
 
 
 class FakeFetcher(SourceFetcher):
-    """Deterministic sources for tests/demo. Marked verified like a real fetch so the pipeline paths are exercised."""
+    """منبع‌های قطعی برای آزمون/دمو.
+
+    Deterministic sources for tests/demo. Marked verified like a real fetch so the pipeline paths are exercised."""
 
     name = "fake"
 

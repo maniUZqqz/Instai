@@ -38,7 +38,9 @@ def _strings(x, path=""):
 
 
 def test_no_manifest_text_holds_a_control_character_and_every_destination_is_a_clean_windows_path():
-    """A JSON escape that swallowed a backslash (\\t, \\v) makes a path with a TAB in it: invalid on Windows, so the file is never saved."""
+    """فرارِ JSONی که بک‌اسلش را ببلعد (`/t`، `/v`) مسیری با TAB می‌سازد؛ این آزمون چنین چیزی را می‌گیرد.
+
+    A JSON escape that swallowed a backslash (\\t, \\v) makes a path with a TAB in it: invalid on Windows, so the file is never saved."""
     for f in sorted(MANIFESTS.glob("*.json")):
         data = json.loads(f.read_text(encoding="utf-8"))
         bad = [(p, repr(s)[:90]) for p, s in _strings(data) if any(ord(c) < 32 and c != "\n" for c in s)]
@@ -74,7 +76,9 @@ def offer(**kw) -> dict:
 
 @pytest.fixture
 def world(monkeypatch, tmp_path):
-    """A ComfyUI folder with plenty of room, a real image engine, and the offers list of the manifests."""
+    """پوشهٔ ComfyUI با جای فراوان، یک موتورِ تصویرِ واقعی و فهرستِ پیشنهادهای مانیفست‌ها.
+
+    A ComfyUI folder with plenty of room, a real image engine, and the offers list of the manifests."""
     settings_store.set_setting("image_engine", "comfyui")
     monkeypatch.setattr(runtime, "comfyui_dir", lambda: str(tmp_path))
     monkeypatch.setattr(auto_offers, "free_bytes", lambda: 500 * GB)

@@ -41,7 +41,9 @@ def create_story(page: ContentPage, data: dict) -> ChoiceStory:
 # ------------------------------------------------------------------ ready-made stories
 
 def create_from_template(page: ContentPage, key: str, data: dict | None = None) -> ChoiceStory:
-    """A new story that starts from a ready-made, hand-written one: its characters are created on the page (stick identity drawn and locked), its posts are the graph."""
+    """داستانِ تازه‌ای که از یک داستانِ آمادهٔ دست‌نویس شروع می‌شود.
+
+    A new story that starts from a ready-made, hand-written one: its characters are created on the page (stick identity drawn and locked), its posts are the graph."""
     data = data or {}
     tpl = story_templates.get(key)
     if tpl is None:
@@ -54,7 +56,9 @@ def create_from_template(page: ContentPage, key: str, data: dict | None = None) 
 
 
 def load_template(story: ChoiceStory, key: str) -> ChoiceStory:
-    """Replace the story's graph with a ready-made one (the old graph is kept as a version). Creates the template's characters on the page first."""
+    """گرافِ داستان را با گرافِ آماده عوض می‌کند (گرافِ قدیمی به‌صورتِ نسخه می‌ماند).
+
+    Replace the story's graph with a ready-made one (the old graph is kept as a version). Creates the template's characters on the page first."""
     from instai.identity import cast
 
     tpl = story_templates.get(key)
@@ -79,7 +83,9 @@ def _snapshot(story: ChoiceStory, author: str, note: str) -> None:
 
 @transaction.atomic
 def save_graph(story: ChoiceStory, graph: dict, *, author: str = "human", note: str = "", renumber: bool = True) -> ChoiceStory:
-    """Replace the graph (the old one is kept as a version). The result is normalised and numbered in posting order; approval is cleared."""
+    """گراف را جایگزین می‌کند (گرافِ قدیمی به‌صورتِ نسخه می‌ماند).
+
+    Replace the graph (the old one is kept as a version). The result is normalised and numbered in posting order; approval is cleared."""
     g = G.normalize(graph)
     if renumber:
         g, _ = G.renumber(g)
@@ -94,7 +100,9 @@ def save_graph(story: ChoiceStory, graph: dict, *, author: str = "human", note: 
 
 
 def apply_plan(story: ChoiceStory, plan: dict, *, author: str = "ai") -> ChoiceStory:
-    """Turn a planner answer ({title, posts[...]}) into the graph: scene fields, characters (page characters by name), default captions."""
+    """پاسخِ برنامه‌ریز (`{title, posts[...]}`) را به گراف تبدیل می‌کند.
+
+    Turn a planner answer ({title, posts[...]}) into the graph: scene fields, characters (page characters by name), default captions."""
     page_chars = [c.name for c in story.page.characters.all()]
     nodes = []
     for p in plan.get("posts") or []:
@@ -136,7 +144,9 @@ def reset_captions(story: ChoiceStory) -> ChoiceStory:
 
 
 def report(story: ChoiceStory) -> dict:
-    """The review screen: validation (errors block approval), stats, the SVG layout, every route, unresolved caption placeholders."""
+    """صفحهٔ بازبینی: اعتبارسنجی (خطاها تأیید را می‌بندند)، آمار، چیدمانِ SVG، هر مسیر و جانشین‌های حل‌نشدهٔ کپشن.
+
+    The review screen: validation (errors block approval), stats, the SVG layout, every route, unresolved caption placeholders."""
     g = story.graph
     v = G.validate(g, allow_back_edges=bool((story.settings or {}).get("allow_loops")))
     un = G.unresolved(g)
@@ -171,7 +181,9 @@ def restore(story: ChoiceStory, number: int) -> ChoiceStory:
 
 
 def schedule(story: ChoiceStory, *, start: str | None = None, utc_offset_minutes: int = 210) -> list[dict]:
-    """Posting plan in NUMBER order: post k goes out `per_day` posts per day from the start date at the chosen hour (local time of the page).
+    """برنامهٔ انتشار به ترتیبِ شماره.
+
+    Posting plan in NUMBER order: post k goes out `per_day` posts per day from the start date at the chosen hour (local time of the page).
     Choice stories must be released in order, because every caption points forward to posts that are already numbered."""
     st = story.settings or {}
     per_day = max(1, int(st.get("per_day") or 1))

@@ -48,7 +48,9 @@ WORDS = {"after": ("بعد", "AFTER"), "before": ("قبل", "BEFORE"), "special"
 
 
 class SpecError(ValueError):
-    """An invalid input. ``fa`` / ``en`` carry the user-facing text; ``str()`` is the English one."""
+    """ورودیِ نامعتبر؛ `fa` / `en` متنِ نمایشی به کاربرند.
+
+    An invalid input. ``fa`` / ``en`` carry the user-facing text; ``str()`` is the English one."""
 
     def __init__(self, fa: str, en: str):
         """پیامِ فارسی و انگلیسیِ خطای مشخصات را نگه می‌دارد."""
@@ -115,7 +117,9 @@ def _int_or_none(v):
 
 
 def _expr(v) -> str:
-    """The facial expression a stick character is drawn with (the engine only carries it; the caller draws the character)."""
+    """حالتِ چهره‌ای که آدمک‌چوبی با آن کشیده می‌شود (موتور فقط حملش می‌کند).
+
+    The facial expression a stick character is drawn with (the engine only carries it; the caller draws the character)."""
     v = str(v or "").strip().lower()
     return v if re.fullmatch(r"[a-z_]{1,16}", v) else ""
 
@@ -130,7 +134,9 @@ def _num(v, lo, hi, default):
 
 
 def clean_spec(raw, styles_registry) -> dict:
-    """The user's input -> a clean spec (an unknown key is dropped; an unknown format / layout -> SpecError)."""
+    """ورودیِ کاربر ⇐ مشخصاتِ پاک (کلیدِ ناشناخته حذف می‌شود).
+
+    The user's input -> a clean spec (an unknown key is dropped; an unknown format / layout -> SpecError)."""
     d = raw if isinstance(raw, dict) else {}
     out = default_spec()
     fk = str(d.get("format") or out["format"])
@@ -193,7 +199,9 @@ def clean_spec(raw, styles_registry) -> dict:
 # ───────────────────────────── the drawing context
 
 class Placed:
-    """Where a text / shape sat: the ink box and the nominal box."""
+    """جایی که یک متن / شکل نشست.
+
+    Where a text / shape sat: the ink box and the nominal box."""
 
     def __init__(self, ink, nominal, block=None):
         """جعبهٔ جوهر، جعبهٔ اسمی و بلوکِ متن را نگه می‌دارد."""
@@ -229,7 +237,9 @@ class Ctx:
 
     # --- sizes
     def u(self, v: float) -> float:
-        """v pixels on a 1080-wide canvas -> pixels of this canvas."""
+        """v پیکسل روی بومِ ۱۰۸۰ عرض ⇐ پیکسلِ این بوم.
+
+        v pixels on a 1080-wide canvas -> pixels of this canvas."""
         return v * self.k
 
     @property
@@ -239,11 +249,15 @@ class Ctx:
 
     @property
     def start(self) -> str:
-        """The side a line of text starts on: right for Persian, left for English."""
+        """سمتی که یک خطِ متن از آن شروع می‌شود.
+
+        The side a line of text starts on: right for Persian, left for English."""
         return "right" if self.rtl else "left"
 
     def word(self, key: str) -> str:
-        """A word a layout prints when the user gave none (AFTER / BEFORE / SPECIAL ...) in the language of the cover."""
+        """واژه‌ای که یک چیدمان وقتی کاربر چیزی نداده چاپ می‌کند (قبل / بعد / ویژه ...) به زبانِ کاور.
+
+        A word a layout prints when the user gave none (AFTER / BEFORE / SPECIAL ...) in the language of the cover."""
         fa, en = WORDS[key]
         return fa if self.rtl else en
 
@@ -257,7 +271,9 @@ class Ctx:
 
     # --- areas
     def avoid_rect(self, r: tuple[float, float, float, float], min_frac: float = 0.55):
-        """Move r away from the avoid zones (the largest piece that is left)."""
+        """مستطیلِ r را از ناحیه‌های پرهیز دور می‌کند (بزرگ‌ترین تکهٔ باقی‌مانده).
+
+        Move r away from the avoid zones (the largest piece that is left)."""
         cur = tuple(r)
         for a in self.avoid:
             if not (cur[0] < a[2] and cur[2] > a[0] and cur[1] < a[3] and cur[3] > a[1]):
@@ -273,7 +289,9 @@ class Ctx:
         return cur
 
     def clear_of_avoid(self, center: tuple[float, float], radius: float) -> tuple[float, float]:
-        """Move the centre of a round badge out of the avoid zones (up or down, whichever is nearer)."""
+        """مرکزِ نشانِ گرد را از ناحیه‌های پرهیز بیرون می‌برد (بالا یا پایین، هرکدام نزدیک‌تر).
+
+        Move the centre of a round badge out of the avoid zones (up or down, whichever is nearer)."""
         cx, cy = center
         for _ in range(4):
             hit = next((a for a in self.avoid if cx + radius > a[0] and cx - radius < a[2] and cy + radius > a[1] and cy - radius < a[3]), None)
@@ -283,7 +301,9 @@ class Ctx:
         return (min(max(cx, radius), self.W - radius), min(max(cy, radius), self.H - radius))
 
     def zones(self, sub_frac: float = 0.47, text_h: float = 0.40, overlap: float = 0.0) -> dict:
-        """-> {text, subject, side}: the text area and the subject area (the subject reaches the canvas edge)."""
+        """⇐ `{text, subject, side}` ناحیه‌های متن و سوژه.
+
+        -> {text, subject, side}: the text area and the subject area (the subject reaches the canvas edge)."""
         x0, y0, x1, y1 = self.safe
         W, H = self.W, self.H
         side = self.subject_side
@@ -313,7 +333,9 @@ class Ctx:
     def text(self, name: str, text: str, rect, st: typo.TextStyle, *, max_lines: int = 3, min_f: float = 0.03, max_f: float = 0.16,
              ax: str = "center", ay: str = "middle", avoid: bool = True, opacity: float = 1.0, blend: str = "normal",
              deco: bool = False, post=None, ink_center: bool = False) -> Placed | None:
-        """``deco=True`` -> decorative text (a giant question mark ...): the logo / badge may sit on it and it does not count in collisions."""
+        """`deco=True` ⇐ متنِ تزئینی (علامتِ سؤالِ غول‌پیکر ...).
+
+        ``deco=True`` -> decorative text (a giant question mark ...): the logo / badge may sit on it and it does not count in collisions."""
         text = typo.clean(text)
         if not typo.plain(text):
             return None
@@ -340,7 +362,9 @@ class Ctx:
         return Placed(bbox, nominal, blk)
 
     def stack(self, rect, items: list[tuple[str, float]]) -> dict[str, tuple[float, float, float, float]]:
-        """Split rect vertically between the NON-EMPTY items (by weight). -> {key: rect}."""
+        """مستطیل را میانِ موردهای غیرِ خالی (بر پایهٔ وزن) عمودی تقسیم می‌کند.
+
+        Split rect vertically between the NON-EMPTY items (by weight). -> {key: rect}."""
         used = [(k, w) for k, w in items if (k.startswith("_") and w > 0) or self.has(k)]
         if not used:
             return {}
@@ -366,7 +390,9 @@ class Ctx:
 
     # --- collisions
     def obstacles(self) -> list[tuple[tuple[float, float, float, float], float, bool]]:
-        """-> [(box, weight, hard?)]: texts and badges are "hard" (nothing may sit on them), the subject and the arrow are "soft".
+        """⇐ `[(جعبه، وزن، سخت؟)]` مانع‌ها.
+
+        -> [(box, weight, hard?)]: texts and badges are "hard" (nothing may sit on them), the subject and the arrow are "soft".
         Decorative text (``deco``) does not count."""
         out: list[tuple[tuple[float, float, float, float], float, bool]] = []
         for t in self.texts:
@@ -390,12 +416,16 @@ class Ctx:
         return ix * iy if ix > 0 and iy > 0 else 0.0
 
     def fit_badge(self, center: tuple[float, float], radius: float) -> tuple[float, float]:
-        """Move a round badge (when it falls on a text or another badge) to the nearest free place; always outside the avoid zones."""
+        """نشانِ گرد را وقتی روی یک متن یا نشانِ دیگر می‌افتد به نزدیک‌ترین جای آزاد می‌برد.
+
+        Move a round badge (when it falls on a text or another badge) to the nearest free place; always outside the avoid zones."""
         hard = [b for b, _, h in self.obstacles() if h]
         reach = radius + self.u(6)                                 # a little distance from the text
 
         def hits(pt) -> float:
-            """Total "depth of intrusion" of the circle into the hard boxes (0 = no collision anywhere)."""
+            """مجموعِ «عمقِ نفوذِ» دایره در جعبه‌های سخت (۰ = هیچ برخوردی نیست).
+
+            Total "depth of intrusion" of the circle into the hard boxes (0 = no collision anywhere)."""
             tot = 0.0
             for o in hard:
                 dx = max(o[0] - pt[0], 0.0, pt[0] - o[2])
@@ -451,7 +481,9 @@ class Ctx:
         self.add("background photo", "background", bg)
 
     def scrim(self, rect, strength: float = 0.55, grow: float = 0.05, color: str = "#000000") -> None:
-        """A soft shade behind the text area when the background is a photo. When it is busy under the text (a picture with its own text or many
+        """سایهٔ نرم پشتِ ناحیهٔ متن وقتی پس‌زمینه عکس است.
+
+        A soft shade behind the text area when the background is a photo. When it is busy under the text (a picture with its own text or many
         details) that area is also blurred a little like frosted glass so the title stays readable."""
         import numpy as np
         from PIL import ImageFilter
@@ -539,7 +571,9 @@ class Ctx:
     def put_cutout(self, name: str, img: Image.Image, rect, *, valign: str = "bottom", halign: str = "center", scale: float = 1.0,
                    flip: bool = False, outline: str | None = None, ow: float = 0.0, shadow: bool = True, glow: tuple | None = None,
                    rim: str | None = None, max_w_frac: float = 1.0) -> tuple[int, int, int, int] | None:
-        """Put the cut-out subject in rect (sized to fit, times ``scale``) -> the visible box."""
+        """سوژهٔ برش‌خورده را در `rect` می‌گذارد (جاشده، ضرب در `scale`) ⇐ جعبهٔ دیدنی.
+
+        Put the cut-out subject in rect (sized to fit, times ``scale``) -> the visible box."""
         sub = P.crop_to_alpha(img, pad=0)
         if flip:
             sub = sub.transpose(Image.Transpose.FLIP_LEFT_RIGHT)
@@ -566,7 +600,9 @@ class Ctx:
 
     def put_photo(self, name: str, img: Image.Image, rect, *, fade: str | None = None, extent: float = 0.35, focus=(0.5, 0.35),
                   radius: float = 0.0, border: str | None = None, bw: float = 0.0, rot: float = 0.0, shadow: bool = False):
-        """A photo without cutting the subject out (cover in rect) with an edge fade (fade: top/bottom/left/right) or a rounded card."""
+        """عکس بدونِ برشِ سوژه (cover در rect) با محوشدنِ لبه.
+
+        A photo without cutting the subject out (cover in rect) with an edge fade (fade: top/bottom/left/right) or a rounded card."""
         rw, rh = int(rect[2] - rect[0]), int(rect[3] - rect[1])
         if rw < 4 or rh < 4:
             return None
@@ -634,7 +670,9 @@ class Ctx:
         return cx, cy
 
     def _logo_slides(self, tile: Image.Image, near: tuple[float, float]) -> list[tuple[float, float]]:
-        """Other places on the edge of the safe area (beside the corners): slides along the top / bottom / left / right edges; the nearest to the wanted corner first."""
+        """جاهای دیگر روی لبهٔ ناحیهٔ امن (کنارِ گوشه‌ها).
+
+        Other places on the edge of the safe area (beside the corners): slides along the top / bottom / left / right edges; the nearest to the wanted corner first."""
         x0, y0, x1, y1 = self.safe
         pts: list[tuple[float, float]] = []
         for i in range(9):
@@ -646,12 +684,16 @@ class Ctx:
         return sorted(pts, key=lambda q: (q[0] - near[0]) ** 2 + (q[1] - near[1]) ** 2)
 
     def _auto_logo(self) -> tuple[Image.Image, tuple[float, float]]:
-        """The "automatic" logo place: see ``_auto_place`` (the logo tile of each scale; corners first, top-left for wide / square, top-right for tall)."""
+        """جای «خودکارِ» لوگو.
+
+        The "automatic" logo place: see ``_auto_place`` (the logo tile of each scale; corners first, top-left for wide / square, top-right for tall)."""
         order = ("tl", "tr", "bl", "br", "tc", "bc") if self.orient in ("wide", "square") else ("tr", "tl", "br", "bl", "tc", "bc")
         return self._auto_place(self._logo_tile, order)
 
     def _auto_place(self, make_tile, order, soft: bool = True) -> tuple[Image.Image, tuple[float, float]]:
-        """The "automatic" place of a small tile (logo, channel tag): somewhere that does not fall on the title, subtitle, labels, badges or the platform's avoid zones
+        """جای «خودکارِ» یک کاشیِ کوچک (لوگو، برچسبِ کانال).
+
+        The "automatic" place of a small tile (logo, channel tag): somewhere that does not fall on the title, subtitle, labels, badges or the platform's avoid zones
         (and preferably not on the subject; ``soft=False`` lets it sit over the subject, like a watermark).
 
         Order of preference: the corners in ``order`` at full size, the corners at 82%, sliding along the edges, then smaller sizes (66%, 52%, 40%) in the same order.
@@ -683,7 +725,9 @@ class Ctx:
         return best[2], best[3]
 
     def put_channel(self) -> None:
-        """The channel name as a small label in a free corner of the safe area (never over the title or a badge)."""
+        """نامِ کانال به‌صورتِ برچسبِ کوچک در یک گوشهٔ آزادِ ناحیهٔ امن (هرگز روی عنوان یا نشان).
+
+        The channel name as a small label in a free corner of the safe area (never over the title or a badge)."""
         name = typo.plain(self.content.get("channel", ""))
         if not name:
             return
@@ -731,7 +775,9 @@ class Ctx:
 # ───────────────────────────── running
 
 def draw_guides(img: Image.Image, fmt: Format) -> Image.Image:
-    """The safe-area guide (green) and the avoid zones (red) drawn on a copy; for the preview only."""
+    """راهنمای ناحیهٔ امن (سبز) و ناحیه‌های پرهیز (قرمز) روی یک رونوشت.
+
+    The safe-area guide (green) and the avoid zones (red) drawn on a copy; for the preview only."""
     out = img.convert("RGBA")
     ov = Image.new("RGBA", out.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(ov)

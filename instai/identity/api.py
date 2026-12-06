@@ -88,7 +88,9 @@ def identity_stick(request, pk):
 
 @api_view(["POST"])
 def identity_refs(request, pk):
-    """Choose which of the character's pictures are its model sheet / expression sheet (they must belong to the character)."""
+    """کدام تصویرهای شخصیت برگهٔ مدل / برگهٔ حالتِ چهره‌اش باشند (باید مالِ همان شخصیت باشند).
+
+    Choose which of the character's pictures are its model sheet / expression sheet (they must belong to the character)."""
     c = _char(pk)
     lock = service.ensure_lock(c)
     if lock.status == "locked":
@@ -109,7 +111,9 @@ def identity_refs(request, pk):
 
 @api_view(["POST"])
 def identity_palette(request, pk):
-    """Suggest the colour key from the chosen model sheet; `apply: true` saves it to the (unlocked) identity."""
+    """کلیدِ رنگ را از برگهٔ مدلِ انتخاب‌شده پیشنهاد می‌دهد.
+
+    Suggest the colour key from the chosen model sheet; `apply: true` saves it to the (unlocked) identity."""
     c = _char(pk)
     lock = service.ensure_lock(c)
     paths_ = service.reference_paths(lock)
@@ -149,7 +153,9 @@ def identity_options(request):
 
 @api_view(["POST"])
 def stick_preview(request):
-    """A picture of a stick spec in a pose and expression (not saved to any character): the live preview of the character editor."""
+    """تصویرِ یک مشخصاتِ آدمک‌چوبی در یک ژست و حالتِ چهره (به هیچ شخصیتی ذخیره نمی‌شود).
+
+    A picture of a stick spec in a pose and expression (not saved to any character): the live preview of the character editor."""
     d = request.data if isinstance(request.data, dict) else {}
     spec = stick_spec.normalize(d.get("spec") or {}, name=str((d.get("spec") or {}).get("name") or d.get("name") or "x"))
     pose = d.get("pose") if d.get("pose") in poses.POSES else "stand"

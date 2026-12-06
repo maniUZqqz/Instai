@@ -45,7 +45,9 @@ def test_a_copy_that_is_not_close_is_another_sentence_not_an_echo():
 
 
 def test_a_synthetic_tone_is_not_a_voice_and_is_never_called_an_echo():
-    """The fake narration engine makes sine bursts: strictly periodic, they correlate with themselves at many lags. Calling that «the same speech twice» would put
+    """موتورِ روایتِ جعلی انفجارهای سینوسی می‌سازد؛ این‌ها صدا نیستند و هرگز «پژواک» خوانده نمی‌شوند.
+
+    The fake narration engine makes sine bursts: strictly periodic, they correlate with themselves at many lags. Calling that «the same speech twice» would put
     a false warning on every fake render, so a crowd of equal peaks is «tonal», not «doubled»."""
     import tempfile
     from pathlib import Path
@@ -110,7 +112,9 @@ def test_pauses_inside_a_narration_do_not_count_as_a_quiet_voice():
 # ------------------------------------------------------------------------------------------------------------------------------ an episode: shots, tracks, stems
 
 def episode_parts(tmp_path, *, music_db=-22.0, sfx_db=-12.0, sfx_duck=False, speech_in_track=False, doubled_narration=False, seconds_per_shot=4.0):
-    """Three shots with their own narration files and three mix tracks (a ducked music bed, a ducked ambience, one effect in shot 2), the way `step_assemble` hands
+    """سه شات با فایل‌های روایتِ خودشان و سه ترکِ میکس (بستر موسیقیِ ducked، فضای ducked و یک افکت).
+
+    Three shots with their own narration files and three mix tracks (a ducked music bed, a ducked ambience, one effect in shot 2), the way `step_assemble` hands
     them over, plus the final file as the mix the platforms would play (the same sum, in numpy)."""
     shots, narr = [], []
     for i in range(3):
@@ -136,7 +140,9 @@ def episode_parts(tmp_path, *, music_db=-22.0, sfx_db=-12.0, sfx_duck=False, spe
 
 
 def final_mix(tmp_path, shots, timeline, tracks, narr, total, name="final"):
-    """A stereo mp4 of the episode's mix: narration where the shots put it, the tracks at their gains (ducking is modelled by the real stems in the checks, so the
+    """یک mp4ِ استریو از میکسِ قسمت.
+
+    A stereo mp4 of the episode's mix: narration where the shots put it, the tracks at their gains (ducking is modelled by the real stems in the checks, so the
     file here only needs to carry the same material)."""
     n = int(total * SR) + SR
     mix = np.zeros(n, dtype=np.float32)
@@ -202,7 +208,9 @@ def test_a_doubled_narration_is_found_and_the_shot_is_named(tmp_path, ffmpeg_ava
 
 
 def test_a_track_that_carries_speech_is_named_when_the_narration_alone_is_fine(tmp_path, ffmpeg_available):
-    """An effect file that contains a voice: the narration (its own stem) is clean, the mix is not."""
+    """فایلِ افکتی که صدای آدم دارد نام برده می‌شود، حتی وقتی روایتِ تنها سالم است.
+
+    An effect file that contains a voice: the narration (its own stem) is clean, the mix is not."""
     shots, timeline, tracks, narr, total = episode_parts(tmp_path, seconds_per_shot=7.0)
     # the 'effect' is a copy of the narration of shot 2, 150 ms late, at the same level
     copy = fx.write_wav(tmp_path / "copy.wav", np.concatenate([np.zeros(int(0.15 * SR), dtype=np.float32), narr[1]]))

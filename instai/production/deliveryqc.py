@@ -20,12 +20,16 @@ FINAL = "final"
 
 
 def settle_wanted(page, mode: str) -> bool:
-    """A preview is a quick look: it keeps the render's own loudness. A final render is corrected unless the page's audio profile switched it off."""
+    """پیش‌نمایش یک نگاهِ سریع است؛ آیا تنظیمِ بلندی و کنترل لازم است.
+
+    A preview is a quick look: it keeps the render's own loudness. A final render is corrected unless the page's audio profile switched it off."""
     return mode == FINAL and bool(page.profile("audio").get("loudness_settle", True))
 
 
 def after_render(ctx, page, mode: str, out_path: Path, shots, timeline: list[dict], tracks: list[dict], work: Path) -> dict:
-    """`{"loudness": {...}, "audio_qc": {...}}` for the asset's provenance."""
+    """بعد از رندر: `{"loudness": {...}, "audio_qc": {...}}` کنترلِ کیفیتِ تحویل.
+
+    `{"loudness": {...}, "audio_qc": {...}}` for the asset's provenance."""
     out: dict = {}
     if settle_wanted(page, mode):
         try:
@@ -49,7 +53,9 @@ def after_render(ctx, page, mode: str, out_path: Path, shots, timeline: list[dic
 
 
 def audio_rows(video, path: Path) -> list[dict]:
-    """Echo / music-over-voice / phase rows for the quality panel."""
+    """ردیف‌های پژواک / موسیقیِ روی صدا / فاز برای پنلِ کیفیت.
+
+    Echo / music-over-voice / phase rows for the quality panel."""
     rep = (video.provenance or {}).get("audio_qc")
     if not isinstance(rep, dict) or "ok" not in rep:
         rep = audioqc.analyze_file(path)

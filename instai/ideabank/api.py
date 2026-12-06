@@ -14,7 +14,9 @@ from .seed_base import CATEGORIES
 
 
 class IdeaKeyConverter:
-    """A bank idea key always starts with a letter (`mind_...`, `u_...`). The studio boards own `/ideas/<number>`; without this the bank's
+    """کلیدِ ایدهٔ بانک همیشه با حرف شروع می‌شود (`mind_...`، `u_...`).
+
+    A bank idea key always starts with a letter (`mind_...`, `u_...`). The studio boards own `/ideas/<number>`; without this the bank's
     catch-all `ideas/<key>` answered those with 404."""
     regex = "[a-z][a-z0-9_]*"
 
@@ -57,7 +59,9 @@ def random_view(request):
 
 @api_view(["POST"])
 def generate_view(request):
-    """Ask the text model for more ideas in a category. A job: it waits by itself when Ollama is not running; the new ideas appear as 'mine'."""
+    """از مدلِ متنی ایده‌های بیشتر برای یک دسته می‌خواهد.
+
+    Ask the text model for more ideas in a category. A job: it waits by itself when Ollama is not running; the new ideas appear as 'mine'."""
     from instai.jobs import queue
     from instai.jobs.api import job_response
 

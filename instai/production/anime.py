@@ -60,7 +60,9 @@ def create(page, *, name: str, prompt: str, seeds: list[int], still_assets: list
 
 
 def run(ctx, cmp: AnimeComparison) -> dict:
-    """Generate every missing clip. Candidates whose workflow no PC can run are 'skipped' with the reason (never a made-up result)."""
+    """هر کلیپِ ناموجود را تولید می‌کند.
+
+    Generate every missing clip. Candidates whose workflow no PC can run are 'skipped' with the reason (never a made-up result)."""
     work = {c["id"]: c for c in CANDIDATES}
     avail = {cid: compute.workflow_available(work[cid]["workflow"]) for cid in cmp.candidates}
     cmp.status = "running"
@@ -117,7 +119,9 @@ def tally(cmp: AnimeComparison) -> dict[str, int]:
 
 
 def vote(cmp: AnimeComparison, candidate: str, still_index: int | None = None) -> dict:
-    """Record a vote; the candidate with the most votes (the newest wins a tie) becomes the page's default anime model."""
+    """یک رأی ثبت می‌کند؛ نامزدِ با بیشترین رأی (در تساوی تازه‌تر) مدلِ انیمهٔ پیش‌فرضِ صفحه می‌شود.
+
+    Record a vote; the candidate with the most votes (the newest wins a tie) becomes the page's default anime model."""
     from instai.core.errors import DomainError
 
     if candidate not in cmp.candidates:

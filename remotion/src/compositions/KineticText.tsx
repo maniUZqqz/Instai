@@ -41,7 +41,10 @@ export function parseLine(line: string): Word[] {
 
 const HOLD = 34
 
-/** Start frame and length of every line, and the whole clip's length. */
+/**
+ * فریمِ شروع و طولِ هر خط و طولِ کلِ کلیپ.
+ * Start frame and length of every line, and the whole clip's length.
+ */
 export function kineticTimeline(lines: string[], m: Motion): { starts: number[]; lengths: number[]; total: number } {
   const starts: number[] = []
   const lengths: number[] = []

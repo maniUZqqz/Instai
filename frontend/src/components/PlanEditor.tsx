@@ -3,7 +3,10 @@ import type { SeriesPlan } from '../api/types'
 import { useI18n } from '../i18n'
 import { AreaField, Button, Card, NumberField, SelectField, StringListField, TextField } from './ui'
 
-/** Editable series plan proposal (arcs + episode plan). Nothing is saved until the owner applies it. */
+/**
+ * ویرایشِ پیشنهادِ طرحِ سریال (کمان‌ها و برنامهٔ قسمت‌ها)؛ تا مالک اعمال نکند چیزی ذخیره نمی‌شود.
+ * Editable series plan proposal (arcs + episode plan). Nothing is saved until the owner applies it.
+ */
 export function PlanEditor({ value, onChange, withBranch }: { value: SeriesPlan; onChange: (p: SeriesPlan) => void; withBranch: boolean }) {
   const { t } = useI18n()
   /** مقدارِ یک فیلد را در پیش‌نویسِ محلی عوض می‌کند. */

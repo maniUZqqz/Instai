@@ -7,7 +7,9 @@ from django.db import models
 
 
 class Job(models.Model):
-    """Durable DB-backed queue entry. Claimed atomically, leased with heartbeat, retried with backoff, cancellable."""
+    """یک مدخلِ صفِ ماندگار روی دیتابیس.
+
+    Durable DB-backed queue entry. Claimed atomically, leased with heartbeat, retried with backoff, cancellable."""
 
     QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED = "queued", "running", "succeeded", "failed", "cancelled"
     STATUS = [(s, s) for s in (QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED)]
@@ -86,7 +88,9 @@ class JobLog(models.Model):
 
 
 class Worker(models.Model):
-    """Heartbeat row per worker process (the UI shows whether a worker is alive)."""
+    """یک ردیفِ ضربان برای هر پردازهٔ کارگر (رابط نشان می‌دهد کارگر زنده است یا نه).
+
+    Heartbeat row per worker process (the UI shows whether a worker is alive)."""
 
     name = models.CharField(max_length=80, unique=True)
     pid = models.IntegerField(default=0)
@@ -97,7 +101,9 @@ class Worker(models.Model):
 
 
 class WorkerNode(models.Model):
-    """A second computer (PC B) paired over the LAN. It pulls RemoteTasks over HTTP with a token (never the other way round).
+    """رایانهٔ دوم (PC B) که از راهِ LAN جفت شده است.
+
+    A second computer (PC B) paired over the LAN. It pulls RemoteTasks over HTTP with a token (never the other way round).
     Only the SHA-256 of the token is stored."""
 
     name = models.CharField(max_length=80, unique=True)
@@ -122,7 +128,9 @@ class WorkerNode(models.Model):
 
 
 class PairingCode(models.Model):
-    """A short-lived one-time code shown on PC A and typed once on PC B. Only a hash is stored."""
+    """کدِ کوتاه‌عمرِ یک‌بارمصرف که روی PC A نشان داده و یک بار روی PC B تایپ می‌شود.
+
+    A short-lived one-time code shown on PC A and typed once on PC B. Only a hash is stored."""
 
     code_hash = models.CharField(max_length=64, db_index=True)
     expires_at = models.DateTimeField()
@@ -131,7 +139,9 @@ class PairingCode(models.Model):
 
 
 class RemoteTask(models.Model):
-    """Pure compute work (a ComfyUI graph, a voice call, a benchmark) with explicit input and output FILES, claimed atomically by a
+    """کارِ محاسباتیِ خالص (گرافِ ComfyUI، فراخوانیِ صدا، بنچمارک) با فایل‌های ورودی و خروجیِ صریح که یک کارگر آن را برمی‌دارد.
+
+    Pure compute work (a ComfyUI graph, a voice call, a benchmark) with explicit input and output FILES, claimed atomically by a
     worker with a lease and a heartbeat. The user-facing unit stays the local Job; its handler waits for the task."""
 
     QUEUED, RUNNING, SUCCEEDED, FAILED, CANCELLED = "queued", "running", "succeeded", "failed", "cancelled"

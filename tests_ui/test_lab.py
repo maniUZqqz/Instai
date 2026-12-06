@@ -30,7 +30,9 @@ def api(server) -> Api:
 
 @pytest.fixture
 def char(api):
-    """A fresh page with one fresh character per test, so saved voices / rigs never leak between parametrised runs."""
+    """صفحهٔ تازه با یک شخصیتِ تازه برای هر آزمون تا صداها/ریگ‌های ذخیره‌شده میانِ اجراهای پارامتری نشت نکنند.
+
+    A fresh page with one fresh character per test, so saved voices / rigs never leak between parametrised runs."""
     tag = uuid.uuid4().hex[:6]
     page = api.post("/api/pages", {"name": f"استودیو {tag}", "format": "recurring_character", "languages": ["fa"], "idea": "x"})
     ch = api.post(f"/api/pages/{page['id']}/characters", {"name": f"نیما {tag}", "role": "main"})
@@ -84,7 +86,9 @@ def test_hub_renders_links_and_direction(browser, server, lang, size):
 # ------------------------------------------------------------------ workers
 @pytest.fixture
 def lan_port(api):
-    """A free port for the worker listener (the UI toggle reuses the saved port) and a guaranteed shut-down afterwards."""
+    """پورتِ آزاد برای شنودگرِ کارگر (کلیدِ رابط همان پورتِ ذخیره‌شده را دوباره به کار می‌برد) و خاموش‌شدنِ تضمین‌شده پس از آزمون.
+
+    A free port for the worker listener (the UI toggle reuses the saved port) and a guaranteed shut-down afterwards."""
     import socket
 
     with socket.socket() as s:
@@ -143,7 +147,9 @@ def test_workers_page_pairing_and_lan_switch(browser, server, api, lan_port, lan
 
 @pytest.fixture
 def paired_worker(api, server, lan_port):
-    """A worker paired through the real HTTP API (the main server also serves /api/worker/* on localhost) and reporting capabilities."""
+    """کارگری که از راهِ API واقعیِ HTTP جفت شده (سرورِ اصلی `/api/worker/*` را روی localhost هم می‌دهد) و گزارش می‌دهد.
+
+    A worker paired through the real HTTP API (the main server also serves /api/worker/* on localhost) and reporting capabilities."""
     import requests
 
     code = api.post("/api/workers/pairing")["code"]
@@ -418,14 +424,18 @@ LABEL_SAVE = re.compile("^(ذخیره|Save)$")
 
 @pytest.fixture(scope="module")
 def anime(server, seeded):
-    """The seeded anime page and its first episode (script, storyboard, preview video, placeholder keyframes)."""
+    """صفحهٔ انیمهٔ seedشده و اولین قسمتش (فیلم‌نامه، استوری‌بورد، ویدئوی پیش‌نمایش، کی‌فریم‌های جانشین).
+
+    The seeded anime page and its first episode (script, storyboard, preview video, placeholder keyframes)."""
     a = seeded["anime_whatif"]
     return {"page": a["page"], "episode": a["episodes"][0], "query": f"?page={a['page']}&episode={a['episodes'][0]}"}
 
 
 @pytest.fixture
 def fresh_page(api):
-    """A page of its own for tests that change its settings."""
+    """صفحه‌ای مخصوصِ آزمون‌هایی که تنظیماتش را عوض می‌کنند.
+
+    A page of its own for tests that change its settings."""
     tag = uuid.uuid4().hex[:6]
     page = api.post("/api/pages", {"name": f"آزمایشگاه {tag}", "format": "recurring_character", "languages": ["fa"], "idea": "x"})
     return {"page": page["id"], "query": f"?page={page['id']}"}
@@ -443,12 +453,16 @@ def phone_ok(page, name):
 
 
 def sent(page, method: str, url_part: str):
-    """Context manager around an action: waits for the response of the request this action sends (method + a part of the URL)."""
+    """مدیرِ زمینه دورِ یک عمل: درخواست‌های ارسالی را ثبت می‌کند.
+
+    Context manager around an action: waits for the response of the request this action sends (method + a part of the URL)."""
     return page.expect_response(lambda r: r.request.method == method and url_part in r.url, timeout=30000)
 
 
 def wait_until(fn, timeout: float = 60, what: str = "the condition"):
-    """Poll a condition on the server state (a worker job) until it holds."""
+    """وضعیتِ سرور (یک کارِ کارگر) را می‌پرسد تا شرط برقرار شود.
+
+    Poll a condition on the server state (a worker job) until it holds."""
     end = time.time() + timeout
     while time.time() < end:
         if fn():
@@ -458,7 +472,9 @@ def wait_until(fn, timeout: float = 60, what: str = "the condition"):
 
 
 def wait_text(page, selector: str, needle: str, timeout: int = 15000):
-    """Wait until the element's text (Persian digits turned into ASCII) contains `needle`."""
+    """صبر می‌کند تا متنِ المان (با رقم‌های فارسیِ تبدیل‌شده به ASCII) `needle` را داشته باشد.
+
+    Wait until the element's text (Persian digits turned into ASCII) contains `needle`."""
     js = "([sel, needle]) => (document.querySelector(sel)?.innerText || '').replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x6f0)).includes(needle)"
     try:
         page.wait_for_function(js, arg=[selector, needle], timeout=timeout)
@@ -468,7 +484,9 @@ def wait_text(page, selector: str, needle: str, timeout: int = 15000):
 
 
 def number(text: str) -> float:
-    """First number in a formatted text (Persian digits and the Persian decimal separator included)."""
+    """اولین عددِ یک متنِ قالب‌بندی‌شده (با رقم‌های فارسی و جداکنندهٔ اعشارِ فارسی).
+
+    First number in a formatted text (Persian digits and the Persian decimal separator included)."""
     m = re.search(r"-?\d+(?:\.\d+)?", digits(text).replace("٫", "."))
     assert m, f"no number in {text!r}"
     return float(m.group(0))
@@ -855,7 +873,9 @@ def test_publications_export_package_and_publish_needs_confirmation(browser, ser
 # ------------------------------------------------------------------ notifications
 @pytest.fixture(scope="module")
 def ready_page(server, api):
-    """A page of its own with ONE episode at ready_for_approval (script, storyboard, preview video), so the real automation can be run on it without
+    """صفحه‌ای مخصوصِ خودش با یک قسمت در `ready_for_approval` (فیلم‌نامه، استوری‌بورد، ویدئوی پیش‌نمایش) برای تأییدِ خودکارِ واقعی.
+
+    A page of its own with ONE episode at ready_for_approval (script, storyboard, preview video), so the real automation can be run on it without
     touching the seeded pages."""
     if not api.get("/api/health").get("ffmpeg"):
         pytest.skip("ffmpeg is not available here: no preview video to automate")
@@ -879,7 +899,9 @@ def ready_page(server, api):
 
 @pytest.fixture
 def notification(api, ready_page):
-    """An unread notification made by the real automation: the automatic level with a tiny GPU budget refuses the final render and says so.
+    """یک اعلانِ خوانده‌نشده که خودکارسازیِ واقعی ساخته است.
+
+    An unread notification made by the real automation: the automatic level with a tiny GPU budget refuses the final render and says so.
     The page goes back to manual afterwards."""
     api.post("/api/notifications/read", {"all": True})
     api.put(f"/api/pages/{ready_page['page']}/automation", {"level": "automatic", "gpu_minutes_per_week": 1})

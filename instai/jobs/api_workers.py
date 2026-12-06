@@ -59,7 +59,9 @@ def workers_overview(request):
 
 @api_view(["POST"])
 def pairing(request):
-    """Show a one-time code (valid 15 minutes) and the address to type on PC B. Also opens the LAN listener (the owner asked to pair)."""
+    """یک کدِ یک‌بارمصرف (۱۵ دقیقه اعتبار) و نشانیِ لازم برای تایپ روی رایانهٔ B را نشان می‌دهد.
+
+    Show a one-time code (valid 15 minutes) and the address to type on PC B. Also opens the LAN listener (the owner asked to pair)."""
     st = lan.LAN.status()
     if not st["running"]:
         port = int(settings_store.get_setting("lan_worker_port") or lan.DEFAULT_PORT)
@@ -114,7 +116,9 @@ def worker_detail(request, pk):
 
 @api_view(["POST"])
 def worker_benchmark(request, pk):
-    """Queue a benchmark task pinned to this worker; the numbers land in worker.measured (and feed the router)."""
+    """یک کارِ بنچمارک را به همین کارگر سنجاق‌شده در صف می‌گذارد.
+
+    Queue a benchmark task pinned to this worker; the numbers land in worker.measured (and feed the router)."""
     w = get_object_or_404(WorkerNode, pk=pk)
     if not w.enabled:
         raise DomainError("conflict", "این کارگر غیرفعال است.", http_status=409)

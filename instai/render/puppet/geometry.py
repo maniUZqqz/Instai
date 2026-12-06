@@ -11,7 +11,9 @@ IDENTITY: Matrix = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)
 
 
 def mul(m: Matrix, n: Matrix) -> Matrix:
-    """m after n (apply n first)."""
+    """ماتریسِ m بعد از n (اول n اعمال می‌شود).
+
+    m after n (apply n first)."""
     a1, b1, c1, d1, e1, f1 = m
     a2, b2, c2, d2, e2, f2 = n
     return (a1 * a2 + c1 * b2, b1 * a2 + d1 * b2, a1 * c2 + c1 * d2, b1 * c2 + d1 * d2, a1 * e2 + c1 * f2 + e1, b1 * e2 + d1 * f2 + f1)
@@ -51,7 +53,9 @@ def invert(m: Matrix) -> Matrix:
 
 
 def pil_inverse(m: Matrix) -> tuple[float, float, float, float, float, float]:
-    """Coefficients for PIL Image.transform(AFFINE): maps each OUTPUT pixel back to the input pixel (the inverse of m)."""
+    """ضریب‌ها برای `PIL Image.transform(AFFINE)`.
+
+    Coefficients for PIL Image.transform(AFFINE): maps each OUTPUT pixel back to the input pixel (the inverse of m)."""
     ia, ib, ic, id_, ie, if_ = invert(m)
     return (ia, ic, ie, ib, id_, if_)
 
@@ -86,7 +90,9 @@ def ease(name: str, u: float) -> float:
 
 
 def track_value(keys: list, t: float, default: float = 0.0) -> float:
-    """keys: [(t, value)] or [(t, value, easing)] sorted by t; the easing of key i shapes the segment i-1 -> i. Clamped at both ends."""
+    """`keys` = `[(t, مقدار)]` یا `[(t, مقدار, easing)]` مرتب بر t؛ مقدارِ ترک در زمانِ t.
+
+    keys: [(t, value)] or [(t, value, easing)] sorted by t; the easing of key i shapes the segment i-1 -> i. Clamped at both ends."""
     if not keys:
         return default
     if t <= keys[0][0]:

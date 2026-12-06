@@ -105,7 +105,9 @@ def build(ctx, ep: Episode) -> dict:
 
 
 def _voice(shot, ep) -> dict:
-    """The speaking character's voice, else the page's narration voice: the production voice stack decides (VoiceCast -> character -> page)."""
+    """صدای شخصیتِ گوینده، وگرنه صدای روایتِ صفحه.
+
+    The speaking character's voice, else the page's narration voice: the production voice stack decides (VoiceCast -> character -> page)."""
     from instai.production import voices
 
     page = ep.series.page

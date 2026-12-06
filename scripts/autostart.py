@@ -69,7 +69,9 @@ def read_env_file(root: str = ROOT) -> dict:
 
 
 def disabled(root: str = ROOT, env: dict | None = None) -> str:
-    """Why the owner switched it off ('' when he did not)."""
+    """چرا مالک آن را خاموش کرده («» اگر نکرده).
+
+    Why the owner switched it off ('' when he did not)."""
     env = os.environ if env is None else env
     if str(env.get("INSTAI_AUTOSTART", "")).strip().lower() in OFF_WORDS:
         return "INSTAI_AUTOSTART=0"
@@ -100,7 +102,9 @@ def _ps_quote(s: str) -> str:
 
 
 def make_lnk(lnk: str, target: str, workdir: str, run=None) -> bool:
-    """Create the shortcut with PowerShell / WScript.Shell; True when the file exists afterwards."""
+    """میان‌بُر را با PowerShell / WScript.Shell می‌سازد.
+
+    Create the shortcut with PowerShell / WScript.Shell; True when the file exists afterwards."""
     ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut(%s);$s.TargetPath=%s;$s.WorkingDirectory=%s;"
           "$s.WindowStyle=7;$s.Description='InstAI (starts when you log in to Windows)';$s.Save()") % (_ps_quote(lnk), _ps_quote(target), _ps_quote(workdir))
     try:
@@ -149,7 +153,9 @@ def _remove_entries(root: str, folder: str) -> bool:
 
 
 def ensure(root: str = ROOT, enabled: bool = True, env: dict | None = None, run=None, plat_windows: bool | None = None, force: bool = False) -> dict:
-    """Make the Startup entry match `enabled`. `force` = the owner said «on» explicitly (Autostart-On.bat): it beats the off marker.
+    """ورودیِ Startup را با `enabled` هماهنگ می‌کند.
+
+    Make the Startup entry match `enabled`. `force` = the owner said «on» explicitly (Autostart-On.bat): it beats the off marker.
     Returns {"state": registered | removed | unchanged | disabled | unsupported | failed, ...}."""
     win = is_windows() if plat_windows is None else plat_windows
     folder = startup_folder(env)

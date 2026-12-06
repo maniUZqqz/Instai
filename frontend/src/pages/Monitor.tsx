@@ -161,7 +161,10 @@ function JobLinks({ j }: { j: Job }) {
   return j.episode ? <Link to={`/episodes/${j.episode}`} className="small">{t('mon.open_episode')}</Link> : j.page ? <Link to={`/pages/${j.page}`} className="small">{t('mon.open_page')}</Link> : null
 }
 
-/** Live log of one job: new lines are fetched with ?after=<last id>; scrolling follows the end only while the reader is at the end. */
+/**
+ * لاگِ زندهٔ یک کار: سطرهای تازه با `?after=<آخرین شناسه>` گرفته می‌شود و اسکرول فقط وقتی دنبالِ انتها می‌رود که خواننده در انتها باشد.
+ * Live log of one job: new lines are fetched with ?after=<last id>; scrolling follows the end only while the reader is at the end.
+ */
 function LogViewer({ job, onClose }: { job: Job; onClose: () => void }) {
   const { t, f, lang } = useI18n()
   const jobTitle = useJobTitle()

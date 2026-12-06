@@ -2,7 +2,10 @@
 import { useI18n } from '../i18n'
 import { Button } from './ui'
 
-/** A list of colours (hex) the owner can pick, add and remove. */
+/**
+ * فهرستِ رنگ‌ها (hex) که مالک می‌تواند انتخاب، اضافه و حذف کند.
+ * A list of colours (hex) the owner can pick, add and remove.
+ */
 export function PaletteEditor({ label, value, onChange, max = 8, roles }: { label: string; value: string[]; onChange: (v: string[]) => void; max?: number; roles?: string[] }) {
   const { t } = useI18n()
   return (

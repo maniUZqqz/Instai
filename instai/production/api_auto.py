@@ -71,7 +71,9 @@ def page_automation(request, pk):
 
 @api_view(["POST"])
 def auto_publish(request, pk):
-    """Explicit, per-page enablement of automatic posting. Needs the exact confirmation sentence; disabling needs nothing."""
+    """فعال‌سازیِ صریح و جداگانهٔ انتشارِ خودکار برای هر صفحه.
+
+    Explicit, per-page enablement of automatic posting. Needs the exact confirmation sentence; disabling needs nothing."""
     page = get_object_or_404(ContentPage, pk=pk)
     cfg = automation.config(page)
     if request.data.get("enable"):
@@ -86,7 +88,9 @@ def auto_publish(request, pk):
 
 @api_view(["POST"])
 def automation_tick(request):
-    """Run one automation pass now (the worker does it every 30 s)."""
+    """یک دورِ خودکارسازی را همین حالا اجرا می‌کند (کارگر هر ۳۰ ثانیه می‌زند).
+
+    Run one automation pass now (the worker does it every 30 s)."""
     return Response({"actions": automation.tick()})
 
 
@@ -167,7 +171,9 @@ def adapters_list(request):
 
 @api_view(["POST"])
 def publication_publish(request, pk):
-    """The owner presses "publish now": the official API only when the target is an enabled API target and every requirement is met."""
+    """مالک «همین حالا منتشر کن» را می‌زند.
+
+    The owner presses "publish now": the official API only when the target is an enabled API target and every requirement is met."""
     p = get_object_or_404(Publication.objects.select_related("episode__series__page", "target"), pk=pk)
     if not request.data.get("confirm"):
         raise DomainError("validation_error", "این کار پست را در حساب واقعی منتشر می‌کند؛ تأیید لازم است (confirm: true).", http_status=400, details={"confirm": ["required"]})

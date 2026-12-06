@@ -29,7 +29,9 @@ def episode_ready(seeded) -> int:
 
 @pytest.fixture(scope="module")
 def publication(server, seeded):
-    """Two networks on the page (one fits the 9:16 episode, one does not), and a publication whose caption has a broken number and a glued hashtag."""
+    """دو شبکه روی صفحه (یکی با قسمتِ ۹:۱۶ می‌خواند، یکی نه) و یک انتشار که کپشنش یک مشکلِ آشکار دارد.
+
+    Two networks on the page (one fits the 9:16 episode, one does not), and a publication whose caption has a broken number and a glued hashtag."""
     api = api_of(seeded)
     ep = episode_ready(seeded)
     page = seeded["anime_whatif"]["page"]

@@ -42,7 +42,9 @@ def switched_off() -> bool:
 
 
 def free_bytes() -> int | None:
-    """Free space on the drive that holds the ComfyUI folder (where the files will land); None when it cannot be told."""
+    """فضای خالیِ دیسکی که پوشهٔ ComfyUI روی آن است (جایی که فایل‌ها می‌نشینند).
+
+    Free space on the drive that holds the ComfyUI folder (where the files will land); None when it cannot be told."""
     from instai.core import runtime
 
     root = runtime.comfyui_dir()
@@ -53,7 +55,9 @@ def free_bytes() -> int | None:
 
 
 def status(offer: dict) -> dict:
-    """What the automatic download of this offer is doing: {state, ...}. States: manual (never automatic), off, complete, no_comfyui, queued, declined,
+    """خودکار‌دانلودِ این پیشنهاد در چه وضعی است.
+
+    What the automatic download of this offer is doing: {state, ...}. States: manual (never automatic), off, complete, no_comfyui, queued, declined,
     failed_recently, low_disk, ready (will be queued at the next look)."""
     from instai.core import runtime
     from instai.jobs.models import Job
@@ -84,7 +88,9 @@ def status(offer: dict) -> dict:
 
 
 def auto_queue(force: bool = False):
-    """Queue the download of the first offer whose state is `ready` (called from the automation tick). Returns the job or None."""
+    """دانلودِ اولین پیشنهادی را که وضعش `ready` است در صف می‌گذارد (از تیکِ خودکارسازی صدا زده می‌شود).
+
+    Queue the download of the first offer whose state is `ready` (called from the automation tick). Returns the job or None."""
     from instai.core import model_status, settings_store
     from instai.ops import downloads
 

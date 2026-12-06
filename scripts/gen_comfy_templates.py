@@ -85,7 +85,9 @@ def flux_lora() -> dict:
 
 
 def qwen_edit() -> dict:
-    """UNVERIFIED: Qwen-Image-Edit-2509 reference edit (4-step Lightning LoRA), after ComfyUI's own template."""
+    """«راستی‌آزمایی‌نشده»: ویرایشِ مرجعِ Qwen-Image-Edit-2509 (LoRAی Lightning چهارگامی) بر پایهٔ قالبِ خودِ ComfyUI.
+
+    UNVERIFIED: Qwen-Image-Edit-2509 reference edit (4-step Lightning LoRA), after ComfyUI's own template."""
     return {
         "1": {"class_type": "UNETLoader", "inputs": {"unet_name": "qwen_image_edit_2509_fp8_e4m3fn.safetensors", "weight_dtype": "default"}},
         "2": {"class_type": "CLIPLoader", "inputs": {"clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors", "type": "qwen_image", "device": "default"}},
@@ -106,7 +108,9 @@ def qwen_edit() -> dict:
 
 
 def train_lora() -> dict:
-    """UNVERIFIED: ComfyUI's training nodes (LoadImageTextSetFromFolderNode -> VAEEncode -> TrainLoraNode -> SaveLoRANode). The dataset folder
+    """«راستی‌آزمایی‌نشده»: گره‌های آموزشِ ComfyUI (LoadImageTextSetFromFolderNode ⇐ VAEEncode ⇐ TrainLoraNode ⇐ SaveLoRANode).
+
+    UNVERIFIED: ComfyUI's training nodes (LoadImageTextSetFromFolderNode -> VAEEncode -> TrainLoraNode -> SaveLoRANode). The dataset folder
     (images + same-name .txt captions) is copied into ComfyUI/input/<folder> by the worker before the graph runs."""
     return {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "FLUX.1 [dev] FP8.safetensors"}},
@@ -121,7 +125,9 @@ def train_lora() -> dict:
 
 
 def sdxl_anime() -> dict:
-    """Animagine XL 4.0 Opt (SDXL): core nodes only, the model card's settings (Euler a, CFG 5, 28 steps). The negative and the quality tags
+    """Animagine XL 4.0 Opt (SDXL): گرافِ تولیدِ انیمه.
+
+    Animagine XL 4.0 Opt (SDXL): core nodes only, the model card's settings (Euler a, CFG 5, 28 steps). The negative and the quality tags
     are added by the workflow spec (negative_base / prompt_suffix), so a caller's own negative never removes them."""
     return {
         "1": {"class_type": "CheckpointLoaderSimple", "inputs": {"ckpt_name": "animagine-xl-4.0-opt.safetensors"}},

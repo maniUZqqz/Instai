@@ -136,7 +136,9 @@ def test_consistency_report_flags_a_wrong_character_and_opens_one_retake(api, wo
 
 
 def test_reference_plan_picks_the_strongest_strategy_that_can_run(api, monkeypatch, tmp_path):
-    """Image-model route with approved sheets: multi-reference edit when its workflow is there, else sheet edit, else LoRA, else identity words + seed."""
+    """مسیرِ مدلِ تصویر با برگه‌های تأییدشده: قوی‌ترین راهبردِ قابلِ اجرا برگزیده می‌شود.
+
+    Image-model route with approved sheets: multi-reference edit when its workflow is there, else sheet edit, else LoRA, else identity words + seed."""
     from instai.identity import service, strategies
     from instai.pages.models import CharacterReference
     from instai.production import hero
@@ -224,7 +226,9 @@ def test_stick_preview_endpoint_and_options(api):
 
 
 def test_identity_sheets_use_the_art_style_chosen_once_for_the_series(api, worker, monkeypatch):
-    """The art style approved on the ladder (Series.look) dresses the character sheets too, not only the keyframes: one look everywhere."""
+    """سبکِ هنریِ تأییدشده روی نردبان (`Series.look`) برگه‌های شخصیت را هم می‌پوشاند، نه فقط کی‌فریم‌ها.
+
+    The art style approved on the ladder (Series.look) dresses the character sheets too, not only the keyframes: one look everywhere."""
     from instai.identity import service
     from instai.styles import library
 

@@ -39,7 +39,9 @@ def by_key(rep):
 
 
 def _age_report(seconds: int):
-    """Pretend the last attempt of every check was `seconds` ago."""
+    """وانمود می‌کند آخرین تلاشِ هر بررسی `seconds` ثانیه پیش بود.
+
+    Pretend the last attempt of every check was `seconds` ago."""
     from datetime import datetime, timedelta, timezone
 
     rep = selftest.load_report()
@@ -207,7 +209,9 @@ def test_it_queues_itself_once_per_version_and_again_when_the_gpu_side_is_ready(
 
 
 def test_a_skipped_gpu_check_runs_by_itself_when_its_own_requirement_appears(api, worker, monkeypatch):
-    """The review's scenario: a GPU run while the PC is off (or the Qwen offer is not accepted yet) skips checks; when the requirement is there later the check must
+    """سناریوی بازبینی: بررسیِ GPUِ ردشده وقتی نیازِ خودش پیدا شد خودبه‌خود اجرا می‌شود.
+
+    The review's scenario: a GPU run while the PC is off (or the Qwen offer is not accepted yet) skips checks; when the requirement is there later the check must
     start by itself - without waiting a week - and the checks that already ran must not run again."""
     selftest.run(ctx(), gpu=True)                                            # nothing installed: text (fake provider) ok, the Qwen and vision checks skip
     rep = selftest.load_report()

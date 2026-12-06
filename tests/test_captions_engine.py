@@ -151,7 +151,9 @@ def test_the_box_is_a_layer_under_the_text():
 
 
 def test_the_box_layer_leaves_out_the_marks_under_the_baseline_but_the_text_keeps_them():
-    """A kasra at the end of a line pulls a stub out of the bottom of the box (the box is the outline of the glyphs; seen on a real 1080x1920 frame). The box layer is drawn without such marks."""
+    """کسره در پایانِ یک خط از جعبه «زائدهٔ» پایین می‌کشد؛ جعبه (طرحِ گلیف‌ها) آن را کنار می‌گذارد ولی خودِ متن نگه می‌دارد.
+
+    A kasra at the end of a line pulls a stub out of the bottom of the box (the box is the outline of the glyphs; seen on a real 1080x1920 frame). The box layer is drawn without such marks."""
     kasra = chr(0x0650)
     text = "هوش مصنوعی" + kasra
     ass = titles_ass.build_ass([{"text": text, "at": 0, "duration": 2, "box": True, "box_color": "#112233", "box_opacity": 1.0}], 360, 640)
@@ -341,7 +343,9 @@ EDGE_LOOKS = [None, {}, {"palette": "junk"}, LOOK_CHAGHER,
 
 @pytest.mark.parametrize("preset", captions.NEW_PRESETS)
 def test_contrast_always_passes_for_any_series_look(preset):
-    """The owner's rule: whatever the look, the plain words, the word being spoken and the letters on the marker read at 4.5:1 against their own surface."""
+    """قاعدهٔ مالک: هر ظاهری باشد واژه‌های ساده، واژهٔ در حال گفته‌شدن و حروفِ روی ماژیک خوانا هستند.
+
+    The owner's rule: whatever the look, the plain words, the word being spoken and the letters on the marker read at 4.5:1 against their own surface."""
     rng = random.Random(7)
     for look in EDGE_LOOKS + [_random_look(rng) for _ in range(150)]:
         st = captions.resolve_style(preset, look)
@@ -510,7 +514,9 @@ def test_no_clip_has_more_lines_than_the_preset_allows():
 # ------------------------------------------------------------------ the audible part of a narration file
 
 def _wav(path, parts, rate=16000, channels=1, width=2):
-    """parts = [(seconds, amplitude 0..1)]: a sine of that loudness (0 = silence), written as PCM."""
+    """`parts = [(ثانیه، دامنه ۰..۱)]` یک WAVِ آزمون می‌سازد.
+
+    parts = [(seconds, amplitude 0..1)]: a sine of that loudness (0 = silence), written as PCM."""
     import math
     import struct
     import wave
@@ -572,7 +578,9 @@ def test_the_estimate_is_spread_over_the_audible_part_and_the_result_says_so(tmp
 
 
 def test_the_two_text_shapers_measure_alike(monkeypatch):
-    """The owner's Windows Pillow may lack libraqm: the line widths then come from InstAI's own shaper (fa_text) and must stay within 3 % of libraqm's, so the wrap
+    """Pillowِ ویندوزِ مالک ممکن است libraqm نداشته باشد؛ دو شکل‌دهنده باید اندازهٔ یکسان بدهند.
+
+    The owner's Windows Pillow may lack libraqm: the line widths then come from InstAI's own shaper (fa_text) and must stay within 3 % of libraqm's, so the wrap
     estimate (which keeps a 5 % safety margin) holds on both."""
     from instai.render import fa_text
 
@@ -603,7 +611,9 @@ def _hue(c: str) -> float:
 
 
 def test_a_pale_accent_is_not_the_highlight_the_brand_teal_is_brightened_instead():
-    """The brand's accent (#DBE6FF) is a pale cousin of the white text and its secondary a dark grey-blue: the first version highlighted in a muddy grey (#AFB5BE). The highlight
+    """تأکیدِ برند (#DBE6FF) خویشاوندِ کم‌رنگِ متنِ سفید است و رنگِ فرعی‌اش خاکستریِ آبیِ تیره؛ به‌جایش فیروزه‌ایِ برند روشن‌تر می‌شود.
+
+    The brand's accent (#DBE6FF) is a pale cousin of the white text and its secondary a dark grey-blue: the first version highlighted in a muddy grey (#AFB5BE). The highlight
     now keeps a hue of the look (the primary teal, brightened until it reads) and is a real colour."""
     for preset in ("pop", "box", "karaoke", "clean", "typewriter"):
         st = captions.resolve_style(preset, BRAND_LOOK)

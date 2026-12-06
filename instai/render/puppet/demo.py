@@ -90,7 +90,9 @@ def _mouth(shape: str, pal: dict) -> Image.Image:
 
 
 def make_rig_images(name: str, folder: Path) -> dict[str, Path]:
-    """Draw every part into `folder` and return {part name: path}."""
+    """هر قطعه را داخلِ `folder` می‌کشد و `{نامِ قطعه: مسیر}` برمی‌گرداند.
+
+    Draw every part into `folder` and return {part name: path}."""
     folder.mkdir(parents=True, exist_ok=True)
     pal = _palette(name)
     out: dict[str, Image.Image] = {}
@@ -144,7 +146,9 @@ def make_rig_images(name: str, folder: Path) -> dict[str, Path]:
 
 
 def make_rig_spec(name: str, folder: Path, media_root: Path) -> dict:
-    """Draw the demo character into `folder` (inside the media folder) and return the rig spec (relative image paths)."""
+    """شخصیتِ نمایشی را داخلِ `folder` (درونِ پوشهٔ رسانه) می‌کشد و مشخصاتِ ریگ (مسیرهای نسبیِ تصویر) را برمی‌گرداند.
+
+    Draw the demo character into `folder` (inside the media folder) and return the rig spec (relative image paths)."""
     paths = make_rig_images(name, folder)
 
     def rel(n: str) -> str:
@@ -168,7 +172,9 @@ def make_rig_spec(name: str, folder: Path, media_root: Path) -> dict:
 
 
 def make_background(folder: Path, width: int = 1080, height: int = 1920, seed: str = "demo") -> list[dict]:
-    """Three parallax layers (sky, hills, grass) as PNG files; returns layer specs for the renderer."""
+    """سه لایهٔ پارالاکس (آسمان، تپه، چمن) به‌صورتِ PNG.
+
+    Three parallax layers (sky, hills, grass) as PNG files; returns layer specs for the renderer."""
     folder.mkdir(parents=True, exist_ok=True)
     pal = _palette(seed)
     sky = Image.new("RGB", (width, height))

@@ -99,6 +99,7 @@ export function Research({ ep, onChanged }: { ep: Episode; onChanged: () => void
 }
 
 // ---------------------------------------------------------------- versions
+/** بخشِ نسخه‌ها در صفحهٔ پژوهش. */
 export function Versions({ ep, onRestored }: { ep: Episode; onRestored: (e: Episode) => void }) {
   const { t, f } = useI18n()
   const confirm = useConfirm()
@@ -152,6 +153,7 @@ export function Versions({ ep, onRestored }: { ep: Episode; onRestored: (e: Epis
 }
 
 // ---------------------------------------------------------------- events
+/** بخشِ رویدادها در صفحهٔ پژوهش. */
 export function Events({ ep }: { ep: Episode }) {
   const { t, f, tr, lang } = useI18n()
   const q = useQuery<EpisodeEvent[]>(`/episodes/${ep.id}/events`, { interval: 6000 })
