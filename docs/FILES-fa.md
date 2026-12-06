@@ -903,6 +903,7 @@ _سندها._
 _استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ سبک): اسکریپتِ نصب، واحدهای systemd، vhostِ nginx._
 
 - `deploy/server/README-fa.md` — سند: deploy/server — استقرارِ InstAI روی سرور (حالتِ سبک)
+- `deploy/server/instai-ghosts.sh` — پاک‌سازیِ دستیِ «بازدیدکنندهٔ شبح» nm_insight (۰٫۲۵٫۴): بدونِ آرگومان فقط گزارش؛ --apply اول نسخهٔ sqlite3-backup در /root/backups می‌گیرد و می‌سنجد، بعد با کاربرِ instai حذف می‌کند.
 - `deploy/server/instai-insight-geoip.service` — کارِ systemd: به‌روزرسانیِ پایگاهِ شهر/کشورِ آی‌پی (DB-IP، حدود ۱۲۰ مگابایت).
 - `deploy/server/instai-insight-geoip.timer` — تایمرِ systemd: ماهی یک بار.
 - `deploy/server/instai-insight-minutely.service` — کارِ systemd: هشدارها و یادآوری‌های nm_insight (هر دو تا مالک روشن نکند خاموش‌اند).
@@ -953,6 +954,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_discovery.py` — کشفِ خودکارِ ComfyUI، Ollama، Piper و موتورهای صدا.
 - `tests/test_docs_fa_py.py` — آزمونِ ابزارِ `scripts/docs_fa_py.py` (افزودنِ docstringِ فارسی بالای docstringِ انگلیسی): با فایل‌های ساختگی ثابت می‌کند که فقط docstring عوض می‌شود (AST بدونِ docstring یکی است)، متنِ انگلیسی می‌ماند، docstringِ فارسیِ موجود دست نمی‌خورد …
 - `tests/test_docs_tools.py` — آزمونِ ابزارهای مستندسازی (`scripts/docs_tool.py`، `scripts/check_comments_only.py`، `scripts/gen_files_doc.py`): با فایل‌های ساختگیِ کوچک ثابت می‌کند که درجِ docstring رفتارِ کد را عوض نمی‌کند و بازرسِ «فقط کامنت» هر تغییرِ واقعیِ کد را …
+- `tests/test_ghost_script.py` — آزمونِ اسکریپتِ پاک‌سازیِ «بازدیدکنندهٔ شبح» (`deploy/server/instai-ghosts.sh`) و ابزارِ اسکنِ توضیحِ فارسیِ TypeScript.
 - `tests/test_gpu_share.py` — اشتراکِ GPU با برنامه‌های دیگر (داور، آزادسازی).
 - `tests/test_gpu_smoke.py` — دودِ GPU: آزمون روی رایانهٔ واقعی (علامتِ gpu).
 - `tests/test_gpu_use.py` — استفادهٔ واقعی از GPU: Ollama، ComfyUI و حکمِ تشخیص.

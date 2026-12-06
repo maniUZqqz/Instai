@@ -43,10 +43,20 @@ function listFiles(paths) {
   return out.sort();
 }
 
-/** آیا گره یک تابع/کلاس/متد یا `const x = () =>` است. */
+/** پوشاننده‌هایی که یک «مؤلفه» می‌سازند و خودشان تابع نیستند (`memo`، `forwardRef`، `React.memo`، `React.forwardRef`)؛ useMemo/useCallback و `.map(...)` عمداً نیستند (مقدارِ محلی‌اند). */
+const WRAPPERS = new Set(['memo', 'forwardRef', 'React.memo', 'React.forwardRef']);
+
+/** آیا عبارت یک تابعِ نام‌دار است: `() => ...`، `function () {}` یا (از ۰٫۲۵٫۴) مؤلفه‌ای که تابع را در `memo(function X() {})` / `forwardRef(() => ...)` می‌پیچد. */
+function isFnLike(expr) {
+  if (!expr) return false;
+  if (ts.isArrowFunction(expr) || ts.isFunctionExpression(expr)) return true;
+  return ts.isCallExpression(expr) && WRAPPERS.has(expr.expression.getText()) && expr.arguments.some((a) => ts.isArrowFunction(a) || ts.isFunctionExpression(a));
+}
+
+/** آیا گره یک تابع/کلاس/متد یا `const x = () =>` (یا `const x = memo(function ...)`) است. */
 function isFn(node) {
   if (ts.isFunctionDeclaration(node) || ts.isClassDeclaration(node) || ts.isMethodDeclaration(node)) return true;
-  if (ts.isVariableStatement(node)) return node.declarationList.declarations.some((d) => d.initializer && (ts.isArrowFunction(d.initializer) || ts.isFunctionExpression(d.initializer)));
+  if (ts.isVariableStatement(node)) return node.declarationList.declarations.some((d) => isFnLike(d.initializer));
   return false;
 }
 

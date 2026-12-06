@@ -177,7 +177,10 @@ function useSeen<T extends Element>(): [RefObject<T>, boolean] {
   return [ref, seen]
 }
 
-/** One look as a card: the chosen composition drawn in THIS look (a real frame of it, made only when the card is near the screen), then the name and how it moves. */
+/**
+ * کارتِ یک «ظاهر» (استایل‌کیت): یک فریمِ واقعی از ترکیبِ انتخاب‌شده با همین ظاهر (فقط وقتی کارت نزدیکِ صفحهٔ نمایش است ساخته می‌شود)، سپس نام و شیوهٔ حرکتش؛ با `memo` پوشانده شده تا با تغییرِ کارت‌های دیگر دوباره رسم نشود.
+ * One look as a card: the chosen composition drawn in THIS look (a real frame of it, made only when the card is near the screen), then the name and how it moves.
+ */
 const KitChip = memo(function KitChip({ k, active, onPick, lang, def, sample }: { k: RmKit; active: boolean; onPick: () => void; lang: 'fa' | 'en'; def: CompositionDef; sample: Values }) {
   const p = k.palette
   const [ref, seen] = useSeen<HTMLButtonElement>()

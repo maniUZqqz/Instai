@@ -102,6 +102,7 @@ EXTRA: dict[str, str] = {
     "docs/ARCHITECTURE-fa.md": "معماریِ کامل برای توسعه‌دهنده: نمودار، جریان‌ها، تنظیمات، استقرار و «اگر X را عوض کنید ⇐ این فایل‌ها».",
     "docs/DOCS-PROGRESS.md": "پیشرفتِ مستندسازیِ کد، اثباتِ «فقط کامنت» و راهِ نگه‌داشتنِ مستندات.",
     "docs/selftests/": "شرحِ بررسی‌های خودآزمونِ رایانه (هر فایل یک گروهِ بررسی با معیارِ قبولی).",
+    "deploy/server/instai-ghosts.sh": "پاک‌سازیِ دستیِ «بازدیدکنندهٔ شبح» nm_insight (۰٫۲۵٫۴): بدونِ آرگومان فقط گزارش؛ --apply اول نسخهٔ sqlite3-backup در /root/backups می‌گیرد و می‌سنجد، بعد با کاربرِ instai حذف می‌کند.",
     "deploy/server/instai-server.sh": "نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).",
     "deploy/server/instai-web.service": "واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.",
     "deploy/server/instai-insight-minutely.service": "کارِ systemd: هشدارها و یادآوری‌های nm_insight (هر دو تا مالک روشن نکند خاموش‌اند).",
