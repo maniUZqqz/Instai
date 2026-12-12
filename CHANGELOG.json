@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.26.0",
+    "date": "2026-12-12",
+    "title": {
+      "fa": "لحن و احساسِ صدا (۱۴ حالت) و «هویتِ کانال» با محافظِ انحراف و نمرهٔ ثبات",
+      "en": "Voice tone and emotion (14 tones) and a versioned «channel identity» with a drift guard and a consistency score"
+    },
+    "items": [
+      {
+        "fa": "لحن و احساسِ صدا: هر صدایی در InstAI (روایت و صدای شخصیت‌ها) حالت می‌گیرد: ۱۴ حالت (مثلاً شاد، آرام، هیجان‌زده، غمگین) با شدت، سرعت و زیروبمی. پیش‌فرضِ کانال در «تنظیمات صدا»، پیش‌فرضِ هر شخصیت در «صداها» و جایگزینِ هر نما در استوری‌بورد؛ دکمهٔ «ساختنِ نمونه» پیش از ساختنِ قسمت می‌گذارد بشنوید. قسمت‌هایی که پیش‌تر ساخته شده‌اند و کانال‌هایی که لحنی نگذاشته‌اند عیناً مثلِ قبل کار می‌کنند و صدای هیچ قسمتِ ساخته‌شده‌ای عوض نمی‌شود.",
+        "en": "Voice tone and emotion: every InstAI voice (narration and character voices) now takes a mood: 14 tones (for example happy, calm, excited, sad) with intensity, speed and pitch. A channel default in «Voice settings», a default per character in «Voices» and an override per shot in the storyboard; a «Make a sample» button lets you listen before the episode is made. Episodes made before, and channels that set no tone, behave exactly as they did, and no finished episode changes its voice."
+      },
+      {
+        "fa": "صادقانه دربارهٔ موتورِ صدا: MOSS-TTS حالتِ احساسیِ نام‌دار ندارد و لحن را از نمونهٔ صدای مرجع می‌گیرد؛ پس برای هر احساس می‌شود یک ضبطِ کوتاه گذاشت. اگر نباشد (یا موتورِ دیگری باشد) سرعت، زیروبمی، بلندی، مکث و رنگِ صدا پس از ساخت با ffmpeg اعمال می‌شود، که برای همهٔ موتورها کار می‌کند و روی Edge TTSِ واقعی شنیدنی بودنش اندازه‌گیری شد. شنیدنِ نمونهٔ واقعیِ MOSS هنوز انجام نشده، چون نصبِ آن روی رایانهٔ پردازش تمام نشده است.",
+        "en": "Honest about the voice engine: MOSS-TTS has no named emotion mode and takes the tone from a reference voice sample, so a short recording can be set for each emotion. Without one (or with another engine) speed, pitch, loudness, pauses and voice colour are applied after the synthesis with ffmpeg, which works for every engine and was measured as audible on the real Edge TTS. A real MOSS sample has not been heard yet because its install on the processing computer has not finished."
+      },
+      {
+        "fa": "«هویتِ کانال» (برگهٔ تازه در فضای کار): هدف، زمینه و موضوع‌های ممنوع، مخاطب، ستون‌های محتوا با سهم، سبکِ دیداری و انیمیشن، شخصیت‌ها، لحن، ریتمِ انتشار و فهرستِ «هرگز نکن». نسخه‌دار است (بازگرداندن به نسخهٔ قبل)، و جادوگرِ آن از دادهٔ موجودِ کانال پیشنهاد می‌سازد. همهٔ نقش‌های هوش مصنوعی (ایده، فیلم‌نامه، استوری‌بورد، کپشن و ...) از آن پیروی می‌کنند تا کانال از مسیرش بیرون نرود.",
+        "en": "«Channel identity» (a new tab in the workspace): the goal, the niche and its forbidden topics, the audience, the content pillars with their shares, the visual and animation style, the characters, the tone, the posting rhythm and a «never do» list. It is versioned (restore an older version) and its wizard drafts a proposal from the channel's existing data. Every AI role (idea, script, storyboard, caption and so on) follows it so the channel does not drift."
+      },
+      {
+        "fa": "محافظِ انحراف: پیش از «آماده» یا «تأیید» شدنِ هر قسمت، با هویتِ کانال سنجیده می‌شود و اگر بیرون از زمینه یا خلافِ «هرگز نکن» باشد هشدارِ فارسی با دکمهٔ «اصلاحِ یک‌کلیکی» یا «استثنا» می‌آید. در حالتِ سخت‌گیر فقط «تأیید» بلوکه می‌شود، ساخت هرگز. تطبیق از روی کلیدواژه است نه فهمِ معنا و گزارش همین را می‌گوید. کانالی که هویت ندارد هیچ تغییری نمی‌بیند.",
+        "en": "Drift guard: before an episode becomes «ready» or «approved» it is checked against the channel identity; if it is outside the niche or breaks a «never do» rule, a Persian warning appears with a «one-click fix» or «exception» button. In strict mode only «approve» is blocked, never the making. The match is keyword-based, not by meaning, and the report says so. A channel without an identity sees no change."
+      },
+      {
+        "fa": "فهرستِ صادقانهٔ الگوریتم و نمرهٔ ثبات: یک فهرستِ کارهایی که شناخته‌شده به دیده‌شدن کمک می‌کنند، بدونِ هیچ وعدهٔ ساختگی (هیچ‌کس الگوریتمِ شبکه‌ها را تضمین نمی‌کند). نمرهٔ ثبات می‌گوید پست‌های اخیر چقدر با هویتِ کانال هم‌خوان بوده‌اند.",
+        "en": "An honest algorithm checklist and a consistency score: a list of things known to help being seen, with no made-up guarantee (nobody can guarantee a network's algorithm). The consistency score says how well the recent posts matched the channel identity."
+      },
+      {
+        "fa": "برای توسعه‌دهنده: سه migration تازه (production.0003 لحن‌ها، story.0004 لحنِ نما، chanid.0001 هویت)، بدونِ بستهٔ تازه؛ ffmpeg با فیلترِ rubberband بهتر است ولی لازم نیست. روی سرورِ سبک پیش‌شنوشِ صدا «روی رایانهٔ گرافیکی» می‌ماند و بقیهٔ بخش‌ها کار می‌کنند.",
+        "en": "For developers: three new migrations (production.0003 tones, story.0004 shot tone, chanid.0001 identity) and no new package; ffmpeg with the rubberband filter is better but not required. On the light server the voice preview stays «on the GPU computer» and everything else works."
+      }
+    ]
+  },
+  {
     "version": "0.25.4",
     "date": "2026-12-06",
     "title": {
