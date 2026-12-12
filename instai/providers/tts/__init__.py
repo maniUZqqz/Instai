@@ -106,6 +106,7 @@ class TTSProvider(abc.ABC):
     languages: tuple[str, ...] = ("fa", "en")
     online = False                   # needs the internet
     needs_reference = False          # speaks in the voice of a reference recording
+    accepts_tone = False             # `synthesize(..., tone=...)` takes the engine's own tone parameters (see voicetone/plan.engine_params)
 
     def voices(self, language: str = "fa") -> list[dict]:
         """`[{id, label, gender, language}]` صداهایی که موتور همین حالا می‌تواند بخواند (تلاشِ بهترین؛ هرگز خطا نمی‌دهد).
@@ -124,8 +125,10 @@ class TTSProvider(abc.ABC):
 
     @abc.abstractmethod
     def synthesize(self, text: str, out_path: Path, *, voice: str | None = None, language: str = "fa",
-                   seed: int | None = None, reference: str | None = None) -> TTSResult:
-        """متن را به گفتار تبدیل و در `out_path` می‌نویسد؛ `TTSResult` برمی‌گرداند."""
+                   seed: int | None = None, reference: str | None = None, tone: dict | None = None) -> TTSResult:
+        """متن را به گفتار تبدیل و در `out_path` می‌نویسد؛ `TTSResult` برمی‌گرداند. `tone` (اختیاری): پارامترهای بومیِ لحنِ همین موتور (فقط موتورهای `accepts_tone`).
+
+        Turn text into speech in `out_path`. `tone` (optional): the engine's own tone parameters (only engines with `accepts_tone`)."""
         ...
 
 
@@ -135,6 +138,8 @@ class FakeTTS(TTSProvider):
     Speech-shaped synthetic audio (bursts per word); duration follows the reading speed. Pure Python, no models."""
 
     id, label, resource, licence = "fake", "Fake (آزمایشی)", "cpu", "n/a"
+    accepts_tone = True
+    last_tone: dict | None = None    # what the last call was given (tests read it)
 
     def available(self) -> tuple[bool, str]:
         """همیشه آماده (صدای ساختگی برای آزمون)."""
@@ -144,8 +149,9 @@ class FakeTTS(TTSProvider):
         """یک صدای ساختگی."""
         return [{"id": "fake", "label": "Fake", "gender": "", "language": language}]
 
-    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
-        """بوقِ ساختگی به‌اندازهٔ مدتِ تخمینی می‌نویسد."""
+    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None, tone=None) -> TTSResult:
+        """بوقِ ساختگی به‌اندازهٔ مدتِ تخمینی می‌نویسد؛ `tone` فقط ثبت می‌شود (موتورِ ساختگی لحن ندارد)."""
+        FakeTTS.last_tone = tone
         t0 = time.time()
         rate = 24000
         words = max(1, len(text.split()))
@@ -172,6 +178,7 @@ class PiperTTS(TTSProvider):
     """موتورِ Piper (آفلاین، CPU): فایلِ اجراییِ piper و مدلِ .onnx هر صدا لازم است."""
 
     id, label, resource, licence = "piper", "Piper (آفلاین، CPU)", "cpu", "MIT (engine); each voice has its own licence - see docs/MODELS.md"
+    accepts_tone = True
 
     def __init__(self, voice: str | None = None):
         """صدای پیش‌فرض را از تنظیم `piper_voice` می‌گیرد."""
@@ -223,8 +230,8 @@ class PiperTTS(TTSProvider):
             return False, f"voice {self.voice} is not downloaded (models\\piper)"
         return True, f"{exe} / {self.voice}"
 
-    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
-        """piper را با متن اجرا می‌کند و wav می‌گیرد؛ نبودن یا خطا ⇐ ProviderError با پیام فارسی."""
+    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None, tone=None) -> TTSResult:
+        """piper را با متن اجرا می‌کند و wav می‌گیرد؛ `tone` (length_scale، noise_scale، noise_w) به‌صورتِ پرچمِ خودِ piper می‌رود؛ نبودن یا خطا ⇐ ProviderError با پیام فارسی."""
         voice = voice or self.voice
         ok, detail = self.available() if voice == self.voice else (True, "")
         exe = runtime.find_tool("piper")
@@ -233,7 +240,11 @@ class PiperTTS(TTSProvider):
         out_path.parent.mkdir(parents=True, exist_ok=True)
         t0 = time.time()
         try:
-            p = subprocess.run([exe, "--model", str(self._model(voice)), "--output_file", str(out_path)], input=text.encode("utf-8"),
+            cmd = [exe, "--model", str(self._model(voice)), "--output_file", str(out_path)]
+            for flag in ("length_scale", "noise_scale", "noise_w"):          # Piper's own tone knobs (speed and variation)
+                if tone and tone.get(flag) is not None:
+                    cmd += [f"--{flag}", str(tone[flag])]
+            p = subprocess.run(cmd, input=text.encode("utf-8"),
                                capture_output=True, timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         except (OSError, subprocess.SubprocessError) as e:
             raise ProviderError(f"Piper failed: {e}", fa="Piper نتوانست صدا بسازد.") from e
@@ -251,6 +262,7 @@ class MossTTS(TTSProvider):
     id, label, resource, licence = "moss", "MOSS-TTS + LoRA فارسی (GPU)", "gpu", "Apache-2.0 (per Qasem manifest); verify - docs/MODELS.md"
 
     needs_reference = True
+    accepts_tone = True
 
     def __init__(self, url: str | None = None):
         """آدرسِ سرور را از تنظیم می‌گیرد؛ اگر تنظیم نشده InstAI سرورِ خودش را در لحظهٔ نیاز اجرا می‌کند (`managed`)."""
@@ -291,8 +303,8 @@ class MossTTS(TTSProvider):
                 return str(p)
         return None
 
-    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
-        """متن و صدای مرجع را به سرورِ MOSS می‌فرستد (و در صورتِ نیاز سرور را روشن می‌کند) و wav می‌گیرد؛ بدونِ مرجع ⇐ خطا."""
+    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None, tone=None) -> TTSResult:
+        """متن و صدای مرجع را به سرورِ MOSS می‌فرستد (و `temperature` از `tone` برای تنوعِ لحن) (و در صورتِ نیاز سرور را روشن می‌کند) و wav می‌گیرد؛ بدونِ مرجع ⇐ خطا."""
         ref = reference or (voice[4:] if voice and voice.startswith("ref:") else None) or self.default_reference()
         if not ref:
             raise ProviderError("MOSS-TTS needs a reference voice file", retryable=False, fa="MOSS-TTS یک فایلِ صدای نمونه می‌خواهد؛ در «آزمایشگاه تولید ← صداها» یکی اضافه کنید.")
@@ -303,7 +315,10 @@ class MossTTS(TTSProvider):
             services.MANAGER.ensure_ready("moss")
         t0 = time.time()
         try:
-            r = requests.post(self.url + "/run", json={"text": text, "reference": ref, "seed": seed, "out": str(out_path)}, timeout=900)
+            body = {"text": text, "reference": ref, "seed": seed, "out": str(out_path)}
+            if tone and tone.get("temperature") is not None:
+                body["temperature"] = float(tone["temperature"])         # the server reads it (moss_tts_server.run); an older server ignores it
+            r = requests.post(self.url + "/run", json=body, timeout=900)
             r.raise_for_status()
             j = r.json()
         except requests.RequestException as e:
@@ -353,8 +368,8 @@ class PocketTTS(TTSProvider):
         return [{"id": str(v.get("id")), "label": v.get("name") or str(v.get("id")), "gender": v.get("gender") or "", "language": "fa"}
                 for v in rows if isinstance(v, dict) and v.get("id")]
 
-    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
-        """متن (و صدا/seed) را به دروازه می‌فرستد و wav را می‌گیرد؛ ناپاسخ ⇐ ProviderError."""
+    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None, tone=None) -> TTSResult:
+        """متن (و صدا/seed) را به دروازه می‌فرستد؛ لحن را نمی‌شناسد (`tone` نادیده گرفته می‌شود) و wav را می‌گیرد؛ ناپاسخ ⇐ ProviderError."""
         body = {"text": text}
         if voice:
             body["voice"] = voice
@@ -389,6 +404,7 @@ class EdgeTTS(TTSProvider):
 
     id, label, resource, licence = "edge", "Edge TTS (آنلاین، غیررسمی)", "net", "unofficial online endpoint - not licensed for commercial use"
     online = True
+    accepts_tone = True
 
     def available(self) -> tuple[bool, str]:
         """آماده اگر بستهٔ `edge-tts` نصب است (به اینترنت نیاز دارد)."""
@@ -402,8 +418,8 @@ class EdgeTTS(TTSProvider):
         """صداهای از پیش‌تعریف‌شدهٔ هر زبان (`EDGE_VOICES`)."""
         return [{"id": v, "label": n, "gender": g, "language": language[:2]} for v, n, g in EDGE_VOICES.get(language[:2], [])]
 
-    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None) -> TTSResult:
-        """با edge-tts یک mp3 می‌سازد و با ffmpeg به wav (۲۴ کیلوهرتز، تک‌کاناله) تبدیل می‌کند؛ نبودنِ بسته ⇐ خطای not_ready."""
+    def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None, tone=None) -> TTSResult:
+        """با edge-tts (و rate/pitch/volume از `tone`) یک mp3 می‌سازد و با ffmpeg به wav (۲۴ کیلوهرتز، تک‌کاناله) تبدیل می‌کند؛ نبودنِ بسته ⇐ خطای not_ready."""
         import asyncio
         import shutil
         import tempfile
@@ -419,7 +435,8 @@ class EdgeTTS(TTSProvider):
         mp3 = Path(tempfile.mkdtemp(prefix="edge-")) / "edge.mp3"
         t0 = time.time()
         try:
-            asyncio.run(edge_tts.Communicate(text, voice).save(str(mp3)))
+            extra = {k: tone[k] for k in ("rate", "pitch", "volume") if tone and tone.get(k)}      # Edge's own prosody (SSML rate / pitch / volume)
+            asyncio.run(edge_tts.Communicate(text, voice, **extra).save(str(mp3)))
         except Exception as e:  # noqa: BLE001 - network, endpoint changes, unknown voice
             raise ProviderError(f"Edge TTS failed ({type(e).__name__}: {str(e)[:120]}); it is an unofficial online service", fa="Edge TTS (سرویسِ آنلاینِ غیررسمی) جواب نداد؛ اینترنت را بررسی کنید.") from e
         if not mp3.exists() or mp3.stat().st_size < 64:

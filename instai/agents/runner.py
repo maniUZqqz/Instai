@@ -102,6 +102,9 @@ def call_json(task: str, schema: dict, *, system: str, user: str, meta: dict | N
     برمی‌گرداند و دوباره می‌پرسد (تا سقفِ تلاش)؛ در پایان `AgentResult` یا `AgentError`.
     """
     provider = provider or get_text_provider()
+    brief = (meta or {}).get("identity_brief") if isinstance(meta, dict) else None       # the channel identity (instai/chanid/brief.py): every generator keeps it
+    if isinstance(brief, str) and brief.strip() and "CHANNEL IDENTITY" not in system:
+        system = system.rstrip() + "\n\n" + brief.strip()
     system_full = (system.rstrip() + "\n\nReply with ONLY one JSON object that follows this JSON schema. "
                    "No markdown, no commentary.\nSCHEMA:\n" + json.dumps(schema, ensure_ascii=False, separators=(",", ":")))
     messages = [{"role": "system", "content": system_full}, {"role": "user", "content": user}]

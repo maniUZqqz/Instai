@@ -7,6 +7,8 @@ from __future__ import annotations
 import copy
 from typing import Any
 
+from instai.voicetone import catalog as tone_catalog
+
 KINDS = ["identity", "strategy", "visual", "audio", "production", "publishing"]
 
 DEFAULTS: dict[str, dict[str, Any]] = {
@@ -24,7 +26,11 @@ DEFAULTS: dict[str, dict[str, Any]] = {
               "music_volume_db": -22, "sfx_enabled": False,
               # -14 LUFS is what YouTube, Shorts, Reels and TikTok play at (new pages); pages saved before 0.16 keep the -16 they were saved with
               # (pages/migrations/0004). After the render the FILE is measured and corrected to within 0.8 LU unless `loudness_settle` is off.
-              "target_lufs": -14, "loudness_settle": True},
+              "target_lufs": -14, "loudness_settle": True,
+              # the channel's default voice tone (voicetone/catalog.py): {emotion, intensity 0..1, speed, pitch (semitones), volume_db}; a character, a script line or a shot may override it
+              "tone": dict(tone_catalog.DEFAULT_TONE),
+              # off by default so a channel that already has episodes is not suddenly re-voiced: when on, the emotion word a script line carries («هیجان»، «tense») sets that line's tone
+              "tone_from_script": False},
     "production": {"preset": "balanced", "episodes_per_series": 5, "episode_length_sec": 45, "preview_default": True,
                    "allowed_techniques": ["still_kenburns", "parallax_25d"], "max_gpu_minutes_per_episode": 60, "fps": 30,
                    "preview_height": 640, "final_height": 1920,
@@ -109,6 +115,8 @@ def normalize(kind: str, data: dict | None) -> dict:
             v = {**d, **{kk: vv for kk, vv in v.items() if kk in d}}
         if (kind, k) == ("production", "llm"):
             v = normalize_llm(v)
+        if (kind, k) == ("audio", "tone"):
+            v = tone_catalog.normalize_tone(v)
         if (kind, k) == ("visual", "caption_style"):
             from instai.render import captions
 

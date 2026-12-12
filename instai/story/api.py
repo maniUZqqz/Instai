@@ -63,7 +63,7 @@ def shot_dict(s: Shot) -> dict:
     est = costs.shot_estimate(s.technique, s.duration_sec)
     return {"id": s.pk, "scene": s.scene_id, "index": s.index, "description": s.description, "image_prompt": s.image_prompt,
             "negative_prompt": s.negative_prompt, "technique": s.technique, "camera": s.camera, "duration_sec": s.duration_sec,
-            "narration": s.narration, "speaker": s.speaker, "sfx": s.sfx, "transition": s.transition, "seed": s.seed,
+            "narration": s.narration, "speaker": s.speaker, "tone": s.tone or {}, "sfx": s.sfx, "transition": s.transition, "seed": s.seed,
             "approved": s.approved, "status": s.status, "last_error": s.last_error, "estimate": est,
             "keyframe": {"id": kf.pk, "url": kf.url, "approved": kf.approved, "provenance": kf.provenance} if kf else None,
             "narration_asset": {"id": nar.pk, "url": nar.url, "duration_sec": nar.duration_sec} if nar else None,

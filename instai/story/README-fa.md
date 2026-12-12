@@ -7,6 +7,7 @@
 ## فایل‌های اصلی
 
 - `models.py`؛ `services.py`: تنها جایِ نوشتنِ خروجیِ عامل‌ها؛ `states.py`: ماشینِ وضعیت؛ `costs.py`: برآوردِ زمان؛ `api.py`.
+- `Shot.tone`: جایگزینِ لحنِ همان نما (`services.update_shot`)؛ `services._guard` دروازهٔ «هویتِ کانال» را در آماده‌شدن و تأیید صدا می‌زند (`instai/chanid/guard.py`).
 
 ## اگر خواستید عوض کنید
 

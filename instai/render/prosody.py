@@ -1,0 +1,327 @@
+"""پس‌پردازشِ آهنگِ گفتار (پروزودی): سرعت، زیروبمیِ صدا، بلندی، تعادلِ زیروبم (EQ)، تراکمِ دینامیک و کشیدنِ مکث‌ها روی یک فایلِ wav. وقتی موتورِ صدا خودش حالتِ احساسی ندارد (یا فقط بخشی از آن را بومی انجام می‌دهد) این ماژول بقیه را انجام می‌دهد؛ یعنی «راهِ پشتیبان» برای همهٔ موتورها. فراخوان: `instai/voicetone/speak.py`؛ ورودی `plan` را `voicetone.plan` می‌سازد.
+
+Prosody post-processing: speed, pitch, loudness, tone (EQ), dynamics and pause stretching on a wav file. It is the fallback that works with ANY speech engine: what an engine
+cannot do natively is done here. Pure numpy for the pauses; ffmpeg (rubberband when the build has it, else asetrate + atempo) for the rest. Nothing is invented:
+`process` returns exactly which changes it applied, and `analyze` measures a file (duration, level, pitch, silence) so a test or the QC report can check the effect.
+
+plan keys (all optional; a missing key = no change):
+  tempo        speed factor of the speech (1.0 = same; 1.1 = 10 % faster), 0.5 .. 2.0
+  pitch_st     pitch shift in semitones, -8 .. +8 (the voice keeps its character: formants are preserved when rubberband is there)
+  gain_db      loudness change in dB, -18 .. +10
+  pause_scale  multiplier of the silences INSIDE the speech (0.5 .. 2.0); the head and tail are left alone
+  bass_db / treble_db / presence_db   tone: +-dB at 200 Hz / 4.5 kHz / 3 kHz
+  squeeze      dynamics compression amount 0 .. 1
+  highpass_hz  cut below this frequency (a close, whispery sound), 0 = off
+"""
+from __future__ import annotations
+
+import math
+import re
+import shutil
+import subprocess
+import tempfile
+import wave
+from pathlib import Path
+
+import numpy as np
+
+from instai.core import runtime
+from instai.render import ffmpeg
+
+LIMITS = {"tempo": (0.5, 2.0), "pitch_st": (-8.0, 8.0), "gain_db": (-18.0, 10.0), "pause_scale": (0.5, 2.0), "bass_db": (-10.0, 10.0),
+          "treble_db": (-10.0, 10.0), "presence_db": (-10.0, 10.0), "squeeze": (0.0, 1.0), "highpass_hz": (0.0, 400.0)}
+SILENCE_MIN_SEC = 0.16        # a quiet run shorter than this is a breath between syllables, not a pause
+SILENCE_KEEP_SEC = 0.04       # kept untouched at both ends of a stretched pause so words never get clipped
+_FILTER_CACHE: dict[str, bool] = {}
+
+
+def clamp_plan(plan: dict | None) -> dict:
+    """`plan` را در بازه‌های مجاز می‌گذارد و کلیدهای ناشناخته را می‌اندازد (همیشه امن برای ffmpeg).
+
+    Clamp a plan into the allowed ranges and drop unknown keys."""
+    out: dict = {}
+    for k, (lo, hi) in LIMITS.items():
+        v = (plan or {}).get(k)
+        if v is None:
+            continue
+        try:
+            out[k] = max(lo, min(hi, float(v)))
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
+def is_noop(plan: dict) -> bool:
+    """True اگر هیچ تغییرِ شنیدنی در برنامه نیست (همهٔ مقدارها خنثی‌اند).
+
+    True when the plan changes nothing audible."""
+    neutral = {"tempo": 1.0, "pitch_st": 0.0, "gain_db": 0.0, "pause_scale": 1.0, "bass_db": 0.0, "treble_db": 0.0, "presence_db": 0.0,
+               "squeeze": 0.0, "highpass_hz": 0.0}
+    tol = {"tempo": 0.005, "pitch_st": 0.05, "gain_db": 0.1, "pause_scale": 0.02, "bass_db": 0.1, "treble_db": 0.1, "presence_db": 0.1,
+           "squeeze": 0.03, "highpass_hz": 1.0}
+    return all(abs(plan.get(k, n) - n) <= tol[k] for k, n in neutral.items())
+
+
+def has_rubberband() -> bool:
+    """آیا ffmpegِ این رایانه فیلترِ rubberband (تغییرِ زیروبمی با حفظِ شخصیتِ صدا) دارد؟ (برای هر مسیر یک بار کش می‌شود)
+
+    Does this ffmpeg build have the rubberband filter? Cached per ffmpeg path."""
+    exe = runtime.ffmpeg_info().get("ffmpeg") or ""
+    if not exe:
+        return False
+    if exe not in _FILTER_CACHE:
+        try:
+            out = subprocess.run([exe, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=15,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            _FILTER_CACHE[exe] = bool(re.search(r"\brubberband\b", out))
+        except (OSError, subprocess.SubprocessError):
+            _FILTER_CACHE[exe] = False
+    return _FILTER_CACHE[exe]
+
+
+# ------------------------------------------------------------------ wav in / out (numpy)
+
+def read_wav(path: Path) -> tuple[np.ndarray, int]:
+    """یک wav (۱۶ بیتی) را به آرایهٔ تک‌کانالهٔ float32 در بازهٔ -1..1 و نرخِ نمونه می‌خواند.
+
+    Read a 16-bit wav into a mono float32 array (-1..1) and its sample rate."""
+    with wave.open(str(path), "rb") as w:
+        n, ch, sw, sr = w.getnframes(), w.getnchannels(), w.getsampwidth(), w.getframerate()
+        raw = w.readframes(n)
+    if sw != 2:
+        raise ValueError("only 16-bit PCM wav is supported here")
+    data = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+    if ch > 1:
+        data = data.reshape(-1, ch).mean(axis=1)
+    return data, sr
+
+
+def write_wav(path: Path, data: np.ndarray, sr: int) -> None:
+    """آرایهٔ float32 را به wav ۱۶ بیتیِ تک‌کانال می‌نویسد.
+
+    Write a float32 array as a mono 16-bit wav."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pcm = (np.clip(data, -1.0, 1.0) * 32767.0).astype("<i2")
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes(pcm.tobytes())
+
+
+def _frame_db(data: np.ndarray, sr: int, hop_sec: float = 0.01) -> np.ndarray:
+    """انرژیِ هر قابِ ۱۰ میلی‌ثانیه‌ای بر حسبِ dBFS (برای پیدا کردنِ سکوت‌ها)."""
+    hop = max(1, int(sr * hop_sec))
+    n = len(data) // hop
+    if n == 0:
+        return np.array([-120.0])
+    frames = data[: n * hop].reshape(n, hop)
+    rms = np.sqrt((frames ** 2).mean(axis=1) + 1e-12)
+    return 20.0 * np.log10(rms)
+
+
+def silent_runs(data: np.ndarray, sr: int, *, min_sec: float = SILENCE_MIN_SEC) -> list[tuple[int, int]]:
+    """بازه‌های (شروع، پایان) بر حسبِ نمونه برای سکوت‌های طولانی‌تر از `min_sec`؛ آستانه نسبت به بلندترین بخشِ گفتار است.
+
+    (start, end) sample ranges of quiet runs longer than `min_sec`; the threshold follows the loud part of the speech, so a quiet recording works too."""
+    db = _frame_db(data, sr)
+    if len(db) < 3:
+        return []
+    loud = float(np.percentile(db, 95))
+    thr = max(-60.0, loud - 32.0)
+    quiet = db < thr
+    hop = max(1, int(sr * 0.01))
+    runs, start = [], None
+    for i, q in enumerate(quiet):
+        if q and start is None:
+            start = i
+        if (not q or i == len(quiet) - 1) and start is not None:
+            end = i + (1 if q else 0)
+            if (end - start) * hop / sr >= min_sec:
+                runs.append((start * hop, end * hop))
+            start = None
+    return runs
+
+
+def stretch_pauses(data: np.ndarray, sr: int, scale: float) -> tuple[np.ndarray, int]:
+    """سکوت‌های «میانِ» گفتار را `scale` برابر می‌کند (سرِ فایل و ته‌اش دست نمی‌خورد). برمی‌گرداند: (صدای تازه، تعدادِ مکثِ تغییرکرده).
+
+    Scale the silences INSIDE the speech by `scale` (the head and tail are untouched). Returns (new audio, number of pauses changed)."""
+    lo, hi = LIMITS["pause_scale"]
+    scale = max(lo, min(hi, scale))
+    if abs(scale - 1.0) < 0.02 or len(data) < sr * 0.5:
+        return data, 0
+    runs = [r for r in silent_runs(data, sr) if r[0] > sr * 0.05 and r[1] < len(data) - sr * 0.05]
+    if not runs:
+        return data, 0
+    keep = int(sr * SILENCE_KEEP_SEC)
+    parts, pos, changed = [], 0, 0
+    for a, b in runs:
+        inner_a, inner_b = a + keep, b - keep
+        if inner_b - inner_a < int(sr * 0.04):
+            continue
+        parts.append(data[pos:inner_a])
+        inner = data[inner_a:inner_b]
+        new_len = int(len(inner) * scale)
+        if new_len >= len(inner):
+            parts.append(np.concatenate([inner, np.zeros(new_len - len(inner), dtype=np.float32)]))
+        else:
+            half = new_len // 2
+            parts.append(np.concatenate([inner[:half], inner[len(inner) - (new_len - half):]]))
+        pos = inner_b
+        changed += 1
+    parts.append(data[pos:])
+    return np.concatenate(parts).astype(np.float32), changed
+
+
+# ------------------------------------------------------------------ measuring
+
+def estimate_f0(data: np.ndarray, sr: int, lo: float = 70.0, hi: float = 400.0) -> float | None:
+    """زیروبمیِ پایهٔ تقریبی (هرتز) با خودهمبستگیِ بلندترین بخش؛ برای آزمون و گزارش (نه برای تشخیصِ دقیقِ آواشناسی).
+
+    A rough fundamental frequency (Hz) by autocorrelation of the loudest stretch; for tests and the report, not for precise phonetics."""
+    if len(data) < sr // 10:
+        return None
+    win = int(sr * 0.08)
+    hop = win // 2
+    best, best_e = None, 0.0
+    for s in range(0, len(data) - win, hop):
+        seg = data[s:s + win]
+        e = float((seg ** 2).mean())
+        if e > best_e:
+            best, best_e = seg, e
+    if best is None or best_e < 1e-6:
+        return None
+    seg = best - best.mean()
+    ac = np.correlate(seg, seg, mode="full")[len(seg) - 1:]
+    lo_i, hi_i = int(sr / hi), min(int(sr / lo), len(ac) - 1)
+    if hi_i <= lo_i:
+        return None
+    lag = lo_i + int(np.argmax(ac[lo_i:hi_i]))
+    return round(sr / lag, 1) if lag else None
+
+
+def analyze(path: Path) -> dict:
+    """`{seconds, rms_db, peak_db, f0_hz, pause_sec, pauses}` اندازهٔ یک فایلِ wav (برای بررسیِ اثرِ تغییر).
+
+    Measure a wav: duration, level, rough pitch and the silence inside it."""
+    data, sr = read_wav(path)
+    runs = silent_runs(data, sr)
+    rms = float(np.sqrt((data ** 2).mean() + 1e-12))
+    return {"seconds": round(len(data) / sr, 3), "rms_db": round(20 * math.log10(rms), 2), "peak_db": round(20 * math.log10(float(np.abs(data).max()) + 1e-9), 2),
+            "f0_hz": estimate_f0(data, sr), "pause_sec": round(sum(b - a for a, b in runs) / sr, 3), "pauses": len(runs), "sample_rate": sr}
+
+
+# ------------------------------------------------------------------ the ffmpeg chain
+
+def build_filters(plan: dict, sample_rate: int, *, rubberband: bool | None = None) -> tuple[list[str], dict]:
+    """زنجیرهٔ فیلترِ ffmpeg و فهرستِ «چه چیزی اعمال شد». ترتیب: برش‌ زیر ⇐ زیروبمی/سرعت ⇐ تعادلِ زیروبم ⇐ تراکم ⇐ بلندی ⇐ محدودکننده.
+
+    The ffmpeg filter chain and a dict of what it applies. Order: high-pass, pitch/tempo, tone, compression, loudness, limiter."""
+    rb = has_rubberband() if rubberband is None else rubberband
+    f: list[str] = []
+    applied: dict = {}
+    if plan.get("highpass_hz", 0) >= 20:
+        f.append(f"highpass=f={plan['highpass_hz']:.0f}")
+        applied["highpass_hz"] = round(plan["highpass_hz"])
+    tempo, pitch = plan.get("tempo", 1.0), plan.get("pitch_st", 0.0)
+    ratio = 2.0 ** (pitch / 12.0)
+    if abs(pitch) >= 0.05 or abs(tempo - 1.0) >= 0.005:
+        if rb:
+            f.append(f"rubberband=tempo={tempo:.4f}:pitch={ratio:.5f}:formant=preserved:pitchq=quality:transients=smooth")
+        else:
+            eff = tempo / ratio                                  # asetrate speeds the audio up by `ratio`; atempo takes that back and adds the wanted tempo
+            chain = []
+            if abs(pitch) >= 0.05:
+                chain += [f"asetrate={sample_rate * ratio:.1f}", f"aresample={sample_rate}"]
+            while eff > 2.0:
+                chain.append("atempo=2.0")
+                eff /= 2.0
+            while eff < 0.5:
+                chain.append("atempo=0.5")
+                eff /= 0.5
+            if abs(eff - 1.0) >= 0.002:
+                chain.append(f"atempo={eff:.5f}")
+            f += chain
+        if abs(tempo - 1.0) >= 0.005:
+            applied["tempo"] = round(tempo, 3)
+        if abs(pitch) >= 0.05:
+            applied["pitch_st"] = round(pitch, 2)
+        applied["pitch_method"] = "rubberband" if rb else "asetrate"
+    if abs(plan.get("bass_db", 0)) >= 0.1:
+        f.append(f"bass=g={plan['bass_db']:.2f}:f=200")
+        applied["bass_db"] = round(plan["bass_db"], 2)
+    if abs(plan.get("treble_db", 0)) >= 0.1:
+        f.append(f"treble=g={plan['treble_db']:.2f}:f=4500")
+        applied["treble_db"] = round(plan["treble_db"], 2)
+    if abs(plan.get("presence_db", 0)) >= 0.1:
+        f.append(f"equalizer=f=3000:t=q:w=1:g={plan['presence_db']:.2f}")
+        applied["presence_db"] = round(plan["presence_db"], 2)
+    sq = plan.get("squeeze", 0.0)
+    if sq >= 0.05:
+        f.append(f"acompressor=threshold=-20dB:ratio={1.5 + 3.5 * sq:.2f}:attack=15:release=140:makeup={1 + 3 * sq:.2f}")
+        applied["squeeze"] = round(sq, 2)
+    if abs(plan.get("gain_db", 0)) >= 0.1:
+        f.append(f"volume={plan['gain_db']:.2f}dB")
+        applied["gain_db"] = round(plan["gain_db"], 2)
+    if f:
+        f.append("alimiter=limit=0.97:level=0")
+    return f, applied
+
+
+def process(src: Path, dst: Path, plan: dict | None) -> dict:
+    """`src` را با `plan` پردازش و در `dst` می‌نویسد؛ برمی‌گرداند `{applied, skipped, seconds_before, seconds_after}`.
+
+    ffmpeg نبود یا شکست خورد ⇐ مکث‌ها (numpy) همچنان اعمال می‌شود و بقیه در `skipped` با دلیل می‌آید؛ هرگز استثنا نمی‌دهد و `dst` همیشه ساخته می‌شود.
+
+    Process `src` with `plan` into `dst`. When ffmpeg is missing or fails the pauses (numpy) are still applied and the rest is listed in `skipped` with the reason;
+    it never raises and `dst` always exists afterwards (a plain copy at worst)."""
+    plan = clamp_plan(plan)
+    src, dst = Path(src), Path(dst)
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    out = {"applied": {}, "skipped": {}, "seconds_before": None, "seconds_after": None}
+    try:
+        data, sr = read_wav(src)
+    except Exception as e:  # noqa: BLE001 - an unreadable file is returned untouched
+        if Path(src) != dst:
+            shutil.copyfile(src, dst)
+        out["skipped"]["all"] = f"unreadable wav: {type(e).__name__}"
+        return out
+    out["seconds_before"] = round(len(data) / sr, 3)
+    if is_noop(plan):
+        if src != dst:
+            shutil.copyfile(src, dst)
+        out["seconds_after"] = out["seconds_before"]
+        return out
+    work = Path(tempfile.mkdtemp(prefix="prosody-"))
+    try:
+        stage = data
+        n_pauses = 0
+        if abs(plan.get("pause_scale", 1.0) - 1.0) >= 0.02:
+            stage, n_pauses = stretch_pauses(data, sr, plan["pause_scale"])
+            if n_pauses:
+                out["applied"]["pause_scale"] = round(plan["pause_scale"], 2)
+                out["applied"]["pauses_changed"] = n_pauses
+            else:
+                out["skipped"]["pause_scale"] = "no pause in this line"
+        mid = work / "mid.wav"
+        write_wav(mid, stage, sr)
+        filters, applied = build_filters(plan, sr)
+        if not filters:
+            shutil.copyfile(mid, dst)
+        else:
+            try:
+                ffmpeg.run(["-i", str(mid), "-af", ",".join(filters), "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(dst)])
+                out["applied"].update(applied)
+            except (ffmpeg.FFmpegError, OSError, subprocess.SubprocessError) as e:
+                shutil.copyfile(mid, dst)
+                for k in applied:
+                    out["skipped"][k] = "ffmpeg: " + str(e)[:120]
+        try:
+            d2, sr2 = read_wav(dst)
+            out["seconds_after"] = round(len(d2) / sr2, 3)
+        except Exception:  # noqa: BLE001
+            out["seconds_after"] = None
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+    return out

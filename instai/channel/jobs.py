@@ -34,6 +34,9 @@ def season(ctx):
             "characters": [{"name": c["name"], "role": c["role"], "marker": c.get("marker", ""), "catchphrase": c.get("catchphrase", "")} for c in ch.cast],
             "genre_notes": {"genre": ch.genre, "summary": g["summary_en"], "beats": conventions.beat_plan(ch.genre, ch.runtime_sec), "conventions": [c["en"] for c in conventions.CONVENTIONS][:8]},
             "instruction": ctx.payload.get("instruction", "")}
+    from instai.chanid import brief
+
+    brief.attach(meta, series.page)
     ctx.progress(0.2, "planning")
     fallback = False
     try:

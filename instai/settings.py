@@ -84,6 +84,7 @@ INSTALLED_APPS = [
     "instai.publishing",
     "instai.production",
     "instai.identity",
+    "instai.chanid",
     "instai.choice",
     "instai.channel",
     "instai.covers",

@@ -269,7 +269,7 @@ def context(key: str, series, ep, language: str, instruction: str = "") -> dict:
     meta = {"language": language, "format": page.format, "series_title": series.title, "title": series.title, "premise": series.premise, "page_name": page.name,
             "instruction": instruction, "characters": [{"name": c.name, "role": c.role, "appearance": c.appearance, "personality": c.personality} for c in page.characters.all()][:8]}
     try:
-        meta.update({k: v for k, v in series_meta(series).items() if k in ("audience", "tone", "memory", "idea", "content_rules")})
+        meta.update({k: v for k, v in series_meta(series).items() if k in ("audience", "tone", "memory", "idea", "content_rules", "identity_brief")})
     except Exception:  # noqa: BLE001 - context is best-effort
         pass
     lk = library.look_of(page, series)

@@ -215,8 +215,12 @@ def plan_publication(page, ep: Episode, now: datetime) -> list[dict]:
     taken = list(Publication.objects.filter(episode__series__page=page, status="scheduled", scheduled_at__isnull=False).values_list("scheduled_at", flat=True))
     after = max([now] + taken) if taken else now
     slot = scheduling.publication_slots(prof["per_week"], prof["days"], prof["time"], after, 1, cfg.utc_offset_minutes)[0]
-    pub = Publication.objects.filter(episode=ep).exclude(status="published").first() or Publication.objects.create(
-        episode=ep, target=page.targets.first(), caption=ep.title, hashtags=prof["hashtags"])
+    from instai.chanid import service as identity
+
+    pub = Publication.objects.filter(episode=ep).exclude(status="published").first()
+    if pub is None:
+        text, tags = identity.publication_defaults(page, ep)             # the channel identity shapes the default caption and hashtags (nothing changes without one)
+        pub = Publication.objects.create(episode=ep, target=page.targets.first(), caption=text, hashtags=tags)
     pub.scheduled_at, pub.status = slot, "scheduled"
     pub.save(update_fields=["scheduled_at", "status", "updated_at"])
     services.transition(ep, states.SCHEDULED, actor="system", reason="automatic: publication slot")

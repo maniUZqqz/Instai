@@ -21,6 +21,7 @@ import { CharactersTab } from './pages/workspace/CharactersTab'
 import PublishingCentre, { PublishingTab } from './pages/workspace/Publishing'
 import CoversPage from './covers/CoversPage'
 import { ProfilesTab } from './pages/workspace/ProfilesTab'
+import { IdentityTab } from './pages/workspace/IdentityTab'
 import { EpisodesTab, HistoryTab, Overview, SeriesTab, Workspace } from './pages/workspace/Workspace'
 import { labRoutes } from './lab/routes'
 import ChoiceEditor, { ChoiceListTab } from './pipeline/Choice'
@@ -61,6 +62,7 @@ export default function App() {
         <Route path="pages/:id" element={<Workspace />}>
           <Route index element={<Overview />} />
           <Route path="settings" element={<ProfilesTab />} />
+          <Route path="identity" element={<IdentityTab />} />
           <Route path="characters" element={<CharactersTab />} />
           <Route path="series" element={<SeriesTab />} />
           <Route path="episodes" element={<EpisodesTab />} />

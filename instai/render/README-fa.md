@@ -8,6 +8,7 @@
 
 - `assemble.py`، `camera.py`، `ffmpeg.py`؛ `captions.py`، `subtitles.py`، `srt.py`؛ `loudness.py`، `audioqc.py`، `qc.py`، `delivery.py`.
 - `puppet/`: عروسکِ دوبعدی؛ `stick/`: کیتِ آدمک چوبی؛ `fa_text.py`: متنِ فارسی با Pillow.
+- `prosody.py`: پس‌پردازشِ آهنگِ گفتار (سرعت، زیروبمی، بلندی، تعادلِ زیروبم، مکث) روی wav؛ راهِ پشتیبانِ لحنِ صدا برای هر موتور؛ `analyze` اثرش را می‌سنجد.
 
 ## اگر خواستید عوض کنید
 

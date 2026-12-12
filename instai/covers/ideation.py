@@ -96,7 +96,10 @@ def _default_ask(page, ctx: hooks.Ctx, fmt_title: str, styles: list[str], count:
     system, user = _prompt(ctx, fmt_title, styles, count)
     try:
         provider = llm.resolve(page, TASK)
-        res = call_json(TASK, SCHEMA, system=system, user=user, meta={"language": ctx.lang, "ctx": ctx.__dict__ | {"characters": list(ctx.characters)}, "count": count},
+        from instai.chanid import brief
+
+        res = call_json(TASK, SCHEMA, system=system, user=user,
+                        meta=brief.attach({"language": ctx.lang, "ctx": ctx.__dict__ | {"characters": list(ctx.characters)}, "count": count}, page),
                         provider=provider, max_attempts=2, temperature=0.7, max_tokens=2500)
     except (ProviderError, AgentError) as exc:
         fa, en = _reason(exc)

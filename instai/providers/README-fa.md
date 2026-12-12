@@ -9,6 +9,7 @@
 - `base.py`: `TextProvider`، `ProviderError`؛ `registry.py`: ارائه‌دهندهٔ فعال؛ `ollama.py`، `openai_compat.py`، `fake.py`.
 - `comfy/`: مشتری، راه‌انداز، گردش‌کارهای نسخه‌دار (`workflows.py` + `templates/`).
 - `tts/`: موتورهای گفتار (MOSS، Piper، Pocket، Edge)؛ `audio/`: افکت و موسیقی و سرویس‌های صدا.
+- `tts/__init__.py`: هر آداپتورِ گفتار `synthesize(..., tone=)` را می‌پذیرد؛ فقط موتورهای `accepts_tone` پارامترهای بومیِ لحن (Piper: length_scale/noise، Edge: rate/pitch/volume، MOSS: temperature) را می‌گیرند.
 
 ## اگر خواستید عوض کنید
 

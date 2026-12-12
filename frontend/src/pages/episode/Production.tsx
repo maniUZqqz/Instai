@@ -11,6 +11,7 @@ import { useI18n } from '../../i18n'
 import { Icon } from '../../components/Icon'
 import { VideoPlayer, topVideo } from './Player'
 import { CaptionsCard } from './CaptionsCard'
+import { IdentityGuardCard } from '../../components/IdentityGuardCard'
 
 /** True اگر کارِ تولید فعال است. */
 const isActive = (j: Job) => j.status === 'queued' || j.status === 'running'
@@ -131,6 +132,7 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
       <VideoCard ep={ep} />
 
       <CaptionsCard ep={ep} locked={locked} onChanged={onChanged} />
+      <IdentityGuardCard episodeId={ep.id} onChanged={onChanged} />
 
       <Card title={t('prod.make_title')}>
         <div className="stack">

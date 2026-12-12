@@ -275,6 +275,8 @@ export interface Shot {
   duration_sec: number
   narration: string
   speaker: string
+  /** this shot's voice-tone override (partial; {} = inherit from the character / script / channel) */
+  tone?: { emotion?: string; intensity?: number; speed?: number; pitch?: number; volume_db?: number }
   sfx: string
   transition: string
   seed: number | null

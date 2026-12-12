@@ -50,11 +50,34 @@ def voice_preview(ctx):
     tmp = Path(tempfile.mkdtemp(prefix="vp-", dir=settings.MEDIA_ROOT)) / "preview.wav"
     ctx.progress(0.2, "speaking")
     voice = {"voice": p.get("voice") or voices.default_voice(tts.id, lang), "reference": ref_path}
-    res = pipeline._speak(ctx, tts, p["text"], tmp, voice, lang, 1)
-    a = asset_storage.register(tmp, f"previews/voice-{ctx.job.pk}.wav", kind="audio", role="other",
-                               provenance={"purpose": "voice_preview", "engine": res.engine, "voice": res.voice, "licence": res.licence})
+    from instai.pages.models import Character, ContentPage
+    from instai.voicetone import resolve as tone_resolve
+    from instai.voicetone import speak as tone_speak
+
+    tone_ctx = None
+    if "tone" in p:                                # a tone preview: the explicit values on top of the channel / character defaults
+        page = ContentPage.objects.filter(pk=p.get("page_id")).first() if p.get("page_id") else None
+        char = Character.objects.filter(pk=p.get("character_id")).first() if p.get("character_id") else None
+        page = page or (char.page if char else None)
+        if page is not None:
+            tone_ctx = tone_resolve.for_page(page, char, lang, override=p["tone"])
+        else:                                      # no channel: only what was sent
+            from instai.voicetone import catalog, plan as tone_plan
+
+            t = catalog.merge(p["tone"])
+            tone_ctx = {"tone": t, "sources": {k: "manual" for k in t}, "plan": tone_plan.build_plan(t), "clips": {}}
+        if p.get("reference_id"):                            # the clips of the reference being tried, else those of the character's own cast
+            tone_ctx["clips"] = tone_resolve.clips_of(ref)
+        elif char is not None:
+            tone_ctx["clips"] = tone_resolve.emotion_clips(char, lang)
+    res = tone_speak.speak_line(ctx, tts, p["text"], tmp, voice, lang, 1, tone_ctx)
+    prov = {"purpose": "voice_preview", "engine": res.engine, "voice": res.voice, "licence": res.licence}
+    if getattr(res, "tone", None) and (res.tone.get("applied") or res.tone.get("reference") or res.tone.get("native")):
+        prov["tone"] = res.tone
+    a = asset_storage.register(tmp, f"previews/voice-{ctx.job.pk}.wav", kind="audio", role="other", provenance=prov)
     pipeline._cleanup(tmp.parent)
-    return {"asset_id": a.pk, "url": a.url, "engine": res.engine, "licence": res.licence, "seconds": round(res.seconds, 2)}
+    return {"asset_id": a.pk, "url": a.url, "engine": res.engine, "licence": res.licence, "seconds": round(res.seconds, 2),
+            "tone": getattr(res, "tone", None)}
 
 
 # further handlers register themselves from their own modules (imported by handlers/__init__)

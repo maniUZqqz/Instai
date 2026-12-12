@@ -159,6 +159,7 @@ class Shot(models.Model):
     sfx = models.CharField(max_length=300, blank=True, default="")
     transition = models.CharField(max_length=20, blank=True, default="cut")
     seed = models.BigIntegerField(null=True, blank=True)
+    tone = models.JSONField(default=dict, blank=True)     # this shot's voice-tone override (partial: {emotion?, intensity?, speed?, pitch?, volume_db?}); {} = inherit (voicetone)
     est_gpu_seconds = models.FloatField(default=0)
     approved = models.BooleanField(default=False)
     status = models.CharField(max_length=12, default="draft")  # draft | ready | generating | done | failed
