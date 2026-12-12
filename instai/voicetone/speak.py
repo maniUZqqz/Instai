@@ -54,7 +54,8 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
         res = pipeline._speak(ctx, tts, tone_for_text(text, plan.emotion), raw, v, lang, seed, tone=params or None)
         device = getattr(res, "device", "local")
         info = prosody.process(raw, out, post)
-        res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds))
+        retimed = bool({"tempo", "pause_scale"} & set(info["applied"]))       # the audio was stretched: word times the engine reported would be wrong now (captions then estimate from the real length)
+        res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds), words=[] if retimed else res.words)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res.device = device

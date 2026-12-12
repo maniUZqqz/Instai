@@ -48,6 +48,22 @@ interface Algo { disclaimer_fa: string; disclaimer_en: string; items: AlgoItem[]
 interface VersionRow { version: number; note: string; actor: string; created_at: string; current: boolean }
 interface ToneCat { emotions: { key: string; fa: string; en: string }[] }
 
+/**
+ * پیشنهادِ جادوگر را با آنچه همین حالا در فرم هست ادغام می‌کند: هر جا فرم چیزی دارد می‌ماند و فقط جاهای خالی از پیشنهاد پر می‌شوند (متن، فهرست و شیء)؛
+ * وقتی کانال هنوز هویتی ندارد (`fresh`) خودِ پیشنهاد (با عددها و گزینه‌هایش) می‌آید.
+ */
+function mergeEmpty(cur: unknown, prop: unknown, fresh: boolean): unknown {
+  if (fresh) return prop
+  if (Array.isArray(cur)) return cur.length ? cur : prop
+  if (cur && typeof cur === 'object' && prop && typeof prop === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const k of Object.keys(cur as object)) out[k] = mergeEmpty((cur as Record<string, unknown>)[k], (prop as Record<string, unknown>)[k], false)
+    return out
+  }
+  if (typeof cur === 'string') return cur.trim() ? cur : prop
+  return cur
+}
+
 /** برچسبِ فارسی/انگلیسیِ یک گزینه. */
 const lab = (o: Opt, lang: string) => (lang === 'en' ? o.en : o.fa)
 /** لحنِ نوار (رنگ) از روی نمره. */
@@ -83,7 +99,7 @@ export function IdentityTab() {
   const wizard = () => act.run(async () => setProposal(await api.post<Proposal>(`/pages/${page.id}/identity/wizard`, {})))
   /** پیشنهادِ جادوگر را به پیش‌نویس می‌آورد (ذخیره نمی‌شود تا خودتان بخواهید). */
   const adopt = () => {
-    if (proposal) setDraft(proposal.data)
+    if (proposal) setDraft((d) => (d ? (mergeEmpty(d, proposal.data, !q.data?.exists || !!q.data?.blank) as Identity) : proposal.data))
     setProposal(null)
   }
 

@@ -313,6 +313,32 @@ def test_speak_line_uses_the_reference_clip_of_the_emotion_and_halves_the_post_e
     assert eng3.calls[0]["reference"] == str(tmp_path / "base.wav")
 
 
+def test_word_times_of_the_engine_are_dropped_when_the_audio_was_stretched(tmp_path, ffmpeg_available):
+    """آزمون: اگر موتور زمانِ کلمه‌ها را داده باشد و پس‌پردازش سرعت را عوض کند، زمان‌ها نادرست می‌شود و حذف می‌شوند (زیرنویس از طولِ واقعی تخمین می‌زند)؛ اگر زمان عوض نشده بماند."""
+    from instai.providers.tts import FakeTTS
+    from instai.voicetone import plan as tone_plan
+    from instai.voicetone import speak
+
+    class WithWords(FakeTTS):
+        """موتورِ ساختگی که زمانِ کلمه‌ها را هم می‌دهد."""
+
+        def synthesize(self, *a, **k):
+            """مثلِ FakeTTS ولی با `words`."""
+            r = super().synthesize(*a, **k)
+            r.words = [{"w": "سلام", "s": 0.0, "e": 0.5}]
+            return r
+
+    def run(emotion, intensity):
+        """تابعِ کمکیِ آزمون."""
+        tone, src = tone_plan.level_tones(override={"emotion": emotion, "intensity": intensity})
+        ctx = {"tone": tone, "sources": src, "plan": tone_plan.build_plan(tone), "clips": {}}
+        return speak.speak_line(None, WithWords(), "سلام دنیا", tmp_path / f"{emotion}.wav", {"voice": "fake", "reference": ""}, "fa", 1, ctx)
+
+    assert run("neutral", 0.6).words == [{"w": "سلام", "s": 0.0, "e": 0.5}]
+    assert run("excited", 1.0).words == []
+    assert run("angry", 0.0).words != []                      # intensity 0: nothing was applied, so the times are still right
+
+
 def test_end_punctuation_helper():
     """آزمون: جملهٔ بی‌نشانهٔ پایان بسته به احساس «!» یا «.» می‌گیرد؛ نشانه‌دار دست نمی‌خورد."""
     from instai.voicetone.speak import tone_for_text
@@ -441,6 +467,47 @@ def test_moss_sends_the_sampling_temperature(tmp_path):
         srv.shutdown()
 
 
+def test_moss_speech_goes_to_the_gpu_router_with_the_tone_and_the_emotion_reference(tmp_path, monkeypatch):
+    """آزمون: گفتارِ MOSS از مسیریابِ GPU می‌گذرد؛ پارامترهای بومیِ لحن در `payload["tone"]` و نمونهٔ مرجعِ همان احساس به‌عنوانِ ورودیِ فایل می‌رود؛ نتیجه دوباره به فایلِ خروجی می‌رسد."""
+    from instai.gpu import compute
+    from instai.production import pipeline
+    from instai.voicetone import plan as tone_plan
+    from instai.voicetone import speak
+
+    seen: dict = {}
+
+    class Res:
+        """نتیجهٔ ساختگیِ یک کارِ راه‌دور."""
+
+        seconds, device = 1.0, "node-test"
+        result = {"seconds": 1.0, "voice": "persian-lora", "sample_rate": 24000, "render_seconds": 0.5}
+
+        def file(self, name):
+            """فایلِ صدای راه‌دور."""
+            return speechlike(tmp_path / "remote.wav", seconds=1.0)
+
+        def cleanup(self):
+            """چیزی برای پاک‌کردن نیست."""
+
+    def fake_run_task(ctx, kind, payload, inputs=None):
+        """جایگزینِ `compute.run_task`: آنچه فرستاده شد را ثبت می‌کند."""
+        seen.update(kind=kind, payload=payload, inputs=inputs)
+        return Res()
+
+    monkeypatch.setattr(compute, "run_task", fake_run_task)
+    tts = StubReferenceEngine()
+    tts.resource = "gpu"
+    ref, clip = speechlike(tmp_path / "ref.wav"), speechlike(tmp_path / "clip.wav")
+    out = tmp_path / "o.wav"
+    r = pipeline._speak(None, tts, "سلام", out, {"voice": "", "reference": str(ref)}, "fa", 3, tone={"temperature": 0.9})
+    assert seen["kind"] == "voice.tts" and seen["payload"]["tone"] == {"temperature": 0.9} and seen["payload"]["reference_input"] == "ref.wav" and out.exists() and r.device == "node-test"
+    # the whole path: the clip of the emotion replaces the base reference that travels to the node
+    tone, src = tone_plan.level_tones(override={"emotion": "sad", "intensity": 1.0})
+    ctx = {"tone": tone, "sources": src, "plan": tone_plan.build_plan(tone), "clips": {"sad": {"id": 9, "path": str(clip)}}}
+    speak.speak_line(None, tts, "سلام", tmp_path / "o2.wav", {"voice": "", "reference": str(ref)}, "fa", 3, ctx)
+    assert seen["inputs"]["ref.wav"] == clip and "temperature" in seen["payload"]["tone"]
+
+
 def test_voice_tts_executor_forwards_the_tone(tmp_path, monkeypatch):
     """آزمون: اجراکنندهٔ `voice.tts` (روی رایانهٔ GPU) پارامترهای لحن را به موتور می‌دهد و در نتیجه برمی‌گرداند؛ موتورِ بی‌لحن چیزی نمی‌گیرد."""
     from instai.gpu import executors
@@ -463,6 +530,44 @@ def test_voice_tts_executor_forwards_the_tone(tmp_path, monkeypatch):
     assert r["tone_native"] == {"temperature": 0.9} and tts_mod.FakeTTS.last_tone == {"temperature": 0.9}
     r = executors.run_voice_tts({"engine": "fake", "text": "سلام"}, IO())
     assert r["tone_native"] == {}
+
+
+def _free_port() -> int:
+    """تابعِ کمکیِ آزمون: یک پورتِ آزاد."""
+    import socket
+
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def test_the_real_moss_server_script_accepts_the_tone_temperature(tmp_path, monkeypatch):
+    """آزمون: خودِ اسکریپتِ سرورِ MOSS (حالتِ `--fake`، همان پروتکلِ `/run`) فیلدِ `temperature` را بدونِ خطا می‌پذیرد و صدا می‌سازد؛ یعنی لحن هرگز پروتکل را نمی‌شکند."""
+    from instai.providers.audio import services
+    from instai.providers.tts import MossTTS
+
+    for k in ("MOSS", "SFX", "MUSIC"):
+        monkeypatch.setenv(f"INSTAI_VOICE_PORT_{k}", str(_free_port()))
+    monkeypatch.setenv("INSTAI_VOICE_FAKE", "1")
+    try:
+        ref = speechlike(tmp_path / "ref.wav", seconds=3.0)
+        tts = MossTTS()
+        assert tts.managed and tts.available()[0]
+        r = tts.synthesize("سلام، این یک آزمون است", tmp_path / "m.wav", reference=str(ref), seed=1, tone={"temperature": 0.95})
+        assert r.engine == "moss" and r.seconds > 0.5
+    finally:
+        services.MANAGER.stop_all()
+
+
+def test_audio_profile_normalises_the_tone_and_old_pages_keep_the_defaults():
+    """آزمون: پروفایلِ صدا لحنِ نامعتبر را به لحنِ کامل و امن می‌رساند؛ پیش‌فرضِ «احساسِ فیلم‌نامه» خاموش است؛ پروفایلِ قدیمیِ بدونِ این کلیدها لحنِ خنثی دارد."""
+    from instai.pages import profiles
+
+    d = profiles.normalize("audio", {"tone": {"emotion": "هیجان", "intensity": 7, "speed": "x"}, "tone_from_script": "true"})
+    assert d["tone"] == {"emotion": "excited", "intensity": 1.0, "speed": 1.0, "pitch": 0.0, "volume_db": 0.0} and d["tone_from_script"] is True
+    old = profiles.normalize("audio", {"music_enabled": True})
+    assert old["tone"]["emotion"] == "neutral" and old["tone_from_script"] is False
+    assert profiles.default_data("audio")["tone"]["emotion"] == "neutral"
 
 
 # ------------------------------------------------------------------ API, per-character defaults, per-emotion clips
@@ -620,3 +725,24 @@ def test_script_line_emotion_reaches_the_shot(api, worker):
     assert r["from_script"] and r["tone"]["emotion"] == "warm"          # the switch alone does not touch the stored tone
     t = resolve.for_shot(first, Episode.objects.get(pk=ep_id))
     assert t["tone"]["emotion"] == "sad" and t["sources"]["emotion"] == "line"
+
+
+def test_a_shot_tone_survives_saving_the_storyboard_and_its_snapshot(api, worker):
+    """آزمون: جایگزینِ لحنِ یک نما با ذخیرهٔ دوبارهٔ استوری‌بورد (و نسخهٔ قدیمیِ آن) از دست نمی‌رود؛ لحنِ نامعتبر نرمال می‌شود."""
+    from instai.story import services
+    from instai.story.models import Episode
+    from tests.test_pipeline_e2e import build_episode
+
+    page, sid, ep_id = build_episode(api, worker)
+    ep = Episode.objects.get(pk=ep_id)
+    sb = services.storyboard_dict(ep)
+    assert all("tone" not in sh for sc in sb["scenes"] for sh in sc["shots"])                 # nothing stored: the old shape
+    sb["scenes"][0]["shots"][0]["tone"] = {"emotion": "هیجان", "intensity": 9, "bogus": 1}
+    services.save_storyboard(ep, sb)
+    first = services.all_shots(ep)[0]
+    assert first.tone == {"emotion": "excited", "intensity": 1.0}
+    assert services.storyboard_dict(ep)["scenes"][0]["shots"][0]["tone"] == {"emotion": "excited", "intensity": 1.0}
+    services.save_storyboard(ep, services.storyboard_dict(ep))                                # saved again unchanged: still there
+    assert services.all_shots(ep)[0].tone == {"emotion": "excited", "intensity": 1.0}
+    assert api.get(f"/api/episodes/{ep_id}").json()["scenes"][0]["shots"][0]["tone"] == {"emotion": "excited", "intensity": 1.0}
+
