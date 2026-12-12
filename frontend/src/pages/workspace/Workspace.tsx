@@ -27,6 +27,7 @@ export const useWs = () => useOutletContext<WsCtx>()
 const TABS = [
   { to: '', key: 'ws.tab_overview' },
   { to: 'settings', key: 'ws.tab_settings' },
+  { to: 'identity', key: 'ws.tab_identity' },
   { to: 'characters', key: 'ws.tab_characters' },
   { to: 'series', key: 'ws.tab_series' },
   { to: 'episodes', key: 'ws.tab_episodes' },

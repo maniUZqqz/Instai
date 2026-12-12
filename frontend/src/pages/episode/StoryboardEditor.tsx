@@ -8,6 +8,8 @@ import { CAMERA_MOVES, IMPLEMENTED_TECHNIQUES, useFormats } from '../../formats'
 import { useAction } from '../../hooks'
 import { useI18n } from '../../i18n'
 import { MotionPlanBlock } from '../../remotion/MotionPlanBlock'
+import { TonePicker, type ToneValue } from '../../components/TonePicker'
+import { Fold } from '../../components/Fold'
 
 interface DShot {
   key: string
@@ -22,6 +24,7 @@ interface DShot {
   speaker: string
   sfx: string
   transition: string
+  tone: ToneValue
 }
 interface DScene {
   key: string
@@ -53,6 +56,7 @@ function fromShot(s: Shot): DShot {
     speaker: s.speaker,
     sfx: s.sfx,
     transition: s.transition || 'cut',
+    tone: s.tone ?? {},
   }
 }
 /** استوری‌بوردِ قسمت را به پیش‌نویس تبدیل می‌کند. */
@@ -60,7 +64,7 @@ const fromEp = (ep: Episode): DScene[] =>
   ep.scenes.map((sc) => ({ key: `c${sc.id}`, id: sc.id, title: sc.title, summary: sc.summary, location: sc.location, characters: sc.characters, approved: sc.approved, shots: sc.shots.map(fromShot) }))
 
 /** فیلدهای قابلِ ویرایشِ یک نما. */
-const shotFields = (s: DShot) => [s.description, s.image_prompt, s.technique, s.move, s.intensity, s.duration_sec, s.narration, s.speaker, s.sfx, s.transition]
+const shotFields = (s: DShot) => [s.description, s.image_prompt, s.technique, s.move, s.intensity, s.duration_sec, s.narration, s.speaker, s.sfx, s.transition, s.tone]
 /** ساختارِ صحنه‌ها و نماها. */
 const structure = (d: DScene[]) => JSON.stringify(d.map((sc) => [sc.id ?? 'new', sc.title, sc.summary, sc.location, sc.shots.map((s) => s.id ?? 'new')]))
 /** پیش‌نویس را به بدنهٔ API تبدیل می‌کند. */
@@ -74,6 +78,7 @@ const toPayload = (s: DShot) => ({
   speaker: s.speaker,
   sfx: s.sfx,
   transition: s.transition,
+  tone: s.tone,
 })
 
 /** ویرایشگرِ استوری‌بورد. */
@@ -125,7 +130,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
   // یک صحنه را با تغییرِ جزئی به‌روز می‌کند.
   const upScene = (si: number, patch: Partial<DScene>) => setD(d.map((sc, i) => (i === si ? { ...sc, ...patch } : sc)))
   // یک نمای خالیِ تازه (با کلیدِ یکتا) می‌سازد.
-  const newShot = (): DShot => ({ key: nk(), description: '', image_prompt: '', technique: (allowed && allowed[0]) || 'still_kenburns', move: 'zoom_in', intensity: 0.5, duration_sec: 4, narration: '', speaker: '', sfx: '', transition: 'cut' })
+  const newShot = (): DShot => ({ key: nk(), description: '', image_prompt: '', technique: (allowed && allowed[0]) || 'still_kenburns', move: 'zoom_in', intensity: 0.5, duration_sec: 4, narration: '', speaker: '', sfx: '', transition: 'cut', tone: {} })
   // یک عنصرِ فهرست را یک جا بالا یا پایین می‌برد (جهتِ −۱ یا +۱).
   const moveIn = <T,>(arr: T[], i: number, dir: -1 | 1): T[] => {
     const j = i + dir
@@ -224,6 +229,8 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
                   epState={ep.state}
                   fallback={sh.id && serverShots.get(sh.id)?.technique === sh.technique ? ep.fallbacks?.find((x) => x.shot === sh.id) : undefined}
                   onAutoRig={async () => { await api.post<Preflight>(`/episodes/${ep.id}/preflight`, {}); onChanged() }}
+                  pageId={page?.id}
+                  language={page?.languages?.[0]}
                 />
               ))}
               {editable && structureEditable && (
@@ -255,7 +262,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
 }
 
 /** کارتِ یک نما. */
-function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptions, speakers, onChange, onMove, onRemove, canRemove, onChanged, onRegenerate, hasMedia, epState, fallback, onAutoRig }: {
+function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptions, speakers, onChange, onMove, onRemove, canRemove, onChanged, onRegenerate, hasMedia, epState, fallback, onAutoRig, pageId, language }: {
   n: number
   sh: DShot
   server: Shot | undefined
@@ -274,6 +281,8 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
   epState: string
   fallback?: ShotFallback
   onAutoRig: () => Promise<void>
+  pageId?: number
+  language?: string
 }) {
   const { t, f, tr, lang } = useI18n()
   const confirm = useConfirm()
@@ -347,6 +356,10 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
           <SelectField label={t('sbd.transition')} value={sh.transition === 'crossfade' ? 'crossfade' : 'cut'} onChange={(v) => onChange({ transition: v })} options={[{ value: 'cut', label: t('sbd.tr_cut') }, { value: 'crossfade', label: t('sbd.tr_crossfade') }]} disabled={!editable} />
         </div>
         <AreaField label={t('sbd.narration')} compact value={sh.narration} onChange={(v) => onChange({ narration: v })} disabled={!editable} />
+        <Fold title={t('vt.shot_title')} badge={Object.keys(sh.tone).length ? <Badge tone="primary">{t('vt.own')}</Badge> : undefined} testid={`shot-tone-${n}`}>
+          <p className="small muted">{t('vt.shot_hint')}</p>
+          <TonePicker inherit compact value={sh.tone} onChange={(v) => onChange({ tone: v })} pageId={pageId} language={language ?? 'fa'} sample={sh.narration.slice(0, 160)} disabled={!editable} />
+        </Fold>
         {server?.last_error && <Notice tone="err">{server.last_error}</Notice>}
         {canAct && (
           <div className="row">

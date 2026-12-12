@@ -154,6 +154,8 @@ export interface VoiceCast {
   voice_id: string
   reference: number | null
   speed: number
+  /** the character's default voice tone for this language (partial; missing key = inherit from the channel) */
+  tone?: { emotion?: string; intensity?: number; speed?: number; pitch?: number; volume_db?: number }
   licence: { engine: string; commercial: string; badge: string; warning: string | null; warning_text: WarningText | null } | null
 }
 
@@ -166,6 +168,9 @@ export interface VoiceRef {
   consent_given: boolean
   consented_at: string | null
   purpose: string
+  /** voice tone: the delivery of this recording (neutral = the base reference) and, for an emotion clip, the base reference it belongs to */
+  emotion?: string
+  base?: number | null
   audio_url: string | null
   duration_sec: number | null
 }

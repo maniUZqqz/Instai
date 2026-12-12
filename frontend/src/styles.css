@@ -2425,3 +2425,25 @@ details.fold[open] > summary {
 .cap-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cap-empty { display: block; width: 100%; height: 100%; }
 .cap-guide { position: absolute; background: rgba(220, 38, 38, 0.22); outline: 1px dashed rgba(220, 38, 38, 0.7); pointer-events: none; }
+
+/* voice tone picker (components/TonePicker.tsx) and the channel identity screens (pages/workspace/IdentityTab.tsx, components/IdentityGuardCard.tsx) */
+.tone-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.tone-chip { padding: 0.3rem 0.75rem; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-2); color: inherit; font: inherit; cursor: pointer; }
+.tone-chip:hover:not(:disabled) { border-color: var(--primary); }
+.tone-chip.active { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
+.tone-chip:disabled { opacity: 0.55; cursor: not-allowed; }
+.tone-slider input[type="range"] { width: 100%; }
+.tone-how { padding: 0.6rem 0.8rem; border-radius: var(--radius-sm); background: var(--surface-2); border: 1px solid var(--border); }
+.ci-score { display: flex; align-items: baseline; gap: 0.6rem; }
+.ci-score .num { font-size: 2.4rem; font-weight: 700; line-height: 1; }
+.ci-dim { display: grid; grid-template-columns: minmax(7rem, 11rem) 1fr 3rem; gap: 0.6rem; align-items: center; }
+.ci-bar { height: 0.55rem; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
+.ci-bar > span { display: block; height: 100%; background: var(--primary); }
+.ci-bar > span.good { background: var(--ok, #16a34a); }
+.ci-bar > span.watch { background: var(--warn, #d97706); }
+.ci-bar > span.bad { background: var(--err, #dc2626); }
+.ci-finding { border-inline-start: 4px solid var(--border); padding-inline-start: 0.8rem; }
+.ci-finding.block { border-inline-start-color: var(--err, #dc2626); }
+.ci-finding.warn { border-inline-start-color: var(--warn, #d97706); }
+.ci-finding.info { border-inline-start-color: var(--primary); }
+.ci-share-row { display: grid; grid-template-columns: 1fr 6rem auto; gap: 0.5rem; align-items: end; }

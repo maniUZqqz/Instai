@@ -22,6 +22,8 @@ urlpatterns = [
     path("", include("instai.assets.api")),
     path("", include("instai.publishing.api")),
     path("", include("instai.production.api")),
+    path("", include("instai.voicetone.api")),
+    path("", include("instai.chanid.api")),
     path("", include("instai.ops.api")),
     path("", include("instai.ops.selftest_api")),
     path("", include("instai.remotion.api")),

@@ -8,7 +8,7 @@ its own arbiter). Nothing here touches the database: inputs and outputs are file
 Task kinds
   comfy.graph   run a ComfyUI API graph. Input files are uploaded to ComfyUI; the graph refers to them as the string "@input:<file name>".
                 payload: {graph, timeout, install: [{input, dest: "loras"}]}  ->  output files = what the graph saved (images / video)
-  voice.tts     one line of speech. payload: {engine, text, voice, language, seed, reference_input}  -> speech.wav
+  voice.tts     one line of speech. payload: {engine, text, voice, language, seed, reference_input, tone?}  -> speech.wav  (tone = the engine's own tone parameters)
   voice.sfx     one sound effect. payload: {prompt, seconds, seed}  -> sfx.wav
   voice.music   one music bed. payload: {prompt, seconds, seed, bpm}  -> music.wav
   bench.node    a short benchmark of this machine (image + speech); result = measured seconds
@@ -162,10 +162,11 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
     ref = str(io.input(payload["reference_input"])) if payload.get("reference_input") else None
     io.progress(0.1, f"speaking with {tts.id}")
     _live(phase="speaking", provider=tts.id, model=tts.id, device={"gpu": "gpu", "net": "net"}.get(getattr(tts, "resource", "cpu"), "cpu"), step=None, steps=None)
+    kw = {"tone": payload["tone"]} if payload.get("tone") and getattr(tts, "accepts_tone", False) else {}      # the engine's own tone parameters (voicetone)
     r = tts.synthesize(payload["text"], io.out_dir / "speech.wav", voice=payload.get("voice") or None, language=payload.get("language") or "fa",
-                       seed=payload.get("seed"), reference=ref)
+                       seed=payload.get("seed"), reference=ref, **kw)
     return {"engine": r.engine, "voice": r.voice, "seconds": r.seconds, "sample_rate": r.sample_rate, "render_seconds": r.render_seconds,
-            "files": [{"name": "speech.wav", "kind": "audio"}]}
+            "tone_native": kw.get("tone") or {}, "files": [{"name": "speech.wav", "kind": "audio"}]}
 
 
 def _run_generator(kind: str, payload: dict, io: TaskIO) -> dict:

@@ -9,6 +9,9 @@ import { Async, AreaField, Badge, Button, Card, CardSkeletons, CheckField, Empty
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
 import type { CharacterVoices, EngineInfo, EnginesPayload, VoicePreviewResult, VoiceRef, WarningText } from './api'
 import { fileToBase64, licenceTone, PageCharacterPicker } from './shared'
+import { TonePicker, type ToneValue } from '../components/TonePicker'
+import { EmotionClips } from '../components/EmotionClips'
+import { useI18n } from '../i18n'
 import { useL } from './useL'
 import type { LabKey } from './i18n'
 import './lab.css'
@@ -123,6 +126,8 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
   const [voiceId, setVoiceId] = useState(cast?.voice_id ?? '')
   const [refId, setRefId] = useState(cast?.reference ? String(cast.reference) : '')
   const [speed, setSpeed] = useState<number | null>(cast?.speed ?? 1)
+  const [tone, setTone] = useState<ToneValue>(cast?.tone ?? {})
+  const { t } = useI18n()
   const [text, setText] = useState(lang === 'fa' ? s('vc.sample_fa') : s('vc.sample_en'))
   const preview = useJobRunner<VoicePreviewResult>()
 
@@ -133,13 +138,13 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
       .filter((e) => (e.languages.includes(lang) && e.id !== 'fake') || e.id === engine)
       .map((e) => ({ value: e.id, label: `${e.label} [${e.badge}]${e.available ? '' : ' - ' + s('vc.not_ready')}` })),
   )
-  const myRefs = refs.filter((r) => r.language === lang)
+  const myRefs = refs.filter((r) => r.language === lang && !r.base)          // an emotion clip is never a character's main voice
   const voiceOptions = info?.voices ?? []
 
   /** ذخیره: تغییرهای فعلی را به API می‌فرستد و نمایش را تازه می‌کند. */
   const save = () =>
     act.run(async () => {
-      await api.put(`/characters/${characterId}/voices/${lang}`, { engine: effective, voice_id: refId ? '' : voiceId, reference: refId ? Number(refId) : null, speed: speed ?? 1 })
+      await api.put(`/characters/${characterId}/voices/${lang}`, { engine: effective, voice_id: refId ? '' : voiceId, reference: refId ? Number(refId) : null, speed: speed ?? 1, tone })
       onChanged()
     }, { success: s('vc.saved') })
   /** یک مورد را حذف می‌کند. */
@@ -185,6 +190,7 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
         hint={myRefs.length === 0 ? s('vc.no_refs_for_lang') : s('vc.reference_hint')}
       />
       <NumberField label={s('vc.speed')} value={speed} onChange={setSpeed} min={0.6} max={1.6} step={0.05} />
+      <TonePicker inherit title={t('vt.cast_title')} value={tone} onChange={setTone} engine={effective} language={lang} characterId={characterId} referenceId={refId ? Number(refId) : null} compact />
       <div className="row">
         <Button variant="primary" icon="save" busy={act.busy} onClick={save}>{s('vc.save')}</Button>
         {cast && <Button variant="danger" icon="trash" busy={act.busy} onClick={remove}>{s('vc.remove')}</Button>}
@@ -311,11 +317,11 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
     <Card title={s('vc.refs')}>
       <div className="stack">
         <Notice tone="info">{s('vc.refs_intro')}</Notice>
-        {refs.length === 0 ? (
+        {refs.filter((r) => !r.base).length === 0 ? (
           <Empty icon="users" title={s('vc.refs_empty')} text={s('vc.refs_empty_text')} />
         ) : (
           <ul className="lab-refs" aria-label={s('vc.refs')}>
-            {refs.map((r) => (
+            {refs.filter((r) => !r.base).map((r) => (
               <li key={r.id} className="card flat stack-sm" data-testid="voice-ref">
                 <div className="row between">
                   <span className="strong">{r.label || r.person_name || `#${r.id}`}</span>
@@ -328,6 +334,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
                 </div>
                 <div className="small muted">{r.person_name}{r.purpose ? ` · ${r.purpose}` : ''}{r.consented_at ? ` · ${f.dateTime(r.consented_at)}` : ''}</div>
                 {r.audio_url && <audio controls src={r.audio_url} style={{ width: '100%' }} aria-label={s('vc.preview_audio')} />}
+                <EmotionClips characterId={characterId} baseId={r.id} clips={refs.filter((c) => c.base === r.id).map((c) => ({ id: c.id, emotion: c.emotion ?? 'neutral', base: c.base ?? null, audio_url: c.audio_url, duration_sec: c.duration_sec }))} onChanged={onChanged} />
               </li>
             ))}
           </ul>
@@ -376,7 +383,7 @@ function CharacterVoicesSection({ characterId, name, fa, en }: { characterId: nu
         /** کلیدِ React ِ کارتِ یک زبان؛ با عوض‌شدنِ گوینده، سرعت یا مرجع کارت دوباره ساخته می‌شود. */
         const key = (l: Lang) => {
           const c = castOf(l)
-          return `${characterId}-${l}-${c?.id ?? 0}-${c?.engine}-${c?.voice_id}-${c?.reference}-${c?.speed}`
+          return `${characterId}-${l}-${c?.id ?? 0}-${c?.engine}-${c?.voice_id}-${c?.reference}-${c?.speed}-${JSON.stringify(c?.tone ?? {})}`
         }
         return (
           <>

@@ -390,6 +390,9 @@ def design_job(ctx):
     meta = {"language": lang, "format": page.format, "page_name": page.name, "title": ep.title, "visual_style": comp["positive"], "negative": comp["negative"],
             "look": look_summary(ep.series), "episode": {"number": ep.number, "title": ep.title, "logline": ep.logline}, "scenes": _scenes_meta(ep),
             "characters_detail": [{"name": c.name, "role": c.role, "appearance": c.appearance, "personality": c.personality} for c in chars]}
+    from instai.chanid import brief as identity_brief
+
+    identity_brief.attach(meta, page)
     with _Llm(ctx, page, "design") as prov:
         res = roles.design_director(meta, provider=prov)
     made = preprod.save_ai_sheets(ep, res.data["sheets"])

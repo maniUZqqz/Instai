@@ -37,8 +37,10 @@ def page_publications(request, pk):
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "POST":
         ep = get_object_or_404(Episode, pk=request.data.get("episode"), series__page=page)
-        tags = request.data.get("hashtags") or page.profile("publishing")["hashtags"]
-        pub = Publication.objects.create(episode=ep, target=page.targets.first(), caption=request.data.get("caption") or ep.title, hashtags=tags)
+        from instai.chanid import service as identity
+
+        text, tags = identity.publication_defaults(page, ep, request.data.get("caption") or None, request.data.get("hashtags") or None)    # the channel identity shapes only the defaults
+        pub = Publication.objects.create(episode=ep, target=page.targets.first(), caption=text, hashtags=tags)
         return Response(pub_dict(pub), status=201)
     return Response([pub_dict(p) for p in Publication.objects.filter(episode__series__page=page).select_related("episode", "package", "cover")])
 

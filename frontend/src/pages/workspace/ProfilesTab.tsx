@@ -15,6 +15,7 @@ import { StylePicker } from '../../components/StylePicker'
 import { schemaSubtitle, useLibrary } from '../../library'
 import { TextModelsCard } from './LlmCard'
 import { CaptionPicker } from '../../components/CaptionPicker'
+import { TonePicker } from '../../components/TonePicker'
 
 type Draft = Record<string, any>
 
@@ -101,7 +102,7 @@ function ProfileEditor({ kind, page, setPage, formats, draft, setDraft, dirty, r
           {kind === 'identity' && <IdentityForm draft={draft} set={set} pageName={pageName} setPageName={setPageName} />}
           {kind === 'strategy' && <StrategyForm draft={draft} set={set} />}
           {kind === 'visual' && <VisualForm draft={draft} set={set} formats={formats} pageId={page.id} />}
-          {kind === 'audio' && <AudioForm draft={draft} set={set} />}
+          {kind === 'audio' && <AudioForm draft={draft} set={set} pageId={page.id} />}
           {kind === 'production' && <ProductionForm draft={draft} set={set} formats={formats} />}
           {kind === 'publishing' && <PublishingForm draft={draft} set={set} />}
         </div>
@@ -254,7 +255,7 @@ function loudnessProfile(lufs: unknown): keyof typeof LOUDNESS_PROFILES | 'custo
 }
 
 /** فرمِ پروفایلِ صدا (موسیقی، بلندی، صدای روایت). */
-function AudioForm({ draft, set }: FormProps) {
+function AudioForm({ draft, set, pageId }: FormProps & { pageId: number }) {
   const { t } = useI18n()
   return (
     <>
@@ -268,6 +269,12 @@ function AudioForm({ draft, set }: FormProps) {
         <TextField label={t('pf.narration_voice')} ltr value={draft.narration_voice ?? ''} onChange={(v) => set({ narration_voice: v })} />
         <SelectField label={t('pf.audio_lang')} value={draft.language ?? 'fa'} onChange={(v) => set({ language: v })} options={[{ value: 'fa', label: 'فارسی' }, { value: 'en', label: 'English' }]} />
         <NumberField label={t('pf.lufs')} min={-30} max={-8} value={draft.target_lufs} onChange={(v) => set({ target_lufs: v ?? -14 })} hint={t('pf.lufs_hint')} />
+      </div>
+      <div className="stack" data-testid="channel-tone">
+        <h3 style={{ fontSize: '1rem' }}>{t('vt.channel_title')}</h3>
+        <p className="small muted">{t('vt.channel_intro')}</p>
+        <TonePicker value={draft.tone ?? {}} onChange={(v) => set({ tone: v })} engine={draft.narration_engine ?? 'auto'} language={draft.language ?? 'fa'} pageId={pageId} />
+        <SwitchField label={t('vt.from_script')} hint={t('vt.from_script_hint')} checked={!!draft.tone_from_script} onChange={(v) => set({ tone_from_script: v })} />
       </div>
       <div className="stack-sm" data-testid="loudness-profile">
         <Segmented

@@ -15,6 +15,8 @@ from instai.pages.models import Character
 from instai.providers import tts as tts_mod
 from instai.providers.audio import audio_status, services
 
+from instai.voicetone import catalog
+
 from . import voices
 from .models import VoiceCast, VoiceReference
 
@@ -60,13 +62,17 @@ def character_voice(request, pk, lang):
         ref = get_object_or_404(VoiceReference, pk=d["reference"], character=ch)
         if not (ref.consent_given and ref.consent_text.strip()):
             raise DomainError("validation_error", "این نمونهٔ صدا رضایت‌نامه ندارد.", http_status=400)
+        if ref.base_id:
+            raise DomainError("validation_error", "نمونهٔ احساس را نمی‌شود صدای اصلیِ شخصیت کرد؛ مرجعِ پایه را انتخاب کنید.", http_status=400)
         engine = "moss"  # only MOSS speaks in a reference voice
     try:
         speed = max(0.6, min(1.6, float(d.get("speed") or 1.0)))
     except (TypeError, ValueError):
         speed = 1.0
-    VoiceCast.objects.update_or_create(character=ch, language=lang, defaults={"engine": engine, "voice_id": str(d.get("voice_id") or ""),
-                                                                             "reference": ref, "speed": speed})
+    defaults = {"engine": engine, "voice_id": str(d.get("voice_id") or ""), "reference": ref, "speed": speed}
+    if "tone" in d:                                   # the character's default tone (voicetone); missing key = keep what is stored
+        defaults["tone"] = catalog.normalize_tone(d.get("tone"), partial=True)
+    VoiceCast.objects.update_or_create(character=ch, language=lang, defaults=defaults)
     return Response(_character_payload(ch))
 
 
@@ -75,6 +81,11 @@ def character_voice_refs(request, pk):
     """POST /api/characters/<pk>/voice-refs ⇐ یک صدای مرجع (با ثبتِ رضایت) اضافه می‌کند."""
     ch = get_object_or_404(Character, pk=pk)
     d = request.data
+    if d.get("base"):                                  # a per-emotion clip of an existing reference: its consent carries over
+        base = get_object_or_404(VoiceReference, pk=d["base"], character=ch)
+        ref = voices.save_emotion_clip(base, emotion=str(d.get("emotion") or ""), audio_b64=str(d.get("audio_base64") or ""),
+                                       filename=str(d.get("filename") or "clip.wav"))
+        return Response(voices.ref_dict(ref), status=201)
     ref = voices.save_reference(ch, language=str(d.get("language") or "fa"), label=str(d.get("label") or ""), person_name=str(d.get("person_name") or ""),
                                 consent_given=bool(d.get("consent_given")), consent_text=str(d.get("consent_text") or ""), purpose=str(d.get("purpose") or ""),
                                 audio_b64=str(d.get("audio_base64") or ""), filename=str(d.get("filename") or "reference.wav"))
@@ -85,7 +96,7 @@ def character_voice_refs(request, pk):
 def voice_ref_detail(request, pk):
     """DELETE /api/voice-refs/<pk> ⇐ مرجع را حذف می‌کند و انتخاب‌هایی که از آن استفاده می‌کردند به «auto» برمی‌گردند."""
     ref = get_object_or_404(VoiceReference, pk=pk)
-    VoiceCast.objects.filter(reference=ref).update(engine="auto", reference=None)
+    VoiceCast.objects.filter(reference=ref).update(engine="auto", reference=None)      # (its per-emotion clips go with it: on_delete CASCADE)
     ref.delete()  # the recording is moved aside by nobody: it is a person's voice, so the asset row stays only if referenced elsewhere
     return Response(status=204)
 
@@ -99,6 +110,10 @@ def voice_preview(request):
         raise DomainError("validation_error", "متن نمونه خالی است.", http_status=400, details={"text": ["required"]})
     payload = {"engine": str(d.get("engine") or "auto"), "voice": str(d.get("voice") or ""), "language": str(d.get("language") or "fa")[:2],
                "text": text[:400], "reference_id": d.get("reference_id")}
+    if d.get("tone") or d.get("character_id") or d.get("page_id"):          # the tone to hear: explicit values, on top of the channel / character defaults
+        payload["tone"] = catalog.normalize_tone(d.get("tone"), partial=True)
+        payload["character_id"] = d.get("character_id") or None
+        payload["page_id"] = d.get("page_id") or None
     return job_response(queue.enqueue("voice.preview", payload, title="نمونهٔ صدا", priority=5))
 
 

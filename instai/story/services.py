@@ -182,6 +182,9 @@ def _guard(ep: Episode, to: str) -> None:
 
         if not Asset.objects.filter(episode=ep, role__in=("preview", "final"), is_current=True).exists():
             raise DomainError("not_ready", "هنوز ویدئویی برای این قسمت ساخته نشده است.")
+        from instai.chanid import guard as identity_guard
+
+        identity_guard.gate(ep, to)          # the channel identity: records the check; in strict mode only APPROVING an item that breaks a rule is refused
 
 
 def transition(ep: Episode, to: str, *, reason: str = "", actor: str = "user", error: str = "") -> Episode:
@@ -291,7 +294,7 @@ def storyboard_dict(ep: Episode) -> dict:
                        "characters": [c.name for c in sc.characters.all()],
                        "shots": [{"index": s.index, "description": s.description, "image_prompt": s.image_prompt, "technique": s.technique,
                                   "camera": s.camera, "duration_sec": s.duration_sec, "narration": s.narration, "speaker": s.speaker,
-                                  "sfx": s.sfx, "transition": s.transition} for s in sc.shots.all()]})
+                                  "sfx": s.sfx, "transition": s.transition, **({"tone": s.tone} if s.tone else {})} for s in sc.shots.all()]})
     return {"scenes": scenes} if scenes else {}
 
 
@@ -300,6 +303,8 @@ def save_storyboard(ep: Episode, sb: dict, *, note: str = "") -> Episode:
     """صحنه‌ها/شات‌های قسمت را با `sb` جایگزین می‌کند (استوری‌بوردِ قدیمی به‌صورتِ نسخه می‌ماند).
 
     Replace the episode's scenes/shots with `sb` (the old storyboard is kept as a version)."""
+    from instai.voicetone import catalog as tone_catalog
+
     snapshot(ep, "storyboard", note or "before replace")
     names = {c.name: c for c in ep.series.page.characters.all()}
     ep.scenes.all().delete()
@@ -314,7 +319,7 @@ def save_storyboard(ep: Episode, sb: dict, *, note: str = "") -> Episode:
                                 negative_prompt=neg, technique=sh["technique"], camera=sh.get("camera") or {},
                                 duration_sec=float(sh["duration_sec"]), narration=sh.get("narration", ""), speaker=sh.get("speaker", ""),
                                 sfx=sh.get("sfx", ""), transition=sh.get("transition") or "cut", est_gpu_seconds=est["gpu_seconds"],
-                                status="ready")
+                                tone=tone_catalog.normalize_tone(sh.get("tone"), partial=True), status="ready")
     refresh_estimate(ep)
     return ep
 
@@ -336,11 +341,14 @@ def update_shot(shot: Shot, data: dict) -> Shot:
 
     Edit one shot. Only this shot becomes stale (its asset hash changes); approval is cleared."""
     allowed = {"description", "image_prompt", "negative_prompt", "technique", "camera", "duration_sec", "narration", "speaker", "sfx",
-               "transition", "seed"}
+               "transition", "seed", "tone"}
     from instai.assets.models import Asset
+    from instai.voicetone import catalog as tone_catalog
 
     changed: set[str] = set()
     for k, v in data.items():
+        if k == "tone":                                   # this shot's voice-tone override (partial; {} = inherit)
+            v = tone_catalog.normalize_tone(v, partial=True)
         if k in allowed and getattr(shot, k) != v:
             setattr(shot, k, v)
             changed.add(k)
@@ -349,7 +357,7 @@ def update_shot(shot: Shot, data: dict) -> Shot:
         roles = []
         if changed & {"image_prompt", "negative_prompt", "seed"}:
             roles += ["keyframe", "shot_clip"]
-        if changed & {"narration", "speaker"}:
+        if changed & {"narration", "speaker", "tone"}:
             roles += ["narration"]
         if changed & {"description", "duration_sec", "technique"}:
             roles += ["shot_clip"]

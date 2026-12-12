@@ -92,10 +92,11 @@ def engines_payload(language: str = "fa") -> list[dict]:
 
 
 def save_reference(character, *, language: str, label: str, person_name: str, consent_given: bool, consent_text: str, purpose: str,
-                   audio_b64: str, filename: str = "reference.wav"):
-    """یک ضبطِ با رضایت را به‌صورتِ VoiceReference (و یک Assetِ صوتی) ذخیره می‌کند.
+                   audio_b64: str, filename: str = "reference.wav", emotion: str = "neutral", base=None):
+    """یک ضبطِ با رضایت را به‌صورتِ VoiceReference (و یک Assetِ صوتی) ذخیره می‌کند. `emotion` و `base`: نمونهٔ مرجعِ یک احساس برای یک مرجعِ پایه (همان فرد و همان رضایت).
 
-    Store a consented recording as a VoiceReference (+ an audio Asset). Rejects missing consent and unusable audio."""
+    Store a consented recording as a VoiceReference (+ an audio Asset). Rejects missing consent and unusable audio.
+    `emotion` / `base`: a per-emotion clip of an existing base reference (same person, same consent)."""
     from instai.production.models import VoiceReference
     from instai.render import ffmpeg
 
@@ -131,7 +132,8 @@ def save_reference(character, *, language: str, label: str, person_name: str, co
         if rms < 0.003:
             raise DomainError("validation_error", "صدای ضبط‌شده تقریباً بی‌صداست؛ دوباره ضبط کنید.", http_status=400, details={"audio": ["silent"]})
         ref = VoiceReference.objects.create(character=character, language=language[:2], label=label or person_name, person_name=person_name,
-                                            consent_given=True, consent_text=consent_text.strip(), consented_at=timezone.now(), purpose=purpose)
+                                            consent_given=True, consent_text=consent_text.strip(), consented_at=timezone.now(), purpose=purpose,
+                                            emotion=emotion, base=base)
         asset = asset_storage.register(wav, f"characters/{character.pk}/voice/ref{ref.pk}.wav", kind="audio", role="reference", page=character.page,
                                        provenance={"voice_reference": ref.pk, "person": person_name, "consent": True})
         ref.asset = asset
@@ -143,10 +145,32 @@ def save_reference(character, *, language: str, label: str, person_name: str, co
         shutil.rmtree(tmpdir, ignore_errors=True)
 
 
+def save_emotion_clip(base, *, emotion: str, audio_b64: str, filename: str = "clip.wav"):
+    """نمونهٔ مرجعِ یک احساس را برای یک مرجعِ پایه ذخیره می‌کند؛ رضایتِ مرجعِ پایه (همان صاحبِ صدا) به همین نمونه هم می‌رسد و هر احساس یک نمونه دارد (نمونهٔ تازه جایگزین می‌شود).
+
+    Store the clip of one emotion for a base reference. The base's consent (same voice owner) carries over; one clip per emotion (a new one replaces the old)."""
+    from instai.voicetone import catalog
+
+    key = catalog.canonical(emotion)
+    if not key or key == catalog.NEUTRAL:
+        raise DomainError("validation_error", "احساسِ این نمونه را از فهرست انتخاب کنید (به‌جز «خنثی»؛ نمونهٔ خنثی همان مرجعِ پایه است).", http_status=400,
+                          details={"emotion": ["invalid"]})
+    if base.base_id:
+        raise DomainError("validation_error", "نمونهٔ احساس را باید برای مرجعِ پایه ثبت کرد، نه برای نمونهٔ دیگرِ احساس.", http_status=400, details={"base": ["invalid"]})
+    if not (base.consent_given and base.consent_text.strip()):
+        raise DomainError("validation_error", "مرجعِ پایه رضایت‌نامه ندارد.", http_status=400)
+    old = list(base.emotion_clips.filter(emotion=key))
+    ref = save_reference(base.character, language=base.language, label=f"{base.label or base.person_name} - {key}", person_name=base.person_name,
+                         consent_given=True, consent_text=base.consent_text, purpose=base.purpose, audio_b64=audio_b64, filename=filename, emotion=key, base=base)
+    for r in old:                          # replaced only after the new clip was accepted
+        r.delete()
+    return ref
+
+
 def ref_dict(r) -> dict:
-    """صدای مرجع (برچسب، نامِ صاحب، رضایت، هدف) را برای API می‌سازد."""
+    """صدای مرجع (برچسب، نامِ صاحب، رضایت، هدف، احساس) را برای API می‌سازد."""
     return {"id": r.pk, "character": r.character_id, "language": r.language, "label": r.label, "person_name": r.person_name,
-            "consent_given": r.consent_given, "consented_at": r.consented_at, "purpose": r.purpose,
+            "consent_given": r.consent_given, "consented_at": r.consented_at, "purpose": r.purpose, "emotion": r.emotion, "base": r.base_id,
             "audio_url": r.asset.url if r.asset_id else None, "duration_sec": r.asset.duration_sec if r.asset_id else None}
 
 
@@ -154,4 +178,4 @@ def cast_dict(c) -> dict:
     """انتخابِ صدای یک شخصیت (موتور، صدا، مرجع، مجوز) را برای API می‌سازد."""
     lic = tts_mod.licence_of(c.engine if c.engine != "auto" else "moss")
     return {"id": c.pk, "character": c.character_id, "language": c.language, "engine": c.engine, "voice_id": c.voice_id,
-            "reference": c.reference_id, "speed": c.speed, "licence": lic if c.engine != "auto" else None}
+            "reference": c.reference_id, "speed": c.speed, "tone": c.tone or {}, "licence": lic if c.engine != "auto" else None}

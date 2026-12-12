@@ -46,6 +46,8 @@ class VoiceReference(models.Model):
     consent_text = models.TextField(blank=True, default="")
     consented_at = models.DateTimeField(null=True, blank=True)
     purpose = models.CharField(max_length=200, blank=True, default="")
+    emotion = models.CharField(max_length=16, default="neutral")        # a voicetone catalogue key: the delivery of THIS recording (the base clip is neutral)
+    base = models.ForeignKey("self", null=True, blank=True, on_delete=models.CASCADE, related_name="emotion_clips")   # the base reference this clip is another emotion of (same person, same consent)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -66,6 +68,7 @@ class VoiceCast(models.Model):
     voice_id = models.CharField(max_length=160, blank=True, default="")
     reference = models.ForeignKey(VoiceReference, null=True, blank=True, on_delete=models.SET_NULL, related_name="casts")
     speed = models.FloatField(default=1.0)
+    tone = models.JSONField(default=dict, blank=True)               # the character's default tone for this language (partial: {emotion?, intensity?, speed?, pitch?, volume_db?})
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

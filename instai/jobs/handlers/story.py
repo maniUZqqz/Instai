@@ -58,10 +58,13 @@ class _Llm:
 
 def page_meta(page) -> dict:
     """ورودیِ پایهٔ عامل‌های LLM از روی صفحه (نام، قالب، زبان، ایده، مخاطب، لحن، طولِ قسمت‌ها)."""
+    from instai.chanid import brief
+
     ident, prod = page.profile("identity"), page.profile("production")
-    return {"page_name": page.name, "format": page.format, "language": page.language, "idea": page.idea, "niche": ident["niche"],
+    meta = {"page_name": page.name, "format": page.format, "language": page.language, "idea": page.idea, "niche": ident["niche"],
             "audience": ident["audience"], "tone": ident["tone"], "episodes_count": prod["episodes_per_series"],
             "episode_length_sec": prod["episode_length_sec"]}
+    return brief.attach(meta, page)           # + the channel identity text when the page has one (call_json adds it to the prompt)
 
 
 def bible_digest(series: Series) -> dict:

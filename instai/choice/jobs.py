@@ -56,10 +56,13 @@ def _render_resource(payload: dict) -> str:
 
 def _meta(story: ChoiceStory, **extra) -> dict:
     """ورودیِ مدل (زبان، قالب، عنوان، فرض، ژانر، ...)."""
-    return {"language": story.language, "format": story.page.format, "title": story.title, "premise": story.premise, "genre": story.genre,
+    from instai.chanid import brief
+
+    meta = {"language": story.language, "format": story.page.format, "title": story.title, "premise": story.premise, "genre": story.genre,
             "post_count": (story.settings or {}).get("post_count", 14),
             "characters": [{"name": c.name, "role": c.role, "appearance": c.appearance} for c in story.page.characters.all()][:6],
             "tone": story.page.profile("identity").get("tone", ""), **extra}
+    return brief.attach(meta, story.page)
 
 
 def _graph_from(posts: list[dict]) -> dict:

@@ -141,8 +141,20 @@ PLATE_NEGATIVE = "people, person, character, figure, face, text, watermark"
 
 
 def narration_hash(shot: Shot, ep: Episode) -> str:
-    """هشِ ورودی‌های روایتِ یک نما (متن، صدا، زبان)."""
+    """هشِ ورودی‌های روایتِ یک نما (متن، صدا، زبان، و لحن).
+
+    لحنِ پیش‌فرض (خنثی و بی‌تغییر، بدونِ نمونهٔ مرجعِ احساس) چیزی به هش اضافه نمی‌کند، پس روایت‌های قدیمی کهنه نمی‌شوند؛ هر لحنِ دیگر یا نمونهٔ مرجعِ تازه، هش را عوض می‌کند.
+
+    Hash of the narration inputs (text, voice, language and tone). The default tone adds nothing, so older narration stays valid."""
+    from instai.voicetone import plan as tone_plan
+    from instai.voicetone import resolve as tone_resolve
+
     voice = voice_for(shot, ep)
+    t = tone_resolve.for_shot(shot, ep)
+    _, clip, _ = tone_resolve.pick_clip(t["plan"].chain, t["clips"])
+    part = tone_plan.hash_part(t["tone"], f"{clip['id']}" if clip else "")
+    if part:
+        return _h("tts", shot.narration, voice, ep.series.page.language, part)
     return _h("tts", shot.narration, voice, ep.series.page.language)
 
 
@@ -453,29 +465,38 @@ def step_tts(ctx, ep: Episode, mode: str) -> dict:
         tts = get_tts(voice["engine"] if voice["engine"] != "auto" else None)
         hsh = narration_hash(shot, ep)
         tmp = Path(tempfile.mkdtemp(prefix="tts-", dir=settings.MEDIA_ROOT)) / "n.wav"
-        res = _speak(ctx, tts, shot.narration, tmp, voice, lang, shot.seed)
+        from instai.voicetone import resolve as tone_resolve
+        from instai.voicetone import speak as tone_speak
+
+        res = tone_speak.speak_line(ctx, tts, shot.narration, tmp, voice, lang, shot.seed, tone_resolve.for_shot(shot, ep))
         rel = f"episodes/{ep.pk}/audio/shot{shot.pk}-{hsh[:8]}.wav"
         asset_storage.register(tmp, rel, kind="audio", role="narration", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh,
                                provenance={"engine": res.engine, "voice": res.voice, "provider": res.engine, "job_id": ctx.job.pk, "language": lang,
                                            "speaker": shot.speaker, "render_seconds": round(res.render_seconds, 2), "text": shot.narration[:200],
                                            "licence": res.licence, "device": getattr(res, "device", "local"),
+                                           **({"tone": res.tone} if (getattr(res, "tone", None) or {}).get("applied") or (getattr(res, "tone", None) or {}).get("reference") else {}),
                                            **({"words": res.words} if getattr(res, "words", None) else {})})
         _cleanup(tmp.parent)
         done += 1
     return {"generated": done}
 
 
-def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed):
+def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: dict | None = None):
     """یک خط گفتار؛ MOSS (GPU) از مسیریابِ GPU می‌گذرد تا رایانهٔ کارگر وقتی این رایانه ویدئو رندر می‌کند حرف بزند.
 
     One line of speech. MOSS (GPU) goes through the GPU router, so a worker PC can speak while this PC renders video; CPU/online engines
-    (Piper, Pocket, Edge) run right here in parallel with the GPU."""
+    (Piper, Pocket, Edge) run right here in parallel with the GPU. `tone`: the engine's own tone parameters (`voicetone/plan.engine_params`); an engine
+    without `accepts_tone` never receives it."""
     kw = dict(voice=voice["voice"] or None, language=lang, seed=seed, reference=voice["reference"] or None)
+    if tone and getattr(tts, "accepts_tone", False):
+        kw["tone"] = tone
     if tts.resource == "gpu" and tts.id == "moss":
         from instai.gpu import compute
         from instai.providers.tts import TTSResult
 
         payload = {"engine": "moss", "text": text, "voice": kw["voice"] or "", "language": lang, "seed": seed}
+        if kw.get("tone"):
+            payload["tone"] = kw["tone"]            # a node with older code ignores the key; the post-processing here does not depend on it
         files = {}
         if kw["reference"]:
             files["ref.wav"] = Path(kw["reference"])
@@ -704,6 +725,14 @@ def run_qc(ep: Episode, video: Asset) -> dict:
 
     recorded = (video.provenance or {}).get("fallbacks")             # what the assembly really did (older videos: ask the shots now)
     checks.append(fb_mod.qc_check(recorded if recorded is not None else fb_mod.episode_fallbacks(ep, video.role or "preview")))
+    from instai.chanid import guard as identity_guard
+
+    try:
+        row = identity_guard.qc_row(ep)             # «هم‌خوانی با هویتِ کانال»: only when the channel has an identity
+    except Exception:  # noqa: BLE001 - never block a quality report
+        row = None
+    if row:
+        checks.append(row)
     mem = services.memory_digest(ep.series, before_episode=ep.number)
     checks.append({"name": "open_threads", "level": "info", "value": len(mem["open_threads"]),
                    "message": f"{len(mem['open_threads'])} رشته‌ی باز داستان از قسمت‌های قبل"})
