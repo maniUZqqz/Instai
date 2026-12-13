@@ -46,6 +46,11 @@ export const fa: Record<string, string> = {
   'vt.clip_add': 'افزودنِ نمونه',
   'vt.clip_added': 'نمونهٔ احساس ذخیره شد.',
   'vt.clip_removed': 'نمونه حذف شد.',
+  // 0.27.0: ready tones named like NMarketing's, the intensity step, «auto» explained per engine, the two-way identity sync
+  'vt.presets': 'لحن‌های آماده',
+  'vt.presets_hint': 'هرکدام یک حالت با شدتِ مناسب را یک‌جا می‌گذارد؛ بعد می‌توانید دستی عوضش کنید.',
+  'vt.auto_alt': 'اگر {e} بخواند',
+  'vt.sync_note': 'این لحن با «هویتِ کانال» هم‌گام است: ذخیرهٔ آن در این‌جا لحنِ هویت را هم عوض می‌کند (نسخهٔ تازهٔ هویت) و تغییرِ لحن در هویت این‌جا را عوض می‌کند. برای جدا کردنِ این دو، در «هویتِ کانال ← لحنِ صدا» هم‌گامی را خاموش کنید.',
 }
 
 export const en: Record<string, string> = {
@@ -95,4 +100,8 @@ export const en: Record<string, string> = {
   'vt.clip_add': 'Add recording',
   'vt.clip_added': 'The emotion recording was saved.',
   'vt.clip_removed': 'The recording was removed.',
+  'vt.presets': 'Ready tones',
+  'vt.presets_hint': 'Each one sets a tone with a fitting intensity in one go; you can still change it by hand.',
+  'vt.auto_alt': 'If {e} speaks',
+  'vt.sync_note': 'This tone is kept in step with the channel identity: saving it here changes the identity tone too (a new identity version), and changing the tone in the identity changes it here. To keep them apart, switch the sync off in Channel identity -> Voice tone.',
 }

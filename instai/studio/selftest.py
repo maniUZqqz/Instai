@@ -1,4 +1,4 @@
-"""بررسی‌های پذیرشِ خودکارِ خطِ استودیو (کیتِ آدمک چوبی، ثباتِ شخصیت، نردبان، داستان‌های انتخابی، مینی‌سریال و ـ وقتی رایانهٔ GPUدار روشن است ـ مدلِ متنِ واقعی، گردش‌کارِ چندمرجعی و بینایی). نتیجه `{verdict, reason_fa/en, metrics}` برای هر بررسی در `data/selftest/studio.json`؛ کارِ `studio.selftest`. فهرستِ بررسی‌ها `CHECKS` و روشِ آزمودن در docs/selftests/studio-pipeline.md.
+"""بررسی‌های پذیرشِ خودکارِ خطِ استودیو (کیتِ آدمک چوبی، ثباتِ شخصیت، نردبان، داستان‌های انتخابی، مینی‌سریال و ـ وقتی رایانهٔ GPUدار روشن است ـ مدلِ متنِ واقعی، گردش‌کارِ چندمرجعی، بینایی و از 0.27 لحنِ صدا با موتورِ گفتارِ واقعی). نتیجه `{verdict, reason_fa/en, metrics}` برای هر بررسی در `data/selftest/studio.json`؛ کارِ `studio.selftest`. فهرستِ بررسی‌ها `CHECKS` و روشِ آزمودن در docs/selftests/studio-pipeline.md.
 
 Automatic acceptance checks of the animation-studio pipeline (stick-figure kit, character consistency, ladder, choice stories, mini-series, and - when the GPU PC is on - the
 real text model, the multi-reference identity workflow and the vision check).
@@ -355,6 +355,64 @@ def check_vision(ctx, work: Path) -> dict:
               model=model, same=same["score"], other=other["score"])
 
 
+TONE_SAMPLE_FA = "سلام! امروز یک داستانِ کوتاه برایتان تعریف می‌کنم؛ تا آخرش با ما باشید."
+TONE_EMOTIONS = ("neutral", "sad", "excited", "whisper", "storyteller")
+
+
+def voice_tone_samples_dir() -> Path:
+    """پوشهٔ نمونه‌های «لحنِ صدا» کنارِ گزارش (`data/selftest/voice-tone/`)؛ مالک یا نگه‌دارنده همین فایل‌ها را گوش می‌دهد."""
+    return report_path().parent / "voice-tone"
+
+
+def check_voice_tone(ctx, work: Path) -> dict:
+    """لحن و احساسِ صدا با موتورِ واقعی (بندِ ۱ِ 0.26 که روی سرورِ سبک شنیده نشد؛ بازبینیِ 0.26.0): یک جملهٔ فارسی با ۵ حالت (خنثی، غمگین، هیجان‌زده، نجوا، قصه‌گو)
+    از همان مسیری ساخته می‌شود که روایتِ قسمت می‌سازد (`voicetone.speak.speak_line` ⇐ `pipeline._speak`؛ MOSS از مسیریابِ GPU)، طول و بلندیِ هرکدام اندازه گرفته می‌شود
+    و فایل‌ها برای شنیدن در `data/selftest/voice-tone/` می‌مانند. موتور «خودکار» است (MOSS اگر آماده است، وگرنه Piper)؛ موتورِ آزمایشی/آنلاین ⇐ skip.
+    حکم: ساخته نشد ⇐ fail؛ ساخته شد و دست‌کم دو از سه انتظار (غمگین کندتر، هیجان‌زده تندتر، نجوا آرام‌تر از خنثی) درست بود ⇐ ok، وگرنه warn (شنیدن داوری می‌کند).
+
+    Voice tone with the REAL engine: one Persian sentence in 5 tones through the very path the episode narration uses, the length and loudness of each measured, the files kept
+    for listening in data/selftest/voice-tone/. Engine = auto (MOSS when ready, else Piper); the test / online engines are skipped. Verdict: not made -> fail; made and at least
+    two of three expectations (sad slower, excited quicker, whisper quieter than neutral) hold -> ok, else warn (listening is the judge)."""
+    from instai.providers.tts import get_tts
+    from instai.render import prosody
+    from instai.voicetone import catalog, plan as tone_plan, speak as tone_speak
+
+    tts = get_tts(None)                       # a ProviderError (no engine ready) becomes «skip» in run()
+    if tts.id not in ("moss", "piper"):
+        return _r("skip", "موتورِ گفتارِ واقعی (MOSS-TTS یا Piper) انتخاب نشده؛ با موتورِ آزمایشی یا آنلاین این بررسی معنا ندارد.",
+                  "No real speech engine (MOSS-TTS or Piper) is chosen; with the test or an online engine this check means nothing.", engine=tts.id)
+    keep = voice_tone_samples_dir()
+    keep.mkdir(parents=True, exist_ok=True)
+    voice = {"engine": tts.id, "voice": "", "reference": "", "speed": 1.0, "consent_ok": True}
+    seen: dict[str, dict] = {}
+    for emo in TONE_EMOTIONS:
+        if ctx is not None:
+            ctx.check()
+        tone = catalog.merge({"emotion": emo, "intensity": 0.8})
+        tctx = {"tone": tone, "sources": {k: "manual" for k in tone}, "plan": tone_plan.build_plan(tone), "clips": {}}
+        out = work / f"{emo}.wav"
+        res = tone_speak.speak_line(ctx, tts, TONE_SAMPLE_FA, out, voice, "fa", 7, tctx)
+        a = prosody.analyze(out)
+        shutil.copyfile(out, keep / f"{tts.id}-{emo}.wav")
+        seen[emo] = {"seconds": a["seconds"], "rms_db": a["rms_db"], "native": (getattr(res, "tone", None) or {}).get("native") or {},
+                     "applied": sorted((getattr(res, "tone", None) or {}).get("applied") or {}),
+                     "skipped": sorted((getattr(res, "tone", None) or {}).get("skipped") or {}), "device": getattr(res, "device", "local")}
+    n = seen["neutral"]
+    made = all(v["seconds"] > 0.5 for v in seen.values())
+    if not made:
+        return _r("fail", "دست‌کم یکی از نمونه‌ها صدایی نداشت.", "At least one sample had no audio.", engine=tts.id, samples=seen)
+    expect = {"sad_slower": seen["sad"]["seconds"] > n["seconds"] * 1.02, "excited_quicker": seen["excited"]["seconds"] < n["seconds"] * 0.99,
+              "whisper_quieter": seen["whisper"]["rms_db"] < n["rms_db"] - 2.0}
+    good = sum(1 for v in expect.values() if v)
+    lines_fa = "، ".join(f"{catalog.EMOTIONS[e].fa} {_fd(round(v['seconds'], 1))} ثانیه" for e, v in seen.items())
+    lines_en = ", ".join(f"{e} {v['seconds']:.1f} s" for e, v in seen.items())
+    name = "MOSS-TTS" if tts.id == "moss" else "Piper"
+    verdict = "ok" if good >= 2 else "warn"
+    return _r(verdict, f"با موتورِ «{name}» پنج نمونه ساخته شد ({lines_fa}). {_fd(good)} از ۳ انتظار درست بود. فایل‌ها برای شنیدن در data/selftest/voice-tone هست.",
+              f"Five samples were made with «{name}» ({lines_en}). {good} of 3 expectations held. The files are in data/selftest/voice-tone for listening.",
+              engine=tts.id, samples=seen, expectations=expect, folder=str(keep))
+
+
 CHECKS = [
     {"key": "stick_kit", "group": "cpu", "fa": "قلم آدمک چوبی", "en": "Stick-figure kit", "fn": check_stick_kit},
     {"key": "identity_colour_key", "group": "cpu", "fa": "بررسی ثبات (کلید رنگ)", "en": "Consistency check (colour key)", "fn": check_identity_colour_key},
@@ -364,6 +422,7 @@ CHECKS = [
     {"key": "text_model", "group": "gpu", "fa": "مدل متنی واقعی (لاگ‌لاین و نمودار)", "en": "Real text model (logline and graph)", "fn": check_text_model},
     {"key": "multiref_identity", "group": "gpu", "fa": "شخصیت ثابت با مدل تصویر (چندمرجعی)", "en": "Consistent characters with the image model (multi-reference)", "fn": check_multiref_identity},
     {"key": "vision", "group": "gpu", "fa": "بررسی عمیق با مدل بینایی", "en": "Deep check with the vision model", "fn": check_vision},
+    {"key": "voice_tone", "group": "gpu", "fa": "لحن و احساسِ صدا با موتورِ واقعی", "en": "Voice tone with the real speech engine", "fn": check_voice_tone},
 ]
 
 
@@ -449,7 +508,14 @@ def _vision_ready() -> bool:
     return bool(check._vision_model(str(settings_store.effective("ollama_url"))))
 
 
-_READY = {"text_model": _text_ready, "multiref_identity": _multiref_ready, "vision": _vision_ready}
+def _voice_tone_ready() -> bool:
+    """True اگر یک موتورِ گفتارِ واقعی (MOSS-TTS یا Piper) روی این رایانه آماده است (نه موتورِ آزمایشی یا آنلاین)."""
+    from instai.providers.tts import get_tts
+
+    return get_tts(None).id in ("moss", "piper")
+
+
+_READY = {"text_model": _text_ready, "multiref_identity": _multiref_ready, "vision": _vision_ready, "voice_tone": _voice_tone_ready}
 
 
 def gpu_ready_keys() -> list[str]:

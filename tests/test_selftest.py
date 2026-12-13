@@ -124,7 +124,7 @@ def test_the_multi_reference_check_judges_the_real_picture(monkeypatch, tmp_path
     made["wrong"] = True                                                     # the model forgot the first character's colours: a warning, never a silent pass
     row = by_key(selftest.run(ctx(), gpu=True, only=["multiref_identity"]))["multiref_identity"]
     assert row["verdict"] == "warn" and min(row["metrics"]["colours"]) < 0.67
-    assert len(selftest.load_report()["checks"]) == 8                      # the rows of the checks that were not asked for are kept
+    assert len(selftest.load_report()["checks"]) == len(selftest.CHECKS)       # the rows of the checks that were not asked for are kept (9 since the voice-tone check, 0.27)
 
 
 def test_the_vision_check_compares_the_same_and_another_character(monkeypatch):

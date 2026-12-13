@@ -117,11 +117,16 @@ def consistency(page, window: int = 12, *, record: bool = False) -> dict:
     else:
         dims.append(_dim("rhythm", None, "برای سنجشِ ریتم دست‌کم ۳ پستِ آماده یا منتشرشده لازم است.", "", len(times)))
     # rules
+    unchecked = len([r for r in d["never"] if r.get("check") == "none"])
+    note = f" ({unchecked} قاعدهٔ «هرگز نکن» واژهٔ جست‌وجو ندارد و در این نمره سنجیده نشده است.)" if unchecked else ""
     if n:
         ok = [not f["never_hits"] and not f["out_hits"] and not (d["characters"]["rule"] == "only_cast" and f["unknown_speakers"]) for f in facts]
-        dims.append(_dim("rules", _share(ok), f"{sum(ok)} از {n} پست هیچ قاعدهٔ «هرگز نکن» یا فهرستِ شخصیت‌ها را نشکسته است.", "پست‌های متخلف را در گزارشِ هر قسمت ببینید و اصلاح کنید.", n))
+        dims.append(_dim("rules", _share(ok), f"{sum(ok)} از {n} پست هیچ قاعدهٔ «هرگز نکن» یا فهرستِ شخصیت‌ها را نشکسته است." + note,
+                         "پست‌های متخلف را در گزارشِ هر قسمت ببینید و اصلاح کنید.", n))
+        if unchecked:                # the tip is shown even when the score is high: an unchecked rule makes «adherent» look better than it is
+            dims[-1]["tip_fa"] = dims[-1]["tip_fa"] or "برای قاعده‌های «هرگز نکن»ِ بلند در هویت ۱ تا ۳ واژهٔ جست‌وجو بنویسید تا محافظ بتواند آن‌ها را بسنجد."
     else:
-        dims.append(_dim("rules", None, "پستی نیست.", "", 0))
+        dims.append(_dim("rules", None, "پستی نیست." + note, "", 0))
     known = [x for x in dims if x["score"] is not None]
     score = int(round(sum(x["score"] * x["weight"] for x in known) / sum(x["weight"] for x in known))) if known else None
     key, label = band(score)

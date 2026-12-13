@@ -24,15 +24,19 @@ def _cast(character, language: str):
     return VoiceCast.objects.select_related("reference").filter(character=character, language=(language or "fa")[:2]).first()
 
 
-def character_tone(character, language: str) -> dict:
+def character_tone(character, language: str, *, legacy_speed: bool = True) -> dict:
     """لحنِ پیش‌فرضِ شخصیت برای یک زبان: `VoiceCast.tone`؛ سرعتِ قدیمیِ انتخابِ صدا (غیر از ۱٫۰) هم به‌عنوان `speed` می‌آید.
 
-    The character's default tone for a language: `VoiceCast.tone`; the older cast `speed` (when not 1.0) counts as the `speed` key."""
+    `legacy_speed=False` آن سرعتِ قدیمی را نمی‌آورد: فقط برای هشِ روایت (`production/pipeline.narration_hash`)؛ آن سرعت از پیش در خودِ «صدا»ی هش هست،
+    پس روایتِ قسمت‌هایی که پیش از 0.26 ساخته شده‌اند کهنه نمی‌شود و دوباره ساخته نمی‌شود (بازبینیِ 0.26.0).
+
+    The character's default tone for a language: `VoiceCast.tone`; the older cast `speed` (when not 1.0) counts as the `speed` key. `legacy_speed=False` leaves that
+    older speed out: used only for the narration hash, where the speed is already part of the hashed voice, so narration built before 0.26 is not made stale."""
     cast = _cast(character, language)
     if cast is None:
         return {}
     t = catalog.normalize_tone(cast.tone, partial=True)
-    if "speed" not in t and abs(float(cast.speed or 1.0) - 1.0) >= 0.005:
+    if legacy_speed and "speed" not in t and abs(float(cast.speed or 1.0) - 1.0) >= 0.005:
         t["speed"] = catalog.normalize_tone({"speed": cast.speed}, partial=True).get("speed", 1.0)
     return t
 
@@ -81,26 +85,27 @@ def line_emotion(shot, ep) -> str:
     return ""
 
 
-def for_page(page, character=None, language: str = "fa", *, line: str = "", shot_tone: dict | None = None, override: dict | None = None) -> dict:
-    """لحنِ نهایی برای یک گوینده: `{tone, sources, plan, clips}`.
+def for_page(page, character=None, language: str = "fa", *, line: str = "", shot_tone: dict | None = None, override: dict | None = None,
+             legacy_speed: bool = True) -> dict:
+    """لحنِ نهایی برای یک گوینده: `{tone, sources, plan, clips}`. `legacy_speed`: ببینید `character_tone`.
 
     The final tone for a speaker: {tone, sources, plan (TonePlan), clips (per-emotion reference clips)}."""
-    tone, sources = plan_mod.level_tones(channel=channel_tone(page), character=character_tone(character, language), line_emotion=line,
+    tone, sources = plan_mod.level_tones(channel=channel_tone(page), character=character_tone(character, language, legacy_speed=legacy_speed), line_emotion=line,
                                          shot=shot_tone, override=override)
     return {"tone": tone, "sources": sources, "plan": plan_mod.build_plan(tone), "clips": emotion_clips(character, language)}
 
 
-def for_shot(shot, ep) -> dict:
-    """لحنِ نهایی برای یک نما (کانال < شخصیت < خطِ فیلم‌نامه < جایگزینِ نما).
+def for_shot(shot, ep, *, legacy_speed: bool = True) -> dict:
+    """لحنِ نهایی برای یک نما (کانال < شخصیت < خطِ فیلم‌نامه < جایگزینِ نما). `legacy_speed=False` فقط برای هشِ روایت.
 
-    The final tone of a shot (channel < character < script line < shot override)."""
+    The final tone of a shot (channel < character < script line < shot override). `legacy_speed=False` only for the narration hash."""
     from instai.production import pipeline
 
     page = pipeline.page_of(ep)
     char = page.characters.filter(name=shot.speaker).first() if shot.speaker else None
     lang = (page.language or "fa")[:2]
     line = line_emotion(shot, ep) if (page.profile("audio") or {}).get("tone_from_script") else ""        # only when the channel asked to follow the script
-    return for_page(page, char, lang, line=line, shot_tone=getattr(shot, "tone", None))
+    return for_page(page, char, lang, line=line, shot_tone=getattr(shot, "tone", None), legacy_speed=legacy_speed)
 
 
 def pick_clip(chain: list[str], clips: dict) -> tuple[str | None, dict | None, bool]:

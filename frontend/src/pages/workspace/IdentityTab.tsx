@@ -14,7 +14,8 @@ import { useWs } from './Workspace'
 
 type Opt = { key: string; fa: string; en: string }
 interface Pillar { key?: string; title: string; share: number; keywords: string[]; note?: string }
-interface NeverRule { id?: string; kind: string; text: string; words: string[] }
+/** قاعدهٔ «هرگز نکن»؛ `check` و `auto_words` را سرور هنگامِ ذخیره حساب می‌کند: words = واژه‌های جست‌وجو، sentence = همهٔ `auto_words` در یک جمله، none = سنجیده نمی‌شود. */
+interface NeverRule { id?: string; kind: string; text: string; words: string[]; check?: string; auto_words?: string[] }
 interface Identity {
   goal: { type: string; statement: string; success: string }
   niche: { statement: string; topics_in: string[]; topics_out: string[]; keywords: string[] }
@@ -66,6 +67,20 @@ function mergeEmpty(cur: unknown, prop: unknown, fresh: boolean): unknown {
 
 /** برچسبِ فارسی/انگلیسیِ یک گزینه. */
 const lab = (o: Opt, lang: string) => (lang === 'en' ? o.en : o.fa)
+
+/**
+ * زیرِ هر قاعدهٔ «هرگز نکن» می‌گوید محافظ آن را چگونه می‌سنجد (بازبینیِ 0.26.0: قاعدهٔ بلندِ بی‌واژه بی‌صدا سنجیده نمی‌شد): از آخرین ذخیرهٔ همان قاعده (`saved`)؛
+ * اگر قاعده تازه است یا متن/واژه‌هایش در پیش‌نویس عوض شده، می‌گوید «پس از ذخیره».
+ */
+function NeverStatus({ rule, saved }: { rule: NeverRule; saved?: NeverRule }) {
+  const { t } = useI18n()
+  if (rule.words.length > 0) return null                                        // own search words: nothing to explain
+  const same = !!saved && saved.text === rule.text && saved.kind === rule.kind && JSON.stringify(saved.words) === JSON.stringify(rule.words)
+  if (!same) return rule.text.trim() ? <p className="small muted">{t('ci.never_after_save')}</p> : null
+  if (saved?.check === 'sentence') return <p className="small muted" data-testid="never-sentence">{t('ci.never_sentence', { w: (saved.auto_words ?? []).join('، ') })}</p>
+  if (saved?.check === 'none') return <div data-testid="never-unchecked"><Notice tone="warn">{t('ci.never_unchecked')}</Notice></div>
+  return null
+}
 /** لحنِ نوار (رنگ) از روی نمره. */
 const barTone = (s: number) => (s >= 70 ? 'good' : s >= 50 ? 'watch' : 'bad')
 
@@ -296,6 +311,7 @@ export function IdentityTab() {
                     <TextField label={t('ci.never_text')} value={r.text} onChange={(v) => setDraft({ ...draft, never: draft.never.map((x, j) => (j === i ? { ...x, text: v } : x)) })} />
                   </div>
                   <TagsField label={t('ci.never_words')} hint={t('ci.never_words_hint')} value={r.words} onChange={(v) => setDraft({ ...draft, never: draft.never.map((x, j) => (j === i ? { ...x, words: v } : x)) })} />
+                  <NeverStatus rule={r} saved={d.data.never.find((x) => !!x.id && x.id === r.id)} />
                   <div><Button size="sm" variant="ghost" icon="trash" onClick={() => setDraft({ ...draft, never: draft.never.filter((_, j) => j !== i) })}>{t('common.remove')}</Button></div>
                 </div>
               ))}

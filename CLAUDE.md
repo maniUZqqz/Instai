@@ -173,3 +173,11 @@ Decisions made so far: `docs/DECISIONS.md`. Measured numbers: `docs/BENCHMARKS.m
 - **The drift guard** (`chanid/guard.py`): findings come from `analysis.facts` + `build_findings`; a fix is a function in `FIXES` and is looked up from a fresh finding, never from client data. It records at `ready_for_approval` / `approved` (`story/services._guard`) and refuses only APPROVAL with strictness `block`; rendering is never blocked. A new DomainError passes `message_en`.
 - **The algorithm checklist and the score make no promise** (`chanid/algo.py`, `score.py`): a checklist item needs a `basis` (platform / practice / own) and the Persian texts say what the CHANNEL did; the score is adherence to its own identity.
 
+## Voice tone + channel identity review fixes (0.27.0; reasons in `docs/DECISIONS.md`, "Review fixes of voice tone and channel identity")
+- **A never-do rule is never skipped silently**: `chanid/schema.never_check` gives `words` / `sentence` (all key words in one sentence) / `none`; a `none` rule is reported (`unchecked_rules`, score note, wizard gap, form warning). `check` and `auto_words` are recomputed on every normalise; compare stored data only after `schema.normalize`.
+- **No raw key in a Persian guard message**: names go through `guard._style_fa` / `_emotion_fa` / `_lang_fa` (or the UI's `emoName`).
+- **The tone sync is two-way and change-driven**: `service.save` writes the audio profile only when `VOICE_KEYS` changed; any code that writes the audio profile's tone from the UI calls `chanid.service.follow_audio(page)` afterwards (never raises).
+- **`narration_hash` uses `for_shot(..., legacy_speed=False)`**: the old `VoiceCast.speed` is already in the hashed voice; do not put it in the tone part again (built narration would go stale).
+- **Every voice InstAI makes goes through `voicetone.speak.speak_line`** (the animatic passes `speak=_direct_speak`); a new speaking path does the same.
+- **Ready tones are NMarketing's names** (`catalog.PRESETS`, `INTENSITY_STEPS`); keep the keys and Persian names identical to NMarketing's `services/audio/tone.py` (a test lists them). No NMarketing import.
+- **The real-engine voice check is the self-test row `voice_tone`** (GPU group, `_READY` = a MOSS/Piper engine); the light server never speaks (503 `gpu_pc_only` is by design).

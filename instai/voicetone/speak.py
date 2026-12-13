@@ -27,17 +27,19 @@ def tone_for_text(text: str, emotion: str) -> str:
     return t + ("!" if emotion in ("excited", "happy", "angry", "playful") else ".")
 
 
-def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone_ctx: dict | None):
+def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone_ctx: dict | None, *, speak=None):
     """یک خط را با لحنِ `tone_ctx` (خروجیِ `resolve.for_page/for_shot`) می‌سازد و در `out` می‌نویسد؛ `TTSResult` با فیلدِ `tone` (گزارشِ اعمال‌شده‌ها) برمی‌گرداند.
 
     بدونِ لحن (یا لحنِ پیش‌فرض بدونِ نمونه) دقیقاً همان مسیرِ قدیمی است: هیچ پردازشی روی صدا نمی‌رود.
+    `speak` (اختیاری): تابعی با امضای `pipeline._speak` که خودِ موتور را صدا می‌زند؛ انیماتیک (`studio/animatic.py`) مسیرِ مستقیمِ خودش را می‌دهد تا لحن آنجا هم اعمال شود.
 
     Speak one line with the tone of `tone_ctx`; returns a TTSResult with a `tone` attribute (what was applied). Without a tone (or the default one) this is exactly the
-    old path: the audio is not processed."""
+    old path: the audio is not processed. `speak` (optional) replaces `pipeline._speak` (same signature): the animatic passes its own direct call so the tone applies there too."""
     from instai.production import pipeline
 
+    speak = speak or pipeline._speak
     if not tone_ctx or catalog.is_default(tone_ctx["tone"]):
-        res = pipeline._speak(ctx, tts, text, out, voice, lang, seed)
+        res = speak(ctx, tts, text, out, voice, lang, seed)
         res.tone = {"emotion": catalog.NEUTRAL, "applied": {}, "skipped": {}, "native": {}, "reference": None}
         return res
     tone, plan = tone_ctx["tone"], tone_ctx["plan"]
@@ -51,7 +53,7 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
     work = Path(tempfile.mkdtemp(prefix="tone-", dir=settings.MEDIA_ROOT))
     try:
         raw = work / "raw.wav"
-        res = pipeline._speak(ctx, tts, tone_for_text(text, plan.emotion), raw, v, lang, seed, tone=params or None)
+        res = speak(ctx, tts, tone_for_text(text, plan.emotion), raw, v, lang, seed, tone=params or None)
         device = getattr(res, "device", "local")
         info = prosody.process(raw, out, post)
         retimed = bool({"tempo", "pause_scale"} & set(info["applied"]))       # the audio was stretched: word times the engine reported would be wrong now (captions then estimate from the real length)

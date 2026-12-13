@@ -145,12 +145,14 @@ def narration_hash(shot: Shot, ep: Episode) -> str:
 
     لحنِ پیش‌فرض (خنثی و بی‌تغییر، بدونِ نمونهٔ مرجعِ احساس) چیزی به هش اضافه نمی‌کند، پس روایت‌های قدیمی کهنه نمی‌شوند؛ هر لحنِ دیگر یا نمونهٔ مرجعِ تازه، هش را عوض می‌کند.
 
-    Hash of the narration inputs (text, voice, language and tone). The default tone adds nothing, so older narration stays valid."""
+    Hash of the narration inputs (text, voice, language and tone). The default tone adds nothing, so older narration stays valid.
+    The older per-character `VoiceCast.speed` is already inside `voice` (it was part of this hash before 0.26), so it is left out of the tone part
+    (`legacy_speed=False`): narration built before 0.26 keeps its hash and is not made again (review of 0.26.0). It is still APPLIED when a line is spoken."""
     from instai.voicetone import plan as tone_plan
     from instai.voicetone import resolve as tone_resolve
 
     voice = voice_for(shot, ep)
-    t = tone_resolve.for_shot(shot, ep)
+    t = tone_resolve.for_shot(shot, ep, legacy_speed=False)
     _, clip, _ = tone_resolve.pick_clip(t["plan"].chain, t["clips"])
     part = tone_plan.hash_part(t["tone"], f"{clip['id']}" if clip else "")
     if part:
