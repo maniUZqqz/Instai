@@ -257,6 +257,8 @@ function loudnessProfile(lufs: unknown): keyof typeof LOUDNESS_PROFILES | 'custo
 /** فرمِ پروفایلِ صدا (موسیقی، بلندی، صدای روایت). */
 function AudioForm({ draft, set, pageId }: FormProps & { pageId: number }) {
   const { t } = useI18n()
+  // هشدارِ هم‌گامی (0.27.0): اگر هویتِ کانال لحن را با این‌جا هم‌گام نگه می‌دارد، مالک باید بداند ذخیرهٔ این‌جا هویت را هم عوض می‌کند و برعکس
+  const tone = useQuery<{ identity_sync: boolean }>(`/pages/${pageId}/voice-tone`)
   return (
     <>
       <div className="grid-2">
@@ -273,6 +275,7 @@ function AudioForm({ draft, set, pageId }: FormProps & { pageId: number }) {
       <div className="stack" data-testid="channel-tone">
         <h3 style={{ fontSize: '1rem' }}>{t('vt.channel_title')}</h3>
         <p className="small muted">{t('vt.channel_intro')}</p>
+        {tone.data?.identity_sync && <div data-testid="tone-identity-sync"><Notice tone="info">{t('vt.sync_note')}</Notice></div>}
         <TonePicker value={draft.tone ?? {}} onChange={(v) => set({ tone: v })} engine={draft.narration_engine ?? 'auto'} language={draft.language ?? 'fa'} pageId={pageId} />
         <SwitchField label={t('vt.from_script')} hint={t('vt.from_script_hint')} checked={!!draft.tone_from_script} onChange={(v) => set({ tone_from_script: v })} />
       </div>

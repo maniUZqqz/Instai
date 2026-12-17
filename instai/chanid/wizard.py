@@ -119,4 +119,8 @@ def propose(page) -> dict:
         gaps.append({"field": "audience", "message_fa": "مخاطبِ کانال را توصیف کنید."})
     if not data["never"]:
         gaps.append({"field": "never", "message_fa": "حتماً چند قاعدهٔ «هرگز نکن» بنویسید (واژه‌ها، موضوع‌ها یا ادعاهایی که نباید بیایند)."})
+    unchecked = schema.unchecked_rules(data)
+    if unchecked:                    # rules copied from the profiles are often long sentences: say which ones the guard cannot check (review of 0.26.0)
+        gaps.append({"field": "never_words", "message_fa": "این قاعده‌ها بلندند و واژهٔ جست‌وجو ندارند، پس محافظ نمی‌تواند آن‌ها را بسنجد؛ برای هرکدام ۱ تا ۳ واژه بنویسید: "
+                     + "، ".join(f"«{x['text'][:60]}»" for x in unchecked[:5]) + "."})
     return {"data": data, "evidence": ev, "gaps": gaps, "stats": {"episodes": len(eps), "captions": len(caps), "hashtags": len(tags), "characters": len(chars)}}

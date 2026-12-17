@@ -30,15 +30,43 @@ def _where_fa(where: list[str]) -> str:
     return "، ".join(names.get(w, w) for w in where)
 
 
-def build_findings(ep: Episode, d: dict, f: dict) -> list[dict]:
-    """از واقعیت‌های `analysis.facts` فهرستِ یافته‌ها را می‌سازد (فقط چیزهایی که مغایرِ هویت است).
+LANG_FA = {"fa": "فارسی", "en": "انگلیسی"}
 
-    Build the findings from the measured facts (only what contradicts the identity)."""
+
+def _lang_fa(code: str) -> str:
+    """نامِ فارسیِ یک زبان (کلیدِ خام هرگز در جملهٔ فارسی نمی‌آید)."""
+    return LANG_FA.get(code, "نامعلوم")
+
+
+def _style_fa(key: str) -> str:
+    """نامِ فارسیِ یک سبکِ کتابخانه (نبودِ نامِ فارسی ⇐ نامِ انگلیسی، نبودِ سبک ⇐ «پیش‌فرض» یا «ناشناخته»)؛ کلیدِ خام در پیامِ فارسی نمی‌آید (بازبینیِ 0.26.0)."""
+    if not key:
+        return "پیش‌فرض"
+    from instai.styles import library
+
+    st = library.get_style(key) or {}
+    return st.get("name_fa") or st.get("name_en") or "ناشناخته"
+
+
+def _emotion_fa(key: str) -> str:
+    """نامِ فارسیِ یک حالتِ صدا (کلیدِ انگلیسی در پیامِ فارسی نمی‌آید)."""
+    from instai.voicetone import catalog
+
+    e = catalog.EMOTIONS.get(key)
+    return e.fa if e else "ناشناخته"
+
+
+def build_findings(ep: Episode, d: dict, f: dict) -> list[dict]:
+    """از واقعیت‌های `analysis.facts` فهرستِ یافته‌ها را می‌سازد (فقط چیزهایی که مغایرِ هویت است). نام‌های سبک، لحن و زبان در پیام‌ها فارسی‌اند.
+
+    Build the findings from the measured facts (only what contradicts the identity). Style, tone and language names in the messages are Persian."""
     out: list[dict] = []
     for h in f["never_hits"]:
         only_caption = set(h["where"]) <= {"caption", "hashtags"}
-        out.append(_f("never", "block", "نقضِ قاعدهٔ «هرگز نکن»", f"قاعدهٔ «{h['text']}» شکسته شده: «{'، '.join(h['matched'])}» در {_where_fa(h['where'])} آمده است.",
-                      key=h["id"], detail=h, fix={"action": "scrub_caption", "label_fa": "حذفِ جمله‌های متخلف از کپشن و هشتگ‌ها", "params": {"words": h["matched"]}} if only_caption else None))
+        together = " (همه در یک جمله)" if h.get("mode") == "sentence" else ""
+        out.append(_f("never", "block", "نقضِ قاعدهٔ «هرگز نکن»", f"قاعدهٔ «{h['text']}» شکسته شده: «{'، '.join(h['matched'])}»{together} در {_where_fa(h['where'])} آمده است.",
+                      key=h["id"], detail=h, fix={"action": "scrub_caption", "label_fa": "حذفِ جمله‌های متخلف از کپشن و هشتگ‌ها",
+                                                  "params": {"words": h["matched"], "all": h.get("mode") == "sentence"}} if only_caption else None))
     if f["out_hits"]:
         out.append(_f("topic_out", "block", "موضوعِ بیرون از زمینهٔ کانال", f"این قسمت به موضوعی می‌پردازد که کانال گفته هرگز سراغش نمی‌رود: «{'، '.join(f['out_hits'])}».",
                       detail={"terms": f["out_hits"]}))
@@ -52,10 +80,8 @@ def build_findings(ep: Episode, d: dict, f: dict) -> list[dict]:
                       fix={"action": "assign_pillar", "label_fa": f"این قسمت را به ستونِ «{behind}» (که از سهمش عقب است) نسبت بده", "params": {"pillar": pk}}))
     want = d["visual"]["style_key"]
     if want and f["style_key"] != want:
-        from instai.styles import library
-
-        name = (library.get_style(want) or {}).get("name_en") or want
-        out.append(_f("style", "warn", "سبکِ تصویر با هویت یکی نیست", f"سبکِ این قسمت «{f['style_key'] or 'پیش‌فرض'}» است و هویتِ کانال «{name}» را می‌خواهد.",
+        name = _style_fa(want)
+        out.append(_f("style", "warn", "سبکِ تصویر با هویت یکی نیست", f"سبکِ این قسمت «{_style_fa(f['style_key'])}» است و هویتِ کانال «{name}» را می‌خواهد.",
                       fix={"action": "set_style", "label_fa": f"سبکِ سریال را «{name}» کن (تصویرها دوباره ساخته می‌شوند)", "params": {"style_key": want}}))
     if f["unknown_speakers"]:
         rule = d["characters"]["rule"]
@@ -63,14 +89,15 @@ def build_findings(ep: Episode, d: dict, f: dict) -> list[dict]:
                       f"گوینده‌هایی که در فهرستِ شخصیت‌های هویت نیستند: {'، '.join(f['unknown_speakers'])}.",
                       fix={"action": "add_to_cast", "label_fa": "افزودنِ این شخصیت‌ها به هویتِ کانال", "params": {"names": f["unknown_speakers"]}}))
     if f["emotions_outside"]:
-        names = sorted({e["emotion"] for e in f["emotions_outside"]})
+        names = sorted({_emotion_fa(e["emotion"]) for e in f["emotions_outside"]})
         out.append(_f("voice", "warn", "لحنِ صدا از چارچوبِ کانال بیرون است", f"{len(f['emotions_outside'])} خط با لحنی خوانده می‌شود که هویتِ کانال نمی‌پذیرد ({'، '.join(names)}).",
                       fix={"action": "set_voice", "label_fa": "لحنِ این خط‌ها را به لحنِ پیش‌فرضِ کانال برگردان", "params": {"shots": [e["shot"] for e in f["emotions_outside"]]}}))
     langs = d["language"]["languages"]
+    langs_fa = "، ".join(_lang_fa(x) for x in langs)
     if f["language"] and f["language"] not in langs:
-        out.append(_f("language", "warn", "زبانِ فیلم‌نامه با هویت نمی‌خواند", f"فیلم‌نامه به زبانِ «{f['language']}» است ولی زبانِ کانال {'، '.join(langs)} است."))
+        out.append(_f("language", "warn", "زبانِ فیلم‌نامه با هویت نمی‌خواند", f"فیلم‌نامه به زبانِ «{_lang_fa(f['language'])}» است ولی زبانِ کانال {langs_fa} است."))
     if f["caption_language"] and f["caption_language"] not in langs:
-        out.append(_f("caption_language", "warn", "زبانِ کپشن با هویت نمی‌خواند", f"کپشن به زبانِ «{f['caption_language']}» است ولی زبانِ کانال {'، '.join(langs)} است."))
+        out.append(_f("caption_language", "warn", "زبانِ کپشن با هویت نمی‌خواند", f"کپشن به زبانِ «{_lang_fa(f['caption_language'])}» است ولی زبانِ کانال {langs_fa} است."))
     r = d["rhythm"]
     if f["length_sec"] and (f["length_sec"] < r["length_min"] * 0.8 or f["length_sec"] > r["length_max"] * 1.2):
         out.append(_f("length", "warn", "طولِ قسمت از ریتمِ کانال بیرون است", f"طولِ این قسمت حدودِ {round(f['length_sec'])} ثانیه است و ریتمِ کانال {r['length_min']} تا {r['length_max']} ثانیه را می‌خواهد."))
@@ -125,11 +152,14 @@ def check(ep: Episode, *, record: bool = True) -> dict:
     still = [x for x in dismissed if x in {y["id"] for y in all_f}]
     ident = service.get(page)
     ver = ident.version if ident else 1
+    unchecked = schema.unchecked_rules(d)
     rep = {"enabled": True, "status": _status(active), "score": _score(active), "findings": active, "dismissed": [x for x in all_f if x["id"] in still],
-           "identity_version": ver, "strictness": d["guard"]["strictness"], "episode": ep.pk, "pillar": facts["pillar"]}
+           "identity_version": ver, "strictness": d["guard"]["strictness"], "episode": ep.pk, "pillar": facts["pillar"], "unchecked_rules": unchecked}
     n_block = sum(1 for x in active if x["level"] == "block")
     rep["summary_fa"] = ("با هویتِ کانال هم‌خوان است." if not active else
                          f"{len(active)} مورد با هویتِ کانال نمی‌خواند" + (f" ({n_block} مورد جدی)." if n_block else "."))
+    if unchecked:                    # an honest note: these rules were NOT checked (they need search words), so «matches» says nothing about them
+        rep["summary_fa"] += f" {len(unchecked)} قاعدهٔ «هرگز نکن» واژهٔ جست‌وجو ندارد و سنجیده نشد: " + "، ".join(f"«{x['text'][:60]}»" for x in unchecked[:3]) + "."
     if record:
         vals = {"identity_version": ver, "status": rep["status"], "score": rep["score"], "findings": active, "dismissed": still}
         if row:
@@ -203,11 +233,16 @@ def apply_fix(ep: Episode, finding_id: str) -> dict:
 
 
 def _fix_scrub_caption(ep: Episode, p: dict) -> str:
-    """جمله‌های کپشن که واژهٔ متخلف دارند و هشتگ‌های متخلف را حذف می‌کند."""
+    """جمله‌های کپشن که واژهٔ متخلف دارند و هشتگ‌های متخلف را حذف می‌کند. `all=True` (قاعدهٔ «همه در یک جمله»): فقط جمله‌ای که همهٔ واژه‌ها را با هم دارد حذف می‌شود و هشتگ‌ها دست نمی‌خورند."""
     pub = analysis.latest_publication(ep)
     if pub is None:
         return "کپشنی برای اصلاح نبود."
     words = p.get("words") or []
+    if p.get("all"):
+        kept = [s for s in texts.sentences(pub.caption) if len(texts.find_terms(s, words)) < len(words)]
+        pub.caption = "\n".join(kept)
+        pub.save(update_fields=["caption", "updated_at"])
+        return "جمله‌های متخلف از کپشن حذف شد."
     kept = [s for s in texts.sentences(pub.caption) if not texts.find_terms(s, words)]
     pub.caption = "\n".join(kept)
     pub.hashtags = [t for t in (pub.hashtags or []) if not texts.find_terms(str(t), words)]

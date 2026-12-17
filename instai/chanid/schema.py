@@ -111,8 +111,44 @@ def normalize_pillars(v: Any) -> list[dict]:
     return rows
 
 
+# words that only phrase a rule («... را هرگز نکن», «never claim ...»): they are not what the guard looks for in an episode
+RULE_STOP = ("هرگز هیچ هیچوقت هیچگاه نکن نکنید نباید نگو نگویید ننویس ننویسید نیاور نیاورید نشان نده ندهید نزن نزنید استفاده ادعا ادعای ادعاهای درباره "
+             "دربارهی مطلب مطالب موضوع موضوعات محتوا محتوای حرف صحبت گفتن نوشتن کردن کنیم کنید بگو بگویید چیزی کسی هرگونه هیچگونه "
+             "never dont don't do not no avoid claim claims claiming about any use using mention say saying talk post posts content").split()
+
+
+def rule_terms(text: str) -> list[str]:
+    """واژه‌های کلیدیِ متنِ یک قاعدهٔ بلند (بدونِ واژه‌های «هرگز / نکن / ادعا ...» و حرف‌های ربط)، به ترتیب و بی‌تکرار.
+
+    The key words of a long rule's text (without the rule-phrasing words and stop words), in order, unique."""
+    from . import texts
+
+    stop = {texts.fold(w) for w in RULE_STOP}
+    return list(dict.fromkeys(w for w in texts.words_of(text, min_len=3) if w not in stop))
+
+
+MAX_SENTENCE_TERMS = 4          # a rule with more key words than this cannot be checked by «all of them in one sentence» (it would never match): it needs search words
+
+
+def never_check(r: dict) -> tuple[str, list[str]]:
+    """این قاعده چگونه سنجیده می‌شود: `("words", [])` = هرکدام از واژه‌های جست‌وجو؛ `("sentence", واژه‌ها)` = همهٔ واژه‌های کلیدیِ خودِ قاعده در یک جمله
+    (قاعدهٔ بلندِ بی‌واژه، ۱ تا ۴ واژهٔ کلیدی)؛ `("none", [])` = سنجیدنی نیست و باید واژهٔ جست‌وجو بگیرد (بازبینیِ 0.26.0: پیش‌تر بی‌صدا رها می‌شد).
+
+    How a rule is checked: ("words", []) = any of its search words; ("sentence", terms) = ALL key words of the rule's own text inside one sentence (a long rule without search
+    words, 1 to 4 key words); ("none", []) = it cannot be checked and needs search words (it used to be skipped silently)."""
+    if r.get("words"):
+        return "words", []
+    terms = rule_terms(r.get("text", ""))
+    if 1 <= len(terms) <= MAX_SENTENCE_TERMS:
+        return "sentence", terms
+    return "none", []
+
+
 def normalize_never(v: Any) -> list[dict]:
-    """قاعده‌های «هرگز نکن»: `{id, kind, text, words}`؛ `words` واژه‌هایی که در متنِ قسمت جست‌وجو می‌شود (اگر نبود، خودِ متن)."""
+    """قاعده‌های «هرگز نکن»: `{id, kind, text, words, check, auto_words}`؛ `words` واژه‌هایی که در متنِ قسمت جست‌وجو می‌شود (قاعدهٔ کوتاهِ واژه/موضوع: خودِ متن)؛
+    `check` و `auto_words` را همین‌جا از نو حساب می‌کند (ورودیِ کاربر برایشان پذیرفته نمی‌شود): ببینید `never_check`.
+
+    Never-do rules. `check` / `auto_words` are always recomputed here (never taken from the client): see `never_check`."""
     rows, taken = [], set()
     for r in v if isinstance(v, list) else []:
         if isinstance(r, str):
@@ -130,8 +166,15 @@ def normalize_never(v: Any) -> list[dict]:
         words = _list(r.get("words"), 12, 40)
         if not words and kind in ("word", "topic") and len(_s(r["text"], 200).split()) <= 3:
             words = [_s(r["text"], 40)]                      # a short rule is its own search word
-        rows.append({"id": rid, "kind": kind, "text": _s(r["text"], 200), "words": words})
+        row = {"id": rid, "kind": kind, "text": _s(r["text"], 200), "words": words}
+        row["check"], row["auto_words"] = never_check(row)
+        rows.append(row)
     return rows[:MAX_ITEMS["never"]]
+
+
+def unchecked_rules(d: dict) -> list[dict]:
+    """قاعده‌هایی که محافظ نمی‌تواند بسنجد (`check == "none"`): `[{id, text}]`؛ رابط و گزارش‌ها برایشان هشدار می‌دهند."""
+    return [{"id": r["id"], "text": r["text"]} for r in d.get("never", []) if r.get("check") == "none"]
 
 
 def normalize(data: Any) -> dict:

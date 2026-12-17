@@ -75,12 +75,33 @@ def keyframe_for(shot: Shot) -> Asset | None:
 
 
 def animatic_hash(ep: Episode) -> str:
-    """هشِ ورودی‌های انیماتیک (تا کهنه شدنِ آن شناخته شود)."""
+    """هشِ ورودی‌های انیماتیک (تا کهنه شدنِ آن شناخته شود). از 0.27 لحنِ هر خط هم در آن است (لحن سرعت و مکث را عوض می‌کند)، ولی لحنِ پیش‌فرض چیزی نمی‌افزاید
+    تا هشِ انیماتیک‌های قدیمی دست نخورد.
+
+    The animatic's input hash. Since 0.27 the tone of every spoken line is part of it (a tone changes speed and pauses); the default tone adds nothing, so older
+    animatics keep their hash."""
     rows = []
     for s in story_services.all_shots(ep):
         kf = keyframe_for(s)
-        rows.append([s.pk, s.description, s.narration, s.duration_sec, s.technique, kf.pk if kf else None])
+        row = [s.pk, s.description, s.narration, s.duration_sec, s.technique, kf.pk if kf else None]
+        part = _tone_part(s, ep) if (s.narration or "").strip() else ""
+        if part:
+            row.append(part)
+        rows.append(row)
     return hashlib.sha256(json.dumps(rows, ensure_ascii=False).encode()).hexdigest()[:20]
+
+
+def _tone_part(shot, ep: Episode) -> str:
+    """سهمِ لحنِ یک خط در هشِ انیماتیک (همان `voicetone.plan.hash_part` که روایت به کار می‌برد)؛ لحنِ پیش‌فرض یا هر خطا ⇐ تهی."""
+    from instai.voicetone import plan as tone_plan
+    from instai.voicetone import resolve as tone_resolve
+
+    try:
+        t = tone_resolve.for_shot(shot, ep, legacy_speed=False)
+        _, clip, _ = tone_resolve.pick_clip(t["plan"].chain, t["clips"])
+        return tone_plan.hash_part(t["tone"], f"{clip['id']}" if clip else "")
+    except Exception:  # noqa: BLE001 - a hash must never fail because a tone cannot be read
+        return ""
 
 
 def animatic_shape_hash(ep: Episode) -> str:

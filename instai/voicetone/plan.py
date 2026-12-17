@@ -184,6 +184,29 @@ def describe(engine: str, plan: TonePlan, lang: str = "fa", *, has_clip: bool = 
             "note": sup["note_fa"] if lang == "fa" else sup["note_en"], "plan": plan.as_dict()}
 
 
+# «auto» = what `providers.tts.get_tts()` picks ON THE MACHINE THAT SPEAKS: MOSS-TTS when it is ready, else Piper (never Pocket / Edge). On the light server (and on a PC where
+# neither is ready yet) the engine is not known here, so the screen explains both instead of describing the test engine (review of 0.26.0).
+AUTO_CANDIDATES = ("moss", "piper")
+AUTO_NOTE = {"fa": "«خودکار»: صدا روی رایانه‌ای ساخته می‌شود که گفتار را می‌سازد (روی سرورِ سبک: رایانهٔ پردازش). آنجا اگر MOSS-TTS آماده باشد همان می‌خواند، وگرنه Piper. "
+                   "هرکدام چه بخشی از لحن را خودش انجام می‌دهد در زیر آمده؛ بقیه پس از ساخت اعمال می‌شود.",
+             "en": "«Automatic»: the voice is made on the computer that speaks (on the light server: the processing PC). There MOSS-TTS speaks when it is ready, else Piper. "
+                   "What each of them does itself is listed below; the rest is applied after synthesis."}
+
+
+def describe_auto(plan: TonePlan, lang: str = "fa", *, has_clip: bool = False) -> dict:
+    """توضیحِ صادقانه برای «خودکار» وقتی موتورِ واقعی این‌جا معلوم نیست: هر موتورِ ممکن (`AUTO_CANDIDATES`) با «خودش / پس از ساخت»ِ خودش در `alternatives`.
+
+    The honest explanation for «auto» when the real engine is not known here: every possible engine with its own native / post split in `alternatives`.
+    `native` / `post` of the top level stay empty (nothing is claimed for an engine that is not chosen yet)."""
+    alts = []
+    for eng in AUTO_CANDIDATES:
+        d = describe(eng, plan, lang, has_clip=has_clip)
+        alts.append({"engine": eng, "native": d["native"], "post": d["post"], "uses_reference_clip": d["uses_reference_clip"], "note": d["note"]})
+    return {"engine": "auto", "native": [], "post": [], "uses_reference_clip": any(a["uses_reference_clip"] for a in alts),
+            "reference_supported": any(ENGINE_SUPPORT[e]["reference"] for e in AUTO_CANDIDATES), "note": AUTO_NOTE["fa" if lang == "fa" else "en"],
+            "plan": plan.as_dict(), "alternatives": alts}
+
+
 def _near_neutral(key: str, value: float) -> bool:
     """True اگر مقدارِ این کلید عملاً تغییری نمی‌دهد."""
     neutral = {"tempo": 1.0, "pause_scale": 1.0}.get(key, 0.0)

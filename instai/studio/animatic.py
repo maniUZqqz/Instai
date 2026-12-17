@@ -35,6 +35,8 @@ def build(ctx, ep: Episode) -> dict:
     قسمت و دارایی‌های تولید را عوض نمی‌کند. بدونِ استوری‌بورد ⇐ خطای not_ready. نتیجه: شناسهٔ دارایی و مدت.
     """
     from instai.providers.tts import estimate_seconds, get_tts
+    from instai.voicetone import resolve as tone_resolve
+    from instai.voicetone import speak as tone_speak
 
     shots = story_services.all_shots(ep)
     if not shots:
@@ -47,7 +49,7 @@ def build(ctx, ep: Episode) -> dict:
     work = Path(tempfile.mkdtemp(prefix="animatic-", dir=settings.MEDIA_ROOT))
     notes: list[str] = []
     stills = {"keyframes": 0, "placeholders": 0}
-    spoken, silent = 0, 0
+    spoken, silent, toned = 0, 0, 0
     tts_cache: dict[str, object] = {}
     try:
         specs: list[asm.ShotSpec] = []
@@ -70,9 +72,13 @@ def build(ctx, ep: Episode) -> dict:
                     key = engine or "auto"
                     if key not in tts_cache:
                         tts_cache[key] = get_tts(engine)
-                    res = tts_cache[key].synthesize(text, work / f"nar{i:03d}.wav", voice=vf["voice"] or None, language=lang, reference=vf["reference"] or None)  # type: ignore[attr-defined]
+                    # the same tone as the final narration (channel < character < script line < shot): tones change speed and pauses, and the animatic is the timing check
+                    tone_ctx = tone_resolve.for_shot(shot, ep)
+                    res = tone_speak.speak_line(ctx, tts_cache[key], text, work / f"nar{i:03d}.wav", vf, lang, None, tone_ctx, speak=_direct_speak)
                     audio, audio_dur = str(res.path), res.seconds
                     spoken += 1
+                    if (getattr(res, "tone", None) or {}).get("applied"):
+                        toned += 1
                 except (ProviderError, OSError) as e:
                     silent += 1
                     duration = max(duration, estimate_seconds(text, lang))
@@ -95,13 +101,22 @@ def build(ctx, ep: Episode) -> dict:
         rel = f"episodes/{ep.pk}/animatic/animatic-{h[:8]}.mp4"
         asset = asset_storage.register(final, rel, kind="video", role="animatic", page=page, episode=ep, input_hash=h,
                                        provenance={"workflow": "animatic@1", "mode": "preview", "job_id": ctx.job.pk, "shots": len(specs), "notes": notes,
-                                                   "scratch_audio": scratch, "stills": stills, "tts_engine": settings_store.effective("tts_engine"),
+                                                   "scratch_audio": scratch, "stills": stills, "tts_engine": settings_store.effective("tts_engine"), "toned_lines": toned,
                                                    "shape_hash": preprod.animatic_shape_hash(ep),
                                                    "expected_duration": info["duration"]})
     finally:
         shutil.rmtree(work, ignore_errors=True)
     preprod.clear_approval(ep, "animatic")
     return {"asset_id": asset.pk, "duration": info["duration"], "shots": len(specs), "stills": stills, "scratch_audio": scratch, "notes": notes}
+
+
+def _direct_speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: dict | None = None):
+    """گفتارِ آزمایشیِ انیماتیک: مستقیم با خودِ موتور (بدونِ مسیریابِ GPU، مثلِ پیش از 0.27)؛ `tone` پارامترهای بومیِ موتور است و فقط به موتورِ `accepts_tone` می‌رود.
+
+    The animatic's scratch speech: the engine itself, directly (no GPU router, as before 0.27); `tone` = the engine's own tone parameters, only for an `accepts_tone` engine.
+    Passed to `voicetone.speak.speak_line(speak=...)` so the same tone (and its post-processing) as the final narration is applied."""
+    kw = {"tone": tone} if (tone and getattr(tts, "accepts_tone", False)) else {}
+    return tts.synthesize(text, out, voice=voice.get("voice") or None, language=lang, reference=voice.get("reference") or None, **kw)
 
 
 def _voice(shot, ep) -> dict:

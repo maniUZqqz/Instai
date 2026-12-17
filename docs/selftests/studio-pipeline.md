@@ -53,6 +53,7 @@ Nothing has to be pressed once the GPU PC is on: the studio tests itself. The re
 | `text_model` | a text model (Ollama / API) | a logline and an 8-post graph; the graph must pass `graph.validate` (else a warning: planning then uses the ready-made story) |
 | `multiref_identity` | ComfyUI + the `qwen_edit` package | two stick sheets in, a 832x1472 picture out (kept as `multiref-sample.png`), both characters' colour keys visible (else a warning) |
 | `vision` | an Ollama vision model | the same character in another pose scores higher than a different character |
+| `voice_tone` (0.27.0) | a real speech engine: MOSS-TTS or Piper (`get_tts()` auto) | one Persian sentence in 5 tones (neutral, sad, excited, whisper, storyteller) through the narration path; all made (else `fail`); at least two of: sad longer, excited shorter, whisper quieter than neutral (else `warn`); the WAV files stay in `data/selftest/voice-tone/` for listening |
 
 * CPU checks run once per new version / content (the stamp hashes the version, the ready-made stories and seasons and the ladder catalogue). GPU checks are judged ONE BY ONE (`gpu_ready_keys()` / `gpu_due()`, 0.11.0):
   a check runs as soon as its OWN requirement is there (a text model answers / the Qwen workflow can run / a vision model is installed). One that never ran or was skipped (PC off, the Qwen download not finished) runs

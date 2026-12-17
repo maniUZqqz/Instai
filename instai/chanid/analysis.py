@@ -71,6 +71,37 @@ def pillar_of(ep: Episode, d: dict, text: str) -> dict:
     return {"key": best[0] if best[1] > 0 else "", "source": "auto", "score": best[1]}
 
 
+def never_hit(r: dict, names: dict[str, str]) -> dict | None:
+    """یک قاعدهٔ «هرگز نکن» را روی متن‌های قسمت (`names`: نامِ جا ⇐ متن) می‌سنجد؛ برخورد ⇐ `{id, kind, text, matched, where, mode}`، وگرنه None.
+
+    حالت‌ها (از `schema.never_check`): «words» = هرکدام از واژه‌های جست‌وجو هرجا؛ «sentence» = همهٔ واژه‌های کلیدیِ خودِ قاعده در یک جمله (هشتگ‌ها شمرده نمی‌شوند)؛
+    «none» = سنجیدنی نیست (در `schema.unchecked_rules` گزارش می‌شود، نه این‌جا).
+
+    Check one never-do rule against the episode's texts. «words»: any search word anywhere; «sentence»: every key word of the rule inside ONE sentence (hashtags are not
+    sentences); «none»: not checkable (reported by `schema.unchecked_rules`, not here)."""
+    from . import schema
+
+    mode, terms = (r["check"], r.get("auto_words") or []) if r.get("check") else schema.never_check(r)
+    hit: list[str] = []
+    where: list[str] = []
+    if mode == "words":
+        for field, val in names.items():
+            f = texts.find_terms(val, r["words"])
+            if f:
+                hit += [w for w in f if w not in hit]
+                where.append(field)
+    elif mode == "sentence" and terms:
+        for field, val in names.items():
+            if field == "hashtags":
+                continue
+            if any(len(texts.find_terms(s, terms)) == len(terms) for s in texts.sentences(val)):
+                hit += [w for w in terms if w not in hit]
+                where.append(field)
+    if not hit:
+        return None
+    return {"id": r["id"], "kind": r["kind"], "text": r["text"], "matched": hit, "where": where, "mode": mode}
+
+
 def facts(ep: Episode, d: dict) -> dict:
     """همهٔ واقعیت‌های اندازه‌گیری‌شدهٔ یک قسمت نسبت به هویتِ `d` (نرمال‌شده).
 
@@ -84,16 +115,7 @@ def facts(ep: Episode, d: dict) -> dict:
     full = "\n".join(v for v in names.values() if v)
     content = "\n".join(v for k, v in names.items() if k != "hashtags")
     # never rules and out-of-niche topics
-    never_hits = []
-    for r in d["never"]:
-        hit, where = [], []
-        for field, val in names.items():
-            f = texts.find_terms(val, r["words"])
-            if f:
-                hit += [w for w in f if w not in hit]
-                where.append(field)
-        if hit:
-            never_hits.append({"id": r["id"], "kind": r["kind"], "text": r["text"], "matched": hit, "where": where})
+    never_hits = [h for h in (never_hit(r, names) for r in d["never"]) if h]
     out_hits = texts.find_terms(content, d["niche"]["topics_out"])
     niche_terms = list(dict.fromkeys(d["niche"]["topics_in"] + d["niche"]["keywords"] + [k for p in d["pillars"] for k in p["keywords"]]))
     in_hits = texts.find_terms(content, niche_terms)
@@ -121,6 +143,7 @@ def facts(ep: Episode, d: dict) -> dict:
     cta_text = d["cta"]["text"]
     return {
         "texts": t, "language": texts.language_of(t["body"] or t["title"]), "caption_language": texts.language_of(t["caption"]), "never_hits": never_hits,
+        "never_unchecked": [x["id"] for x in d["never"] if x.get("check") == "none"],
         "out_hits": out_hits, "in_hits": in_hits, "niche_judgeable": bool(niche_terms), "pillar": pillar_of(ep, d, content), "style_key": look.get("style_key", ""),
         "realism": look.get("realism", ""), "speakers": speakers, "unknown_speakers": unknown, "emotions": emotions, "emotions_outside": outside,
         "length_sec": _asset_length(ep), "hook_words": len(hook_text.split()), "hook_present": bool(hook_text),

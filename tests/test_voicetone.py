@@ -55,11 +55,11 @@ def tone_wav_b64(seconds: float = 4.0) -> str:
 
 # ------------------------------------------------------------------ catalogue
 
-def test_catalogue_has_fourteen_emotions_with_both_languages():
-    """آزمون: ۱۴ حالت، هر کدام با نامِ فارسی و انگلیسی و توضیح، و `neutral` بی‌اثر است."""
+def test_catalogue_has_fifteen_emotions_with_both_languages():
+    """آزمون: ۱۵ حالت (از 0.27 «قصه‌گو» هم هست)، هر کدام با نامِ فارسی و انگلیسی و توضیح، و `neutral` بی‌اثر است."""
     from instai.voicetone import catalog
 
-    assert len(catalog.EMOTIONS) == 14 and catalog.NEUTRAL in catalog.EMOTIONS
+    assert len(catalog.EMOTIONS) == 15 and catalog.NEUTRAL in catalog.EMOTIONS and "storyteller" in catalog.EMOTIONS
     for e in catalog.EMOTIONS.values():
         assert e.fa and e.en and e.hint_fa and e.hint_en, e.key
         assert all(r in catalog.EMOTIONS for r in e.refs), e.key
@@ -582,7 +582,7 @@ def mk_character(api, name="سارا"):
 def test_catalogue_endpoint_and_plan_explanation(api):
     """آزمون: GET /api/voice-tones فهرست و توانِ موتورها را با یادداشتِ صادقانه می‌دهد؛ /plan توضیحِ عددی."""
     j = api.get("/api/voice-tones").json()
-    assert len(j["emotions"]) == 14 and j["engines"]["moss"]["reference"] and "emotion" not in j["engines"]["moss"]["native"] and j["honest_note_fa"]
+    assert len(j["emotions"]) == 15 and j["engines"]["moss"]["reference"] and "emotion" not in j["engines"]["moss"]["native"] and j["honest_note_fa"]
     p = api.get("/api/voice-tones/plan?emotion=excited&intensity=1&engine=edge").json()
     assert p["tone"]["emotion"] == "excited" and p["how"]["engine"] == "edge" and "tempo" in p["how"]["native"] and p["how"]["plan"]["tempo"] == pytest.approx(1.12)
     p = api.get("/api/voice-tones/plan?emotion=sad&engine=moss&language=en").json()
@@ -746,3 +746,176 @@ def test_a_shot_tone_survives_saving_the_storyboard_and_its_snapshot(api, worker
     assert services.all_shots(ep)[0].tone == {"emotion": "excited", "intensity": 1.0}
     assert api.get(f"/api/episodes/{ep_id}").json()["scenes"][0]["shots"][0]["tone"] == {"emotion": "excited", "intensity": 1.0}
 
+
+
+# ------------------------------------------------------------------ review fixes of 0.26.0 (0.27.0)
+
+NM_TONE_KEYS = ["neutral", "warm_friendly", "cheerful_energetic", "calm_assured", "serious_formal", "excited", "empathetic_sad", "storyteller", "promo_hype"]
+
+
+def _mini_episode(page_id, lines, speaker=""):
+    """تابعِ کمکیِ آزمون: یک قسمتِ کوچکِ دارای استوری‌بورد (یک صحنه، یک نما برای هر خط) با دادهٔ ساختگی."""
+    from instai.pages.models import ContentPage
+    from instai.story import services
+    from instai.story.models import Episode, Scene, Shot
+
+    page = ContentPage.objects.get(pk=page_id)
+    series = page.series.first() or services.create_series(page, {"title": "سریالِ آزمون"})
+    ep = Episode.objects.create(series=series, number=Episode.objects.filter(series=series).count() + 1, title="قسمتِ آزمون", state="storyboarding", duration_sec=10,
+                                script={"blocks": [{"id": i + 1, "speaker": speaker, "text": t} for i, t in enumerate(lines)]})
+    sc = Scene.objects.create(episode=ep, index=1)
+    for i, t in enumerate(lines):
+        Shot.objects.create(scene=sc, index=i + 1, narration=t, speaker=speaker)
+    return ep
+
+
+def test_ready_tones_and_intensity_steps_share_nmarketing_names(api):
+    """آزمون: «لحن‌های آماده» همان ۹ کلید و نامِ فارسیِ لحن‌های NMarketing‌اند و هرکدام به یک حالتِ این فهرست می‌رسند؛ کلید/نامِ NMarketing با `canonical` شناخته می‌شود؛
+    شدت سه پلهٔ «کم / متوسط / زیاد» را می‌پذیرد؛ API هر دو را می‌دهد (بازبینیِ 0.26.0: نام‌ها جدا بودند)."""
+    from instai.voicetone import catalog
+
+    assert [p.key for p in catalog.PRESETS] == NM_TONE_KEYS
+    fa = {p.key: p.fa for p in catalog.PRESETS}
+    assert fa["warm_friendly"] == "گرم و صمیمی" == catalog.EMOTIONS["warm"].fa and fa["storyteller"] == "قصه‌گو" == catalog.EMOTIONS["storyteller"].fa
+    assert fa["serious_formal"] == catalog.EMOTIONS["serious"].fa == "جدی و رسمی" and fa["promo_hype"] == "تبلیغاتیِ پرشور" and fa["empathetic_sad"] == "غمگین و همدلانه"
+    assert all(p.as_tone()["emotion"] in catalog.EMOTIONS for p in catalog.PRESETS)
+    for key, emo in {"warm_friendly": "warm", "cheerful_energetic": "happy", "calm_assured": "calm", "serious_formal": "serious", "empathetic_sad": "sad",
+                     "storyteller": "storyteller", "promo_hype": "excited"}.items():
+        assert catalog.canonical(key) == emo, key
+        assert catalog.canonical(fa[key]) == emo, key
+    assert catalog.canonical("قصه‌گو") == "storyteller" and catalog.canonical("تبلیغاتی پرشور") == "excited" and catalog.canonical("narrator") is None
+    assert [s[1] for s in catalog.INTENSITY_STEPS] == ["کم", "متوسط", "زیاد"]
+    assert catalog.normalize_tone({"intensity": "high"})["intensity"] == 0.9 and catalog.normalize_tone({"intensity": "کم"}, partial=True) == {"intensity": 0.3}
+    assert [catalog.intensity_step(x) for x in (0.1, 0.6, 0.95)] == ["low", "medium", "high"]
+    j = api.get("/api/voice-tones").json()
+    assert [p["key"] for p in j["presets"]] == NM_TONE_KEYS and j["presets"][1]["tone"] == {"emotion": "warm", "intensity": 0.6}
+    assert [s["key"] for s in j["intensity_steps"]] == ["low", "medium", "high"] and j["intensity_steps"][1]["fa"] == "متوسط"
+
+
+def test_auto_engine_is_explained_per_real_engine_never_as_the_test_engine(api, monkeypatch):
+    """آزمون: روی سرورِ سبک «خودکار» برای MOSS و Piper جدا توضیح داده می‌شود و یادداشتِ «صدای آزمایشی» نمی‌آید؛ موتورِ صریح همان خودش است؛ روی رایانه‌ای که هنوز موتورِ آماده ندارد هم همین (بازبینیِ 0.26.0)."""
+    from instai.core import lightmode
+    from instai.production import voices
+
+    monkeypatch.setattr(lightmode, "is_light", lambda: True)
+    p = api.get("/api/voice-tones/plan?engine=auto&language=fa&emotion=sad").json()
+    how = p["how"]
+    assert how["engine"] == "auto" and [a["engine"] for a in how["alternatives"]] == ["moss", "piper"] and how["native"] == [] and how["reference_supported"]
+    assert "آزمایشی" not in how["note"] and "MOSS-TTS" in how["note"] and "Piper" in how["note"] and p["step"] == "medium"
+    moss, piper = how["alternatives"]
+    assert "tempo" in piper["native"] and "tempo" in moss["post"] and "variation" in moss["native"]
+    assert api.get("/api/voice-tones/plan?engine=edge&emotion=sad").json()["how"]["engine"] == "edge"          # an explicit engine is itself
+    monkeypatch.setattr(lightmode, "is_light", lambda: False)
+    monkeypatch.setattr(voices, "effective_engine", lambda engine, language: "auto")                           # the owner's PC before any engine is installed
+    assert api.get("/api/voice-tones/plan?engine=auto&emotion=sad").json()["how"]["engine"] == "auto"
+    monkeypatch.setattr(voices, "effective_engine", lambda engine, language: "piper")
+    assert api.get("/api/voice-tones/plan?engine=auto&emotion=sad").json()["how"]["engine"] == "piper"         # a ready engine is described as itself
+
+
+def test_legacy_cast_speed_is_applied_but_keeps_the_old_narration_hash(api):
+    """آزمون: سرعتِ قدیمیِ انتخابِ صدا (۰٫۹) هنگامِ گفتن اعمال می‌شود ولی هشِ روایت همان فرمولِ پیش از 0.26 است (روایتِ قسمت‌های ساخته‌شده کهنه نمی‌شود)؛
+    لحنِ واقعیِ شخصیت هش را عوض می‌کند (بازبینیِ 0.26.0)."""
+    from instai.pages.models import Character
+    from instai.production import pipeline
+    from instai.production.models import VoiceCast
+    from instai.story.models import Episode
+    from instai.voicetone import resolve
+
+    page, ch = mk_character(api)
+    assert api.put(f"/api/characters/{ch['id']}/voices/fa", {"engine": "piper", "speed": 0.9}, format="json").status_code == 200
+    c = Character.objects.get(pk=ch["id"])
+    ep = _mini_episode(page["id"], ["سلام دوستان، امروز یک خبرِ خوب دارم"], speaker=c.name)
+    sh = pipeline.services.all_shots(ep)[0]
+    voice = pipeline.voice_for(sh, ep)
+    assert voice["speed"] == 0.9                                                       # the speed was already part of the hashed voice before 0.26
+    assert pipeline.narration_hash(sh, ep) == pipeline._h("tts", sh.narration, voice, ep.series.page.language)
+    assert resolve.for_shot(sh, ep)["tone"]["speed"] == 0.9                             # and it is applied when the line is spoken
+    VoiceCast.objects.filter(character=c).update(tone={"emotion": "sad"})
+    ep = Episode.objects.get(pk=ep.pk)
+    assert pipeline.narration_hash(sh, ep) != pipeline._h("tts", sh.narration, voice, ep.series.page.language)
+
+
+def test_the_animatic_reads_every_line_with_its_tone(api, monkeypatch, ffmpeg_available):
+    """آزمون: روایتِ آزمایشیِ انیماتیک از همان لحنِ روایتِ نهایی می‌گذرد (`speak_line` با گفتارِ مستقیمِ خودِ انیماتیک)، پس لحنِ غمگین زمان‌بندی را بلندتر می‌کند؛
+    لحن در هشِ انیماتیک هم هست و لحنِ پیش‌فرض هش را عوض نمی‌کند (بازبینیِ 0.26.0)."""
+    from types import SimpleNamespace
+
+    from instai.core import settings_store
+    from instai.story.models import Episode
+    from instai.studio import animatic, preprod
+    from instai.voicetone import speak
+
+    settings_store.set_setting("tts_engine", "fake")
+    page, _ = mk_character(api)
+    ep = _mini_episode(page["id"], ["سلام دوستان، امروز یک داستانِ کوتاه داریم", "و این هم خطِ دومِ همین داستان است"])
+    h0 = preprod.animatic_hash(ep)
+    seen, durs = [], []
+    real = speak.speak_line
+
+    def spy(*a, **k):
+        """تابعِ کمکیِ آزمون: لحن و تابعِ گفتار را ثبت می‌کند و همان مسیرِ واقعی را اجرا می‌کند."""
+        seen.append((a[7]["tone"]["emotion"], k.get("speak")))
+        return real(*a, **k)
+
+    def fake_assemble(specs, clips, opts, final, work, ctx=None, on_progress=None):
+        """تابعِ کمکیِ آزمون: به‌جای مونتاژِ واقعی فقط طولِ صدای هر نما را ثبت می‌کند."""
+        durs.append([s.audio_duration for s in specs])
+        Path(final).write_bytes(b"mp4")
+        return {"duration": sum(s.duration for s in specs)}
+
+    monkeypatch.setattr(speak, "speak_line", spy)
+    monkeypatch.setattr(animatic.asm, "render_shot_clip", lambda spec, opts, out, duration=None, ctx=None: Path(out).write_bytes(b"x"))
+    monkeypatch.setattr(animatic.asm, "assemble", fake_assemble)
+    ctx = SimpleNamespace(job=SimpleNamespace(pk=1), check=lambda: None, progress=lambda *a, **k: None, live=lambda **k: None)
+    animatic.build(ctx, ep)
+    assert preprod.animatic_hash(Episode.objects.get(pk=ep.pk)) == h0                  # the default tone adds nothing to the animatic hash
+    api.put(f"/api/pages/{page['id']}/voice-tone", {"tone": {"emotion": "sad", "intensity": 1.0}}, format="json")
+    ep = Episode.objects.get(pk=ep.pk)
+    assert preprod.animatic_hash(ep) != h0
+    out = animatic.build(ctx, ep)
+    assert [e for e, _ in seen] == ["neutral", "neutral", "sad", "sad"] and all(fn is animatic._direct_speak for _, fn in seen)
+    assert all(b > a * 1.05 for a, b in zip(durs[0], durs[1])), durs
+    assert out["scratch_audio"] == "tts"
+
+
+def test_the_voice_tone_self_test_runs_the_real_engine_path(monkeypatch, tmp_path, ffmpeg_available):
+    """آزمون: بررسیِ خودکارِ «لحنِ صدا» (گروهِ GPU) با موتورِ واقعی پنج نمونه می‌سازد، طول و بلندی را می‌سنجد و فایل‌ها را برای شنیدن نگه می‌دارد؛ با موتورِ آزمایشی skip است."""
+    from instai.providers import tts as tts_mod
+    from instai.studio import selftest
+
+    monkeypatch.setattr(selftest, "report_path", lambda: tmp_path / "selftest" / "studio.json")
+
+    class PiperLike(tts_mod.FakeTTS):
+        """موتورِ ساختگی با شناسهٔ Piper: مثلِ Piperِ واقعی `length_scale` (سرعتِ بومی) را خودش اعمال می‌کند؛ بقیه همان صدای ساختگی و مسیرِ واقعیِ گفتار است."""
+
+        id = "piper"
+
+        def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None, tone=None):
+            """تابعِ کمکیِ آزمون: صدای ساختگی، سپس کشیدن/فشردنِ زمان به اندازهٔ `length_scale` (همان کاری که Piper می‌کند)."""
+            import dataclasses
+
+            from instai.render import prosody
+
+            res = super().synthesize(text, out_path, voice=voice, language=language, seed=seed, reference=reference, tone=tone)
+            ls = (tone or {}).get("length_scale")
+            if not ls:
+                return res
+            raw = Path(str(out_path) + ".raw.wav")
+            Path(out_path).replace(raw)
+            info = prosody.process(raw, Path(out_path), {"tempo": 1.0 / float(ls)})
+            raw.unlink()
+            return dataclasses.replace(res, seconds=float(info["seconds_after"] or res.seconds))
+
+    monkeypatch.setattr(tts_mod, "get_tts", lambda engine=None: PiperLike())
+    assert "voice_tone" in selftest.gpu_ready_keys()
+    rows = {r["key"]: r for r in selftest.run(None, gpu=True, only=["voice_tone"])["checks"]}
+    row = rows["voice_tone"]
+    assert row["verdict"] == "ok", row
+    m = row["metrics"]
+    assert m["engine"] == "piper" and set(m["samples"]) == set(selftest.TONE_EMOTIONS) and m["expectations"]["sad_slower"] and m["expectations"]["excited_quicker"]
+    assert m["samples"]["sad"]["seconds"] > m["samples"]["neutral"]["seconds"] and "length_scale" in m["samples"]["sad"]["native"] and "gain_db" in m["samples"]["sad"]["applied"]
+    assert all((selftest.voice_tone_samples_dir() / f"piper-{e}.wav").exists() for e in selftest.TONE_EMOTIONS)
+    assert not any(c in row["reason_fa"] for c in "0123456789")                          # Persian digits in the Persian sentence
+    monkeypatch.setattr(tts_mod, "get_tts", lambda engine=None: tts_mod.FakeTTS())
+    assert "voice_tone" not in selftest.gpu_ready_keys()
+    assert {r["key"]: r for r in selftest.run(None, gpu=True, only=["voice_tone"])["checks"]}["voice_tone"]["verdict"] == "skip"

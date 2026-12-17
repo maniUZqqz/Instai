@@ -230,6 +230,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
                   fallback={sh.id && serverShots.get(sh.id)?.technique === sh.technique ? ep.fallbacks?.find((x) => x.shot === sh.id) : undefined}
                   onAutoRig={async () => { await api.post<Preflight>(`/episodes/${ep.id}/preflight`, {}); onChanged() }}
                   pageId={page?.id}
+                  characterId={page?.characters?.find((c) => c.name === sh.speaker)?.id}
                   language={page?.languages?.[0]}
                 />
               ))}
@@ -261,8 +262,8 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
   )
 }
 
-/** کارتِ یک نما. */
-function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptions, speakers, onChange, onMove, onRemove, canRemove, onChanged, onRegenerate, hasMedia, epState, fallback, onAutoRig, pageId, language }: {
+/** کارتِ یک نما. `characterId` شخصیتِ گویندهٔ همین نماست (اگر نامش در شخصیت‌های صفحه هست) تا انتخابگرِ لحن، لحنِ پیش‌فرض و نمونه‌های مرجعِ همان شخصیت را حساب کند (مثلِ ساختِ واقعی). */
+function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptions, speakers, onChange, onMove, onRemove, canRemove, onChanged, onRegenerate, hasMedia, epState, fallback, onAutoRig, pageId, characterId, language }: {
   n: number
   sh: DShot
   server: Shot | undefined
@@ -282,6 +283,7 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
   fallback?: ShotFallback
   onAutoRig: () => Promise<void>
   pageId?: number
+  characterId?: number
   language?: string
 }) {
   const { t, f, tr, lang } = useI18n()
@@ -358,7 +360,7 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
         <AreaField label={t('sbd.narration')} compact value={sh.narration} onChange={(v) => onChange({ narration: v })} disabled={!editable} />
         <Fold title={t('vt.shot_title')} badge={Object.keys(sh.tone).length ? <Badge tone="primary">{t('vt.own')}</Badge> : undefined} testid={`shot-tone-${n}`}>
           <p className="small muted">{t('vt.shot_hint')}</p>
-          <TonePicker inherit compact value={sh.tone} onChange={(v) => onChange({ tone: v })} pageId={pageId} language={language ?? 'fa'} sample={sh.narration.slice(0, 160)} disabled={!editable} />
+          <TonePicker inherit compact value={sh.tone} onChange={(v) => onChange({ tone: v })} pageId={pageId} characterId={characterId} language={language ?? 'fa'} sample={sh.narration.slice(0, 160)} disabled={!editable} />
         </Fold>
         {server?.last_error && <Notice tone="err">{server.last_error}</Notice>}
         {canAct && (

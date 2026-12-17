@@ -130,7 +130,18 @@ def page_profile(request, pk, kind):
     if bad:
         raise DomainError("validation_error", "تکنیک نامعتبر: " + ", ".join(bad), http_status=400)
     page.set_profile(kind, request.data.get("data", request.data) if isinstance(request.data.get("data", None), dict) else request.data)
+    if kind == "audio":
+        _follow_identity(page)
     return Response(page_dict(page))
+
+
+def _follow_identity(page) -> None:
+    """پس از ذخیرهٔ پروفایلِ صدا: اگر هویتِ کانال «هم‌گام با تنظیماتِ صدا» است، لحنِ تازه به هویت هم می‌رسد (نسخهٔ تازه؛ `chanid.service.follow_audio`، هرگز خطا نمی‌دهد).
+
+    After the audio profile is saved: a synced channel identity takes the new tone too (a new version; never raises)."""
+    from instai.chanid import service as chanid_service
+
+    chanid_service.follow_audio(page)
 
 
 @api_view(["GET", "POST"])
@@ -154,6 +165,8 @@ def apply_template(request, pk):
     page = get_object_or_404(ContentPage, pk=pk)
     t = get_object_or_404(SettingsProfile, pk=request.data.get("template_id"), is_template=True)
     page.set_profile(t.kind, t.data)  # copied, never shared live
+    if t.kind == "audio":
+        _follow_identity(page)
     return Response(page_dict(page))
 
 

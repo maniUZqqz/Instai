@@ -399,3 +399,98 @@ def test_quality_report_has_the_identity_row_only_with_an_identity(api, worker, 
     assert row["level"] == "warn" and "نمی‌خواند" in row["message"]
     chk = api.get(f"/api/episodes/{ep_id}/identity-check").json()
     assert chk["status"] == "block" and any(x["code"] == "never" for x in chk["findings"])
+
+
+# ------------------------------------------------------------------ review fixes of 0.26.0 (0.27.0)
+
+LONG_RULE = "ادعای درمانِ بیماری با غذا هرگز نکن"
+TOO_LONG_RULE = "هرگز دربارهٔ سیاست و انتخابات و جنگ و تحریم و دولت و مجلس صحبت نکن"
+
+
+def test_long_never_rules_are_checked_by_sentence_or_reported_as_unchecked(api):
+    """آزمون: قاعدهٔ بلندِ بی‌واژه دیگر بی‌صدا رها نمی‌شود: با ۱ تا ۴ واژهٔ کلیدی «همه در یک جمله» سنجیده می‌شود (و اصلاحش فقط همان جمله را برمی‌دارد)، با واژه‌های کلیدیِ زیاد
+    «سنجیده‌نشده» گزارش می‌شود (در گزارشِ قسمت، نمرهٔ ثبات و جادوگر)، و ذخیرهٔ دوبارهٔ همان داده نسخهٔ تازه نمی‌سازد (بازبینیِ 0.26.0)."""
+    from instai.chanid import guard, schema, score
+
+    rules = schema.normalize_never([{"kind": "claim", "text": LONG_RULE, "words": []}, {"kind": "topic", "text": TOO_LONG_RULE}, {"kind": "word", "text": "قمار"}])
+    assert (rules[0]["check"], rules[0]["auto_words"]) == ("sentence", ["درمان", "بیماری", "غذا"])
+    assert (rules[1]["check"], rules[1]["auto_words"]) == ("none", []) and (rules[2]["check"], rules[2]["words"]) == ("words", ["قمار"])
+    assert schema.normalize_never([{"text": LONG_RULE, "check": "none", "auto_words": ["x"]}])[0]["check"] == "sentence"       # never taken from the client
+    page = mk_page(api)
+    data = {**FITNESS, "never": FITNESS["never"] + [{"kind": "claim", "text": LONG_RULE, "words": []}, {"kind": "topic", "text": TOO_LONG_RULE}]}
+    save_identity(api, page, data)
+    assert save_identity(api, page, data)["new_version"] is False
+    bad = mk_episode(page, "غذای سالم", ["یک حرکتِ ساده برای تمرین", "این غذا بیماری را درمان می‌کند"], cta="برای دوستت بفرست",
+                     caption="این غذا بیماری را درمان می‌کند.\nغذای سالم بخورید.\nبرای دوستت بفرست", hashtags=["#ورزش_خانگی"])
+    rep = api.get(f"/api/episodes/{bad.pk}/identity-check").json()
+    f = next(x for x in rep["findings"] if x["code"] == "never" and x["detail"]["text"] == LONG_RULE)
+    assert f["level"] == "block" and "همه در یک جمله" in f["message_fa"] and f["detail"]["mode"] == "sentence" and f["fix"] is None       # also in the script: no caption-only fix
+    assert [x["text"] for x in rep["unchecked_rules"]] == [TOO_LONG_RULE] and "سنجیده نشد" in rep["summary_fa"]
+    apart = mk_episode(page, "غذای سالم", ["غذا مهم است.", "بیماری بد است.", "درمان لازم است."], cta="برای دوستت بفرست")
+    assert not [x for x in guard.check(apart)["findings"] if x["code"] == "never"]                       # the words in different sentences: no break
+    only_cap = mk_episode(page, "تمرین", ["یک حرکتِ ساده برای تمرین"], cta="برای دوستت بفرست",
+                          caption="این غذا بیماری را درمان می‌کند.\nغذای سالم بخورید.\nبرای دوستت بفرست", hashtags=["#ورزش_خانگی", "#غذا"])
+    f2 = next(x for x in guard.check(only_cap)["findings"] if x["code"] == "never")
+    assert f2["fix"]["action"] == "scrub_caption" and f2["fix"]["params"]["all"] is True
+    guard.apply_fix(only_cap, f2["id"])
+    pub = only_cap.publications.first()
+    assert "درمان" not in pub.caption and "غذای سالم بخورید" in pub.caption and pub.hashtags == ["#ورزش_خانگی", "#غذا"]       # only the breaking sentence went
+    dims = {x["key"]: x for x in score.consistency(page)["dims"]}
+    assert "سنجیده نشده" in dims["rules"]["reason_fa"] and dims["rules"]["tip_fa"]
+    page2 = mk_page(api, "جادوگر")
+    page2.set_profile("strategy", {"risks": [TOO_LONG_RULE]})
+    gaps = api.post(f"/api/pages/{page2.pk}/identity/wizard", {}, format="json").json()["gaps"]
+    assert any(g["field"] == "never_words" and "سیاست" in g["message_fa"] for g in gaps)
+
+
+def test_guard_messages_name_styles_tones_and_languages_in_persian(api):
+    """آزمون: پیام‌های فارسیِ محافظ نامِ فارسیِ سبک، لحن و زبان را دارند و هیچ کلیدِ خام یا نامِ انگلیسی (sad، western_2d_tv، Modern TV anime، en) در آن‌ها نیست (بازبینیِ 0.26.0)."""
+    from instai.chanid import guard
+
+    page = mk_page(api)
+    save_identity(api, page, {**FITNESS, "voice": {**FITNESS["voice"], "sync": False}})
+    api.put(f"/api/pages/{page.pk}/voice-tone", {"tone": {"emotion": "sad"}}, format="json")              # the channel tone leaves the identity's frame
+    ep = mk_episode(page, "Morning workout", ["This is a simple move for beginners to train at home", "Repeat it slowly"], cta="برای دوستت بفرست")
+    ep.series.look = {"style_key": "western_2d_tv"}
+    ep.series.save()
+    codes = {x["code"]: x for x in guard.check(ep)["findings"]}
+    assert "غمگین" in codes["voice"]["message_fa"] and "sad" not in codes["voice"]["message_fa"]
+    st = codes["style"]
+    assert "کارتون تلویزیونی غربی" in st["message_fa"] and "انیمهٔ تلویزیونی مدرن" in st["message_fa"] and "انیمهٔ تلویزیونی مدرن" in st["fix"]["label_fa"]
+    assert "western_2d_tv" not in st["message_fa"] and "Modern TV anime" not in st["message_fa"]
+    assert "انگلیسی" in codes["language"]["message_fa"] and "«en»" not in codes["language"]["message_fa"] and "فارسی" in codes["language"]["message_fa"]
+
+
+def test_voice_tone_sync_is_two_way_and_unrelated_saves_keep_the_settings_tone(api):
+    """آزمون: هم‌گامیِ لحن دوطرفه است: تغییرِ لحن در «تنظیمات ← صدا» (هم `voice-tone` و هم ذخیرهٔ پروفایلِ صدا) هویت را نسخهٔ تازه می‌کند و حالتِ تازه مجاز می‌شود؛ ذخیرهٔ بی‌ربطِ هویت
+    لحنِ تنظیمات را بازنویسی نمی‌کند؛ با هم‌گامیِ خاموش هیچ‌کدام به دیگری نمی‌رسد (بازبینیِ 0.26.0)."""
+    from instai.chanid import guard, service
+
+    page = mk_page(api)
+    save_identity(api, page)
+    ep = mk_episode(page, "تمرین", ["یک حرکتِ ساده برای تمرین", "حرکت را تکرار کن"], cta="برای دوستت بفرست")
+    assert api.get(f"/api/pages/{page.pk}/voice-tone").json()["identity_sync"] is True
+    r = api.put(f"/api/pages/{page.pk}/voice-tone", {"tone": {"emotion": "sad", "intensity": 0.7}}, format="json").json()
+    assert r["identity_synced"] is True and r["tone"]["emotion"] == "sad"
+    d = service.data_of(page)
+    assert d["voice"]["emotion"] == "sad" and d["voice"]["intensity"] == 0.7 and "sad" in d["voice"]["allowed"] and service.get(page).version == 2
+    assert service.versions(page)[0]["actor"] == "settings" and service.versions(page)[0]["version"] == 2
+    assert not [x for x in guard.check(ep)["findings"] if x["code"] == "voice"]                         # the guard follows: no line is "outside the frame"
+    cur = api.get(f"/api/pages/{page.pk}/identity").json()["data"]
+    save_identity(api, page, {**cur, "hashtags": {**cur["hashtags"], "max": 6}}, "فقط سقفِ هشتگ")      # an unrelated change
+    assert api.get(f"/api/pages/{page.pk}/voice-tone").json()["tone"]["emotion"] == "sad"
+    assert api.put(f"/api/pages/{page.pk}/profiles/audio", {"tone": {"emotion": "calm", "intensity": 0.5}}, format="json").status_code == 200
+    assert service.data_of(page)["voice"]["emotion"] == "calm" and service.get(page).version == 4
+    v = service.get(page).version
+    api.put(f"/api/pages/{page.pk}/profiles/audio", {"target_lufs": -14}, format="json")                # the tone did not change: no new identity version
+    assert service.get(page).version == v
+    cur = api.get(f"/api/pages/{page.pk}/identity").json()["data"]
+    save_identity(api, page, {**cur, "voice": {**cur["voice"], "emotion": "happy"}})                     # the identity's own voice change still drives the settings
+    assert api.get(f"/api/pages/{page.pk}/voice-tone").json()["tone"]["emotion"] == "happy"
+    off = mk_page(api, "جدا")
+    save_identity(api, off, {**FITNESS, "voice": {**FITNESS["voice"], "sync": False}})
+    r = api.put(f"/api/pages/{off.pk}/voice-tone", {"tone": {"emotion": "angry"}}, format="json").json()
+    assert r["identity_synced"] is False and r["identity_sync"] is False and service.data_of(off)["voice"]["emotion"] == "warm" and service.get(off).version == 1
+    blank = mk_page(api, "بی‌هویت")
+    assert api.put(f"/api/pages/{blank.pk}/voice-tone", {"tone": {"emotion": "angry"}}, format="json").json()["identity_synced"] is False
+    assert service.get(blank) is None
