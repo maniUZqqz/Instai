@@ -1,5 +1,39 @@
 [
   {
+    "version": "0.27.0",
+    "date": "2026-12-17",
+    "title": {
+      "fa": "اصلاحاتِ لحنِ صدا و هویتِ کانال پس از بازبینی (۱۵ حالت، لحن‌های آمادهٔ هم‌نام با NMarketing، هم‌گامیِ دوطرفه)",
+      "en": "Review fixes of voice tone and channel identity (15 tones, ready tones named like NMarketing, two-way sync)"
+    },
+    "items": [
+      {
+        "fa": "قاعدهٔ «هرگز نکن»ِ بلند که واژهٔ جست‌وجو ندارد دیگر بی‌صدا رها نمی‌شود: وقتی همهٔ واژه‌های کلیدی‌اش در یک جمله بیاید شکسته شمرده می‌شود؛ اگر واژه‌های کلیدی‌اش زیاد باشد زیرِ همان قاعده، در گزارشِ قسمت، در نمرهٔ ثبات و در جادوگر گفته می‌شود که «سنجیده نشد».",
+        "en": "A long never-do rule without search words is no longer skipped silently: it counts as broken when all its key words appear in one sentence; with too many key words the rule, the episode report, the consistency score and the wizard say it was not checked."
+      },
+      {
+        "fa": "لحنِ «تنظیمات ← صدا» و لحنِ هویتِ کانال دوطرفه هم‌گام‌اند و ذخیرهٔ بخش‌های بی‌ربطِ هویت دیگر لحنی را که در تنظیمات گذاشته‌اید عوض نمی‌کند؛ انتخابگرِ تنظیمات این هم‌گامی را می‌گوید.",
+        "en": "The tone in Settings -> Voice and the channel identity's tone stay in step both ways, and saving unrelated parts of the identity no longer overwrites the tone set in Settings; the settings picker says so."
+      },
+      {
+        "fa": "پیام‌های محافظِ هویت نامِ فارسیِ سبک، لحن و زبان را می‌گویند (نه کلید یا نامِ انگلیسی). «خودکار» روی سرورِ سبک برای MOSS-TTS و Piper جدا توضیح داده می‌شود، نه به‌عنوانِ صدای آزمایشی.",
+        "en": "Identity guard messages name the style, tone and language in Persian (no key or English name). «Automatic» on the light server is explained for MOSS-TTS and Piper, not as the test voice."
+      },
+      {
+        "fa": "انیماتیک هم با همان لحنِ روایتِ نهایی خوانده می‌شود (زمان‌بندی‌اش با ساختِ نهایی یکی است) و انتخابگرِ لحنِ هر نما در استوری‌بورد لحن و نمونه‌های صدای شخصیتِ گوینده را حساب می‌کند. سرعتِ قدیمیِ صدای شخصیت روایتِ قسمت‌های ساخته‌شده را کهنه نمی‌کند.",
+        "en": "The animatic is read with the same tone as the final narration (its timing matches the final build), and the per-shot tone picker in the storyboard uses the speaking character's tone and recordings. The old per-character speed no longer makes finished narration stale."
+      },
+      {
+        "fa": "نام‌ها با NMarketing یکی شد: «لحن‌های آماده» (گرم و صمیمی، شاد و پرانرژی، آرام و مطمئن، جدی و رسمی، هیجان‌زده، غمگین و همدلانه، قصه‌گو، تبلیغاتیِ پرشور)، شدتِ «کم / متوسط / زیاد»، و حالتِ تازهٔ «قصه‌گو» (۱۵ حالت).",
+        "en": "Names now match NMarketing: ready tones (warm and friendly, cheerful and energetic, calm and assured, serious and formal, excited, empathetic and sad, storyteller, promotional hype), the low / medium / high intensity steps, and the new «storyteller» tone (15 tones)."
+      },
+      {
+        "fa": "صدای واقعی را خودِ برنامه می‌آزماید: روی رایانه‌ای که MOSS-TTS یا Piper دارد، خودآزمونِ «لحن و احساسِ صدا با موتورِ واقعی» پنج نمونه می‌سازد، طول و بلندی را می‌سنجد و فایل‌ها را برای شنیدن نگه می‌دارد. روی سرورِ سبک ساختنِ صدا عمداً خاموش است.",
+        "en": "The real voice is tested by the app itself: on a computer with MOSS-TTS or Piper the self-test «voice tone with the real speech engine» makes five samples, measures length and loudness and keeps the files for listening. The light server never makes speech, by design."
+      }
+    ]
+  },
+  {
     "version": "0.26.0",
     "date": "2026-12-12",
     "title": {
