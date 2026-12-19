@@ -32,7 +32,12 @@ LIMITS = {"tempo": (0.5, 2.0), "pitch_st": (-8.0, 8.0), "gain_db": (-18.0, 10.0)
           "treble_db": (-10.0, 10.0), "presence_db": (-10.0, 10.0), "squeeze": (0.0, 1.0), "highpass_hz": (0.0, 400.0)}
 SILENCE_MIN_SEC = 0.16        # a quiet run shorter than this is a breath between syllables, not a pause
 SILENCE_KEEP_SEC = 0.04       # kept untouched at both ends of a stretched pause so words never get clipped
-_FILTER_CACHE: dict[str, bool] = {}
+_FILTER_CACHE: dict[str, frozenset[str] | None] = {}
+# which plan keys each ffmpeg filter carries (to report exactly what a build without that filter could not do)
+FILTER_KEYS = {"highpass": ("highpass_hz",), "rubberband": ("tempo", "pitch_st", "pitch_method"), "asetrate": ("tempo", "pitch_st", "pitch_method"),
+               "aresample": ("tempo", "pitch_st", "pitch_method"), "atempo": ("tempo", "pitch_st", "pitch_method"), "bass": ("bass_db",),
+               "treble": ("treble_db",), "equalizer": ("presence_db",), "acompressor": ("squeeze",), "volume": ("gain_db",), "alimiter": ()}
+_PITCH_GROUP = ("rubberband", "asetrate", "aresample", "atempo")
 
 
 def clamp_plan(plan: dict | None) -> dict:
@@ -62,21 +67,58 @@ def is_noop(plan: dict) -> bool:
     return all(abs(plan.get(k, n) - n) <= tol[k] for k, n in neutral.items())
 
 
-def has_rubberband() -> bool:
-    """آیا ffmpegِ این رایانه فیلترِ rubberband (تغییرِ زیروبمی با حفظِ شخصیتِ صدا) دارد؟ (برای هر مسیر یک بار کش می‌شود)
+def ffmpeg_filters() -> frozenset[str] | None:
+    """نامِ همهٔ فیلترهای ffmpegِ این رایانه (یک بار برای هر مسیر کش می‌شود)؛ ffmpeg نبود یا پاسخ نداد ⇐ None (یعنی «نامعلوم»، نه «هیچ»).
 
-    Does this ffmpeg build have the rubberband filter? Cached per ffmpeg path."""
+    The names of every filter this ffmpeg build has (cached per ffmpeg path); None when ffmpeg is missing or did not answer (= unknown, not «none")."""
     exe = runtime.ffmpeg_info().get("ffmpeg") or ""
     if not exe:
-        return False
+        return None
     if exe not in _FILTER_CACHE:
         try:
             out = subprocess.run([exe, "-hide_banner", "-filters"], capture_output=True, text=True, timeout=15,
                                  creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
-            _FILTER_CACHE[exe] = bool(re.search(r"\brubberband\b", out))
+            names = frozenset(m.group(1) for m in re.finditer(r"^\s*[A-Z.|]{2,4}\s+(\w+)\s", out or "", re.M))
+            _FILTER_CACHE[exe] = names or None
         except (OSError, subprocess.SubprocessError):
-            _FILTER_CACHE[exe] = False
+            _FILTER_CACHE[exe] = None
     return _FILTER_CACHE[exe]
+
+
+def has_rubberband() -> bool:
+    """آیا ffmpegِ این رایانه فیلترِ rubberband (تغییرِ زیروبمی با حفظِ شخصیتِ صدا) دارد؟ (از `ffmpeg_filters`)
+
+    Does this ffmpeg build have the rubberband filter? (from ffmpeg_filters)"""
+    return "rubberband" in (ffmpeg_filters() or ())
+
+
+def drop_missing(filters: list[str], applied: dict, available: frozenset[str] | set[str] | None) -> tuple[list[str], dict, dict]:
+    """فیلترهایی را که این ffmpeg ندارد از زنجیره برمی‌دارد تا بقیه هنوز اعمال شوند (پیش از این یک فیلترِ ناموجود، مثلاً `bass` در ffmpegِ کوچکِ همراهِ
+    Remotion، کلِ پس‌پردازش را بی‌اثر می‌کرد). ورودی: زنجیره و «اعمال‌شده»های `build_filters` و مجموعهٔ فیلترهای موجود (None = نامعلوم ⇐ بی‌تغییر).
+    خروجی: `(زنجیرهٔ تازه, اعمال‌شده‌های تازه, skipped)`؛ `skipped` برای هر کلیدِ کنارگذاشته دلیل دارد. زیروبمی/سرعت یک گروه‌اند: یکی نبود ⇐ همه کنار.
+    اگر فقط محدودکننده (alimiter) ماند، زنجیره خالی می‌شود.
+
+    Remove the filters this ffmpeg build lacks so the rest is still applied (one missing filter used to void the whole chain). available=None (unknown) ->
+    unchanged. Pitch/tempo filters are one group. Returns (filters, applied, skipped-with-reason)."""
+    if available is None or not filters:
+        return filters, applied, {}
+    names = [f.split("=", 1)[0] for f in filters]
+    missing = {n for n in names if n not in available}
+    if not missing:
+        return filters, applied, {}
+    if missing & set(_PITCH_GROUP):
+        missing |= {n for n in names if n in _PITCH_GROUP}
+    keep = [f for f, n in zip(filters, names) if n not in missing]
+    applied = dict(applied)
+    skipped: dict = {}
+    for n in sorted(missing):
+        for k in FILTER_KEYS.get(n, ()):
+            if k in applied:
+                applied.pop(k)
+                skipped[k] = f"ffmpeg of this computer has no «{n}» filter"
+    if all(f.startswith("alimiter") for f in keep):
+        keep = []
+    return keep, applied, skipped
 
 
 # ------------------------------------------------------------------ wav in / out (numpy)
@@ -307,6 +349,8 @@ def process(src: Path, dst: Path, plan: dict | None) -> dict:
         mid = work / "mid.wav"
         write_wav(mid, stage, sr)
         filters, applied = build_filters(plan, sr)
+        filters, applied, missing = drop_missing(filters, applied, ffmpeg_filters())   # a filter this build lacks is skipped alone, never the whole chain
+        out["skipped"].update(missing)
         if not filters:
             shutil.copyfile(mid, dst)
         else:

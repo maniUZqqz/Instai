@@ -223,7 +223,7 @@ InstAI **سرورِ اصلی ندارد**؛ روی رایانهٔ مالک اس�
 | **لحنِ آمادهٔ تازه** (هم‌نام با NMarketing) | یک `Preset` در `voicetone/catalog.PRESETS` (کلید و نامِ فارسیِ همان لحن در NMarketing + حالت و شدتِ این‌جا) و آزمونِ `test_ready_tones_and_intensity_steps_share_nmarketing_names` |
 | **روشِ سنجشِ قاعدهٔ «هرگز نکن»** | `chanid/schema.never_check` / `RULE_STOP` / `MAX_SENTENCE_TERMS`، سنجش در `chanid/analysis.never_hit` |
 | **این موتور چه چیزی از لحن را خودش انجام بدهد** | `voicetone/plan.ENGINE_SUPPORT` و `plan.split_for_engine`/`engine_params`، پذیرشِ `tone=` در همان موتور در `providers/tts/__init__.py` (`accepts_tone`) |
-| **پس‌پردازشِ آهنگِ گفتار** | `render/prosody.py` (`build_filters`، `process`، `analyze`) |
+| **پس‌پردازشِ آهنگِ گفتار** | `render/prosody.py` (`build_filters`، `drop_missing`، `ffmpeg_filters`، `process`، `analyze`)؛ فیلتری که ffmpegِ این رایانه ندارد تنها کنار می‌رود و دلیلش در `skipped` می‌آید (0.28.0) |
 | **بخشِ تازه در هویتِ کانال** | `chanid/schema.py` (DEFAULTS + normalize)، متنِ پرامپت در `chanid/brief.py`، یافتهٔ محافظ در `guard.build_findings`، فرم در `frontend/src/pages/workspace/IdentityTab.tsx` |
 | **اصلاحِ یک‌کلیکیِ تازه** | تابع در `chanid/guard.py` + ردیف در `FIXES`؛ یافته‌ای که آن را پیشنهاد می‌دهد در `build_findings` |
 | **مورد/وزنِ تازه در نمرهٔ ثبات یا فهرستِ الگوریتم** | `chanid/score.py` (`WEIGHTS`، بُعدها)، `chanid/algo.py` (هر مورد با «پایه» و بدونِ وعده) |
