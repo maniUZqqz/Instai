@@ -346,3 +346,13 @@ Source: a browser sweep of every Persian page (desktop and phone) on the tree th
 - **Naming shared with NMarketing**: NMarketing's nine combined tones are InstAI's «ready tones» (`PRESETS`, same keys and Persian names) mapped to an emotion + intensity; the three intensity words «کم / متوسط / زیاد» label the continuous slider and are accepted as input; «قصه‌گو» (storyteller) became the 15th emotion because NMarketing has it and InstAI tells stories. InstAI keeps its own finer catalogue; no NMarketing code is imported.
 - **The real-engine check is a self-test row, not a manual step**: `voice_tone` (GPU group) runs by itself on the computer where MOSS-TTS or Piper is ready and keeps the five samples in `data/selftest/voice-tone/`. The light server never speaks (owner decision 0.25), so the live server keeps answering 503 `gpu_pc_only` to «make a sample»; that is by design, not a fault.
 
+## Real-engine run on the processing PC (0.28.0, lane «iavoicech-fix», 2026-12-19)
+
+- **The voice-tone path was run for real on DESKTOP-D1292JE** (InstAI 0.27.0 code, own venv and data under `E:\iavf`, engine «auto» -> Piper `fa_IR-gyro-medium`
+  because MOSS-TTS is still being installed by the NM «voicech» lane): the self-test row `voice_tone` and three «make a sample» requests (`POST /api/voices/preview`
+  -> job `voice.preview` -> `jobs.worker.execute`) all made Persian audio; Piper took its native knobs (`length_scale` 1.116 for «sad», 0.912 for «excited»).
+- **Finding of that run: one missing ffmpeg filter voided the whole post-processing.** With a small ffmpeg build (the one Remotion ships) the chain failed on
+  `bass` and NO change (loudness, pitch, EQ) was applied. `prosody.drop_missing` now removes only the filters the build lacks (pitch/tempo filters as one group)
+  and names them in `skipped`; an unknown filter list (ffmpeg missing) changes nothing. InstAI's own ffmpeg (imageio-ffmpeg 0.6.0, `manifests/runtime.json`) has all filters.
+- **MOSS-TTS sample**: InstAI's model discovery already finds NM's MOSS folders on that PC (`C:\NM-Server\node-data\models`, `venvs\moss-tts`); the MOSS run is queued
+  on the PC (NM-Autopilot job `iavf-moss-tone`) and runs by itself once the voicech MOSS install writes DONE.

@@ -919,3 +919,34 @@ def test_the_voice_tone_self_test_runs_the_real_engine_path(monkeypatch, tmp_pat
     monkeypatch.setattr(tts_mod, "get_tts", lambda engine=None: tts_mod.FakeTTS())
     assert "voice_tone" not in selftest.gpu_ready_keys()
     assert {r["key"]: r for r in selftest.run(None, gpu=True, only=["voice_tone"])["checks"]}["voice_tone"]["verdict"] == "skip"
+
+
+def test_a_filter_missing_in_this_ffmpeg_skips_only_its_own_change(tmp_path, monkeypatch, ffmpeg_available):
+    """ffmpegِ کوچک (مثلِ ffmpegِ همراهِ Remotion) فیلترِ `bass` ندارد: فقط «bass_db» کنار می‌رود و دلیل دارد؛ بلندی و سرعت هنوز اعمال می‌شود
+    (پیش از این کلِ زنجیره شکست می‌خورد و هیچ تغییری اعمال نمی‌شد - یافتهٔ اجرای واقعی روی رایانهٔ پردازش، 0.27.1)."""
+    from instai.render import prosody
+
+    full = prosody.ffmpeg_filters()
+    if not full or "bass" not in full:
+        pytest.skip("this ffmpeg build is too small for the test")
+    small = frozenset(full - {"bass"})
+    monkeypatch.setattr(prosody, "ffmpeg_filters", lambda: small)
+    src = speechlike(tmp_path / "a.wav")
+    info = prosody.process(src, tmp_path / "b.wav", {"tempo": 1.25, "bass_db": 3.0, "gain_db": -6.0})
+    assert "bass_db" in info["skipped"] and "bass" in info["skipped"]["bass_db"]
+    assert info["applied"].get("gain_db") == -6.0 and info["applied"].get("tempo") == 1.25
+    assert info["seconds_after"] < info["seconds_before"] * 0.85
+
+
+def test_drop_missing_keeps_unknown_builds_and_groups_pitch():
+    """فهرستِ نامعلوم (None) ⇐ بی‌تغییر؛ نبودِ atempo ⇐ همهٔ زیروبمی/سرعت کنار، بقیه می‌ماند؛ فقط محدودکننده ماند ⇐ زنجیرهٔ خالی."""
+    from instai.render import prosody
+
+    f, applied = prosody.build_filters({"tempo": 1.1, "pitch_st": 2, "gain_db": -3}, 24000, rubberband=False)
+    assert prosody.drop_missing(f, applied, None) == (f, applied, {})
+    every = {n.split("=", 1)[0] for n in f}
+    f2, a2, sk = prosody.drop_missing(f, applied, frozenset(every - {"atempo"}))
+    assert not any(x.startswith(("asetrate", "aresample", "atempo")) for x in f2)
+    assert set(sk) >= {"tempo", "pitch_st"} and a2 == {"gain_db": -3.0}
+    f3, a3, _ = prosody.drop_missing(["volume=-3.00dB", "alimiter=limit=0.97:level=0"], {"gain_db": -3.0}, frozenset({"alimiter"}))
+    assert f3 == [] and a3 == {}
