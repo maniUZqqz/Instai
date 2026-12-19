@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.28.0",
+    "date": "2026-12-19",
+    "title": {
+      "fa": "لحنِ صدا با موتورِ واقعی روی رایانهٔ پردازش آزموده شد؛ پس‌پردازش با هر ffmpeg کار می‌کند",
+      "en": "Voice tone tried with the real engine on the processing PC; post-processing works with any ffmpeg"
+    },
+    "items": [
+      {
+        "fa": "اگر ffmpegِ رایانه یکی از فیلترهای پس‌پردازشِ لحن (مثلاً تعادلِ زیروبم) را نداشته باشد، فقط همان تغییر کنار می‌رود و دلیلش گفته می‌شود؛ بلندی، سرعت و زیروبمی هنوز اعمال می‌شوند. پیش از این یک فیلترِ ناموجود همهٔ تغییرها را از بین می‌برد.",
+        "en": "When this computer's ffmpeg lacks one post-processing filter (e.g. the bass/treble EQ), only that change is skipped and named; loudness, speed and pitch are still applied. Before, one missing filter voided every change."
+      },
+      {
+        "fa": "مسیرِ لحنِ صدا برای نخستین بار روی رایانهٔ پردازش با موتورِ واقعی اجرا شد (Piper ِ فارسی؛ خودآزماییِ «لحن و احساسِ صدا» و دکمهٔ «ساختنِ نمونه»). نمونهٔ MOSS-TTS پس از پایانِ نصبِ آن خودکار ساخته می‌شود.",
+        "en": "The voice-tone path ran for the first time on the processing PC with a real engine (Persian Piper; the «voice tone» self-test and the «make a sample» button). The MOSS-TTS sample is made by itself once its install finishes."
+      }
+    ]
+  },
+  {
     "version": "0.27.0",
     "date": "2026-12-17",
     "title": {
