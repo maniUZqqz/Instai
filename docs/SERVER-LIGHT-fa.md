@@ -120,6 +120,7 @@ InstAI خودش ورود ندارد؛ پس جلوی کلِ سایت یک **رم�
 | پورتِ عمومی | متغیرِ `INSTAI_PUBLIC_PORT` هنگامِ `install` و یک قاعدهٔ ufw |
 | قیف یا قانونِ امتیاز | خودِ ادمین (قیف‌های تبدیل، قانون‌های امتیازدهی)؛ قیفِ پیش‌فرض در `instai/core/management/commands/instai_insight_setup.py` |
 | نسخهٔ تازهٔ بستهٔ nm_insight | wheel را در `/opt/nm-insight/dist` بگذارید، `NM_INSIGHT_WHEEL` را بدهید و `update` بزنید |
+| اسکنرهای آسیب‌پذیری (‎/.env‎، ‎/.git/config‎، ‎/wp-login.php‎ …) در «پربازدیدترین صفحه‌ها» ِ بی‌ربات | nm_insight ≥ ۱٫۲٫۴ (insightup ۱۴۰۵/۰۹/۲۹) بازدیدهای تازه را خودش ربات می‌شمارد؛ تاریخچه یک بار، بعد از پشتیبانِ دیتابیس با sqlite3 backup API: `manage.py nm_insight_reclassify_scanners` (فقط گزارش) و بعد `--apply` (هیچ ردیفی پاک نمی‌شود؛ فقط is_bot/bot_reason «scanner:<نوع>»). آزمون: `tests/server_mode/test_insight_scanners.py` |
 
 ## ۱۰. عیب‌یابی
 
