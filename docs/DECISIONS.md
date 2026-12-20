@@ -356,3 +356,7 @@ Source: a browser sweep of every Persian page (desktop and phone) on the tree th
   and names them in `skipped`; an unknown filter list (ffmpeg missing) changes nothing. InstAI's own ffmpeg (imageio-ffmpeg 0.6.0, `manifests/runtime.json`) has all filters.
 - **MOSS-TTS sample**: InstAI's model discovery already finds NM's MOSS folders on that PC (`C:\NM-Server\node-data\models`, `venvs\moss-tts`); the MOSS run is queued
   on the PC (NM-Autopilot job `iavf-moss-tone`) and runs by itself once the voicech MOSS install writes DONE.
+
+## Puppet motions from the NMarketing motion library (lane «motionlib»)
+
+- 2026-12-12: puppet motions can come from the NMarketing motion library (real mocap / keyframed clips with licences): instai/render/puppet/motionlib.py fetches a clip as 2D puppet poses (X-Api-Key, cached on disk, off unless NM_MOTIONLIB_URL is set) and registers it as lib:<slug>; plan_motion prefers the natural clip and falls back to the built-in motion. Reason: the hand-tuned 8-keyframe motions looked unnatural; nothing breaks when NMarketing is down.

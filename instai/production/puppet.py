@@ -13,7 +13,7 @@ from django.conf import settings
 from instai.assets import storage as asset_storage
 from instai.assets.models import Asset
 from instai.render import assemble as asm
-from instai.render.puppet import demo, lipsync, motions, renderer
+from instai.render.puppet import demo, lipsync, motionlib, motions, renderer
 
 # words in a shot description that choose a gesture or a base motion (English + Persian); first match wins per motion
 GESTURES = {
@@ -48,17 +48,22 @@ def rig_for_shot(shot, ep):
 
 
 def plan_motion(shot, duration: float, speaking: tuple[float, float] | None) -> list[dict]:
-    """برنامهٔ حرکتِ یک نمای عروسکی را از متنِ توصیف می‌سازد: حرکتِ پایه (راه، دویدن، ...) + ژست‌های گفتار در بازهٔ حرف زدن."""
+    """برنامهٔ حرکتِ یک نمای عروسکی را از متنِ توصیف می‌سازد: حرکتِ پایه (راه، دویدن، ...) + ژست‌های گفتار در بازهٔ حرف زدن.
+    اگر کتابخانهٔ حرکتِ NMarketing تنظیم شده باشد (render/puppet/motionlib.py) حرکتِ پایه، حرف زدن و ژست‌ها جایگزینِ طبیعیِ
+    کتابخانه را می‌گیرند؛ بی‌آن همان حرکت‌های داخلی."""
     text = f"{shot.description} {shot.image_prompt}".lower()
     base = next((m for m, words in BASE_WORDS.items() if any(w in text for w in words)), "idle")
     gestures: list[tuple[str, float]] = []
     t = 0.3
     for motion, words in GESTURES.items():
         if any(w in text for w in words):
-            gestures.append((motion, min(max(0.1, duration - motions.MOTIONS[motion]["duration"]), t)))
+            # حرکتِ طبیعیِ کتابخانهٔ NMarketing (موشن‌کپچر/دست‌کلیدیِ واقعی) اگر تنظیم و در دسترس باشد، وگرنه همان حرکتِ داخلی
+            # natural library motion (NMarketing motion library: real mocap / keyframed clips) when configured and reachable, else the built-in one
+            use = motionlib.motion_for(motion)
+            gestures.append((use, min(max(0.1, duration - motions.MOTIONS[use]["duration"]), t)))
             t += 1.2
     speak = [speaking] if speaking else []
-    return motions.talk_timeline(duration, speak, base=base, gestures=gestures)
+    return motions.talk_timeline(duration, speak, base=motionlib.motion_for(base), gestures=gestures, talk=motionlib.motion_for("talk"))
 
 
 def cues_for(narration: Asset | None, language: str, text: str, engine: str = "auto") -> tuple[list, dict]:

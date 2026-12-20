@@ -251,3 +251,12 @@ InstAI **سرورِ اصلی ندارد**؛ روی رایانهٔ مالک اس�
 - فهرستِ ناقص‌ها: `python scripts/docs_tool.py missing`؛ نمای فشرده برای نوشتنِ مستند: `python scripts/docs_tool.py skeleton <مسیر>`؛ درجِ متن‌ها از فایلِ نقشه: `python scripts/docs_tool.py apply <map>`؛ برای TypeScript `node scripts/docs_ts.mjs keys|skeleton|apply`.
 - **اثبات:** `python scripts/check_comments_only.py --base <rev>` هر فایلِ تغییرکرده را با نسخهٔ پایه می‌سنجد: پایتون با `ast.dump` پس از حذفِ docstringها، TS/JS با خروجیِ `esbuild --minify`، `.bat` با حذفِ خط‌های `REM`. فایلِ ناموفق با `--revert` برگردانده می‌شود. اگر روزی فقط کامنت عوض کردید همین را اجرا کنید.
 - دو ماژول `__doc__` شان را در زمانِ اجرا می‌خوانند (`scripts/gen_cover_fonts.py`، `instai/motion_plan/selftest.py`): docstringِ آن‌ها را عوض نکنید، توضیحِ تازه با `#` زیرِ آن می‌رود.
+
+## حرکتِ طبیعیِ عروسک از کتابخانهٔ NMarketing
+
+حرکت‌های دستیِ عروسک (`render/puppet/motions.py`) چند کی‌فریمِ دستی‌اند و غیرطبیعی دیده می‌شدند. NMarketing یک «کتابخانهٔ حرکت و مدل» دارد (موشن‌کپچرِ CMU و 100STYLE، Quaternius CC0، دست‌کلیدیِ NM؛ مجوز و ذکرِ منبعِ هر کلیپ همراهش) که هر کلیپ را به شکلِ ژست‌های دوبعدیِ عروسک می‌دهد (`GET /api/v1/motionlib/clips/<slug>/pose2d/` با `X-Api-Key`).
+
+- `render/puppet/motionlib.py` کلیپ را می‌گیرد، روی دیسک کَش می‌کند (`<data>/motionlib/`) و با نامِ `lib:<slug>` در `motions.MOTIONS` ثبت می‌کند؛ قالبِ حرکت همان است، پس Timeline و رندرر تغییری نکردند.
+- `production/puppet.plan_motion` برای حرکتِ پایه، حرف زدن و ژست‌ها `motion_for()` را صدا می‌زند: جایگزینِ طبیعی اگر در دسترس باشد، وگرنه همان حرکتِ داخلی (رندر هرگز به شبکه وابسته نیست).
+- روشن کردن: `NM_MOTIONLIB_URL` و `NM_MOTIONLIB_KEY` در محیط (نمونه: `deploy/server/instai.env.example`). کدی از NMarketing وارد نمی‌شود؛ فقط قراردادِ HTTP.
+- مجوز: `motionlib.attributions()` مجوز و ذکرِ منبعِ حرکت‌های به‌کاررفته را برای تیتراژ می‌دهد.

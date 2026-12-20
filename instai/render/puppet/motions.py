@@ -201,12 +201,15 @@ def is_blinking(times: list[float], t: float, length: float = 0.16) -> bool:
     return any(b <= t < b + length for b in times)
 
 
-def talk_timeline(duration: float, speaking: list[tuple[float, float]], base: str = "idle", gestures: list[tuple[str, float]] | None = None) -> list[dict]:
-    """میان‌بر: حرکتِ پایهٔ کلِ شات، `talk` وقتی کسی حرف می‌زند و ژست‌های زمان‌دارِ اختیاری.
+def talk_timeline(duration: float, speaking: list[tuple[float, float]], base: str = "idle", gestures: list[tuple[str, float]] | None = None,
+                  talk: str = "talk") -> list[dict]:
+    """میان‌بر: حرکتِ پایهٔ کلِ شات، حرکتِ «حرف زدن» وقتی کسی حرف می‌زند و ژست‌های زمان‌دارِ اختیاری.
+    `talk` نامِ حرکتِ حرف زدن است (یک حرکتِ طبیعیِ کتابخانهٔ NM با نامِ «lib:<slug>» می‌تواند جای حرکتِ داخلی بنشیند).
 
-    Convenience: base motion for the whole shot, `talk` overlays while someone speaks, optional timed gestures [(motion, start)]."""
+    Convenience: base motion for the whole shot, `talk` overlays while someone speaks, optional timed gestures [(motion, start)].
+    `talk` names the speaking motion (a natural library motion 'lib:<slug>' can replace the built-in one)."""
     layers = [{"layer": "base", "clips": [{"motion": base, "start": 0.0, "end": duration, "blend": 0.0}]},
-              {"layer": "overlay", "clips": [{"motion": "talk", "start": s, "end": e} for s, e in speaking if e - s > 0.2]}]
+              {"layer": "overlay", "clips": [{"motion": talk, "start": s, "end": e} for s, e in speaking if e - s > 0.2]}]
     for motion, start in gestures or []:
         dur = MOTIONS[motion]["duration"]
         layers[1]["clips"].append({"motion": motion, "start": start, "end": min(duration, start + dur)})
