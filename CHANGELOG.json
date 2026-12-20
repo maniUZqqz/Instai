@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.29.0",
+    "date": "2026-12-20",
+    "title": {
+      "fa": "حرکت‌های طبیعی‌تر برای شخصیتِ متحرک از کتابخانهٔ حرکتِ NMarketing",
+      "en": "More natural character motions from the NMarketing motion library"
+    },
+    "items": [
+      {
+        "fa": "اگر نشانیِ کتابخانهٔ حرکتِ NMarketing و کلیدِ API در تنظیمات باشد (NM_MOTIONLIB_URL)، عروسکِ متحرک حرکت‌هایش (ایستادن، راه رفتن، دست تکان دادن، اشاره، معرفیِ محصول، …) را از کلیپ‌های واقعیِ ضبطِ حرکت با مجوزِ تجاری می‌گیرد.",
+        "en": "When the NMarketing motion library address and API key are set (NM_MOTIONLIB_URL), the animated puppet takes its motions (idle, walk, wave, point, present a product, ...) from real, commercially licensed motion-capture clips."
+      },
+      {
+        "fa": "بی این تنظیم، یا اگر کتابخانه در دسترس نباشد، همان حرکت‌های داخلیِ قبلی به کار می‌روند؛ ساختنِ ویدیو هرگز به NMarketing وابسته نمی‌شود.",
+        "en": "Without that setting, or when the library cannot be reached, the built-in motions are used as before; a render never depends on NMarketing."
+      }
+    ]
+  },
+  {
     "version": "0.28.0",
     "date": "2026-12-19",
     "title": {
