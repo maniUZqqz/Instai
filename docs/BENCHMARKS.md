@@ -131,4 +131,4 @@ generated again on node 42 (hidden NM-Autopilot job `voicech2b-moss-clips`, same
 | ia2-warm@1+clip | -1.0 → -5.8 (-3.0) | — (no claim) | -2.6 → -2.3 (-2.0) | — | pass |
 Still open: «warm» at intensity 0.5 asks only about −1 dB of brightness (−1.4 dB on MOSS), less than MOSS's own take-to-take spread (±2.7 dB); one take of the
 second run (seed 7, temperature 0.80) came out 2.1 dB brighter than neutral and the post-processing cannot pull it under neutral without overshooting every
-other take. Rate, pitch and the other 20 rows move the intended way. Raw takes: `/root/stage/voicech2-probe/real2/`; report `report-ia-clip2.json`.
+other take. Over both runs 18 of 21 rows pass; the 3 failures are all «warm» +clip brightness (two with the old, too bright clip, one at intensity 0.5). Raw takes: `/root/stage/voicech2-probe/real2/`; report `report-ia-clip2.json`.
