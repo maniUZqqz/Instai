@@ -115,3 +115,20 @@ Result: 7 of 16 rows passed with the 0.29 mapping, 14 of 16 with 0.30 (same raw 
 
 The remaining failures are «+clip» rows of «warm»: the synthetic warm clip of the first run was made with the old chain and was brighter than the reference,
 and MOSS copied that (see the second run below). Persian naturalness is the owner's ear, not a number.
+
+### Second node run (2026-12-21): per-emotion clips rebuilt with the fixed post-processing
+
+The first run's synthetic clips were made with the OLD chain, so «warm» and «calm» clips were BRIGHTER than the neutral reference (+1.3 / +1.1 dB: the
+compressor and the pitch stage), and MOSS copied that. The clips were rebuilt with 0.30 (`warm` now −0.4 dB, `sad` −1.4 dB) and five «+clip» rows were
+generated again on node 42 (hidden NM-Autopilot job `voicech2b-moss-clips`, same seed/text). 4 of 5 rows pass after post-processing:
+
+| row | rate % raw → final (nominal) | pitch st raw → final | brightness dB raw → final | loud dB final | final |
+|---|---|---|---|---|---|
+| ia2-excited@1+clip | -4.9 → +9.5 (+12.0) | +0.5 → +2.2 (+1.8) | +1.7 → +4.8 (+3.2) | +5.0 | pass |
+| ia2-sad@1+clip | -9.1 → -25.0 (-13.0) | +0.5 → -0.8 (-1.4) | -1.2 → -5.2 (-2.5) | -4.6 | pass |
+| ia2-calm@1+clip | -1.3 → -13.4 (-8.0) | — (no claim) | -0.9 → -2.9 (-1.5) | -5.5 | pass |
+| ia2-warm@0.5+clip | — (no claim) | — (no claim) | +2.1 → +2.1 (-1.0) | — | FAIL |
+| ia2-warm@1+clip | -1.0 → -5.8 (-3.0) | — (no claim) | -2.6 → -2.3 (-2.0) | — | pass |
+Still open: «warm» at intensity 0.5 asks only about −1 dB of brightness (−1.4 dB on MOSS), less than MOSS's own take-to-take spread (±2.7 dB); one take of the
+second run (seed 7, temperature 0.80) came out 2.1 dB brighter than neutral and the post-processing cannot pull it under neutral without overshooting every
+other take. Rate, pitch and the other 20 rows move the intended way. Raw takes: `/root/stage/voicech2-probe/real2/`; report `report-ia-clip2.json`.
