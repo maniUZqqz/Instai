@@ -1,5 +1,23 @@
 [
   {
+    "version": "0.30.0",
+    "date": "2026-12-21",
+    "title": {
+      "fa": "آمارِ بازدید: ربات‌های اسکنِ آسیب‌پذیری دیگر «بازدیدِ انسانی» شمرده نمی‌شوند (nm_insight ۱٫۲٫۴)",
+      "en": "Visitor analytics: vulnerability-scanning bots no longer count as human visits (nm_insight 1.2.4)"
+    },
+    "items": [
+      {
+        "fa": "درخواست‌هایی که دنبالِ فایل‌های حساس می‌گردند (مثلِ /.env، /.git/config، /wp-login.php و phpmyadmin) حتی با نشانیِ مرورگرِ جعلی ربات شمرده می‌شوند و از «صفحه‌های پربازدید» و شمارِ بازدیدکنندگانِ انسانی بیرون می‌روند. آمارِ گذشته یک بار بازطبقه‌بندی شد و همهٔ شمارش‌ها با ردیف‌ها یکی است.",
+        "en": "Requests that probe for sensitive files (such as /.env, /.git/config, /wp-login.php and phpmyadmin) count as bots even with a fake browser user agent, and leave the «top pages» and the human visitor counts. Past statistics were reclassified once and every count matches its rows."
+      },
+      {
+        "fa": "برای توسعه‌دهنده: کدِ InstAI عوض نشده؛ بستهٔ nm_insight به ۱٫۲٫۴ رسید (بی مهاجرتِ تازه)، آزمون‌های tests/server_mode/test_insight_scanners.py و مستندهای فارسی (ARCHITECTURE-fa، FILES-fa، SERVER-LIGHT-fa) افزوده شد.",
+        "en": "For developers: no InstAI code changed; the nm_insight package is now 1.2.4 (no new migration), with tests in tests/server_mode/test_insight_scanners.py and Persian docs (ARCHITECTURE-fa, FILES-fa, SERVER-LIGHT-fa)."
+      }
+    ]
+  },
+  {
     "version": "0.29.0",
     "date": "2026-12-20",
     "title": {
