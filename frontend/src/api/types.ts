@@ -1,3 +1,4 @@
+// شکلِ داده‌های API ِ InstAI (`instai/*/api.py`)؛ فقط فیلدهایی که رابط به کار می‌برد آمده‌اند. هر فیلدِ تازه یک توضیحِ فارسی دارد.
 // Shapes of the InstAI API (instai/*/api.py). Only the fields the UI uses are listed.
 
 export type JobStatus = 'queued' | 'running' | 'succeeded' | 'failed' | 'cancelled'
@@ -275,7 +276,7 @@ export interface Shot {
   duration_sec: number
   narration: string
   speaker: string
-  /** this shot's voice-tone override (partial; {} = inherit from the character / script / channel) */
+  /** جایگزینِ لحنِ صدای همین نما (ناقص؛ {} = ارث از شخصیت / فیلم‌نامه / کانال) — this shot's voice-tone override (partial; {} = inherit from the character / script / channel) */
   tone?: { emotion?: string; intensity?: number; speed?: number; pitch?: number; volume_db?: number }
   sfx: string
   transition: string

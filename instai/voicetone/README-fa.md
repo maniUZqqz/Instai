@@ -19,3 +19,7 @@
 - رفتارِ کانال‌های موجود را عوض نکنید: لحنِ پیش‌فرض هش را تغییر نمی‌دهد و احساسِ فیلم‌نامه فقط با `audio.tone_from_script` اعمال می‌شود.
 - لحنِ آمادهٔ تازه: یک `Preset` در `catalog.PRESETS` با همان کلید و نامِ فارسیِ لحنِ NMarketing (آزمونِ `test_ready_tones_and_intensity_steps_share_nmarketing_names`).
 - صدای واقعی را خودِ برنامه روی رایانه‌ای که MOSS یا Piper دارد می‌آزماید: بررسیِ خودکارِ `voice_tone` در `instai/studio/selftest.py` (نمونه‌ها در `data/selftest/voice-tone/`).
+
+- ۰٫۳۰ (voicech2): سرعت برای هیچ موتوری «بومی» نیست؛ همیشه `render/prosody.py` اعمالش می‌کند (Piperِ واقعی از `length_scale` پیروی نکرد). `PUT .../voice-tone` با بدنهٔ غیرِشیء ⇐ ۴۰۰.
+- آزمونِ MOSSِ واقعی و «نمونهٔ مرجعِ هر احساس» روی رایانهٔ پردازش: `scripts/voicetone_moss_probe.py plan` ⇐ `tone_probe.py` روی گره ⇐ `voicetone_moss_probe.py report` (نتیجه در `docs/BENCHMARKS.md`).
+- ۰٫۳۰ (اجرای واقعیِ MOSS روی رایانهٔ پردازش، ۱۲/۲۰–۲۱): `plan.BRIGHT_GAIN`/`TEMPO_GAIN` (۱٫۴/۱٫۵ برای MOSS) و `REF_POST_SHARE` (با نمونهٔ مرجع، MOSS اثرِ کاملِ پس‌پردازش را می‌گیرد). این عددها از اندازه‌گیری آمده‌اند؛ بی‌اجرای دوباره روی گره عوضشان نکنید.

@@ -1,7 +1,7 @@
-"""مقایسهٔ متنِ فارسی/انگلیسی برای هویتِ کانال: یکدست‌سازی (نیم‌فاصله، «ي/ك»، ارقام، حروفِ کوچک)، پیدا کردنِ یک واژه یا عبارت در متن (آغازِ واژه، تا «ورزش» در «ورزشی» هم پیدا شود)، شمارشِ پوششِ فهرستِ کلیدواژه‌ها و تشخیصِ زبانِ یک متن.
+"""مقایسهٔ متنِ فارسی/انگلیسی برای هویتِ کانال: یکدست‌سازی (نیم‌فاصله، «ي/ك»، ارقام، حروفِ کوچک)، پیدا کردنِ یک واژه یا عبارت در متن (واژهٔ کامل با پسوندِ صرفی: «ورزش» در «ورزشی» پیدا می‌شود ولی «جنگ» در «جنگل» نه — ۰٫۳۰)، شمارشِ پوششِ فهرستِ کلیدواژه‌ها و تشخیصِ زبانِ یک متن.
 
-Persian / English text matching for the channel identity: folding (ZWNJ, Arabic letters, digits, case), finding a word or phrase in a text (at the START of a word, so «ورزش» also
-finds «ورزشی»), counting how many keywords a text covers, and a rough language detector.
+Persian / English text matching for the channel identity: folding (ZWNJ, Arabic letters, digits, case), finding a word or phrase in a text (a WHOLE word, optionally with an inflection
+suffix: «ورزش» finds «ورزشی», «جنگ» does not find «جنگل»), counting how many keywords a text covers, and a rough language detector.
 """
 from __future__ import annotations
 
@@ -22,14 +22,24 @@ def fold(s: str) -> str:
 _STOP = frozenset(fold(w) for w in _STOP_RAW)        # folded like the text it is compared with
 
 
+#: پسوندهای صرفی که «همان واژه» را نگه می‌دارند: جمع، نسبت/نکره، برتر، ضمیرِ ملکی، چند پسوندِ اشتقاقیِ رایج، و پسوندهای انگلیسی.
+#: نسخهٔ ۱۲/۲۰ (voicech2): پیش از این هر ادامه‌ای پذیرفته می‌شد و «جنگ» در «جنگل» پیدا می‌شد (بلوکِ نادرست)؛ حالا فقط «واژه + یکی از این‌ها».
+_PLURAL = ("", "ها", "های", "هایی", "ان", "ات")
+_POSS = ("", "م", "ت", "ش", "مان", "تان", "شان", "ام", "اش", "ی", "ای", "یی", "یم", "ید")
+SUFFIXES = sorted(({p + q for p in _PLURAL for q in _POSS} | {"تر", "ترین", "تری", "کار", "کاران", "گر", "گری", "گاه", "ستان", "انه", "مند", "وار",
+                                                            "s", "es", "ed", "ing", "er", "ers", "ly", "'s"}) - {""}, key=len, reverse=True)
+_SUFFIX_RE = "(?:" + "|".join(re.escape(x) for x in SUFFIXES) + ")?"
+
+
 def _term_re(term: str) -> re.Pattern | None:
-    """الگوی جست‌وجو برای یک واژه یا عبارت: آغازِ واژه؛ واژهٔ کوتاه‌تر از ۳ حرف باید کامل باشد."""
+    """الگوی جست‌وجو برای یک واژه یا عبارت: واژهٔ کامل، با پسوندِ صرفیِ مجاز روی واژهٔ آخر (ورزش ⇐ ورزشی/ورزش‌ها، نه «جنگ» در «جنگل»).
+    واژهٔ کوتاه‌تر از ۳ حرف باید دقیقاً کامل باشد (بی‌پسوند)."""
     t = fold(term)
     if not t:
         return None
     esc = re.escape(t).replace(r"\ ", r"\s+")
-    end = r"(?!\w)" if len(t) < 3 else ""
-    return re.compile(r"(?<!\w)" + esc + end)
+    tail = "" if len(t) < 3 else _SUFFIX_RE
+    return re.compile(r"(?<!\w)" + esc + tail + r"(?!\w)")
 
 
 def find_terms(text: str, terms: list[str]) -> list[str]:

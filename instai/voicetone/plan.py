@@ -14,18 +14,21 @@ from dataclasses import dataclass, field
 from . import catalog
 from .catalog import EMOTIONS, NEUTRAL
 
+# 0.30 (voicech2): SPEED IS NEVER NATIVE. The processing-PC run showed Piper's length_scale does not follow the plan (excited asked +9 % and came out
+# slower than neutral), so the tempo of EVERY engine is applied by the post-processing (rubberband with formants, else atempo), which is deterministic and
+# measured by the tests. Edge keeps its native pitch / volume; MOSS keeps its sampling variation and the reference clip.
 # What each speech engine can really do with a tone. `native`: the knobs the adapter passes to the engine itself. `reference`: it speaks in the voice AND (part of) the
 # style of a reference clip, so a per-emotion clip changes the delivery. `note_*`: what is shown to the owner (no promise beyond this).
 ENGINE_SUPPORT = {
     "moss": {"native": ["variation"], "reference": True,
              "note_fa": "MOSS-TTS حالتِ احساسیِ نام‌دار ندارد؛ لحن را از نمونهٔ صدای مرجع می‌گیرد. برای هر حالت یک نمونهٔ ضبط‌شده بدهید (بهترین نتیجه)، وگرنه سرعت، زیروبمی، بلندی، مکث و رنگِ صدا پس از ساخت اعمال می‌شود.",
              "note_en": "MOSS-TTS has no named emotion switch; the delivery follows the reference recording. Give one recording per emotion (best result); otherwise speed, pitch, loudness, pauses and timbre are applied after synthesis."},
-    "piper": {"native": ["speed", "variation"], "reference": False,
-              "note_fa": "Piper سرعت و تنوعِ لحن را خودش می‌پذیرد؛ زیروبمی، بلندی، مکث و رنگِ صدا پس از ساخت اعمال می‌شود.",
-              "note_en": "Piper takes speed and variation itself; pitch, loudness, pauses and timbre are applied after synthesis."},
-    "edge": {"native": ["speed", "pitch", "volume"], "reference": False,
-             "note_fa": "Edge TTS سرعت، زیروبمی و بلندی را خودش می‌پذیرد؛ مکث و رنگِ صدا پس از ساخت اعمال می‌شود (سرویسِ آنلاینِ غیررسمی).",
-             "note_en": "Edge TTS takes speed, pitch and volume itself; pauses and timbre are applied after synthesis (unofficial online service)."},
+    "piper": {"native": ["variation"], "reference": False,
+              "note_fa": "Piper تنوعِ لحن را خودش می‌پذیرد؛ سرعت، زیروبمی، بلندی، مکث و رنگِ صدا پس از ساخت اعمال می‌شود (سرعتِ بومیِ Piper اندازه‌گیری شد و قابلِ اعتماد نبود).",
+              "note_en": "Piper takes variation itself; speed, pitch, loudness, pauses and timbre are applied after synthesis (Piper's own speed was measured and was not reliable)."},
+    "edge": {"native": ["pitch", "volume"], "reference": False,
+             "note_fa": "Edge TTS زیروبمی و بلندی را خودش می‌پذیرد؛ سرعت، مکث و رنگِ صدا پس از ساخت اعمال می‌شود (سرویسِ آنلاینِ غیررسمی).",
+             "note_en": "Edge TTS takes pitch and volume itself; speed, pauses and timbre are applied after synthesis (unofficial online service)."},
     "pocket": {"native": [], "reference": False,
                "note_fa": "Pocket-TTS تنظیمِ لحن ندارد؛ همهٔ تغییرها پس از ساخت اعمال می‌شود.",
                "note_en": "Pocket-TTS has no tone settings; every change is applied after synthesis."},
@@ -102,11 +105,25 @@ def level_tones(*, channel: dict | None = None, character: dict | None = None, l
     return final, sources
 
 
+#: ضریبِ روشنیِ پس‌پردازش برای هر موتور (۰٫۳۰، اجرای واقعیِ MOSS روی رایانهٔ پردازش، ۱۲/۲۰): روشنیِ خامِ MOSS در اجراهای پشتِ‌سرِ‌هم
+#: تا ±۲٫۷dB جابه‌جا می‌شد و MOSS روشنیِ نمونهٔ مرجع را دنبال نکرد؛ با ۱٫۴ برابر جهتِ روشنی حتی روی یک اجرای تیره درست ماند.
+BRIGHT_GAIN = {"moss": 1.4}
+
+#: ضریبِ انحرافِ سرعت (tempo − ۱) برای هر موتور (۰٫۳۰): سرعتِ گفتارِ خامِ MOSS از اجرایی به اجرای دیگر ±۳ تا ۵٪ جابه‌جا شد؛ لحن‌های
+#: کم‌سرعت‌تر (مثلاً «گرم»، −۳٪) زیرِ این نوسان گم می‌شدند. ۱٫۵ برابر و هرگز بیش از سقفِ `prosody.clamp_plan`.
+TEMPO_GAIN = {"moss": 1.5}
+
+#: سهمِ پس‌پردازش وقتی نمونهٔ مرجعِ همان احساس به کار رفته (پیش‌فرض نصف). MOSS: کامل — اجرای واقعی نشان داد اثرِ نمونه بر سرعت، زیروبمی و
+#: روشنیِ خروجی کم و ناپایدار است (نمونهٔ «غمگین» حتی خروجیِ روشن‌تر داد)؛ پس نصف کردن، لحن را ضعیف یا وارونه می‌کرد.
+REF_POST_SHARE = {"moss": 1.0}
+
+
 def split_for_engine(engine: str, plan: TonePlan, *, ref_matched: bool = False) -> tuple[dict, dict, dict]:
     """برنامه را میانِ موتور و پس‌پردازش تقسیم می‌کند. برمی‌گرداند `(native, post, notes)`.
 
     `native`: کلیدهایی که آداپتورِ موتور مستقیم می‌پذیرد (`tempo`، `pitch_st`، `gain_db`، `variation`)؛ `post`: بقیه برای `prosody.process`.
-    وقتی نمونهٔ مرجعِ همان احساس به کار رفته (`ref_matched`) خودِ نمونه بخشی از حالت را دارد؛ برای دوباره‌کاری نشدن، پس‌پردازش نصفِ اثر را اعمال می‌کند.
+    وقتی نمونهٔ مرجعِ همان احساس به کار رفته (`ref_matched`) خودِ نمونه بخشی از حالت را دارد؛ برای دوباره‌کاری نشدن، پس‌پردازش نصفِ اثر را اعمال می‌کند
+    (جز MOSS که بر پایهٔ اجرای واقعی اثرِ کامل می‌گیرد: `REF_POST_SHARE`). روشنی و انحرافِ سرعت برای MOSS در `BRIGHT_GAIN` و `TEMPO_GAIN` ضرب می‌شود.
 
     Split the plan between the engine and the post-processing: returns (native, post, notes).
     `native` = the keys the engine adapter takes itself; `post` = the rest for `prosody.process`. When a reference clip of the very emotion was used, the clip already
@@ -123,15 +140,28 @@ def split_for_engine(engine: str, plan: TonePlan, *, ref_matched: bool = False) 
         native["gain_db"] = post.pop("gain_db")
     if "variation" in support:
         native["variation"] = plan.variation
+    tgain = TEMPO_GAIN.get(engine, 1.0)
+    if tgain != 1.0 and "tempo" in post:
+        post["tempo"] = 1.0 + (post["tempo"] - 1.0) * tgain
+        notes["tempo_gain"] = tgain
+    gain = BRIGHT_GAIN.get(engine, 1.0)
+    if gain != 1.0:
+        for k in ("bass_db", "treble_db", "presence_db"):
+            if k in post:
+                post[k] = post[k] * gain
+        notes["bright_gain"] = gain
     if ref_matched:
-        half = lambda v, neutral=0.0: neutral + (v - neutral) * 0.5      # noqa: E731
-        for k in ("pitch_st", "gain_db", "bass_db", "treble_db", "presence_db", "squeeze"):
-            if k in post:
-                post[k] = half(post[k])
-        for k in ("tempo", "pause_scale"):
-            if k in post:
-                post[k] = half(post[k], 1.0)
+        share = REF_POST_SHARE.get(engine, 0.5)
+        part = lambda v, neutral=0.0: neutral + (v - neutral) * share      # noqa: E731
+        if share != 1.0:
+            for k in ("pitch_st", "gain_db", "bass_db", "treble_db", "presence_db", "squeeze"):
+                if k in post:
+                    post[k] = part(post[k])
+            for k in ("tempo", "pause_scale"):
+                if k in post:
+                    post[k] = part(post[k], 1.0)
         notes["reference_matched"] = True
+        notes["reference_post_share"] = share
     notes["native_keys"] = sorted(native)
     return native, post, notes
 

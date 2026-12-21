@@ -311,6 +311,78 @@ def build_filters(plan: dict, sample_rate: int, *, rubberband: bool | None = Non
     return f, applied
 
 
+def spectral_tilt(data: np.ndarray, sr: int, win: int = 1024) -> float | None:
+    """شیبِ طیفیِ بخشِ گفتار (dB): انرژیِ بالای ۳kHz در برابرِ ۸۰Hz تا ۳kHz؛ قاب‌های آرام‌تر از ۳۵dB زیرِ قلهٔ ۹۵٪ کنار می‌روند.
+    فایلِ کوتاه/بی‌صدا ⇒ None. (۰٫۳۰، voicech2)
+
+    Spectral tilt of the speech (dB): energy above 3 kHz against 80 Hz-3 kHz, quiet frames ignored. None for a short/silent file."""
+    x = np.asarray(data, dtype=np.float32)
+    n = x.size // win
+    if n < 4:
+        return None
+    frames = x[: n * win].reshape(n, win)
+    rms = np.sqrt(np.mean(frames ** 2, axis=1) + 1e-12)
+    ref = float(np.percentile(rms, 95))
+    if ref < 1e-4:
+        return None
+    keep = frames[rms > ref * (10 ** (-35 / 20.0))]
+    if keep.shape[0] < 2:
+        return None
+    power = (np.abs(np.fft.rfft(keep * np.hanning(win), axis=1)) ** 2).sum(axis=0)
+    freqs = np.fft.rfftfreq(win, 1.0 / sr)
+    hi, lo = float(power[freqs >= 3000].sum()), float(power[(freqs >= 80) & (freqs < 3000)].sum())
+    return 10.0 * math.log10((hi + 1e-12) / (lo + 1e-12))
+
+
+#: بیشترین جبرانِ روشنی (dB) پس از مرحلهٔ زیروبمی/سرعت، و کمترین اختلافی که جبران می‌خواهد
+AIR_FIX_MAX_DB = 8.0
+AIR_FIX_MIN_DB = 0.5
+
+
+#: مرحله‌هایی که روشنی را «ناخواسته» عوض می‌کنند: زیروبمی/سرعت (rubberband/asetrate بالای صدا را می‌برد) و فشرده‌ساز (همخوان‌ها را بالا می‌آورد)
+SIDE_EFFECT_FILTERS = frozenset(_PITCH_GROUP) | {"acompressor"}
+#: فیلترهای EQ ِ لحن (روشنیِ خواسته‌شده فقط از این‌ها می‌آید)
+EQ_FILTERS = frozenset({"bass", "treble", "equalizer"})
+
+
+def air_fix_db(before: float | None, after: float | None, target: float = 0.0) -> float:
+    """جبرانِ لازم (dB، قفسهٔ ۴kHz) تا تغییرِ روشنیِ کلِ زنجیره برابرِ `target` (اثرِ EQ ِ تنها) شود؛ ۰ اگر لازم نیست یا سنجش نشد.
+
+    چرا (اجرای واقعیِ MOSS روی رایانهٔ پردازش، ۱۲/۲۰): جابه‌جاییِ زیروبمی با rubberband «هوای» بالای صدا را می‌برد (+۳ نیم‌پرده ⇐ حدود
+    ۶٫۵dB تیره‌تر) و فشرده‌سازِ «یکنواختی» تا ۱٫۴dB روشن‌تر می‌کرد؛ پس «هیجان‌زده» از خنثی تیره‌تر و «گرم» روشن‌تر درمی‌آمد.
+    ورودی: شیبِ طیفیِ ورودی و خروجیِ زنجیره و هدف؛ خروجی محدود به ±`AIR_FIX_MAX_DB`.
+    The shelf (dB) that makes the whole chain change the brightness by exactly what the EQ alone does (measured: pitch shift darkened, the compressor brightened)."""
+    if before is None or after is None:
+        return 0.0
+    need = float(target) - (after - before)
+    if abs(need) < AIR_FIX_MIN_DB:
+        return 0.0
+    return max(-AIR_FIX_MAX_DB, min(AIR_FIX_MAX_DB, need))
+
+
+def _tilt_of(path: Path) -> float | None:
+    """شیبِ طیفیِ یک فایلِ wav (`spectral_tilt`)؛ خطا ⇒ None."""
+    try:
+        d, sr = read_wav(path)
+        return spectral_tilt(d, sr)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _bright_check(mid: Path, chained: Path, filters: list[str], sr: int, work: Path) -> float:
+    """جبرانِ روشنیِ زنجیره (dB): هدف = اثرِ فیلترهای EQ به‌تنهایی روی همان ورودی (یک اجرای کوتاهِ ffmpeg)، رسیده = خروجیِ کلِ زنجیره.
+    ورودی: فایلِ ورودیِ زنجیره، خروجیِ آن، فهرستِ فیلترها، نرخِ نمونه، پوشهٔ کار. خروجی: dB برای قفسهٔ ۴kHz (۰ = لازم نیست)."""
+    before = _tilt_of(mid)
+    eq = [f for f in filters if f.split("=", 1)[0] in EQ_FILTERS]
+    target = 0.0
+    if eq and before is not None:
+        eq_out = work / "eq-only.wav"
+        ffmpeg.run(["-i", str(mid), "-af", ",".join(eq), "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(eq_out)])
+        after_eq = _tilt_of(eq_out)
+        target = (after_eq - before) if after_eq is not None else 0.0
+    return air_fix_db(before, _tilt_of(chained), target)
+
+
 def process(src: Path, dst: Path, plan: dict | None) -> dict:
     """`src` را با `plan` پردازش و در `dst` می‌نویسد؛ برمی‌گرداند `{applied, skipped, seconds_before, seconds_after}`.
 
@@ -355,7 +427,20 @@ def process(src: Path, dst: Path, plan: dict | None) -> dict:
             shutil.copyfile(mid, dst)
         else:
             try:
-                ffmpeg.run(["-i", str(mid), "-af", ",".join(filters), "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(dst)])
+                names = {f.split("=", 1)[0] for f in filters}
+                if names & SIDE_EFFECT_FILTERS:
+                    # ۰٫۳۰: زنجیره اجرا و سنجیده می‌شود؛ اگر زیروبمی/سرعت یا فشرده‌ساز روشنی را از «اثرِ EQ» دور کرده، یک قفسهٔ ۴kHz جبران می‌کند
+                    chained = work / "chained.wav"
+                    ffmpeg.run(["-i", str(mid), "-af", ",".join(filters), "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(chained)])
+                    fix = _bright_check(mid, chained, filters, sr, work)
+                    if fix and "highshelf" in (ffmpeg_filters() or {"highshelf"}):
+                        ffmpeg.run(["-i", str(chained), "-af", f"highshelf=f=4000:g={fix:.2f},alimiter=limit=0.97:level=0", "-ar", str(sr), "-ac", "1",
+                                    "-c:a", "pcm_s16le", str(dst)])
+                        applied["air_fix_db"] = round(fix, 2)
+                    else:
+                        shutil.copyfile(chained, dst)
+                else:
+                    ffmpeg.run(["-i", str(mid), "-af", ",".join(filters), "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(dst)])
                 out["applied"].update(applied)
             except (ffmpeg.FFmpegError, OSError, subprocess.SubprocessError) as e:
                 shutil.copyfile(mid, dst)

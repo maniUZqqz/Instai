@@ -69,3 +69,49 @@ Where: the NMarketing server (Ubuntu 22.04, 2 CPUs, no GPU), Node.js 20.18, Remo
 
 The first run found, and this round fixed: the before / after wipe ended with only the «before» side visible, a dark label on a white pill turned light (a `label` in the plain style is re-checked against the PAGE background), the end labels of the line chart sat outside the card, and a scale of 0.333 made the preview render fail ("height must be an integer, 638.361").
 The planning estimate in `costs.py` (`motion_cpu_per_sec` 4.0 final / 1.5 preview, 25 s fixed) is still a planning figure: the server numbers above are not the owner's PC's.
+
+## Voice tone on the REAL MOSS-TTS (0.30, lane voicech2; processing PC «node 42», DESKTOP-D1292JE, CUDA bfloat16)
+
+How: `scripts/voicetone_moss_probe.py plan --ref mana-cc0.wav` (CC0 neutral reference; 4 emotions × intensity 0.5/1.0, each without and with the
+emotion's reference clip) → NMarketing's node tool `processing/audio/tone_probe.py --wait-idle` ran it as a hidden one-shot NM-Autopilot job (no reboot,
+no window, only while no customer job was running) with the node's own MOSS venv → the takes came back as lossless FLAC → `voicetone_moss_probe.py report`
+applied the production post-processing (`plan.split_for_engine("moss", …)` + `render/prosody.py`) and measured each axis against the neutral take.
+One take per row (seed 7, one Persian sentence). Raw files: `/root/stage/voicech2-probe/real/` on the dev server; reports `report-ia.json` (0.29 mapping)
+and `report-ia4.json` (0.30 mapping).
+
+What the run showed and what changed in 0.30:
+1. MOSS itself barely moves the delivery: temperature and the emotion clip changed rate/pitch by a few % / under 1 semitone, in no stable direction.
+   So every axis comes from the post-processing (the clip is a style hint, not the carrier).
+2. The pitch stage (rubberband, also asetrate) removed «air»: MOSS output (24 kHz) has a lot of energy above 9 kHz and +3 semitones made it ~6.5 dB
+   darker, so «excited» came out darker than neutral; the «squeeze» compressor made «warm» up to 1.4 dB brighter. Fix: `prosody._bright_check` measures the
+   whole chain against the EQ alone and adds a corrective 4 kHz shelf (`air_fix_db`, reported in `applied`). For every engine.
+3. MOSS's raw brightness and rate vary from take to take (±2.7 dB, ±3–5 %), more than the medium tones' nominal size. Fix: `plan.BRIGHT_GAIN["moss"]=1.4`,
+   `plan.TEMPO_GAIN["moss"]=1.5`.
+4. With a clip the post-processing was halved; on MOSS the clip's own effect is small and unstable (the «sad» clip even made the take brighter), so halving
+   weakened or reversed the tone. Fix: `plan.REF_POST_SHARE["moss"]=1.0` (other engines keep 0.5).
+5. The report's pitch reading (`prosody.estimate_f0`, loudest 80 ms only) was off by up to 3 semitones on MOSS; the probe now uses the median of all voiced
+   frames (`median_f0`).
+
+Result: 7 of 16 rows passed with the 0.29 mapping, 14 of 16 with 0.30 (same raw takes, only the post-processing changed):
+
+| row | rate % raw → final (nominal) | pitch st raw → final | brightness dB raw → final | loud dB final | final |
+|---|---|---|---|---|---|
+| ia-excited@0.5 | +2.7 → +11.9 (+6.0) | -0.2 → +0.8 (+0.9) | +0.6 → +1.5 (+1.6) | — | pass |
+| ia-excited@0.5+clip | +2.7 → +11.9 (+6.0) | -0.3 → +0.7 (+0.9) | +3.1 → +3.2 (+1.6) | — | pass |
+| ia-excited@1 | -3.7 → +15.0 (+12.0) | -0.8 → +1.2 (+1.8) | -1.7 → +1.6 (+3.2) | +3.7 | pass |
+| ia-excited@1+clip | +1.7 → +16.9 (+12.0) | -0.2 → +1.5 (+1.8) | -0.1 → +3.2 (+3.2) | +4.7 | pass |
+| ia-sad@0.5 | +2.7 → -7.3 (-6.5) | -0.9 → -1.7 (-0.7) | -0.1 → -2.0 (-1.2) | -6.2 | pass |
+| ia-sad@0.5+clip | +2.7 → -7.3 (-6.5) | -0.8 → -1.5 (-0.7) | +1.2 → -0.3 (-1.2) | -7.0 | pass |
+| ia-sad@1 | -1.3 → -18.9 (-13.0) | +0.0 → -1.4 (-1.4) | -1.1 → -5.6 (-2.5) | -6.1 | pass |
+| ia-sad@1+clip | -4.9 → -23.5 (-13.0) | -0.5 → -1.8 (-1.4) | +1.1 → -2.9 (-2.5) | -6.9 | pass |
+| ia-calm@0.5 | -1.3 → -7.2 (-4.0) | — (no claim) | — (no claim) | — | pass |
+| ia-calm@0.5+clip | +0.0 → -6.2 (-4.0) | — (no claim) | — (no claim) | — | pass |
+| ia-calm@1 | -3.7 → -14.3 (-8.0) | — (no claim) | -0.2 → -1.8 (-1.5) | -5.3 | pass |
+| ia-calm@1+clip | -1.3 → -13.1 (-8.0) | — (no claim) | +0.9 → -1.0 (-1.5) | -5.1 | pass |
+| ia-warm@0.5 | — (no claim) | — (no claim) | -3.1 → -2.6 (-1.0) | — | pass |
+| ia-warm@0.5+clip | — (no claim) | — (no claim) | +1.8 → +1.3 (-1.0) | — | FAIL |
+| ia-warm@1 | +2.7 → -2.0 (-3.0) | — (no claim) | -0.7 → -1.4 (-2.0) | — | pass |
+| ia-warm@1+clip | +0.2 → -4.6 (-3.0) | — (no claim) | +2.6 → +0.6 (-2.0) | — | FAIL |
+
+The remaining failures are «+clip» rows of «warm»: the synthetic warm clip of the first run was made with the old chain and was brighter than the reference,
+and MOSS copied that (see the second run below). Persian naturalness is the owner's ear, not a number.
