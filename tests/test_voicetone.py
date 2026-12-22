@@ -136,8 +136,11 @@ def test_split_for_engine_and_engine_parameters():
     native, post, _ = split_for_engine("fake", plan)
     assert native == {} and post["tempo"] == pytest.approx(1.12)
     # a clip of the very emotion already carries part of the delivery: half of the effect is applied afterwards
-    _, post2, notes = split_for_engine("moss", plan, ref_matched=True)
+    _, post2, notes = split_for_engine("piper", plan, ref_matched=True)
     assert post2["tempo"] == pytest.approx(1.06) and post2["pitch_st"] == pytest.approx(0.9) and notes["reference_matched"]
+    # MOSS (0.30, measured on the real engine): the clip barely moves the output, so the FULL effect is kept and the tempo deviation is x1.5
+    _, post3, notes3 = split_for_engine("moss", plan, ref_matched=True)
+    assert post3["tempo"] == pytest.approx(1.18) and post3["pitch_st"] == pytest.approx(1.8) and notes3["reference_post_share"] == 1.0
 
 
 def test_hash_part_is_empty_for_the_default_tone():
@@ -300,13 +303,14 @@ def test_speak_line_uses_the_reference_clip_of_the_emotion_and_halves_the_post_e
     ctx = {"tone": tone, "sources": src, "plan": plan, "clips": {"excited": {"id": 5, "path": str(tmp_path / "ex.wav")}}}
     res = speak.speak_line(None, eng, "سلام", tmp_path / "o.wav", {"voice": "", "reference": str(tmp_path / "base.wav")}, "fa", 1, ctx)
     assert eng.calls[0]["reference"] == str(tmp_path / "ex.wav") and eng.calls[0]["tone"]["temperature"] > 0.8
-    assert res.tone["reference"] == {"emotion": "excited", "id": 5, "exact": True} and res.tone["applied"]["tempo"] == pytest.approx(1.06, abs=0.01)
+    assert res.tone["reference"] == {"emotion": "excited", "id": 5, "exact": True} and res.tone["applied"]["tempo"] == pytest.approx(1.18, abs=0.01)
+    # (0.30) a MOSS-like engine keeps the FULL post effect even with the clip (REF_POST_SHARE) and x1.5 tempo deviation (TEMPO_GAIN); other engines halve it
     # no clip of "excited", but one of "happy" (the next emotion of its chain): used, with the FULL post effect
     eng2 = StubReferenceEngine()
     ctx2 = {**ctx, "clips": {"happy": {"id": 6, "path": str(tmp_path / "hp.wav")}}}
     res2 = speak.speak_line(None, eng2, "سلام", tmp_path / "o2.wav", {"voice": "", "reference": str(tmp_path / "base.wav")}, "fa", 1, ctx2)
     assert eng2.calls[0]["reference"] == str(tmp_path / "hp.wav") and res2.tone["reference"]["exact"] is False
-    assert res2.tone["applied"]["tempo"] == pytest.approx(1.12, abs=0.01)
+    assert res2.tone["applied"]["tempo"] == pytest.approx(1.18, abs=0.01)          # MOSS-like: full effect x TEMPO_GAIN (0.30)
     # no clip at all: the base reference stays and the whole effect is post-processed
     eng3 = StubReferenceEngine()
     speak.speak_line(None, eng3, "سلام", tmp_path / "o3.wav", {"voice": "", "reference": str(tmp_path / "base.wav")}, "fa", 1, {**ctx, "clips": {}})

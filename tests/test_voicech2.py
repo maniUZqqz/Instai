@@ -122,12 +122,13 @@ def test_identity_style_key_must_be_in_the_style_library(api):
 
 def test_tempo_is_post_processed_for_every_engine():
     """آزمون: هیچ موتوری سرعت را «بومی» نمی‌گیرد؛ سرعتِ لحن همیشه در پس‌پردازش است (Piperِ واقعی از length_scale پیروی نکرد)."""
-    from instai.voicetone.plan import ENGINE_SUPPORT, build_plan, engine_params, split_for_engine
+    from instai.voicetone.plan import ENGINE_SUPPORT, TEMPO_GAIN, build_plan, engine_params, split_for_engine
 
     plan = build_plan({"emotion": "excited", "intensity": 1.0})
     for engine in ENGINE_SUPPORT:
         native, post, _ = split_for_engine(engine, plan)
-        assert "speed" not in ENGINE_SUPPORT[engine]["native"] and "tempo" not in native and post["tempo"] == pytest.approx(1.12), engine
+        want = 1.0 + 0.12 * TEMPO_GAIN.get(engine, 1.0)          # MOSS: deviation x1.5 (its raw rate drifts +-3-5 % between takes)
+        assert "speed" not in ENGINE_SUPPORT[engine]["native"] and "tempo" not in native and post["tempo"] == pytest.approx(want), engine
     native, _, _ = split_for_engine("piper", plan)
     assert "length_scale" not in engine_params("piper", native) and "noise_scale" in engine_params("piper", native)
     native, _, _ = split_for_engine("edge", plan)
