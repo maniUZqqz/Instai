@@ -39,13 +39,28 @@ def _payload(page: ContentPage) -> dict:
             "characters": chars, "style_name": (st or {}).get("name_fa") or (st or {}).get("name_en") or "", "updated_at": row.updated_at if row else None}
 
 
+def _check_style(data: dict) -> None:
+    """`visual.style_key` باید در کتابخانهٔ سبک (داخلی یا پریستِ کاربر) باشد؛ کلیدِ ناشناخته ⇒ ۴۰۰ با پیامِ فارسی (۰٫۳۰؛ پیش‌تر هر رشته‌ای ذخیره می‌شد).
+    خالی یعنی «سبک ثبت نشده» و مجاز است."""
+    vis = data.get("visual") if isinstance(data.get("visual"), dict) else {}
+    key = str(vis.get("style_key") or "").strip()
+    if not key:
+        return
+    from instai.styles import library
+
+    if library.get_style(key) is None:
+        raise DomainError("validation_error", "این سبک در کتابخانهٔ سبک نیست؛ از فهرستِ سبک‌ها یکی را انتخاب کنید.", http_status=400,
+                          details={"visual.style_key": ["unknown style"]}, message_en="This style is not in the style library; pick one from the list.")
+
+
 @api_view(["GET", "PUT"])
 def identity(request, pk):
     """GET/PUT /api/pages/<pk>/identity ⇐ هویتِ کانال؛ PUT `{data, note}` نسخهٔ تازه می‌سازد اگر چیزی عوض شده باشد."""
     page = get_object_or_404(ContentPage, pk=pk)
     if request.method == "PUT":
-        if not isinstance(request.data.get("data"), dict):
+        if not isinstance(request.data, dict) or not isinstance(request.data.get("data"), dict):
             raise DomainError("validation_error", "دادهٔ هویت لازم است.", http_status=400, details={"data": ["required"]}, message_en="The identity data is required.")
+        _check_style(request.data["data"])
         row, made = service.save(page, request.data["data"], note=str(request.data.get("note") or ""), actor="user")
         out = _payload(page)
         out["new_version"] = made

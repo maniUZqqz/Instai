@@ -10,6 +10,7 @@ from django.urls import path
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from instai.core.errors import DomainError
 from instai.pages.models import ContentPage
 from instai.story.models import Episode
 
@@ -65,6 +66,10 @@ def page_tone(request, pk):
     page = get_object_or_404(ContentPage, pk=pk)
     synced = False
     if request.method == "PUT":
+        body = request.data
+        if not isinstance(body, dict) or not isinstance(body.get("tone", body), dict):          # [] / "x" / {"tone": []} ⇒ ۴۰۰ (۰٫۳۰؛ پیش‌تر ۵۰۰)
+            raise DomainError("validation_error", "لحن باید یک شیء باشد، مثلاً {\"tone\": {\"emotion\": \"warm\"}}.", http_status=400,
+                              details={"tone": ["object expected"]}, message_en="The tone must be an object, e.g. {\"tone\": {\"emotion\": \"warm\"}}.")
         upd: dict = {}
         if "tone" in request.data or "from_script" not in request.data:
             upd["tone"] = catalog.normalize_tone(request.data.get("tone", request.data))

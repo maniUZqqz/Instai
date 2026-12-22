@@ -123,21 +123,24 @@ def test_split_for_engine_and_engine_parameters():
     from instai.voicetone.plan import build_plan, engine_params, split_for_engine
 
     plan = build_plan({"emotion": "excited", "intensity": 1.0})
-    native, post, _ = split_for_engine("edge", plan)
-    assert set(native) == {"tempo", "pitch_st", "gain_db"} and "tempo" not in post and "pause_scale" in post and "treble_db" in post
-    p = engine_params("edge", native)
+    native, post, _ = split_for_engine("edge", plan)                 # 0.30: speed is post-processed for every engine (tests/test_voicech2.py)
+    assert set(native) == {"pitch_st", "gain_db"} and post["tempo"] == pytest.approx(1.12) and "pause_scale" in post and "treble_db" in post
+    p = engine_params("edge", dict(native, tempo=1.12))                 # the translation itself still works when a caller passes a tempo
     assert p["rate"] == "+12%" and p["pitch"].endswith("Hz") and p["pitch"].startswith("+") and p["volume"].startswith("+")
     native, post, _ = split_for_engine("piper", plan)
-    assert "tempo" in native and "variation" in native and "pitch_st" in post
-    assert engine_params("piper", native)["length_scale"] == pytest.approx(0.893, abs=0.001) and "noise_scale" in engine_params("piper", native)
+    assert "tempo" not in native and "variation" in native and "pitch_st" in post and "tempo" in post
+    assert engine_params("piper", dict(native, tempo=1.12))["length_scale"] == pytest.approx(0.893, abs=0.001) and "noise_scale" in engine_params("piper", native)
     native, post, _ = split_for_engine("moss", plan)
     assert set(native) == {"variation"} and "tempo" in post
     assert engine_params("moss", native)["temperature"] > 0.8
     native, post, _ = split_for_engine("fake", plan)
     assert native == {} and post["tempo"] == pytest.approx(1.12)
     # a clip of the very emotion already carries part of the delivery: half of the effect is applied afterwards
-    _, post2, notes = split_for_engine("moss", plan, ref_matched=True)
+    _, post2, notes = split_for_engine("piper", plan, ref_matched=True)
     assert post2["tempo"] == pytest.approx(1.06) and post2["pitch_st"] == pytest.approx(0.9) and notes["reference_matched"]
+    # MOSS (0.30, measured on the real engine): the clip barely moves the output, so the FULL effect is kept and the tempo deviation is x1.5
+    _, post3, notes3 = split_for_engine("moss", plan, ref_matched=True)
+    assert post3["tempo"] == pytest.approx(1.18) and post3["pitch_st"] == pytest.approx(1.8) and notes3["reference_post_share"] == 1.0
 
 
 def test_hash_part_is_empty_for_the_default_tone():
@@ -158,7 +161,7 @@ def test_describe_is_honest_about_what_the_engine_does():
     assert d["reference_supported"] and not d["uses_reference_clip"] and "tempo" in d["post"] and "نمونه" in d["note"]
     assert describe("moss", plan, "fa", has_clip=True)["uses_reference_clip"]
     assert "emotion" not in ENGINE_SUPPORT["moss"]["native"]
-    assert describe("edge", plan, "en")["note"].startswith("Edge TTS takes speed, pitch and volume")
+    assert describe("edge", plan, "en")["note"].startswith("Edge TTS takes pitch and volume")      # 0.30: speed is post-processed
 
 
 # ------------------------------------------------------------------ prosody (real ffmpeg, measured)
@@ -300,13 +303,14 @@ def test_speak_line_uses_the_reference_clip_of_the_emotion_and_halves_the_post_e
     ctx = {"tone": tone, "sources": src, "plan": plan, "clips": {"excited": {"id": 5, "path": str(tmp_path / "ex.wav")}}}
     res = speak.speak_line(None, eng, "سلام", tmp_path / "o.wav", {"voice": "", "reference": str(tmp_path / "base.wav")}, "fa", 1, ctx)
     assert eng.calls[0]["reference"] == str(tmp_path / "ex.wav") and eng.calls[0]["tone"]["temperature"] > 0.8
-    assert res.tone["reference"] == {"emotion": "excited", "id": 5, "exact": True} and res.tone["applied"]["tempo"] == pytest.approx(1.06, abs=0.01)
+    assert res.tone["reference"] == {"emotion": "excited", "id": 5, "exact": True} and res.tone["applied"]["tempo"] == pytest.approx(1.18, abs=0.01)
+    # (0.30) a MOSS-like engine keeps the FULL post effect even with the clip (REF_POST_SHARE) and x1.5 tempo deviation (TEMPO_GAIN); other engines halve it
     # no clip of "excited", but one of "happy" (the next emotion of its chain): used, with the FULL post effect
     eng2 = StubReferenceEngine()
     ctx2 = {**ctx, "clips": {"happy": {"id": 6, "path": str(tmp_path / "hp.wav")}}}
     res2 = speak.speak_line(None, eng2, "سلام", tmp_path / "o2.wav", {"voice": "", "reference": str(tmp_path / "base.wav")}, "fa", 1, ctx2)
     assert eng2.calls[0]["reference"] == str(tmp_path / "hp.wav") and res2.tone["reference"]["exact"] is False
-    assert res2.tone["applied"]["tempo"] == pytest.approx(1.12, abs=0.01)
+    assert res2.tone["applied"]["tempo"] == pytest.approx(1.18, abs=0.01)          # MOSS-like: full effect x TEMPO_GAIN (0.30)
     # no clip at all: the base reference stays and the whole effect is post-processed
     eng3 = StubReferenceEngine()
     speak.speak_line(None, eng3, "سلام", tmp_path / "o3.wav", {"voice": "", "reference": str(tmp_path / "base.wav")}, "fa", 1, {**ctx, "clips": {}})
@@ -584,7 +588,7 @@ def test_catalogue_endpoint_and_plan_explanation(api):
     j = api.get("/api/voice-tones").json()
     assert len(j["emotions"]) == 15 and j["engines"]["moss"]["reference"] and "emotion" not in j["engines"]["moss"]["native"] and j["honest_note_fa"]
     p = api.get("/api/voice-tones/plan?emotion=excited&intensity=1&engine=edge").json()
-    assert p["tone"]["emotion"] == "excited" and p["how"]["engine"] == "edge" and "tempo" in p["how"]["native"] and p["how"]["plan"]["tempo"] == pytest.approx(1.12)
+    assert p["tone"]["emotion"] == "excited" and p["how"]["engine"] == "edge" and "tempo" in p["how"]["post"] and "pitch_st" in p["how"]["native"] and p["how"]["plan"]["tempo"] == pytest.approx(1.12)  # 0.30
     p = api.get("/api/voice-tones/plan?emotion=sad&engine=moss&language=en").json()
     assert p["how"]["reference_supported"] and p["how"]["note"].startswith("MOSS-TTS has no named emotion switch")
 
@@ -803,7 +807,7 @@ def test_auto_engine_is_explained_per_real_engine_never_as_the_test_engine(api, 
     assert how["engine"] == "auto" and [a["engine"] for a in how["alternatives"]] == ["moss", "piper"] and how["native"] == [] and how["reference_supported"]
     assert "آزمایشی" not in how["note"] and "MOSS-TTS" in how["note"] and "Piper" in how["note"] and p["step"] == "medium"
     moss, piper = how["alternatives"]
-    assert "tempo" in piper["native"] and "tempo" in moss["post"] and "variation" in moss["native"]
+    assert "tempo" in piper["post"] and "tempo" in moss["post"] and "variation" in moss["native"]      # 0.30: speed is post-processed for every engine
     assert api.get("/api/voice-tones/plan?engine=edge&emotion=sad").json()["how"]["engine"] == "edge"          # an explicit engine is itself
     monkeypatch.setattr(lightmode, "is_light", lambda: False)
     monkeypatch.setattr(voices, "effective_engine", lambda engine, language: "auto")                           # the owner's PC before any engine is installed
@@ -913,7 +917,7 @@ def test_the_voice_tone_self_test_runs_the_real_engine_path(monkeypatch, tmp_pat
     assert row["verdict"] == "ok", row
     m = row["metrics"]
     assert m["engine"] == "piper" and set(m["samples"]) == set(selftest.TONE_EMOTIONS) and m["expectations"]["sad_slower"] and m["expectations"]["excited_quicker"]
-    assert m["samples"]["sad"]["seconds"] > m["samples"]["neutral"]["seconds"] and "length_scale" in m["samples"]["sad"]["native"] and "gain_db" in m["samples"]["sad"]["applied"]
+    assert m["samples"]["sad"]["seconds"] > m["samples"]["neutral"]["seconds"] and "tempo" in m["samples"]["sad"]["applied"] and "gain_db" in m["samples"]["sad"]["applied"]  # 0.30: tempo is post-processed for every engine
     assert all((selftest.voice_tone_samples_dir() / f"piper-{e}.wav").exists() for e in selftest.TONE_EMOTIONS)
     assert not any(c in row["reason_fa"] for c in "0123456789")                          # Persian digits in the Persian sentence
     monkeypatch.setattr(tts_mod, "get_tts", lambda engine=None: tts_mod.FakeTTS())

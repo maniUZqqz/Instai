@@ -71,8 +71,11 @@ def build_findings(ep: Episode, d: dict, f: dict) -> list[dict]:
         out.append(_f("topic_out", "block", "موضوعِ بیرون از زمینهٔ کانال", f"این قسمت به موضوعی می‌پردازد که کانال گفته هرگز سراغش نمی‌رود: «{'، '.join(f['out_hits'])}».",
                       detail={"terms": f["out_hits"]}))
     elif f["niche_judgeable"] and not f["in_hits"] and (f["texts"]["body"] or f["texts"]["title"]):
+        behind = analysis.pillar_behind(analysis.page_of(ep), d) if d["pillars"] else ""
         out.append(_f("niche", "warn", "با زمینهٔ کانال نمی‌خواند",
-                      "هیچ‌کدام از موضوع‌ها و کلیدواژه‌های زمینهٔ کانال در عنوان، فیلم‌نامه یا کپشنِ این قسمت دیده نمی‌شود؛ ممکن است مخاطبِ کانال را گیج کند."))
+                      "هیچ‌کدام از موضوع‌ها و کلیدواژه‌های زمینهٔ کانال در عنوان، فیلم‌نامه یا کپشنِ این قسمت دیده نمی‌شود؛ ممکن است مخاطبِ کانال را گیج کند.",
+                      fix={"action": "refocus_caption", "label_fa": "بازنویسیِ کپشن به سمتِ ستون‌های کانال" + (f" («{behind}»)" if behind else ""),
+                           "params": {"pillar": behind}} if f["has_publication"] else None))
     if d["pillars"] and not f["pillar"]["key"]:
         behind = analysis.pillar_behind(analysis.page_of(ep), d)
         pk = next((p["key"] for p in d["pillars"] if p["title"] == behind), d["pillars"][0]["key"])
@@ -309,6 +312,51 @@ def _fix_trim_hashtags(ep: Episode, p: dict) -> str:
     return f"هشتگ‌ها اصلاح شد ({len(final)} هشتگ)."
 
 
+def _refocus_prompt(d: dict, caption: str, pillar: str) -> list[dict]:
+    """پیام‌های مدلِ متن برای بازنویسیِ کپشن در زمینهٔ کانال (بندِ هویت + ستون + کپشنِ فعلی)."""
+    from . import brief
+
+    system = (brief.render(d, behind=pillar) + "\n\nRewrite the caption below so it clearly serves the channel's niche and the named pillar. "
+              "Keep its language, its facts and its call to action; do not invent prices or claims; plain text only, no hashtags, no quotes.")
+    return [{"role": "system", "content": system}, {"role": "user", "content": caption[:2000]}]
+
+
+def _refocus_template(d: dict, caption: str, pillar: str) -> str:
+    """بازنویسیِ بی‌مدل (وقتی مدلِ متن در دسترس نیست): یک جملهٔ آغازینِ ستون/زمینه از خودِ هویت + همان کپشن (چیزی ساخته نمی‌شود)."""
+    p = next((x for x in d["pillars"] if x["title"] == pillar), d["pillars"][0] if d["pillars"] else None)
+    topics = (p or {}).get("keywords") or d["niche"]["topics_in"]
+    head = (f"از ستونِ «{p['title']}»" if p else "در زمینهٔ کانال") + (f" — {'، '.join(topics[:3])}" if topics else "") + ":"
+    return (head + "\n" + caption.strip()).strip()
+
+
+def _fix_refocus_caption(ep: Episode, p: dict) -> str:
+    """کپشنِ قسمتی که از زمینهٔ کانال بیرون رفته را به سمتِ ستون‌های کانال بازنویسی می‌کند (۰٫۳۰، voicech2).
+
+    راهِ اول: مدلِ متنِ همین صفحه (`agents.llm.resolve(page, "caption")`) با بندِ هویت؛ اگر در دسترس نبود یا خروجیِ خالی داد، راهِ بی‌مدل
+    (`_refocus_template`: جملهٔ آغازینِ ستون + همان کپشن؛ چیزی از خودش نمی‌سازد). ورودی: قسمت و `{pillar}`؛ خروجی: پیامِ فارسی؛
+    اثرِ جانبی: `pub.caption` عوض می‌شود (مالک در صفحهٔ انتشار می‌تواند دوباره ویرایشش کند)."""
+    pub = analysis.latest_publication(ep)
+    if pub is None or not (pub.caption or "").strip():
+        return "کپشنی برای بازنویسی نبود."
+    page = analysis.page_of(ep)
+    d = service.data_of(page)
+    pillar = str(p.get("pillar") or "")
+    new, how = "", "template"
+    try:
+        from instai.agents import llm
+
+        res = llm.resolve(page, "caption").generate(_refocus_prompt(d, pub.caption, pillar), temperature=0.5, max_tokens=800, task="caption", timeout=60)
+        new = str(getattr(res, "text", "") or "").strip().strip('"«»')
+        how = "model" if new else "template"
+    except Exception as e:  # noqa: BLE001 - مدلِ متن نیست (سرورِ سبک، Ollama خاموش): راهِ بی‌مدل
+        log.info("refocus_caption: text model unavailable (%s); template used", type(e).__name__)
+    if not new:
+        new = _refocus_template(d, pub.caption, pillar)
+    pub.caption = new[:4000]
+    pub.save(update_fields=["caption", "updated_at"])
+    return "کپشن با مدلِ متن به سمتِ ستون‌های کانال بازنویسی شد." if how == "model" else "کپشن با یک جملهٔ آغازینِ ستونِ کانال به زمینه برگشت (مدلِ متن در دسترس نبود)."
+
+
 def _fix_assign_pillar(ep: Episode, p: dict) -> str:
     """ستونِ محتوایی را دستی به این قسمت نسبت می‌دهد."""
     EpisodePillar.objects.update_or_create(episode=ep, defaults={"pillar_key": p["pillar"], "source": "manual"})
@@ -316,4 +364,4 @@ def _fix_assign_pillar(ep: Episode, p: dict) -> str:
 
 
 FIXES = {"scrub_caption": _fix_scrub_caption, "set_style": _fix_set_style, "add_to_cast": _fix_add_to_cast, "set_voice": _fix_set_voice, "add_cta": _fix_add_cta,
-         "trim_hashtags": _fix_trim_hashtags, "assign_pillar": _fix_assign_pillar}
+         "trim_hashtags": _fix_trim_hashtags, "assign_pillar": _fix_assign_pillar, "refocus_caption": _fix_refocus_caption}
