@@ -13,7 +13,7 @@
       },
       {
         "fa": "نگهبانِ هویتِ کانال واژه‌ها را کامل می‌سنجد (مثلاً «جنگ» دیگر با «جنگل» یکی گرفته نمی‌شود) و بدنهٔ نادرست در API هویت و لحن خطای ۴۰۰ می‌دهد نه ۵۰۰.",
-        "en": "The channel identity guard now matches whole words (for example «جنگ» no longer matches «جنگل»), and a malformed body on the identity and tone APIs returns 400 instead of 500."
+        "en": "The channel identity guard now matches whole words (for example \"jang\" (war) no longer matches \"jangal\" (forest)), and a malformed body on the identity and tone APIs returns 400 instead of 500."
       },
       {
         "fa": "یک مورد هنوز باز است: «گرم با شدتِ کم + نمونهٔ مرجع» گاهی در روشنی برعکس درمی‌آید که در حدِ نوسانِ خودِ MOSS است.",
