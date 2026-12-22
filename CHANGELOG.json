@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.31.0",
+    "date": "2026-12-22",
+    "title": {
+      "fa": "لحنِ صدا روی MOSS-TTS اندازه‌گیری و درست شد؛ نگهبانِ هویتِ کانال دقیق‌تر شد",
+      "en": "Voice tone measured and fixed on MOSS-TTS; the channel identity guard is more precise"
+    },
+    "items": [
+      {
+        "fa": "اثرِ هر احساس (آرام، غمگین، هیجان‌زده، گرم) روی موتورِ MOSS-TTS در رایانهٔ پردازش اندازه‌گیری شد و نگاشتِ سرعت و پس‌پردازش بر اساسِ همین اندازه‌ها تنظیم شد تا زیر و بمی، سرعت و روشنیِ صدا در جهتِ درست بروند. نتیجه‌ها در docs/BENCHMARKS.md آمده است.",
+        "en": "The effect of each emotion (calm, sad, excited, warm) was measured on MOSS-TTS on the processing PC, and the tempo mapping and post-processing were tuned from those measurements so pitch, rate and brightness move in the intended direction. Results are in docs/BENCHMARKS.md."
+      },
+      {
+        "fa": "نگهبانِ هویتِ کانال واژه‌ها را کامل می‌سنجد (مثلاً «جنگ» دیگر با «جنگل» یکی گرفته نمی‌شود) و بدنهٔ نادرست در API هویت و لحن خطای ۴۰۰ می‌دهد نه ۵۰۰.",
+        "en": "The channel identity guard now matches whole words (for example «جنگ» no longer matches «جنگل»), and a malformed body on the identity and tone APIs returns 400 instead of 500."
+      },
+      {
+        "fa": "یک مورد هنوز باز است: «گرم با شدتِ کم + نمونهٔ مرجع» گاهی در روشنی برعکس درمی‌آید که در حدِ نوسانِ خودِ MOSS است.",
+        "en": "Known limit: «warm at low intensity with an emotion clip» sometimes moves brightness the wrong way, within MOSS's own take-to-take noise."
+      }
+    ]
+  },
+  {
     "version": "0.30.0",
     "date": "2026-12-21",
     "title": {
