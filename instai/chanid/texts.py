@@ -28,6 +28,11 @@ _PLURAL = ("", "ها", "های", "هایی", "ان", "ات")
 _POSS = ("", "م", "ت", "ش", "مان", "تان", "شان", "ام", "اش", "ی", "ای", "یی", "یم", "ید")
 SUFFIXES = sorted(({p + q for p in _PLURAL for q in _POSS} | {"تر", "ترین", "تری", "کار", "کاران", "گر", "گری", "گاه", "ستان", "انه", "مند", "وار",
                                                             "s", "es", "ed", "ing", "er", "ers", "ly", "'s"}) - {""}, key=len, reverse=True)
+#: واژه‌های مستقلی که تصادفاً شکلِ «ریشه + پسوند» دارند ولی معنایشان چیزِ دیگری است (بار ≠ باران، باز ≠ بازی، شکل ≠ شکلات، گوش ≠ گوشی).
+#: ۱۲/۲۲: این‌ها هرگز با آن ریشه یکی شمرده نمی‌شوند؛ خودشان به‌عنوانِ واژهٔ جست‌وجو (و صرفِ خودشان) سرِ جای خود کار می‌کنند.
+INDEPENDENT = frozenset("""باران بارانی بازی بادام درمان درمانی دفتر بستر تنها جوان جوانی تابستان تابستانی زمستان داستان داستانی ماهی کشتی رسمی
+کیفی گوشی صندلی گلابی کاشی شکلات شکلاتی کلمات سلامت سلامتی امانت پایان پایانی میزان ارزان ارزانی انسان انسانی پهلوان گردان سازمان سازمانی
+ساختمان ساختمانی قهرمان قهرمانی مردمان دیوانه رایانه دستگاه دستگاهی corner number flower shower tower letter""".split())
 _SUFFIX_RE = "(?:" + "|".join(re.escape(x) for x in SUFFIXES) + ")?"
 
 
@@ -42,13 +47,25 @@ def _term_re(term: str) -> re.Pattern | None:
     return re.compile(r"(?<!\w)" + esc + tail + r"(?!\w)")
 
 
+def _same_word(term: str, found: str) -> bool:
+    """آیا آنچه الگو پیدا کرد (`found`) واقعاً همان `term` با پسوندِ صرفی است؟ (۰٫۳۲)
+
+    «م/ت/ش»ِ تکی فقط بعد از واژهٔ ۴حرفی به بالا پذیرفته است (کتابش بله؛ کار ⇏ کارت، مرد ⇏ مردم، بار ⇏ بارش) و واژهٔ مستقلِ هم‌شکل
+    (`INDEPENDENT`) هرگز. ورودی: هر دو یکدست‌شده (`fold`)؛ خروجی: bool.
+    Whether the match is really the term plus an inflection: a bare possessive letter needs a stem of 4+ letters; independent look-alikes never match."""
+    last, got = term.split()[-1], found.split()[-1]
+    if got == last:
+        return True
+    return got not in INDEPENDENT and (len(last) >= 4 or got[len(last):] not in ("م", "ت", "ش"))
+
+
 def find_terms(text: str, terms: list[str]) -> list[str]:
     """کدام یک از `terms` در `text` هست؟ (به ترتیبِ ورودی، بدونِ تکرار)"""
     hay = fold(text)
     found: list[str] = []
     for term in terms:
         rx = _term_re(term)
-        if rx and rx.search(hay) and term not in found:
+        if rx and term not in found and any(_same_word(fold(term), m.group(0)) for m in rx.finditer(hay)):
             found.append(term)
     return found
 

@@ -55,7 +55,8 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
         raw = work / "raw.wav"
         res = speak(ctx, tts, tone_for_text(text, plan.emotion), raw, v, lang, seed, tone=params or None)
         device = getattr(res, "device", "local")
-        info = prosody.process(raw, out, post)
+        level = plan_mod.bright_level(tts.id, text)
+        info = prosody.process(raw, out, post, bright_level=level) if level else prosody.process(raw, out, post)
         retimed = bool({"tempo", "pause_scale"} & set(info["applied"]))       # the audio was stretched: word times the engine reported would be wrong now (captions then estimate from the real length)
         res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds), words=[] if retimed else res.words)
     finally:

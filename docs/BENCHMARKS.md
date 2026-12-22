@@ -132,3 +132,40 @@ generated again on node 42 (hidden NM-Autopilot job `voicech2b-moss-clips`, same
 Still open: «warm» at intensity 0.5 asks only about −1 dB of brightness (−1.4 dB on MOSS), less than MOSS's own take-to-take spread (±2.7 dB); one take of the
 second run (seed 7, temperature 0.80) came out 2.1 dB brighter than neutral and the post-processing cannot pull it under neutral without overshooting every
 other take. Over both runs 18 of 21 rows pass; the 3 failures are all «warm» +clip brightness (two with the old, too bright clip, one at intensity 0.5). Raw takes: `/root/stage/voicech2-probe/real2/`; report `report-ia-clip2.json`.
+
+### Third node run (2026-12-22, 0.32): several takes per row, two reference voices, two sentences
+
+One take per row could not decide the small tones, so this run made 60 InstAI takes with new seeds (reference `mana` CC0 and `arash` MIT, two sentences, clips rebuilt with the 0.31 chain) plus
+neutral takes from the NMarketing half of the same run; the first two runs' takes are included again (their «+clip» rows only where the clip was built with the fixed chain).
+The baseline is now the MEDIAN of all neutral takes with the same reference and sentence (2 to 11), and the verdict is on the median over the groups. Cell: median (nominal) groups that pass alone / groups.
+
+| row | rate % | pitch st | brightness dB | old narrow metric dB | loud dB | verdict |
+|---|---|---|---|---|---|---|
+| calm@0.5 | -6.8 (-4.0) 4/5 | — (no claim) | — (no claim) | — | — (no claim) | pass |
+| calm@0.5+clip | -5.2 (-4.0) 3/4 | — (no claim) | — (no claim) | — | — (no claim) | pass |
+| calm@1 | -8.1 (-8.0) 5/5 | — (no claim) | -2.1 (-1.5) 5/5 | -2.6 | -3.9 (-1.0) 5/5 | pass |
+| calm@1+clip | -10.2 (-8.0) 4/5 | — (no claim) | -2.0 (-1.5) 5/5 | -1.5 | -3.5 (-1.0) 5/5 | pass |
+| excited@0.5 | +5.5 (+6.0) 4/4 | +0.6 (+0.9) 3/4 | +1.2 (+1.6) 4/4 | +0.5 | — (no claim) | pass |
+| excited@0.5+clip | +6.0 (+6.0) 2/3 | +1.4 (+0.9) 3/3 | +2.5 (+1.6) 3/3 | +1.8 | — (no claim) | pass |
+| excited@1 | +16.1 (+12.0) 4/4 | +1.4 (+1.8) 4/4 | +1.9 (+3.2) 4/4 | +1.8 | +5.2 (+1.5) 4/4 | pass |
+| excited@1+clip | +4.2 (+12.0) 2/4 | +2.4 (+1.8) 4/4 | +3.0 (+3.2) 4/4 | +2.9 | +5.2 (+1.5) 4/4 | pass |
+| sad@0.5 | -7.1 (-6.5) 4/4 | -1.3 (-0.7) 4/4 | -2.0 (-1.2) 4/4 | -1.5 | -5.1 (-1.0) 4/4 | pass |
+| sad@0.5+clip | -8.0 (-6.5) 3/3 | -0.2 (-0.7) 2/3 | -1.4 (-1.2) 3/3 | -2.1 | -4.6 (-1.0) 3/3 | pass |
+| sad@1 | -15.2 (-13.0) 4/4 | -2.3 (-1.4) 4/4 | -3.0 (-2.5) 4/4 | -3.3 | -5.4 (-2.0) 4/4 | pass |
+| sad@1+clip | -13.3 (-13.0) 4/4 | -1.5 (-1.4) 4/4 | -3.1 (-2.5) 4/4 | -3.7 | -5.5 (-2.0) 4/4 | pass |
+| warm@0.5 | — (no claim) | — (no claim) | -1.1 (-1.0) 4/5 | -1.1 | — (no claim) | pass |
+| warm@0.5+clip | — (no claim) | — (no claim) | -0.7 (-1.0) 4/5 | -1.2 | — (no claim) | pass |
+| warm@1 | -3.0 (-3.0) 4/5 | — (no claim) | -2.0 (-2.0) 5/5 | -1.9 | — (no claim) | pass |
+| warm@1+clip | -3.9 (-3.0) 4/5 | — (no claim) | -1.6 (-2.0) 5/5 | -2.4 | — (no claim) | pass |
+
+What changed in 0.32:
+1. **Brightness leveller** (`voicetone/moss_level.py`): a raw MOSS take's brightness has a spread of about 1.7 dB (mostly 9-12 kHz codec hiss) and also depends on the letters of the sentence. The typical value
+   is predicted from the share of sibilant letters (fitted on 12 sentences; error on an unseen sentence about 2.3 dB, 2.7 without the model) and HALF of the distance is corrected before the tone. Only MOSS, only Persian text.
+2. **The corrective shelf is measured and refined once** (it landed about a third short).
+3. **`TEMPO_GAIN` 1.5 for MOSS is gone**: it made «sad» −25 % instead of −13 %. With the median baseline the nominal tempo is reached.
+4. **The probe's brightness metric** is now the one the post-processing itself (and NMarketing) uses: above 3 kHz against 80 Hz-3 kHz. The old one (300 Hz-3 kHz, loud frames only) did not see the 200 Hz shelf of
+   «warm». It is still reported (`narrow_tilt_db`, column above), so old and new reports can be compared.
+
+«warm» with a clip, which failed in the first two runs, now has the right direction in the median at both intensities. Limits: single takes still vary (see the pass counts); two sentences only; part of these takes was used to
+fit the leveller; a male reference (86 Hz) still came out at 190-235 Hz, so the reference's pitch was not reproduced; at temperature 0.975 («excited» at full intensity) one seed dropped half of the
+sentence (the rate outlier of `excited@1`), so listen to such lines. Raw takes and reports: `/root/stage/voicech2-fix-probe/` (`ev-new5/`).

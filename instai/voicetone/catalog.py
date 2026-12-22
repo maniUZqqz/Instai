@@ -14,6 +14,7 @@ character default) a missing key means "inherit from the level above".
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 NEUTRAL = "neutral"
@@ -181,6 +182,8 @@ def canonical(word: str | None) -> str | None:
         return w
     if w in _FOLDED:
         return _FOLDED[w]
+    # ۰٫۳۲: واژهٔ نفی‌شده لحن نیست: «غیر رسمی و دوستانه» ⇐ گرم، نه جدی
+    w = re.sub(r"(?:^|(?<=\s))(?:غیر|نه|بدون|not|non)\s+[^\s،,/+]+", " ", w)
     for part in w.replace("،", " ").replace(",", " ").replace("/", " ").replace("+", " ").split():
         if part in EMOTIONS:
             return part

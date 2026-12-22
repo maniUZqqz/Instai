@@ -117,6 +117,7 @@ def facts(ep: Episode, d: dict) -> dict:
     # never rules and out-of-niche topics
     never_hits = [h for h in (never_hit(r, names) for r in d["never"]) if h]
     out_hits = texts.find_terms(content, d["niche"]["topics_out"])
+    out_where = [k for k, v in names.items() if k != "hashtags" and texts.find_terms(v, out_hits)] if out_hits else []
     niche_terms = list(dict.fromkeys(d["niche"]["topics_in"] + d["niche"]["keywords"] + [k for p in d["pillars"] for k in p["keywords"]]))
     in_hits = texts.find_terms(content, niche_terms)
     # look
@@ -144,7 +145,7 @@ def facts(ep: Episode, d: dict) -> dict:
     return {
         "texts": t, "language": texts.language_of(t["body"] or t["title"]), "caption_language": texts.language_of(t["caption"]), "never_hits": never_hits,
         "never_unchecked": [x["id"] for x in d["never"] if x.get("check") == "none"],
-        "out_hits": out_hits, "in_hits": in_hits, "niche_judgeable": bool(niche_terms), "pillar": pillar_of(ep, d, content), "style_key": look.get("style_key", ""),
+        "out_hits": out_hits, "out_where": out_where, "in_hits": in_hits, "niche_judgeable": bool(niche_terms), "pillar": pillar_of(ep, d, content), "style_key": look.get("style_key", ""),
         "realism": look.get("realism", ""), "speakers": speakers, "unknown_speakers": unknown, "emotions": emotions, "emotions_outside": outside,
         "length_sec": _asset_length(ep), "hook_words": len(hook_text.split()), "hook_present": bool(hook_text),
         "cta_present": bool(texts.find_terms(t["cta"] + "\n" + t["caption"], [cta_text[:30]])) if cta_text else bool(t["cta"].strip()),
