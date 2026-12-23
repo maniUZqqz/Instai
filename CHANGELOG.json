@@ -1,5 +1,27 @@
 [
   {
+    "version": "0.32.0",
+    "date": "2026-12-22",
+    "title": {
+      "fa": "لحنِ «گرم» با نمونهٔ صدا درست شد؛ تطبیقِ واژه در هویتِ کانال دقیق‌تر شد",
+      "en": "The \"warm\" tone with a voice clip now works; more precise word matching in the channel identity"
+    },
+    "items": [
+      {
+        "fa": "روشنیِ خروجیِ MOSS-TTS از اجرایی به اجرای دیگر جابه‌جا می‌شد و لحنِ «گرم» را وارونه می‌کرد؛ حالا پیش از لحن تراز می‌شود و سرعتِ لحن‌ها همان عددِ تنظیم است (نه دو برابر). با چند اجرا و دو جمله سنجیده شد؛ یک اجرای تنها هنوز کمی پراکنده است (docs/BENCHMARKS.md).",
+        "en": "MOSS-TTS output changed brightness from take to take and could reverse the \"warm\" tone; it is now levelled before the tone, and the tempo of a tone is the number you set (not twice as much). Measured over several takes and two sentences; a single take still varies a little (docs/BENCHMARKS.md)."
+      },
+      {
+        "fa": "نگهبانِ هویتِ کانال «کار» را در «کارت» و «مرد» را در «مردم» نمی‌بیند؛ موضوعِ ممنوعی که فقط در کپشن باشد با یک کلیک حذف می‌شود.",
+        "en": "The channel identity guard no longer finds a short word inside an unrelated longer one (work / card, man / people); a forbidden topic that is only in the caption can be removed with one click."
+      },
+      {
+        "fa": "«غیر رسمی» و «نه جدی» دیگر لحنِ جدی حساب نمی‌شود.",
+        "en": "\"Not formal\" and \"not serious\" are no longer read as the serious tone."
+      }
+    ]
+  },
+  {
     "version": "0.31.0",
     "date": "2026-12-22",
     "title": {
