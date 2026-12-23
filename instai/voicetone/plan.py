@@ -11,7 +11,7 @@ import json
 import math
 from dataclasses import dataclass, field
 
-from . import catalog
+from . import catalog, moss_level
 from .catalog import EMOTIONS, NEUTRAL
 
 # 0.30 (voicech2): SPEED IS NEVER NATIVE. The processing-PC run showed Piper's length_scale does not follow the plan (excited asked +9 % and came out
@@ -109,9 +109,9 @@ def level_tones(*, channel: dict | None = None, character: dict | None = None, l
 #: تا ±۲٫۷dB جابه‌جا می‌شد و MOSS روشنیِ نمونهٔ مرجع را دنبال نکرد؛ با ۱٫۴ برابر جهتِ روشنی حتی روی یک اجرای تیره درست ماند.
 BRIGHT_GAIN = {"moss": 1.4}
 
-#: ضریبِ انحرافِ سرعت (tempo − ۱) برای هر موتور (۰٫۳۰): سرعتِ گفتارِ خامِ MOSS از اجرایی به اجرای دیگر ±۳ تا ۵٪ جابه‌جا شد؛ لحن‌های
-#: کم‌سرعت‌تر (مثلاً «گرم»، −۳٪) زیرِ این نوسان گم می‌شدند. ۱٫۵ برابر و هرگز بیش از سقفِ `prosody.clamp_plan`.
-TEMPO_GAIN = {"moss": 1.5}
+#: ضریبِ انحرافِ سرعت (tempo − ۱) برای هر موتور. ۰٫۳۰ برای MOSS ۱٫۵ بود و لحن‌ها را حدودِ دو برابرِ تنظیم کند/تند می‌کرد (غمگین −۲۵٪ به‌جای −۱۳٪)؛
+#: ۰٫۳۲: با چند اجرا و پایهٔ «میانهٔ چند خنثی» معلوم شد اندازهٔ اسمی خودش درست می‌رسد، پس هیچ موتوری ضریب ندارد (docs/BENCHMARKS.md).
+TEMPO_GAIN: dict[str, float] = {}
 
 #: سهمِ پس‌پردازش وقتی نمونهٔ مرجعِ همان احساس به کار رفته (پیش‌فرض نصف). MOSS: کامل — اجرای واقعی نشان داد اثرِ نمونه بر سرعت، زیروبمی و
 #: روشنیِ خروجی کم و ناپایدار است (نمونهٔ «غمگین» حتی خروجیِ روشن‌تر داد)؛ پس نصف کردن، لحن را ضعیف یا وارونه می‌کرد.
@@ -164,6 +164,15 @@ def split_for_engine(engine: str, plan: TonePlan, *, ref_matched: bool = False) 
         notes["reference_post_share"] = share
     notes["native_keys"] = sorted(native)
     return native, post, notes
+
+
+def bright_level(engine: str, text: str):
+    """تابعِ «شیبِ خامِ اجرا ⇐ dB» برای ترازِ روشنیِ این موتور و متن، یا None (فقط MOSS ناپایدار است و تراز می‌گیرد؛ `moss_level`).
+
+    The per-take brightness leveller of an engine for this text (raw tilt -> dB), or None: only MOSS needs it."""
+    if engine != "moss" or moss_level.expected_tilt(text) is None:
+        return None
+    return lambda raw_tilt: moss_level.level_db(text, raw_tilt)
 
 
 def engine_params(engine: str, native: dict) -> dict:

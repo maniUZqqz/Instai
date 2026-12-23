@@ -69,7 +69,9 @@ def build_findings(ep: Episode, d: dict, f: dict) -> list[dict]:
                                                   "params": {"words": h["matched"], "all": h.get("mode") == "sentence"}} if only_caption else None))
     if f["out_hits"]:
         out.append(_f("topic_out", "block", "موضوعِ بیرون از زمینهٔ کانال", f"این قسمت به موضوعی می‌پردازد که کانال گفته هرگز سراغش نمی‌رود: «{'، '.join(f['out_hits'])}».",
-                      detail={"terms": f["out_hits"]}))
+                      detail={"terms": f["out_hits"], "where": f["out_where"]},          # ۰٫۳۲: اگر فقط کپشن گرفتار است، اصلاحِ یک‌کلیکی هم دارد
+                      fix={"action": "scrub_caption", "label_fa": "حذفِ جمله‌های این موضوع از کپشن و هشتگ‌ها",
+                           "params": {"words": f["out_hits"]}} if f["out_where"] == ["caption"] else None))
     elif f["niche_judgeable"] and not f["in_hits"] and (f["texts"]["body"] or f["texts"]["title"]):
         behind = analysis.pillar_behind(analysis.page_of(ep), d) if d["pillars"] else ""
         out.append(_f("niche", "warn", "با زمینهٔ کانال نمی‌خواند",

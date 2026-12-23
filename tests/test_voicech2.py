@@ -127,7 +127,7 @@ def test_tempo_is_post_processed_for_every_engine():
     plan = build_plan({"emotion": "excited", "intensity": 1.0})
     for engine in ENGINE_SUPPORT:
         native, post, _ = split_for_engine(engine, plan)
-        want = 1.0 + 0.12 * TEMPO_GAIN.get(engine, 1.0)          # MOSS: deviation x1.5 (its raw rate drifts +-3-5 % between takes)
+        want = 1.0 + 0.12 * TEMPO_GAIN.get(engine, 1.0)          # 0.32: no engine has a gain (x1.5 on MOSS overshot the setting)
         assert "speed" not in ENGINE_SUPPORT[engine]["native"] and "tempo" not in native and post["tempo"] == pytest.approx(want), engine
     native, _, _ = split_for_engine("piper", plan)
     assert "length_scale" not in engine_params("piper", native) and "noise_scale" in engine_params("piper", native)
@@ -227,7 +227,7 @@ def test_air_fix_math():
 
 
 def test_moss_split_uses_the_measured_gains_and_keeps_the_full_post_with_a_clip():
-    """آزمون: MOSS روشنی را ۱٫۴ و انحرافِ سرعت را ۱٫۵ برابر می‌گیرد و با نمونهٔ مرجع پس‌پردازش را نصف نمی‌کند (اثرِ نمونه روی MOSS کم و ناپایدار بود)؛
+    """آزمون: MOSS روشنی را ۱٫۴ و سرعت را بی‌ضریب (۰٫۳۲) می‌گیرد و با نمونهٔ مرجع پس‌پردازش را نصف نمی‌کند (اثرِ نمونه روی MOSS کم و ناپایدار بود)؛
     موتورهای دیگر همان رفتارِ پیشین (نصف با نمونه، بی‌ضریب)."""
     from instai.voicetone.plan import BRIGHT_GAIN, TEMPO_GAIN, build_plan, split_for_engine
 
@@ -235,7 +235,7 @@ def test_moss_split_uses_the_measured_gains_and_keeps_the_full_post_with_a_clip(
     base = plan.post_dict()
     _, moss, notes = split_for_engine("moss", plan)
     assert moss["treble_db"] == pytest.approx(base["treble_db"] * BRIGHT_GAIN["moss"]) and moss["bass_db"] == pytest.approx(base["bass_db"] * BRIGHT_GAIN["moss"])
-    assert moss["tempo"] == pytest.approx(1.0 + (base["tempo"] - 1.0) * TEMPO_GAIN["moss"]) and notes["bright_gain"] == BRIGHT_GAIN["moss"]
+    assert moss["tempo"] == pytest.approx(1.0 + (base["tempo"] - 1.0) * TEMPO_GAIN.get("moss", 1.0)) and notes["bright_gain"] == BRIGHT_GAIN["moss"]
     _, moss_clip, notes_clip = split_for_engine("moss", plan, ref_matched=True)
     assert moss_clip == moss and notes_clip["reference_post_share"] == 1.0
     _, pocket, _ = split_for_engine("pocket", plan)
@@ -274,3 +274,102 @@ def test_moss_probe_median_pitch_is_stable(tmp_path):
     spec.loader.exec_module(mod)
     f0 = mod.median_f0(_moss_like(tmp_path / "v.wav", f0=180.0))
     assert f0 == pytest.approx(180.0, rel=0.02)
+
+
+# ------------------------------------------------------------------ 0.32: ambiguous suffixes, topic_out fix, negated tone words
+
+def test_ambiguous_suffixes_do_not_match():
+    """آزمون (۰٫۳۲): «کار» در «کارت»، «مرد» در «مردم» و واژه‌های مستقلِ هم‌شکل (باران، بازی، شکلات) پیدا نمی‌شود؛ صرفِ واقعی می‌شود."""
+    from instai.chanid import texts
+
+    for text, term in (("کارتِ ویزیت", "کار"), ("مردم شهر", "مرد"), ("بارشِ برف", "بار"), ("بازیِ امروز", "باز"), ("شکلاتِ تلخ", "شکل"), ("شهرت و پول", "شهر")):
+        assert texts.find_terms(text, [term]) == [], (text, term)
+    for text, term in (("مردها آمدند", "مرد"), ("کاری تازه", "کار"), ("کتابم کجاست", "کتاب"), ("بازی‌ها", "بازی"), ("کارت و کار", "کار"), ("کارت‌ها", "کارت")):
+        assert texts.find_terms(text, [term]) == [term], (text, term)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_topic_out_only_in_caption_has_a_one_click_fix(api):
+    """آزمون (۰٫۳۲): موضوعِ ممنوعی که فقط در کپشن است اصلاحِ یک‌کلیکی دارد و جملهٔ «جنگل» می‌ماند؛ در فیلم‌نامه ⇐ بی‌اصلاحِ خودکار."""
+    from instai.chanid import analysis
+
+    page = mk_page(api)
+    data = json.loads(json.dumps(FITNESS))
+    data["niche"]["topics_out"] = ["جنگ"]
+    save_identity(api, page, data)
+    ep = mk_episode(page, "تمرین در جنگل", ["امروز تمرینِ ورزشی می‌کنیم"], caption="تمرین در جنگل عالی است. خبرِ جنگ را هم ببین.", cta="برای دوستت بفرست")
+    f = next(x for x in api.get(f"/api/episodes/{ep.pk}/identity-check").json()["findings"] if x["code"] == "topic_out")
+    assert f["fix"]["action"] == "scrub_caption"
+    assert api.post(f"/api/episodes/{ep.pk}/identity-check/fix", {"finding": f["id"]}, format="json").status_code == 200
+    caption = analysis.latest_publication(ep).caption
+    assert "جنگل" in caption and "خبر" not in caption
+    ep2 = mk_episode(page, "خبرهای جنگ", ["امروز دربارهٔ جنگ حرف می‌زنیم"], caption="تمرین", cta="برای دوستت بفرست")
+    f2 = next(x for x in api.get(f"/api/episodes/{ep2.pk}/identity-check").json()["findings"] if x["code"] == "topic_out")
+    assert f2["fix"] is None
+
+
+def test_negated_tone_word_is_not_that_tone():
+    """آزمون (۰٫۳۲): «غیر رسمی و دوستانه» و «نه جدی، گرم» ⇐ گرم؛ «رسمی» همچنان جدی است."""
+    from instai.voicetone import catalog
+
+    assert catalog.canonical("غیر رسمی و دوستانه") == "warm"
+    assert catalog.canonical("نه جدی، گرم") == "warm"
+    assert catalog.canonical("غیر رسمی") is None
+    assert catalog.canonical("رسمی") == "serious"
+
+
+# ------------------------------------------------------------------ 0.32: MOSS brightness leveller and multi-take reports
+
+LEVEL_TEXT = "سلام! محصول تازهٔ ما همین امروز رسیده و می‌توانید با ارسال رایگان سفارش بدهید."
+
+
+def test_moss_level_pulls_a_take_towards_the_typical_brightness():
+    """آزمون (۰٫۳۲): ترازِ روشنی فقط برای MOSS و فقط متنِ فارسیِ به‌اندازهٔ کافی بلند؛ روشن ⇐ منفی، تیره ⇐ مثبت، با سقف."""
+    from instai.voicetone import moss_level, plan
+
+    typical = moss_level.expected_tilt(LEVEL_TEXT)
+    assert moss_level.level_db(LEVEL_TEXT, typical + 3) < 0 < moss_level.level_db(LEVEL_TEXT, typical - 3)
+    assert moss_level.level_db(LEVEL_TEXT, typical - 60) == moss_level.MAX_DB and moss_level.level_db(LEVEL_TEXT, None) == 0.0
+    assert plan.bright_level("moss", LEVEL_TEXT) is not None
+    assert plan.bright_level("piper", LEVEL_TEXT) is None and plan.bright_level("moss", "سلام") is None and plan.bright_level("moss", "plain english text here") is None
+
+
+def test_level_brings_bright_and_dark_takes_together(tmp_path, ffmpeg_available):
+    """آزمون (۰٫۳۲): دو اجرای یک جمله با چند dB اختلافِ روشنی، پس از لحنِ «گرم» با تراز به هم نزدیک می‌شوند و `level_db` گزارش می‌شود؛ برنامهٔ خنثی دست نمی‌خورد."""
+    from instai.render import prosody
+    from instai.voicetone.plan import bright_level, build_plan, split_for_engine
+
+    def tilt(p):
+        """شیبِ طیفیِ یک فایل."""
+        return prosody.spectral_tilt(*prosody.read_wav(p))
+
+    a = _moss_like(tmp_path / "a.wav")
+    b = tmp_path / "b.wav"
+    subprocess.run([shutil.which("ffmpeg") or "ffmpeg", "-v", "error", "-y", "-i", str(a), "-af", "highshelf=f=4000:g=-6", "-c:a", "pcm_s16le", str(b)], check=True)
+    _, post, _ = split_for_engine("moss", build_plan({"emotion": "warm", "intensity": 0.5}))
+    gaps = {}
+    for name, lv in (("plain", None), ("level", bright_level("moss", LEVEL_TEXT))):
+        infos = [prosody.process(src, tmp_path / f"{name}-{src.stem}.wav", post, bright_level=lv) for src in (a, b)]
+        gaps[name] = abs(tilt(tmp_path / f"{name}-a.wav") - tilt(tmp_path / f"{name}-b.wav"))
+    assert gaps["level"] < gaps["plain"] * 0.65, gaps
+    assert any("level_db" in i["applied"] for i in infos)
+    prosody.process(a, tmp_path / "n.wav", {}, bright_level=bright_level("moss", LEVEL_TEXT))
+    assert (tmp_path / "n.wav").read_bytes() == a.read_bytes()
+
+
+def test_probe_summary_judges_the_median_and_neutral_base_is_a_median():
+    """آزمون (۰٫۳۲): پایه = میانهٔ خنثی‌ها؛ حکم روی میانهٔ چند گزارش، و تعدادِ قبول/کل جدا گزارش می‌شود."""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("vmp2", ROOT / "scripts" / "voicetone_moss_probe.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    assert mod.neutral_base([{"tilt_db": -10.0}, {"tilt_db": -15.0}, {"tilt_db": -14.0}]) == {"tilt_db": -14.0} and mod.neutral_base([]) is None
+
+    def rep(v):
+        """گزارشِ ساختگیِ یک ردیفِ «گرم + نمونه»."""
+        return {"rows": {"x": {"emotion": "warm", "intensity": 0.5, "clip": True, "final": {"checks": {"bright": {"expected_db": -1.0, "measured_db": v, "ok": v < 0}}}}}}
+
+    got = mod.summarise([rep(-1.2), rep(0.8), rep(-0.9)])
+    a = got["rows"]["warm@0.5+clip"]["axes"]["bright"]
+    assert got["ok"] and (a["median"], a["passed"], a["takes"]) == (-0.9, 2, 3)

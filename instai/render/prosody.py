@@ -369,9 +369,9 @@ def _tilt_of(path: Path) -> float | None:
         return None
 
 
-def _bright_check(mid: Path, chained: Path, filters: list[str], sr: int, work: Path) -> float:
+def _bright_check(mid: Path, chained: Path, filters: list[str], sr: int, work: Path, extra: float = 0.0) -> tuple[float, float | None, float]:
     """جبرانِ روشنیِ زنجیره (dB): هدف = اثرِ فیلترهای EQ به‌تنهایی روی همان ورودی (یک اجرای کوتاهِ ffmpeg)، رسیده = خروجیِ کلِ زنجیره.
-    ورودی: فایلِ ورودیِ زنجیره، خروجیِ آن، فهرستِ فیلترها، نرخِ نمونه، پوشهٔ کار. خروجی: dB برای قفسهٔ ۴kHz (۰ = لازم نیست)."""
+    ورودی: فایلِ ورودیِ زنجیره، خروجیِ آن، فهرستِ فیلترها، نرخِ نمونه، پوشهٔ کار، و `extra` (dB ِ ترازِ روشنیِ MOSS که به هدف اضافه می‌شود). خروجی: (dB برای قفسهٔ ۴kHz — ۰ = لازم نیست، شیبِ ورودی، هدف)."""
     before = _tilt_of(mid)
     eq = [f for f in filters if f.split("=", 1)[0] in EQ_FILTERS]
     target = 0.0
@@ -380,15 +380,18 @@ def _bright_check(mid: Path, chained: Path, filters: list[str], sr: int, work: P
         ffmpeg.run(["-i", str(mid), "-af", ",".join(eq), "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(eq_out)])
         after_eq = _tilt_of(eq_out)
         target = (after_eq - before) if after_eq is not None else 0.0
-    return air_fix_db(before, _tilt_of(chained), target)
+    return air_fix_db(before, _tilt_of(chained), target + extra), before, target + extra
 
 
-def process(src: Path, dst: Path, plan: dict | None) -> dict:
+def process(src: Path, dst: Path, plan: dict | None, *, bright_level=None) -> dict:
     """`src` را با `plan` پردازش و در `dst` می‌نویسد؛ برمی‌گرداند `{applied, skipped, seconds_before, seconds_after}`.
 
     ffmpeg نبود یا شکست خورد ⇐ مکث‌ها (numpy) همچنان اعمال می‌شود و بقیه در `skipped` با دلیل می‌آید؛ هرگز استثنا نمی‌دهد و `dst` همیشه ساخته می‌شود.
 
-    Process `src` with `plan` into `dst`. When ffmpeg is missing or fails the pauses (numpy) are still applied and the rest is listed in `skipped` with the reason;
+    `bright_level` (۰٫۳۲، فقط MOSS): تابعی «شیبِ طیفیِ خامِ همین اجرا ⇐ dB» که روشنیِ اجرا را پیش از لحن به مقدارِ معمولِ جمله نزدیک می‌کند (`voicetone.moss_level`)؛
+    نتیجه با کلیدِ `level_db` در `applied` گزارش می‌شود. برنامهٔ بی‌تغییر (خنثی) همچنان دست نمی‌خورد.
+
+    Process `src` with `plan` into `dst`. `bright_level` (MOSS only): raw tilt of this take -> dB, levels the take before the tone. When ffmpeg is missing or fails the pauses (numpy) are still applied and the rest is listed in `skipped` with the reason;
     it never raises and `dst` always exists afterwards (a plain copy at worst)."""
     plan = clamp_plan(plan)
     src, dst = Path(src), Path(dst)
@@ -418,9 +421,13 @@ def process(src: Path, dst: Path, plan: dict | None) -> dict:
                 out["applied"]["pauses_changed"] = n_pauses
             else:
                 out["skipped"]["pause_scale"] = "no pause in this line"
+        level = round(float(bright_level(spectral_tilt(data, sr)) or 0.0), 2) if bright_level else 0.0
         mid = work / "mid.wav"
         write_wav(mid, stage, sr)
         filters, applied = build_filters(plan, sr)
+        if level and not filters:
+            filters = ["alimiter=limit=0.97:level=0"]           # هیچ فیلترِ دیگری نیست ولی ترازِ روشنی لازم است
+            applied = {}
         filters, applied, missing = drop_missing(filters, applied, ffmpeg_filters())   # a filter this build lacks is skipped alone, never the whole chain
         out["skipped"].update(missing)
         if not filters:
@@ -428,15 +435,23 @@ def process(src: Path, dst: Path, plan: dict | None) -> dict:
         else:
             try:
                 names = {f.split("=", 1)[0] for f in filters}
-                if names & SIDE_EFFECT_FILTERS:
+                if names & SIDE_EFFECT_FILTERS or level:
                     # ۰٫۳۰: زنجیره اجرا و سنجیده می‌شود؛ اگر زیروبمی/سرعت یا فشرده‌ساز روشنی را از «اثرِ EQ» دور کرده، یک قفسهٔ ۴kHz جبران می‌کند
                     chained = work / "chained.wav"
                     ffmpeg.run(["-i", str(mid), "-af", ",".join(filters), "-ar", str(sr), "-ac", "1", "-c:a", "pcm_s16le", str(chained)])
-                    fix = _bright_check(mid, chained, filters, sr, work)
+                    fix, before, want = _bright_check(mid, chained, filters, sr, work, extra=level)
                     if fix and "highshelf" in (ffmpeg_filters() or {"highshelf"}):
-                        ffmpeg.run(["-i", str(chained), "-af", f"highshelf=f=4000:g={fix:.2f},alimiter=limit=0.97:level=0", "-ar", str(sr), "-ac", "1",
-                                    "-c:a", "pcm_s16le", str(dst)])
+                        # ۰٫۳۲: یک قفسهٔ ۴kHz حدودِ یک‌سوم کم می‌آورد (بازهٔ ۳ تا ۵kHz را کامل نمی‌گیرد)؛ نتیجه سنجیده و یک بار دقیق‌تر ساخته می‌شود
+                        for again in (True, False):
+                            ffmpeg.run(["-i", str(chained), "-af", f"highshelf=f=4000:g={fix:.2f},alimiter=limit=0.97:level=0", "-ar", str(sr), "-ac", "1",
+                                        "-c:a", "pcm_s16le", str(dst)])
+                            rest = air_fix_db(before, _tilt_of(dst), want) if again else 0.0
+                            if not rest:
+                                break
+                            fix = max(-AIR_FIX_MAX_DB, min(AIR_FIX_MAX_DB, fix + rest))
                         applied["air_fix_db"] = round(fix, 2)
+                        if level:
+                            applied["level_db"] = level
                     else:
                         shutil.copyfile(chained, dst)
                 else:

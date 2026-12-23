@@ -22,4 +22,6 @@
 
 - ۰٫۳۰ (voicech2): سرعت برای هیچ موتوری «بومی» نیست؛ همیشه `render/prosody.py` اعمالش می‌کند (Piperِ واقعی از `length_scale` پیروی نکرد). `PUT .../voice-tone` با بدنهٔ غیرِشیء ⇐ ۴۰۰.
 - آزمونِ MOSSِ واقعی و «نمونهٔ مرجعِ هر احساس» روی رایانهٔ پردازش: `scripts/voicetone_moss_probe.py plan` ⇐ `tone_probe.py` روی گره ⇐ `voicetone_moss_probe.py report` (نتیجه در `docs/BENCHMARKS.md`).
-- ۰٫۳۰ (اجرای واقعیِ MOSS روی رایانهٔ پردازش، ۱۲/۲۰–۲۱): `plan.BRIGHT_GAIN`/`TEMPO_GAIN` (۱٫۴/۱٫۵ برای MOSS) و `REF_POST_SHARE` (با نمونهٔ مرجع، MOSS اثرِ کاملِ پس‌پردازش را می‌گیرد). این عددها از اندازه‌گیری آمده‌اند؛ بی‌اجرای دوباره روی گره عوضشان نکنید.
+- ۰٫۳۰ (اجرای واقعیِ MOSS روی رایانهٔ پردازش، ۱۲/۲۰–۲۱): `plan.BRIGHT_GAIN` (۱٫۴ برای MOSS؛ `TEMPO_GAIN` ِ ۱٫۵ در ۰٫۳۲ برداشته شد چون سرعت را دو برابرِ تنظیم می‌کرد) و `REF_POST_SHARE` (با نمونهٔ مرجع، MOSS اثرِ کاملِ پس‌پردازش را می‌گیرد). این عددها از اندازه‌گیری آمده‌اند؛ بی‌اجرای دوباره روی گره عوضشان نکنید.
+
+- ۰٫۳۲ (voicech2-fix): `moss_level.py` روشنیِ هر اجرای MOSS را پیش از لحن به مقدارِ معمولِ همان جمله نزدیک می‌کند (`plan.bright_level` ⇐ `prosody.process(..., bright_level=)`؛ در گزارش `level_db`). گزارشِ چنداجرا: `voicetone_moss_probe.py plan --neutral-takes N` و `summary --reports ...`؛ حکم روی میانه است.
