@@ -20,8 +20,26 @@ def _lower(pose: Pose, dy: float) -> Pose:
     return pose
 
 
+#: ایستادنِ طبیعی: پاها کمی باز و دستِ آزاد کمی از تنه دور. ژست‌هایی که فقط یک دست یا دو دست را تعریف می‌کنند پیش‌تر هر دو پا و دستِ
+#: دیگر را دقیقاً روی تنه می‌کشیدند (زاویهٔ صفر) و شخصیت مثلِ یک چوبِ تک‌پا دیده می‌شد. همتای ``apps/mascot/engine/poses.py`` در NMarketing.
+STANCE: Pose = {"leg_l": {"rot": 7}, "leg_r": {"rot": -7}, "arm_l": {"rot": 16}, "forearm_l": {"rot": -8}, "arm_r": {"rot": -16}, "forearm_r": {"rot": 8}}
+#: ژست‌هایی که شخصیت در آن‌ها راست ایستاده و هرچه نگفته‌اند از STANCE پر می‌شود
+STANDING = ("stand", "wave", "point_right", "point_up", "hands_up", "surrender", "shrug", "think", "hold")
+
+
+def _standing(table: dict[str, Pose]) -> None:
+    """جای خالیِ ژست‌های ایستاده را از STANCE پر می‌کند؛ دستی که خودِ ژست تعریف کرده دست نمی‌خورد (ساعدِ پیش‌فرض فقط کنارِ بازوی پیش‌فرض)."""
+    for name in STANDING:
+        pose = table[name]
+        for part, ch in STANCE.items():
+            owner = part.replace("forearm", "arm")
+            if part in pose or (owner != part and pose.get(owner) != STANCE[owner]):
+                continue
+            pose[part] = dict(ch)
+
+
 POSES: dict[str, Pose] = {
-    "stand": {"leg_l": {"rot": 3}, "leg_r": {"rot": -3}, "arm_l": {"rot": 5}, "arm_r": {"rot": -5}},
+    "stand": {},                                    # کاملاً از STANCE پر می‌شود
     "walk_a": {"leg_l": {"rot": -28}, "shin_l": {"rot": 8}, "leg_r": {"rot": 22}, "shin_r": {"rot": 30}, "arm_l": {"rot": 24}, "forearm_l": {"rot": 14},
                "arm_r": {"rot": -26}, "forearm_r": {"rot": -22}, "body": {"rot": 2}},
     "walk_b": {"leg_l": {"rot": 22}, "shin_l": {"rot": 30}, "leg_r": {"rot": -28}, "shin_r": {"rot": 8}, "arm_l": {"rot": -26}, "forearm_l": {"rot": -22},
@@ -30,7 +48,8 @@ POSES: dict[str, Pose] = {
               "arm_l": {"rot": -58}, "forearm_l": {"rot": -86}, "arm_r": {"rot": 52}, "forearm_r": {"rot": -78}},
     "run_b": {"body": {"rot": 14}, "head": {"rot": -8}, "leg_l": {"rot": 34}, "shin_l": {"rot": 96}, "leg_r": {"rot": -72}, "shin_r": {"rot": 28},
               "arm_l": {"rot": 52}, "forearm_l": {"rot": -78}, "arm_r": {"rot": -58}, "forearm_r": {"rot": -86}},
-    "wave": {"arm_r": {"rot": -150}, "forearm_r": {"rot": -24}, "head": {"rot": 4}},
+    # دست کنارِ سر بالا می‌رود، نه از جلوی صورت (با −۱۵۰ بازو چشم را می‌پوشاند و پنجه زیرِ حبابِ گفتگو می‌رفت)
+    "wave": {"arm_r": {"rot": -108}, "forearm_r": {"rot": -58}, "head": {"rot": 4}},
     "point_right": {"arm_r": {"rot": -92}, "forearm_r": {"rot": -2}, "body": {"rot": 3}, "head": {"rot": 3}},
     "point_up": {"arm_r": {"rot": -122}, "forearm_r": {"rot": -48}, "head": {"rot": -3}},
     "hands_up": {"arm_l": {"rot": 128}, "forearm_l": {"rot": 38}, "arm_r": {"rot": -128}, "forearm_r": {"rot": -38}},
@@ -59,6 +78,7 @@ POSES: dict[str, Pose] = {
     "lying": _lower({"body": {"rot": 88, "dx": -40}, "head": {"rot": 4}, "leg_l": {"rot": 88, "dx": -40}, "leg_r": {"rot": 92, "dx": -40}, "shin_l": {"rot": 4}, "shin_r": {"rot": -2},
                      "arm_l": {"rot": 70}, "forearm_l": {"rot": 10}, "arm_r": {"rot": 110}, "forearm_r": {"rot": 8}}, 300),
 }
+_standing(POSES)
 POSE_LABELS = {  # fa / en (UI picker)
     "stand": ("ایستاده", "Standing"), "walk_a": ("قدم اول", "Walk A"), "walk_b": ("قدم دوم", "Walk B"), "run_a": ("دویدن ۱", "Run A"), "run_b": ("دویدن ۲", "Run B"),
     "wave": ("دست تکان‌دادن", "Wave"), "point_right": ("اشاره به جلو", "Point ahead"), "point_up": ("اشاره به بالا", "Point up"),

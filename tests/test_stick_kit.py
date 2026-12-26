@@ -101,6 +101,17 @@ def test_rig_loads_and_every_pose_and_motion_is_registered(tmp_path):
 HERO = {"name": "رامین", "limb_colour": "#2f7fd1", "neck": "scarf", "neck_colour": "#d94a3d", "hat": "cap", "hat_colour": "#e8a22b"}
 
 
+def test_standing_poses_show_two_legs_and_the_waving_hand_leaves_the_face_free():
+    """آزمون: در ژست‌های ایستاده پاها روی هم نمی‌افتند، دستِ آزاد به تنه نمی‌چسبد و دستِ سلام کنارِ سر است (نه جلوی صورت)."""
+    for name in poses.STANDING:
+        p = poses.POSES[name]
+        assert p["leg_l"]["rot"] != p["leg_r"]["rot"], name
+        assert p["arm_l"]["rot"] and p["arm_r"]["rot"], name
+    assert poses.POSES["wave"]["arm_r"]["rot"] == -108
+    assert poses.POSES["point_right"]["arm_r"]["rot"] == -92 and poses.POSES["think"]["arm_l"]["rot"] == 8
+    assert "forearm_l" not in poses.POSES["think"]
+
+
 def test_still_has_the_right_size_and_is_deterministic(tmp_path):
     """آزمون: still has the right size and is deterministic."""
     scene = {"aspect": "4:5", "background": "cell", "actors": [{"spec": HERO, "x": 0.4, "pose": "run_a", "expression": "scared"}], "caption": {"text": "پست ۳", "position": "top"},
