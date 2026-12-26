@@ -148,6 +148,12 @@ class AgentCtx:
         self.vram_peak_mb = max(self.vram_peak_mb, vram_peak_mb)
 
 
+#: a result bigger than this is sent in the background, so the graphics card starts the next task at once
+SEND_LATER_MB = 4
+#: how many finished tasks may be sending at the same time; with more, the line is the bottleneck and new work would only fill the disk
+SEND_SLOTS = 2
+
+
 class Agent:
     """عاملِ کارگر: معرفی، گرفتنِ کار، اجرا، فرستادنِ خروجی و پایان."""
 
@@ -160,6 +166,7 @@ class Agent:
         self._task_id: int | None = None
         self.last_hello = 0.0
         self.done = 0
+        self._sending = threading.Semaphore(SEND_SLOTS)      # finished tasks whose files are still on the way (see `_send_later`)
         self.shipper = LogShipper()
         logging.getLogger().addHandler(self.shipper)
 
@@ -285,8 +292,13 @@ class Agent:
                 with ARBITER.hold(ctx, occupant):
                     result = executors.run(task["kind"], task["payload"], io)
             self.set_progress(0.97, "uploading results")
+            worked = round(time.time() - t0, 2)
+            size_mb = sum(f.stat().st_size for f in out_dir.iterdir() if f.is_file()) / 1e6
+            if size_mb > SEND_LATER_MB and self._sending.acquire(blocking=False):
+                threading.Thread(target=self._send_later, args=(task, work, result, worked, size_mb), daemon=True).start()
+                return
             names = self.upload_outputs(tid, out_dir)
-            body = {"ok": True, "result": result, "outputs": names, "seconds": round(time.time() - t0, 2)}
+            body = {"ok": True, "result": result, "outputs": names, "seconds": worked}
         except executors.TaskCancelled:
             body = {"ok": False, "error": "cancelled", "retryable": False}
         except ProviderError as e:
@@ -300,6 +312,39 @@ class Agent:
         shutil.rmtree(work, ignore_errors=True)
         self.done += 1
         log.info("task %s (%s) %s in %.1fs", tid, task["kind"], "done" if body["ok"] else "failed: " + body.get("error", "")[:100], time.time() - t0)
+
+    def _send_later(self, task: dict, work: Path, result, worked: float, size_mb: float) -> None:
+        """فایل‌های یک کارِ تمام‌شده را در پس‌زمینه می‌فرستد؛ کارتِ گرافیک همان لحظه سراغِ کارِ بعدی می‌رود.
+
+        Send the files of a finished task while the main loop already works on the next one: a 74 MB video on a slow Wi-Fi line kept the card
+        idle for a quarter of an hour. Its own heartbeat keeps the lease; a cancelled or lost task stops nothing else."""
+        tid, over = task["id"], threading.Event()
+
+        def beat() -> None:
+            """ضربانِ همین ارسال تا مهلتِ کار تمام نشود. / Keep this task's lease while its files travel."""
+            while not over.wait(8):
+                try:
+                    self.server.call("POST", f"/api/worker/tasks/{tid}/progress", json_body={"progress": 0.97, "text": f"sending {size_mb:.0f} MB"}, timeout=20)
+                except (ConnectionError, ValueError, AuthError):
+                    pass
+
+        threading.Thread(target=beat, daemon=True).start()
+        try:
+            try:
+                body = {"ok": True, "result": result, "outputs": self.upload_outputs(tid, work / "out"), "seconds": worked}
+            except Exception as e:  # noqa: BLE001 - the task is retried by the main PC
+                log.warning("task %s: the files could not be sent: %s", tid, e)
+                body = {"ok": False, "error": f"{type(e).__name__}: {e}"[:1500], "retryable": True}
+        finally:
+            over.set()
+            self._sending.release()
+        try:
+            self.report_finish(tid, body)
+        except AuthError as e:
+            log.error("task %s: the main PC rejected this worker while the result was reported: %s", tid, str(e)[:100])
+        shutil.rmtree(work, ignore_errors=True)
+        self.done += 1
+        log.info("task %s (%s) %s (%.0f MB sent in the background, %.1fs of work)", tid, task["kind"], "done" if body["ok"] else "failed", size_mb, worked)
 
     def report_finish(self, tid: int, body: dict) -> None:
         """نتیجه را به رایانهٔ اصلی می‌گوید.

@@ -106,6 +106,20 @@ async function runQa(job, serveUrl) {
   fs.writeFileSync(path.join(q.out_dir, 'results.json'), JSON.stringify(results))
 }
 
+/* BITRATE-CAP-BEGIN */
+/**
+ * سقفِ حجمِ ویدیو / Upper limit of the video bitrate. `crf` alone keeps the quality constant: a grainy look (paper, newsprint, film noise) reached
+ * 33 Mbit/s and an 18-second video became 74 MB, minutes of sending on a slow line, and the social networks compress it again anyway. The limit
+ * follows the picture size: about 7 Mbit/s for 1080x1920 at 30 fps, above what Instagram and TikTok ask for. Simple pictures never reach it.
+ * `max_kbps` of the job replaces it; 0 = no limit. The same function is in NMarketing's `motion/tools/render.mjs`.
+ */
+function bitrateCap(w, h, fps, override) {
+  if (override === 0 || override === 'off') return {}
+  const k = Number(override) > 0 ? Number(override) : Math.min(12000, Math.max(2500, Math.round((w * h * (fps || 30) * 0.115) / 1000)))
+  return { encodingMaxRate: `${k}k`, encodingBufferSize: `${k * 2}k` }
+}
+/* BITRATE-CAP-END */
+
 /** خواندنِ `job.json`، ساختِ بسته، رندرِ ویدئو/تصویر (یا QA) و گزارشِ رویدادها. */
 async function main() {
   if (process.argv[2] === '--probe') return probe()
@@ -175,6 +189,7 @@ async function main() {
     composition,
     codec: 'h264',
     crf: job.crf ?? 18,
+    ...bitrateCap(Math.round(composition.width * (Number(job.scale) || 1)), Math.round(composition.height * (Number(job.scale) || 1)), composition.fps, job.max_kbps),
     pixelFormat: 'yuv420p',
     outputLocation: job.out,
     overwrite: true,
