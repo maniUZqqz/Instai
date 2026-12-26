@@ -273,16 +273,17 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
 
     t = RemoteTask.objects.create(kind=kind, payload=payload, needs=needs, vram_mb=vram_mb, target_worker_id=cand.worker_id, job=ctx.job,
                                   priority=ctx.job.priority)
-    d = task_dir(t.pk)
-    (d / "in").mkdir(parents=True, exist_ok=True)
-    (d / "out").mkdir(parents=True, exist_ok=True)
-    for name, src in (inputs or {}).items():
-        shutil.copyfile(src, d / "in" / Path(name).name)
-    ctx.log_t("task_sent", task=t.pk, kind=kind, worker=cand.name)
     t0 = time.time()
     queued_since = time.time()
     cancel_sent = False
     try:
+        # inside the try: a failed copy or log line must not leave a row "queued" for a worker to run
+        d = task_dir(t.pk)
+        (d / "in").mkdir(parents=True, exist_ok=True)
+        (d / "out").mkdir(parents=True, exist_ok=True)
+        for name, src in (inputs or {}).items():
+            shutil.copyfile(src, d / "in" / Path(name).name)
+        ctx.log_t("task_sent", task=t.pk, kind=kind, worker=cand.name)
         while True:
             t.refresh_from_db()
             if t.status == RemoteTask.SUCCEEDED:
@@ -369,10 +370,11 @@ def run_task(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None = Non
                 raise ProviderError("No GPU became free in time", retryable=True, code="gpu_busy")
             time.sleep(1.0)
             continue
-        ctx.waiting("")
-        key = _speed_key(kind, payload)
         try:
             try:
+                # everything after the reservation is inside: an error here (database locked, job cancelled) used to leave the GPU "busy" for ever
+                ctx.waiting("")
+                key = _speed_key(kind, payload)
                 if pick.local:
                     res = _run_local(ctx, kind, payload, inputs)
                 else:

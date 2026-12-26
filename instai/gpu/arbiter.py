@@ -216,16 +216,19 @@ class GPUArbiter:
         while not self._lock.acquire(timeout=1.0):
             ctx.waiting("waiting for another GPU job of InstAI")
             ctx.check()
-        ctx.waiting("")
-        self.holder = ctx.job.pk
-        lease = Lease(self, ctx)
         try:
-            lease.use(occupant, model)
-            lease.start_sampling()
-            yield lease
+            # from here the lock is ours: whatever fails (even the first database write) it must be given back
+            ctx.waiting("")
+            self.holder = ctx.job.pk
+            lease = Lease(self, ctx)
+            try:
+                lease.use(occupant, model)
+                lease.start_sampling()
+                yield lease
+            finally:
+                secs = lease.stop()
+                ctx.add_gpu_seconds(secs, lease.peak_mb)
         finally:
-            secs = lease.stop()
-            ctx.add_gpu_seconds(secs, lease.peak_mb)
             self.holder = None
             self._lock.release()
 

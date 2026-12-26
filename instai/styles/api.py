@@ -177,7 +177,7 @@ def thumbnail_upload(request, key):
     """تصویرِ پیش‌نمایش برای سبکِ کاربر (JSON با base64 در `{data}`).
 
     Preview image for a user style (base64 JSON {data}); stored as an Asset and linked in `thumbnail_asset`."""
-    from PIL import Image, UnidentifiedImageError
+    from PIL import Image, ImageOps, UnidentifiedImageError
 
     from instai.assets import storage as asset_storage
 
@@ -195,6 +195,7 @@ def thumbnail_upload(request, key):
             raise ValueError("size")
         im = Image.open(io.BytesIO(blob))
         im.load()
+        im = ImageOps.exif_transpose(im)        # a phone photo lies on its side until its EXIF rotation is applied
     except (ValueError, UnidentifiedImageError, OSError):
         raise DomainError("validation_error", "تصویر نامعتبر است (png/jpg/webp و حداکثر ۸ مگابایت).", http_status=400)
     im.thumbnail((640, 640))

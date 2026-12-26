@@ -220,6 +220,10 @@ def _bench_llm(ctx, run, lease) -> None:
     cands = [m for m in LLM_PREFERRED if m in names][:3] or names[:2]
     for m in cands:
         ctx.check()
+        heavy = prov.heavy_reason(m)          # loading it would freeze the whole PC, and a substitute would be measured under its name
+        if heavy:
+            _record(run, "llm", m, "skipped", message=heavy)
+            continue
         lease.use("llm", m)
         lease.peak_mb = 0
         p = OllamaProvider(runtime.ollama_url(), m)

@@ -32,6 +32,18 @@ log = logging.getLogger("instai.ollama")
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
+def strip_reasoning(text: str) -> str:
+    """استدلالِ مدل‌های فکرکننده را از جواب جدا می‌کند (از NMarketing).
+
+    Remove a reasoning model's thinking. A QwQ-style template opens <think> itself, so the answer often holds only the CLOSING tag: everything up to the last
+    </think> is thinking; without this an example JSON inside the thinking was taken as the answer."""
+    text = _THINK.sub("", text or "")
+    if "</think>" in text:
+        text = text.rsplit("</think>", 1)[1]
+    return text.strip()
+
+
+
 def _env_float(name: str, default: float) -> float:
     """عددِ اعشاری از متغیرِ محیطی؛ نبود/خراب ⇐ پیش‌فرض."""
     try:
@@ -146,6 +158,7 @@ class OllamaProvider(TextProvider):
         self.first_token_timeout = float(first_token_timeout or FIRST_TOKEN_TIMEOUT)
         self.idle_timeout = float(idle_timeout or IDLE_TIMEOUT)
         self._default: dict | None = None
+        self._checked: dict[str, str] = {}      # asked model -> the model to run (too_heavy guard)
 
     @property
     def model(self) -> str:
@@ -214,11 +227,55 @@ class OllamaProvider(TextProvider):
         """مدلی که فراخوانی واقعاً به کار می‌برد (انتخاب‌شده، وگرنه پیش‌فرضِ برگزیده).
 
         The model a call will really use (the chosen one, else the default pick)."""
-        return self._model or self.default_choice()["model"]
+        return self.fitting(self._model) if self._model else self.default_choice()["model"]
+
+    def heavy_reason(self, mdl: str) -> str:
+        """اگر `mdl` برای این رایانه بیش از حد سنگین است جملهٔ فارسیِ دلیل، وگرنه "" (بی کارت گرافیک یا بی اندازه: "").
+
+        The Persian reason when `mdl` is too heavy for this PC, else "" (no GPU, unknown RAM or unknown size: "")."""
+        row, _ = self._heavy(mdl)
+        if row is None:
+            return ""
+        return (f"مدل «{mdl}» برای این رایانه خیلی سنگین است (بیشترِ آن در رم می‌رود و کلِ رایانه کند یا بی‌پاسخ می‌شود)؛ "
+                "یک مدلِ کوچک‌تر مثل qwen3:8b انتخاب کنید.")
+
+    def _heavy(self, mdl: str) -> tuple[dict | None, list]:
+        """(ردیفِ `mdl` اگر بیش از حد سنگین است وگرنه None، همهٔ مدل‌های نصب‌شده)."""
+        from instai.core import hardware
+
+        vram = self._vram_mb()
+        ram = hardware.ram_info().get("total_mb")
+        if not vram or not ram:
+            return None, []
+        models = ollama_fit.fetch_models(self.base_url, self.num_ctx, vram) or []
+        row = next((m for m in models if ollama_fit.same_model(m["name"], mdl)), None)
+        if row is None or not ollama_fit.too_heavy(row["size_mb"], vram, ram):
+            return None, models
+        return row, models
+
+    def fitting(self, mdl: str) -> str:
+        """مدلی که واقعاً اجرا می‌شود: خودِ `mdl`، مگر برای این رایانه بیش از حد سنگین باشد و مدلِ هم‌نوعی که کامل روی کارت جا می‌شود نصب باشد.
+
+        The model that is really run: `mdl`, unless it is too heavy for this PC and a model of the same kind that fits the card completely is installed."""
+        if mdl not in self._checked:
+            row, models = self._heavy(mdl)
+            run = mdl
+            if row is not None:
+                kinds = {row["kind"], "text"} if row["kind"] == "special" else {row["kind"]}
+                fit = [m for m in models if m["kind"] in kinds and m["fit"] == "gpu"]
+                if fit:
+                    run = ollama_fit.pick_default(fit, self._vram_mb())["model"]
+                    note = f"مدل «{mdl}» برای این رایانه خیلی سنگین است؛ به جای آن «{run}» که روی کارت گرافیک جا می‌شود اجرا شد."
+                    log.warning("Ollama model %s is too heavy for this PC; running %s instead", mdl, run)
+                    job = _job_context()
+                    if job:
+                        job.log(note, "warning")
+            self._checked[mdl] = run
+        return self._checked[mdl]
 
     def _pick_model(self, model: str | None) -> str:
         """مدلِ داده‌شده یا مدلِ مؤثر (پیش‌فرضِ متناسب با VRAM)."""
-        return model or self.effective_model()
+        return self.fitting(model) if model else self.effective_model()
 
     # ---- chat
     def generate(self, messages, *, schema=None, temperature=0.4, max_tokens=4096, task=None, meta=None,
@@ -279,7 +336,7 @@ class OllamaProvider(TextProvider):
                                     fa=f"InstAI به Ollama وصل نشد ({self.base_url}). مطمئن شوید برنامهٔ Ollama روشن است.") from None
             except _Silence as e:
                 raise self._silence_error(mdl, e, first_t, idle_t) from None
-        text = _THINK.sub("", got["text"]).strip()
+        text = strip_reasoning(got["text"])
         dt = time.time() - t0
         fin = got["final"]
         ev, ed = fin.get("eval_count"), fin.get("eval_duration")

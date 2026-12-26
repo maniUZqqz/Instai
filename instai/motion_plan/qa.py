@@ -18,6 +18,7 @@ overlay into the safe area, split a crowded scene. run_loop measures again after
 from __future__ import annotations
 
 import math
+import re
 from pathlib import Path
 
 from . import colors, components, motionlib, specs, timeline
@@ -296,13 +297,31 @@ def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
                 f["shot"] = {"kind": shot["kind"], "frame": shot["frame"]}
                 out.append(f)
 
-        shrink = {"op": "set", "path": f"scenes/{sc_i}/tokens/font_scale", "value": round(max(0.6, cur_fs * 0.85), 2)}
-        can_shrink = cur_fs > 0.62
+        new_fs = round(max(0.6, cur_fs * 0.85), 2)
+        shrink = {"op": "set", "path": f"scenes/{sc_i}/tokens/font_scale", "value": new_fs}
+
+        def can_shrink_text(b, new_fs=new_fs, cur_fs=cur_fs, H=H) -> bool:
+            """آیا متن بعد از کوچک‌شدن هنوز خوانا می‌ماند؟ (وگرنه اصلاح خودش «متنِ ریز» می‌سازد و حلقه بی‌حاصل می‌چرخد)
+
+            Only shrink when the text stays readable afterwards, otherwise the fix itself creates «small_text» and the loop goes round for nothing."""
+            if new_fs >= cur_fs - 0.005 or cur_fs <= 0.62:
+                return False
+            size = float(b.get("size") or 0)
+            return not size or size * new_fs / max(cur_fs, 0.01) / H >= motionlib.MIN_FONT_WARN
+
+        def fallback_ops(b, scene=scene, sc_i=sc_i) -> list:
+            """اصلاحِ جایگزین: کوچک‌کردنِ متن، و اگر ناخوانا می‌شود دو نیم‌کردنِ صحنه.
+
+            The fix for a text that does not fit: shrink it, or split the scene when shrinking would make it unreadable."""
+            if can_shrink_text(b):
+                return [shrink]
+            return [{"op": "split_scene", "index": sc_i}] if _can_split(scene) else []
+
         for b in texts:
             label = (b.get("text") or "")[:24]
             off = b["x"] < -4 or b["y"] < -4 or b["x"] + b["w"] > W + 4 or b["y"] + b["h"] > H + 4
             if b.get("overflow") or b.get("clipped") or off:
-                ops = [shrink] if can_shrink else ([{"op": "split_scene", "index": sc_i}] if _can_split(scene) else [])
+                ops = fallback_ops(b)
                 add(_finding("overflow", "error", sc_i, (f"صحنهٔ {fa(n)}: متن «{label}» از قاب یا کادرش بیرون زده است.", f"Scene {n}: the text “{label}” spills out of the frame or its box."),
                              ops, key=label, box=_slim(b)))
             size_frac = b.get("size", 0) / H if b.get("size") else 1
@@ -333,7 +352,7 @@ def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
                         ops = [{"op": "set", "path": f"scenes/{sc_i}/overlays/{ov_i}/dy", "value": max(-0.5, min(0.5, float((scene["overlays"][ov_i]).get("dy") or 0) + dy))}] if dy else \
                               [{"op": "set", "path": f"scenes/{sc_i}/overlays/{ov_i}/anchor", "value": "center"}]
                     else:
-                        ops = [shrink] if can_shrink else []
+                        ops = [shrink] if can_shrink_text(b) else []
                     add(_finding("safe_zone", "warn", sc_i, (
                         f"صحنهٔ {fa(n)}: متن «{label}» در ناحیهٔ {'، '.join(SIDES[s] for s in bad)} از ناحیهٔ امن پلتفرم بیرون است.",
                         f"Scene {n}: the text “{label}” leaves the platform's safe area on the {', '.join(bad)}."), ops, key=label + "".join(bad), box=_slim(b)))
@@ -355,7 +374,7 @@ def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
                         alt = {"lower": "top", "bottom": "top", "top": "bottom", "upper": "bottom", "center": "bottom"}.get(cur_anchor, "bottom")
                         ops = [{"op": "set", "path": f"scenes/{sc_i}/overlays/{ov_i}/anchor", "value": alt}]
                     else:
-                        ops = [shrink] if can_shrink else ([{"op": "split_scene", "index": sc_i}] if _can_split(scene) else [])
+                        ops = fallback_ops(a if (a.get("size") or 0) >= (b.get("size") or 0) else b)
                     ta, tb = (a.get("text") or "")[:18], (b.get("text") or "")[:18]
                     add(_finding("overlap", "error" if inter / small >= 0.4 else "warn", sc_i, (f"صحنهٔ {fa(n)}: «{ta}» و «{tb}» روی هم افتاده‌اند.", f"Scene {n}: “{ta}” and “{tb}” overlap."),
                                  ops, key=f"{a['id']}-{b['id']}", box=_slim(a)))
@@ -363,6 +382,13 @@ def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
         img = shot.get("_image")
         if img is not None:
             scale = shot.get("scale", 1.0)
+            accents = [parse_color(c) for c in _accent_colours(kit, scene)]
+
+            def is_accent_colour(col, accents=accents) -> bool:
+                """آیا این رنگ همان رنگِ تأکیدِ طرح است؟ / Is this colour one of the style's accent colours?"""
+                return any(c and sum((c[k] - col[k]) ** 2 for k in range(3)) < 28 ** 2 for c in accents)
+
+            meas = []
             for b in texts:
                 col = parse_color(b.get("color", ""))
                 if not col or col[3] < 0.5 or b.get("opacity", 1) < 0.85 or b["w"] < 24 or b["h"] < 14:
@@ -370,25 +396,36 @@ def geometry_findings(spec: dict, shots: list, kit: dict | None = None) -> list:
                 bg = sample_background(img, b, scale, col[:3])
                 if bg is None:
                     continue
-                ratio = contrast(col[:3], bg)
                 big = (b.get("size", 0) / H) >= 0.03
-                need = motionlib.MIN_CONTRAST if big else motionlib.MIN_CONTRAST_SMALL * 0.8
-                if ratio < need:
-                    hx, best = best_text_color(bg, ("#ffffff", "#111111"))
-                    # a coloured accent word is fixed in the accent colour, ordinary text in the text colour
-                    accents = [parse_color(c) for c in _accent_colours(kit, scene)]
-                    is_accent = any(c and sum((c[k] - col[k]) ** 2 for k in range(3)) < 28 ** 2 for c in accents)
-                    key = "accent" if is_accent else "text"
-                    if is_accent:           # keep the hue of the style: the same colour made much darker / lighter, else white / near-black
-                        tries = [hexof(colors.mix(col[:3], (0, 0, 0), 0.55)), hexof(colors.mix(col[:3], (255, 255, 255), 0.6)), hx]
-                        good = [c for c in tries if contrast(parse_color(c), bg) >= need]
-                        hx = good[0] if good else hx
-                        best = contrast(parse_color(hx), bg)
-                    ops = [{"op": "set", "path": f"scenes/{sc_i}/tokens/{key}", "value": hx}] if best > ratio + 0.6 else []
-                    t20 = (b.get("text") or "")[:20]
-                    add(_finding("low_contrast", "error" if ratio < 2.0 else "warn", sc_i, (
-                        f"صحنهٔ {fa(n)}: متن «{t20}» کنتراست {fa(round(ratio, 1))} دارد (حداقل {fa(round(need, 1))}).",
-                        f"Scene {n}: the text “{t20}” has contrast {ratio:.1f} (at least {need:.1f})."), ops, key=t20, ratio=round(ratio, 2), box=_slim(b)))
+                meas.append((b, col, bg, motionlib.MIN_CONTRAST if big else motionlib.MIN_CONTRAST_SMALL * 0.8))
+            # ordinary text shares ONE colour per scene: a colour that only suits the worst label would turn labels on a light background white
+            plain = [m for m in meas if not is_accent_colour(m[1])]
+            for b, col, bg, need in meas:
+                ratio = contrast(col[:3], bg)
+                if ratio >= need:
+                    continue
+                hx, best = best_text_color(bg, ("#ffffff", "#111111"))
+                # a coloured accent word is fixed in the accent colour, ordinary text in the text colour
+                key = "accent" if is_accent_colour(col) else "text"
+                if key == "accent":         # keep the hue of the style: the same colour made much darker / lighter, else white / near-black
+                    tries = [hexof(colors.mix(col[:3], (0, 0, 0), 0.55)), hexof(colors.mix(col[:3], (255, 255, 255), 0.6)), hx]
+                    good = [c for c in tries if contrast(parse_color(c), bg) >= need]
+                    hx = good[0] if good else hx
+                    best = contrast(parse_color(hx), bg)
+                    usable = best > ratio + 0.6
+                else:
+                    def floor(rgb, plain=plain) -> float:
+                        """بدترین نسبتِ «کنتراست به حدِ لازم» میانِ همهٔ متن‌های عادیِ صحنه. / The worst contrast-to-need ratio over the scene's ordinary texts."""
+                        return min(contrast(rgb, m[2]) / m[3] for m in plain)
+
+                    both = {"#ffffff": (255, 255, 255), "#111111": (17, 17, 17)}
+                    hx = max(both, key=lambda c: floor(both[c]))
+                    usable = floor(both[hx]) > floor(col[:3]) + 0.05
+                ops = [{"op": "set", "path": f"scenes/{sc_i}/tokens/{key}", "value": hx}] if usable else []
+                t20 = (b.get("text") or "")[:20]
+                add(_finding("low_contrast", "error" if ratio < 2.0 else "warn", sc_i, (
+                    f"صحنهٔ {fa(n)}: متن «{t20}» کنتراست {fa(round(ratio, 1))} دارد (حداقل {fa(round(need, 1))}).",
+                    f"Scene {n}: the text “{t20}” has contrast {ratio:.1f} (at least {need:.1f})."), ops, key=t20, ratio=round(ratio, 2), box=_slim(b)))
     return out
 
 
@@ -475,6 +512,62 @@ def apply_fixes(spec: dict, findings: list, *, max_total: float = specs.MAX_TOTA
     return cur, applied, unresolved
 
 
+# a fix that changed nothing is not repeated, the opposite of an earlier fix (grow <-> shrink) is not applied, and the BEST plan that was measured is kept
+# (from NMarketing): the loop «fixes» only when the next measurement is really better.
+
+def _fkey(f: dict) -> str:
+    """کلیدِ یکتای یافته (کد|صحنه|کلید). / The identity of a finding."""
+    return f"{f['code']}|{f.get('scene')}|{f.get('key', '')}"
+
+
+def _sig(f: dict) -> tuple:
+    """امضای «همان مشکل در همان جا»: پیام + هندسهٔ جعبه (تلرانسِ ۲ پیکسل). / The same problem in the same place (2 px tolerance)."""
+    b = f.get("box") or {}
+    return (f.get("message", ""), tuple(int(round(float(b.get(k) or 0) / 2.0)) for k in ("x", "y", "w", "h")))
+
+
+def _font_dirs(spec: dict, ops: list) -> dict:
+    """`{صحنه: +1|-1}` برای عملیاتِ font_scale نسبت به مقدارِ فعلی. / The direction of every font_scale change per scene."""
+    out: dict = {}
+    for o in ops or []:
+        m = re.match(r"^scenes/(\d+)/tokens/font_scale$", str(o.get("path", "")))
+        if not m or o.get("op") != "set":
+            continue
+        i = int(m.group(1))
+        try:
+            cur = float(((spec["scenes"][i]).get("tokens") or {}).get("font_scale") or 1.0)
+            new = float(o.get("value"))
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        out[i] = 1 if new > cur + 1e-6 else -1 if new < cur - 1e-6 else 0
+    return out
+
+
+def _score(findings: list) -> int:
+    """امتیازِ بدیِ طرح (خطا ۱۰، هشدار ۱؛ کمتر بهتر). / How bad a plan is: error 10, warning 1."""
+    return sum(10 if f["severity"] == "error" else 1 for f in findings if f["severity"] in ("error", "warn"))
+
+
+def _manual(f: dict, why_fa: str, why_en: str) -> dict:
+    """یافته را بدونِ اصلاحِ خودکار و با دلیلش برمی‌گرداند. / The finding without an automatic fix, with the reason."""
+    return {**f, "ops": [], "auto": False, "stuck": why_fa, "message": f["message"] + f" ({why_fa}؛ دستی درست کنید.)",
+            "message_en": f.get("message_en", "") + f" ({why_en}; fix it by hand.)"}
+
+
+def _screen(cur: dict, findings: list, attempted: dict, font_dir: dict) -> list:
+    """اصلاح‌هایی که قبلاً اثری نداشتند یا با اصلاحِ پیشین تعارض دارند دیگر خودکار اعمال نمی‌شوند. / Drop fixes that did nothing or undo an earlier one."""
+    out = []
+    for f in findings:
+        if f.get("ops") and f.get("auto", True):
+            k = _fkey(f)
+            if k in attempted and attempted[k] == _sig(f):
+                f = _manual(f, "اصلاح خودکار اثری نداشت", "the automatic fix had no effect")
+            elif any(d and font_dir.get(i) == -d for i, d in _font_dirs(cur, f["ops"]).items()):
+                f = _manual(f, "اصلاح خودکار مخالف اصلاح پیشین است", "the fix would undo an earlier one")
+        out.append(f)
+    return out
+
+
 def run_loop(spec: dict, *, measure=None, rounds: int = 3, max_total: float = specs.MAX_TOTAL_S, on_round=None, allowed_sources=None, kit: dict | None = None) -> dict:
     """`measure(spec)` ⇐ شات‌ها (یا None)؛ حلقهٔ اندازه‌گیری و اصلاح.
 
@@ -483,6 +576,10 @@ def run_loop(spec: dict, *, measure=None, rounds: int = 3, max_total: float = sp
     kit = kit or timeline.kit_of(spec)
     report: dict = {"rounds": [], "fixed": 0, "remaining": [], "geometry": measure is not None}
     last: list = []
+    attempted: dict = {}
+    font_dir: dict = {}
+    states: list = []       # (score, spec, findings, fixed so far): the plan as it stood when it was measured
+    fixed_total = 0
     for n in range(1, rounds + 1):
         shots = None
         geo: list = []
@@ -494,9 +591,10 @@ def run_loop(spec: dict, *, measure=None, rounds: int = 3, max_total: float = sp
                 report["geometry_error"] = str(exc)[:300]
                 report["geometry"] = False
                 measure = None
-        findings = _order(static_findings(cur, kit) + geo)
+        findings = _screen(cur, _order(static_findings(cur, kit) + geo), attempted, font_dir)
         rec = {"n": n, "findings": [_slim_finding(f) for f in findings], "applied": [], "shots": [_shot_meta(s) for s in (shots or [])]}
         last = findings
+        states.append((_score(findings), cur, findings, fixed_total))
         fixable = [f for f in findings if f["severity"] in ("error", "warn") and f.get("ops") and f.get("auto", True)]
         if not fixable:
             report["rounds"].append(rec)
@@ -510,7 +608,13 @@ def run_loop(spec: dict, *, measure=None, rounds: int = 3, max_total: float = sp
             on_round(rec)
         if not applied:
             break
-        report["fixed"] += len(applied)
+        by_msg = {(f["code"], f.get("scene"), f["message"]): f for f in findings}
+        for a in applied:
+            f = by_msg.get((a["code"], a["scene"], a["message"]))
+            if f is not None:
+                attempted[_fkey(f)] = _sig(f)
+            font_dir.update({i: d for i, d in _font_dirs(cur, a["ops"]).items() if d})
+        fixed_total += len(applied)
         cur = new
     if report["rounds"]:
         # the last round applied fixes but did not measure again => one final measurement
@@ -521,8 +625,18 @@ def run_loop(spec: dict, *, measure=None, rounds: int = 3, max_total: float = sp
                     final += geometry_findings(cur, measure(cur), kit)
                 except Exception as exc:  # noqa: BLE001
                     report["geometry_error"] = str(exc)[:300]
-            last = _order(final)
+            last = _screen(cur, _order(final), attempted, font_dir)
             report["final_check"] = [_slim_finding(f) for f in last]
+            states.append((_score(last), cur, last, fixed_total))
+        # the best state wins; a tie keeps the earlier one (the smaller change). After a failed measurement the scores are not comparable, so keep the last plan
+        best = min(range(len(states)), key=lambda k: (states[k][0], k))
+        if "geometry_error" not in report:
+            _, cur, last, report["fixed"] = states[best]
+            if best != len(states) - 1:
+                report["reverted"] = True
+                last = [_manual(f, "اصلاح خودکار وضع را بهتر نکرد", "the automatic fix did not help") if f.get("ops") and f["severity"] in ("error", "warn") else f for f in last]
+        else:
+            report["fixed"] = fixed_total
     report["remaining"] = [_slim_finding(f) for f in last if f["severity"] in ("error", "warn")]
     report["info"] = [_slim_finding(f) for f in last if f["severity"] == "info"]
     report["spec"] = cur

@@ -13,6 +13,9 @@ from .models import Job
 
 _LOCAL = threading.local()
 
+# at most this much waiting (for a free GPU / a worker) is given back to one run of a job
+MAX_WAIT_CREDIT = 7200
+
 
 def current() -> "JobContext | None":
     """بافتِ کاری که این نخ اجرا می‌کند (بیرون از کار None).
@@ -74,6 +77,8 @@ class JobContext:
         self.lease_sec = lease_sec
         self.payload = job.payload or {}
         self.deadline = time.time() + job.timeout_sec
+        self._wait_since: float | None = None      # waiting("reason") pauses the job's clock
+        self._wait_credit = 0.0
         self.gpu_seconds = 0.0
         self.vram_peak_mb = 0
         self._last_progress = 0.0
@@ -89,6 +94,7 @@ class JobContext:
         """
         if queue.is_cancel_requested(self.job.pk):
             raise JobCancelled()
+        self._pause_clock()
         if time.time() > self.deadline:
             raise JobTimeout(f"job exceeded its timeout of {self.job.timeout_sec}s")
         if self.job.window:
@@ -114,6 +120,7 @@ class JobContext:
     # ---- reporting
     def progress(self, fraction: float, text: str = "") -> None:
         """پیشرفت (۰ تا ۱) و متنِ کوتاه را ثبت می‌کند (حداکثر هر ۰٫۳ ثانیه روی دیتابیس) و اجارهٔ کار را تمدید می‌کند."""
+        self._pause_clock(waiting=False)       # progress means the work runs again (a worker took the task)
         now = time.time()
         if now - self._last_progress > 0.3 or fraction >= 1.0:
             self._last_progress = now
@@ -150,8 +157,25 @@ class JobContext:
         else:
             self.log(note, level)
 
+    def _pause_clock(self, waiting: bool | None = None) -> None:
+        """زمانی را که کار منتظر بوده به مهلتش برمی‌گرداند (در کل حداکثر `MAX_WAIT_CREDIT`). `waiting`: True = انتظار آغاز/ادامه، False = پایان،
+        None = همان حالتِ قبل.
+
+        Move the deadline forward by the time spent waiting (bounded per run)."""
+        now = time.time()
+        since = self._wait_since
+        if since is not None:
+            credit = max(0.0, min(now - since, MAX_WAIT_CREDIT - self._wait_credit))
+            self._wait_credit += credit
+            self.deadline += credit
+        if waiting is None:
+            waiting = since is not None
+        self._wait_since = now if waiting else None
+
     def waiting(self, reason: str) -> None:
-        """دلیلِ «منتظرم» را ثبت می‌کند (مثلاً منتظر آزاد شدنِ GPU) و اجاره را تمدید می‌کند."""
+        """دلیلِ «منتظرم» را ثبت می‌کند (مثلاً منتظر آزاد شدنِ GPU) و اجاره را تمدید می‌کند. تا دلیل خالی نشده ساعتِ مهلتِ کار می‌ایستد:
+        منتظرِ کارتِ گرافیک بودن «کار کردن» نیست (نمونهٔ صدا بی آنکه اجرا شود با مهلتِ ۹۰۰ ثانیه می‌شکست)."""
+        self._pause_clock(waiting=bool(reason))
         queue.set_waiting(self.job, reason)
         queue.heartbeat(self.job, self.worker, self.lease_sec)
 

@@ -19,6 +19,8 @@ RESERVE_MB = 800
 BUFFERS_MB = 700
 # a model is chosen as the default only when it fits with this much room to spare (speed and a safety margin)
 COMFORT = 0.92
+# the part of a model that is not on the card may use at most this share of the computer's whole RAM
+SPILL_RAM_SHARE = 0.45
 
 EMBEDDING_HINTS = ("embed", "bge-", "minilm", "nomic", "e5-", "rerank", "arctic-embed", "granite-embedding")
 VISION_HINTS = ("-vl", "vision", "llava", "moondream", "minicpm-v", "bakllava", "mllama", "paligemma")
@@ -86,6 +88,16 @@ def fit_model(size_mb: float, params_b: float | None, ctx: int, vram_mb: float |
     return {"fit": "partial" if pct >= 50 else "cpu", "est_gpu_pct": pct, "comfortable": False}
 
 
+def too_heavy(size_mb: float | None, vram_mb: float | None, ram_mb: float | None) -> bool:
+    """آیا این مدل برای این رایانه بیش از حد سنگین است؟ (از NMarketing) آنچه روی کارت جا نمی‌شود در رم می‌رود؛ اگر از ۴۵٪ ِ کلِ رم بیشتر شود
+    ویندوز به دیسک می‌افتد و کلِ رایانه (حتی ورودِ راهِ دور) از کار می‌افتد: مدلِ ۳۰ میلیاردی روی ۱۶ گیگ رم و کارتِ ۱۲ گیگی.
+
+    True when the part that does not fit on the card would take more than 45% of the RAM (the PC then swaps and stops answering). Unknown sizes: False."""
+    if not size_mb or not vram_mb or not ram_mb:
+        return False
+    return size_mb * 1.06 - max(0, vram_mb - RESERVE_MB) > ram_mb * SPILL_RAM_SHARE
+
+
 def fetch_models(base_url: str, ctx: int, vram_mb: float | None, timeout: float = 2.0) -> list[dict] | None:
     """هر مدلِ نصب‌شده با اندازه و جاشدن (اگر Ollama جواب ندهد None).
 
@@ -107,6 +119,32 @@ def fetch_models(base_url: str, ctx: int, vram_mb: float | None, timeout: float 
         out.append({"name": name, "size_mb": size_mb, "params": d.get("parameter_size"), "params_b": params, "quant": d.get("quantization_level"),
                     "family": d.get("family"), "kind": kind_of(name, d), "reasoner": is_reasoner(name), **fit_model(size_mb, params, ctx, vram_mb)})
     return out
+
+
+def sees(base_url: str, name: str, timeout: float = 5.0) -> bool | None:
+    """آیا این مدلِ نصب‌شده واقعاً عکس می‌بیند؟ از `/api/show` پرسیده می‌شود (None = Ollama نگفت).
+
+    Does this installed model really read pictures? The name is not proof: a gemma3:12b imported from a text-only file answers every picture with HTTP 500."""
+    try:
+        r = requests.post(base_url.rstrip("/") + "/api/show", json={"model": name}, timeout=timeout)
+        r.raise_for_status()
+        caps = r.json().get("capabilities")
+    except Exception:  # noqa: BLE001
+        return None
+    return "vision" in caps if isinstance(caps, list) else None
+
+
+def pick_vision(base_url: str, models: list[dict], vram_mb: float | None, ram_mb: float | None) -> str:
+    """نامِ بهترین مدلِ بینایی برای این رایانه یا "": اول مدلی که کامل روی کارت جا می‌شود، بعد بزرگ‌ترها؛ مدلی که رایانه را از کار می‌اندازد هرگز.
+
+    The best model for pictures on this PC, or "": one that fits the card first (20 s per look instead of 4 min for a 30B), never one that is too heavy.
+    `models`: the rows of `fetch_models`."""
+    named = [m for m in models if m["kind"] == "vision" or m["name"].lower().startswith(("gemma3:", "gemma4:", "qwen3.5"))]
+    named = [m for m in named if not too_heavy(m["size_mb"], vram_mb, ram_mb)]
+    for m in sorted(named, key=lambda m: (m["fit"] != "gpu", -(m["est_gpu_pct"] or 0), -(m["size_mb"] or 0), m["name"])):
+        if sees(base_url, m["name"]) is not False:
+            return m["name"]
+    return ""
 
 
 def pick_default(models: list[dict], vram_mb: float | None) -> dict | None:

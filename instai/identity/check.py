@@ -117,18 +117,20 @@ def _b64_png(path: Path, size: int = 768) -> str:
 
 
 def _vision_model(url: str) -> str:
-    """نامِ مدلِ بینایی نصب‌شده در Ollama یا رشتهٔ خالی."""
+    """نامِ مدلِ بیناییِ نصب‌شده در Ollama که واقعاً عکس می‌بیند و روی این رایانه جا می‌شود، یا رشتهٔ خالی.
+
+    The installed vision model to use: it must really read pictures and fit this PC (`ollama_fit.pick_vision`), or ""."""
+    from instai.core import hardware
+    from instai.providers import ollama_fit
     from instai.providers.ollama import OllamaProvider
 
     try:
-        models = OllamaProvider(url, "x").list_models()
+        prov = OllamaProvider(url, "x")
+        vram = prov._vram_mb()
+        models = ollama_fit.fetch_models(prov.base_url, prov.num_ctx, vram) or []
+        return ollama_fit.pick_vision(prov.base_url, models, vram, hardware.ram_info().get("total_mb"))
     except Exception:  # noqa: BLE001
         return ""
-    for m in models:
-        low = m.lower()
-        if "-vl" in low or "vl:" in low or "llava" in low or "minicpm-v" in low or "gemma3" in low:
-            return m
-    return ""
 
 
 def vision_call(sheet: Path, image: Path, name: str, url: str, model: str) -> dict | None:

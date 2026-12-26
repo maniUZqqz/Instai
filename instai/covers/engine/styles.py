@@ -142,6 +142,10 @@ def _kicker(c: Ctx, rect, *, bg: str | None = None, fg: str | None = None, align
     img = typo.label(text, int(c.W * px), font_key="sahel", weight=800, fill=fg or p.ink, bg=bg or p.accent, slant=slant)
     if img is None:
         return None
+    # the label sits ON its row: a taller one started above the picture and was cut (wide formats); shrink it to the room there is (from NMarketing)
+    room = rect[3] - c.u(6)
+    if img.height > room > 0:
+        img = img.resize((max(1, int(img.width * room / img.height)), max(1, int(room))), Image.LANCZOS)
     x = rect[2] - img.width if align == "right" else (rect[0] if align == "left" else (rect[0] + rect[2]) / 2 - img.width / 2)
     y = rect[3] - img.height
     return c.add("kicker label", "badge", img, (x, y))
