@@ -196,3 +196,15 @@ def test_the_motion_engine_measures_text_after_its_font_arrives():
     assert "__INSTAI_FONTS_GEN" in (src / "fit.tsx").read_text(encoding="utf-8")
     assert "canUpper" in (src / "util.ts").read_text(encoding="utf-8")
     assert "canUpper(" in (src / "text.tsx").read_text(encoding="utf-8")
+
+
+def test_the_model_window_grows_with_a_long_prompt():
+    """پرامپتِ کوتاه پنجره را عوض نمی‌کند، بلند آن را پله‌ای تا سقف باز می‌کند (هم‌ارزِ NM 4.51).
+
+    A short prompt keeps the configured window; a long one opens it in steps, up to the top."""
+    from instai.providers.ollama import CTX_TOP, room_for
+
+    assert room_for(6000, 8192, 4096) == 8192
+    assert room_for(20000, 8192, 4096) == 12288
+    assert room_for(90000, 8192, 4096) == CTX_TOP
+    assert room_for(1000, 32768, 4096) == 32768

@@ -137,6 +137,25 @@ class _Watch(threading.Thread):
         self._stop_evt.set()
 
 
+#: بیشترین پنجره‌ای که برای پرامپتِ بلند باز می‌شود
+#: The largest context opened for a long prompt.
+CTX_TOP = 16384
+
+
+def room_for(chars: int, num_ctx: int, max_tokens: int | None = None) -> int:
+    """پنجرهٔ مدل (num_ctx) به اندازهٔ همین پرامپت؛ کوتاه ⇒ بی‌تغییر، بلند ⇒ پله‌ای تا `CTX_TOP`. Ollama پرامپتِ بلندتر از پنجره را بی‌خطا از سر می‌بُرد
+    و مدل فقط تهِ آن (مثالِ JSON) را می‌بیند. هم‌ارزِ `services/ai/ollama.room_for` در NM؛ اصلاحِ یکی را در دیگری هم بیاورید.
+
+    The context window sized for this prompt: Ollama cuts a longer prompt from its beginning without an error, and the model then answers the example at
+    the end of the prompt (seen in NM: a winter-coat idea for a gym). Input: characters, configured window, answer limit; output: num_ctx."""
+    need = int(chars / 2.4) + min(int(max_tokens or 1024), 2048) + 64
+    if need <= num_ctx:
+        return int(num_ctx)
+    if need > CTX_TOP:
+        log.warning("Ollama: a prompt of %d characters does not fit in %d tokens; its beginning will be cut", chars, CTX_TOP)
+    return max(int(num_ctx), min(CTX_TOP, -(-need // 4096) * 4096))
+
+
 class OllamaProvider(TextProvider):
     """ارائه‌دهندهٔ متنِ Ollama (resource=gpu)."""
 
@@ -289,6 +308,7 @@ class OllamaProvider(TextProvider):
         mdl = self._pick_model(model)
         tune = self.tuned(mdl)
         body: dict = {"model": mdl, "messages": messages, "stream": True, "keep_alive": self.keep_alive, "options": self.options(temperature, max_tokens, tune)}
+        body["options"]["num_ctx"] = room_for(sum(len(str(m.get("content") or "")) for m in messages), body["options"]["num_ctx"], max_tokens)
         if tune and ctx:
             ctx.live(num_ctx=body["options"]["num_ctx"], forced_gpu=bool(body["options"].get("num_gpu")))
             if tune.get("note_fa") and not ctx.live_value("tune_noted"):
