@@ -105,9 +105,12 @@ def test_the_chat_request_carries_the_gpu_plan_and_a_short_keep_alive(gpu, monke
 
 def test_nothing_is_forced_when_the_model_does_not_fit_or_tuning_is_off(gpu, monkeypatch):
     """آزمون: nothing is forced when the model does not fit or tuning is off."""
+    from instai.core import hardware
     from instai.gpu import ollama_tune
     from instai.providers.ollama import OllamaProvider
 
+    # a PC with plenty of RAM: on a small one the 32B model is swapped for a smaller one (test_parity_spoken_fit.py)
+    monkeypatch.setattr(hardware, "ram_info", lambda: {"total_mb": 65536, "available_mb": 65536})
     details = {"qwq:32b": {"size": int(19.9 * 1024 ** 3), "parameter_size": "32.8B"}, "qwen3:8b": {"size": int(5.2 * 1024 ** 3), "parameter_size": "8.2B"}}
     with fakes.ollama_server(models=("qwq:32b", "qwen3:8b"), loaded=(), details=details) as o:
         OllamaProvider(o.url, model="qwq:32b").generate(MSG)

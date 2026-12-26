@@ -14,7 +14,7 @@ from django.conf import settings
 
 from instai.render import prosody
 
-from . import catalog, plan as plan_mod, resolve
+from . import catalog, plan as plan_mod, resolve, spoken
 
 
 def tone_for_text(text: str, emotion: str) -> str:
@@ -38,8 +38,12 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
     from instai.production import pipeline
 
     speak = speak or pipeline._speak
+    # numbers, prices, dates, phones and codes go to the engine as words («۰۹۱۲…» was read as a quantity); captions keep the digits
+    written, text = text, spoken.spoken_text(text, lang)
     if not tone_ctx or catalog.is_default(tone_ctx["tone"]):
         res = speak(ctx, tts, text, out, voice, lang, seed)
+        if text != written and getattr(res, "words", None):
+            res = dataclasses.replace(res, words=[])      # the engine's word times spell the numbers out; captions must show the written text
         res.tone = {"emotion": catalog.NEUTRAL, "applied": {}, "skipped": {}, "native": {}, "reference": None}
         return res
     tone, plan = tone_ctx["tone"], tone_ctx["plan"]
@@ -58,7 +62,7 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
         level = plan_mod.bright_level(tts.id, text)
         info = prosody.process(raw, out, post, bright_level=level) if level else prosody.process(raw, out, post)
         retimed = bool({"tempo", "pause_scale"} & set(info["applied"]))       # the audio was stretched: word times the engine reported would be wrong now (captions then estimate from the real length)
-        res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds), words=[] if retimed else res.words)
+        res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds), words=[] if retimed or text != written else res.words)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res.device = device

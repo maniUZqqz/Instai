@@ -1,5 +1,38 @@
 [
   {
+    "version": "0.34.0",
+    "date": "2026-12-26",
+    "title": {
+      "fa": "عدد و تلفن در صدا درست خوانده می‌شود؛ مدلِ سنگین رایانه را نگه نمی‌دارد؛ اصلاح‌های هماهنگ با NM",
+      "en": "Numbers and phones are read correctly; an oversized model no longer freezes the PC; fixes shared with NM"
+    },
+    "items": [
+      {
+        "fa": "صدای فارسی قیمت، تاریخ، ساعت، شمارهٔ تلفن و کد را درست می‌خواند («۰۹۱۲…» دیگر «نهصد و دوازده میلیون» نیست)؛ زیرنویس همان رقم‌ها می‌ماند.",
+        "en": "The Persian voice now reads prices, dates, times, phone numbers and codes correctly; captions keep the digits."
+      },
+      {
+        "fa": "اگر مدلِ متنِ انتخاب‌شده برای رایانه خیلی سنگین باشد، مدلی که روی کارت گرافیک جا می‌شود اجرا می‌شود.",
+        "en": "When the chosen text model is too heavy for the PC, a model that fits the graphics card is run instead."
+      },
+      {
+        "fa": "موشن‌گرافیک دیگر متن را ریزِ ناخوانا نمی‌کند و بهترین طرحِ سنجیده‌شده را نگه می‌دارد.",
+        "en": "Motion graphics no longer shrink text until it is unreadable and keep the best measured plan."
+      },
+      {
+        "fa": "عکسِ گوشی هنگام بارگذاری دیگر چرخیده نمی‌ماند.",
+        "en": "Phone photos are no longer uploaded sideways."
+      },
+      {
+        "fa": "موسیقی‌ساز از فایل‌های خودِ برنامه استفاده می‌کند و وسطِ کار چیزی دانلود نمی‌کند.",
+        "en": "The music generator uses the local model files and downloads nothing while working."
+      },
+      {"fa": "اگر وسطِ سپردنِ کار به کارتِ گرافیک خطایی پیش بیاید، کارت دیگر برای همیشه «مشغول» نمی‌ماند.", "en": "An error while handing a job to the graphics card no longer leaves the card marked busy for ever."},
+      {"fa": "زمانی که کار منتظرِ خالی شدنِ کارتِ گرافیک است از مهلتِ آن کم نمی‌شود؛ پس نمونهٔ صدا بی آنکه اجرا شده باشد شکست نمی‌خورد.", "en": "Time spent waiting for a free graphics card no longer counts against a job's time limit."},
+      {"fa": "برچسبِ بالای تصویرِ شاخص در قالب‌های پهن دیگر بریده نمی‌شود.", "en": "The top label of a thumbnail is no longer cut off in wide formats."}
+    ]
+  },
+  {
     "version": "0.33.0",
     "date": "2026-12-26",
     "title": {

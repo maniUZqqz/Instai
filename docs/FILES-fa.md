@@ -1080,3 +1080,12 @@ _آزمون‌های مرورگریِ Playwright._
 - `tests_ui/test_studio_screens.py` — صفحه‌های استودیو.
 - `tests_ui/test_style_idea_screens.py` — صفحه‌های سبک و بانکِ ایده.
 - `tests_ui/test_update_badge_layout.py` — چیدمانِ نشانِ به‌روزرسانی روی گوشی.
+
+## ۰٫۳۴ (هماهنگی با NM)
+
+- `instai/voicetone/spoken.py` و `numwords.py`: عدد، قیمت، تاریخ، تلفن و کد پیش از صدا به حروف (از NM)؛ زیرنویس دست نمی‌خورد. فراخوان: `voicetone/speak.py`.
+- `instai/providers/ollama_fit.py` (`too_heavy`) و `ollama.py` (`fitting`، `heavy_reason`): مدلی که رایانه را نگه می‌دارد اجرا نمی‌شود.
+- `tests/test_parity_spoken_fit.py`: آزمونِ همین دو اصلاح.
+- `instai/gpu/compute.py` و `arbiter.py`: رزرو و قفلِ کارت با هر خطایی پس داده می‌شود. `instai/jobs/context.py`: «منتظرم» ساعتِ مهلت را نگه می‌دارد (سقف ۷۲۰۰ ثانیه).
+- `tests/test_gpu_waiting_leaks.py`: آزمونِ همین‌ها.
+- `instai/covers/engine/styles.py`: برچسبِ بالای تامنیل اگر جا نشود کوچک می‌شود و بریده نمی‌شود.

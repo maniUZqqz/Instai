@@ -94,6 +94,11 @@ def run_ollama(ctx, model: str) -> dict:
 
     gpu = hardware.gpu_status()
     prov = OllamaProvider(runtime.ollama_url(), model)
+    heavy = prov.heavy_reason(model)          # testing it would freeze the PC, or would silently test another model
+    if heavy:
+        from instai.providers.base import ProviderError
+
+        raise ProviderError(f"model too heavy for this PC: {model}", retryable=False, code="model_too_heavy", fa=heavy)
     ctx.progress(0.05, "starting")
     with ARBITER.hold(ctx, "llm", model):
         ctx.progress(0.2, "asking the model")

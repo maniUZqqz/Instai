@@ -139,3 +139,24 @@ def test_ace_step_finds_the_checkpoints_that_were_downloaded(tmp_path):
     (ck / "vae" / "diffusion_pytorch_model.safetensors").unlink()
     r = subprocess.run(server, capture_output=True, text=True, timeout=120, env=env)
     assert r.returncode == 3 and "missing" in r.stdout, r.stdout + r.stderr
+
+
+def test_the_kicker_label_is_never_cut_by_the_upper_edge(monkeypatch):
+    """برچسبِ بالای تامنیل بالاتر از لبهٔ تصویر گذاشته نمی‌شود (قالب‌های پهن)."""
+    from instai.covers.engine import formats, primitives, render, styles
+
+    real, cut = primitives.Composer.add, []
+
+    def add(self, name, kind, img, xy=(0, 0), **kw):
+        """جای برچسبِ بالا را ثبت می‌کند."""
+        if name == "kicker label" and xy[1] < 0:
+            cut.append(round(xy[1]))
+        return real(self, name, kind, img, xy, **kw)
+
+    monkeypatch.setattr(primitives.Composer, "add", add)
+    content = {"title": "کیکِ خانگیِ تازه", "subtitle": "سفارش بده", "kicker": "پیشنهادِ ویژهٔ امروز"}
+    for style in ("character_face", "question_hook", "episode_card"):
+        for fmt in ("youtube", "aparat", "telegram"):
+            assert fmt in formats.FORMATS
+            render.render(render.clean_spec({"format": fmt, "style": style, "content": content}, styles.STYLES), render.Inputs())
+            assert cut == [], f"{style} {fmt}"

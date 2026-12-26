@@ -19,6 +19,8 @@ RESERVE_MB = 800
 BUFFERS_MB = 700
 # a model is chosen as the default only when it fits with this much room to spare (speed and a safety margin)
 COMFORT = 0.92
+# the part of a model that is not on the card may use at most this share of the computer's whole RAM
+SPILL_RAM_SHARE = 0.45
 
 EMBEDDING_HINTS = ("embed", "bge-", "minilm", "nomic", "e5-", "rerank", "arctic-embed", "granite-embedding")
 VISION_HINTS = ("-vl", "vision", "llava", "moondream", "minicpm-v", "bakllava", "mllama", "paligemma")
@@ -84,6 +86,16 @@ def fit_model(size_mb: float, params_b: float | None, ctx: int, vram_mb: float |
         return {"fit": "gpu", "est_gpu_pct": 100, "comfortable": need <= budget * COMFORT}
     pct = int(max(0.0, min(99.0, (budget - kv - BUFFERS_MB) / size_mb * 100)))
     return {"fit": "partial" if pct >= 50 else "cpu", "est_gpu_pct": pct, "comfortable": False}
+
+
+def too_heavy(size_mb: float | None, vram_mb: float | None, ram_mb: float | None) -> bool:
+    """آیا این مدل برای این رایانه بیش از حد سنگین است؟ (از NMarketing) آنچه روی کارت جا نمی‌شود در رم می‌رود؛ اگر از ۴۵٪ ِ کلِ رم بیشتر شود
+    ویندوز به دیسک می‌افتد و کلِ رایانه (حتی ورودِ راهِ دور) از کار می‌افتد: مدلِ ۳۰ میلیاردی روی ۱۶ گیگ رم و کارتِ ۱۲ گیگی.
+
+    True when the part that does not fit on the card would take more than 45% of the RAM (the PC then swaps and stops answering). Unknown sizes: False."""
+    if not size_mb or not vram_mb or not ram_mb:
+        return False
+    return size_mb * 1.06 - max(0, vram_mb - RESERVE_MB) > ram_mb * SPILL_RAM_SHARE
 
 
 def fetch_models(base_url: str, ctx: int, vram_mb: float | None, timeout: float = 2.0) -> list[dict] | None:
