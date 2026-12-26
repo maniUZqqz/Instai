@@ -174,3 +174,25 @@ def test_a_small_result_is_sent_right_away(monkeypatch, tmp_path):
     srv.gate.set()
     ag.execute({"id": 1, "kind": "remotion.render", "payload": {"n": 1}})
     assert ag.done == 1 and ("POST", "1/finish", True) in srv.log
+
+
+def test_a_described_body_does_not_undress_the_athlete():
+    """وصفِ عضله و عرق لباس را از تنِ ورزشکار درنمی‌آورد. / Words about skin and muscles go, the clothes are said next to the athlete."""
+    from instai.styles import modest
+
+    out = modest.modest_people("A muscular male athlete, torso and arms visible, lifting a barbell. Side light, highlighting his physique and the sheen of the "
+                               "weights. Sharp, defined muscles, sweat glistening on his skin.")
+    assert out.startswith("A muscular male athlete wearing a sports t-shirt and long training trousers, lifting a barbell"), out
+    assert "torso" not in out and "physique" not in out and "his skin" not in out and "fully clothed" in out
+    king = modest.modest_people("An old king on a throne")
+    assert king.startswith("An old king on a throne,") and "t-shirt" not in king
+
+
+def test_the_motion_engine_measures_text_after_its_font_arrives():
+    """موتورِ موشن اندازهٔ متن را پس از رسیدنِ فونت دوباره می‌سنجد و نامِ برند را تمام‌بزرگ نمی‌کند. / Same engine fixes as NMarketing 4.51."""
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1] / "remotion" / "src" / "components"
+    assert "__INSTAI_FONTS_GEN" in (src / "fit.tsx").read_text(encoding="utf-8")
+    assert "canUpper" in (src / "util.ts").read_text(encoding="utf-8")
+    assert "canUpper(" in (src / "text.tsx").read_text(encoding="utf-8")

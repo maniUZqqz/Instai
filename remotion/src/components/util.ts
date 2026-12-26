@@ -84,6 +84,9 @@ export function clamp(v: number, a = 0, b = 1): number {
   return Math.max(a, Math.min(b, v));
 }
 
+/** may a style set this text in capitals? A web address, a handle and a name with its own capitals («ABAone») are written as they are, never «PANEL.CHAGHER.IR» */
+export const canUpper = (s: string): boolean => !/[a-z0-9-]\.[a-z]{2,}|@|:\/\//i.test(s || "") && !/[A-Z]{2,}[a-z]|[a-z][A-Z]/.test(s || "");
+
 /** True اگر متن حرفِ فارسی/عربی دارد. */
 export const hasArabic = (s: string): boolean => /[؀-ۿݐ-ݿ]/.test(s || "");
 

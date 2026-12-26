@@ -6,7 +6,7 @@ import { fontStack, useCtx } from "./ctx";
 import type { Ctx } from "./ctx";
 import { T } from "./text";
 import type { TProps } from "./text";
-import { hasArabic, toEnDigits, toFaDigits } from "./util";
+import { canUpper, hasArabic, toEnDigits, toFaDigits } from "./util";
 
 let _cx: CanvasRenderingContext2D | null = null;
 /** بومِ اندازه‌گیریِ متن (کش‌شده). */
@@ -24,7 +24,9 @@ const cache = new Map<string, number>();
 
 /** عرضِ واقعیِ متن با فونتِ داده‌شده. */
 export function textWidth(text: string, font: string, rtl: boolean): number {
-  const key = `${(globalThis as any).__INSTAI_FONTS_READY ? 1 : 0}|${font}|${rtl ? 1 : 0}|${text}`;     // a width measured with a fallback font must not survive the real font
+  // A width measured with a fallback font must not survive the real font, so the font generation is part of the key. (It was a flag set in an effect, i.e. AFTER
+  // the re-render that should have measured again: in a still or a cover a wide word left the frame. Same fix as NMarketing 4.51.)
+  const key = `${(globalThis as any).__INSTAI_FONTS_GEN ?? 0}|${font}|${rtl ? 1 : 0}|${text}`;
   const hit = cache.get(key);
   if (hit !== undefined) return hit;
   const c = cx();
@@ -123,7 +125,7 @@ export function useFit(text: string, o: { role?: "display" | "body" | "label"; b
   const latin = role === "display" ? f.latin : f.body_latin ?? "vazirmatn";
   const faKey = role === "display" ? f.fa : f.body_fa ?? "vazirmatn";
   const fx = o.fx ?? (role === "display" ? style.text.fx : style.text.body_fx ?? "plain");
-  const upper = (o.upper ?? (f.case === "upper" && role !== "body")) && !fa;
+  const upper = (o.upper ?? (f.case === "upper" && role !== "body")) && !fa && canUpper(raw);
   const res = fitText({
     text: raw, stack: fontStack(latin, faKey), weight: o.weight ?? (role === "display" ? f.weight : role === "label" ? 700 : 500),
     lh: o.lh ?? (role === "display" ? f.lh ?? 1.3 : 1.55),
@@ -152,3 +154,31 @@ export const FT: React.FC<FTProps> = ({ children, box, max, min, maxLines, ...re
     </T>
   );
 };
+
+// ───────────────────────────────────────────── tall frames
+// Sizes in the engine were written for one short side of 1080: in a 9:16 frame the content filled only the middle third and the rest stayed empty.
+// A «roomy» scene (ctx.roomy) lets its text and cards grow; the size is still measured, so nothing can leave its box.
+
+/** how much a scene of n rows / cards may grow in a tall frame (1 = as before) */
+export function tallScale(ctx: Ctx, n: number): number {
+  if (!ctx.roomy) return 1;
+  return n <= 2 ? 1.5 : n === 3 ? 1.35 : n === 4 ? 1.2 : 1.08;
+}
+
+/** one font size for a list of texts (px at 1080): the largest in [min, max] at which all the wrapped rows together are at most `h` high.
+ *  `w(size)` is the text width a row has at that size, `extra(size)` the height a row needs besides its text. */
+export function rowsSize(ctx: Ctx, texts: string[], o: { w: (size: number) => number; h: number; max: number; min: number; lh: number; weight: number; extra: (size: number) => number }): number {
+  const f = ctx.style.font;
+  const stack = fontStack(f.body_latin ?? "vazirmatn", f.body_fa ?? "vazirmatn");
+  const raw = texts.map((t) => prepText(ctx, t));
+  let size = o.max;
+  while (size > o.min) {
+    const w = o.w(size) * 0.97;
+    const font = `${o.weight} ${size}px ${stack}`;
+    const total = raw.reduce((sum, t) => sum + wrapWords(t, font, w, hasArabic(t)).lines.length * size * o.lh + o.extra(size), 0);
+    const longest = Math.max(0, ...raw.flatMap((t) => t.split(/\s+/)).map((x) => textWidth(x, font, hasArabic(x))));
+    if (total <= o.h && longest <= w) break;
+    size = Math.max(o.min, size * 0.95);
+  }
+  return size;
+}

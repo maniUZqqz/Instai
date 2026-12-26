@@ -18,6 +18,7 @@ export type Ctx = {
   W: number; H: number; fps: number;
   u: number;                // min(W,H)/1080: every size in the library is written for a 1080 short side
   wide: boolean;
+  roomy: boolean;           // a tall frame (story / reel) whose scene has nothing laid over it: text and cards may grow to fill it (see tallScale in fit.tsx)
   rtl: boolean;             // the video is Persian
   faDigits: boolean;
   pal: Pal;                 // the style's palette (eight roles)
@@ -171,6 +172,7 @@ export function useFontsReady(fontBase?: string): boolean {
       .then(() => document.fonts.ready)
       .catch(() => undefined)
       .then(() => {
+        (globalThis as any).__INSTAI_FONTS_GEN = ((globalThis as any).__INSTAI_FONTS_GEN ?? 0) + 1;      // widths measured before this moment are stale (textWidth in fit.tsx)
         if (!cancelled) setReady(true);
       });
     return () => {
@@ -180,7 +182,6 @@ export function useFontsReady(fontBase?: string): boolean {
   }, []);
   useEffect(() => {
     if (!ready) return;
-    (globalThis as any).__INSTAI_FONTS_READY = true;
     if (handle !== null && !released.current) {
       released.current = true;
       continueRender(handle);
@@ -213,6 +214,7 @@ export function buildCtx(kit: StyleKit, spec: Spec, W: number, H: number, fps: n
     style, spec, W, H, fps,
     u: Math.min(W, H) / 1080,
     wide: W > H * 1.2,
+    roomy: false,
     rtl,
     faDigits: digits === "fa" || (digits === "auto" && rtl),
     pal: style.palette,
@@ -261,6 +263,7 @@ export function sceneCtx(base: Omit<Ctx, "scene">, sc: Scene | any, frames: numb
   const emphasis = (Array.isArray(sc?.emphasis) ? sc.emphasis : []).map((w: any) => String(w).trim().toLowerCase()).filter(Boolean);
   return {
     ...base, style, pal, fonts, cues, emphasis, fontScale: fs,
+    roomy: base.H > base.W * 1.6 && !t.font_scale && !(Array.isArray(sc?.overlays) && sc.overlays.some((o: any) => o && o.type !== "captions")),
     scene: { index, frames, count },
     enter: typeof sc?.enter === "string" && sc.enter ? sc.enter : base.style.motion.enter,
     spring: springOf(sc?.spring) ?? base.style.motion.spring,
