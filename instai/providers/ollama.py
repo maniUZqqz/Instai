@@ -32,6 +32,18 @@ log = logging.getLogger("instai.ollama")
 _THINK = re.compile(r"<think>.*?</think>", re.S)
 
 
+def strip_reasoning(text: str) -> str:
+    """استدلالِ مدل‌های فکرکننده را از جواب جدا می‌کند (از NMarketing).
+
+    Remove a reasoning model's thinking. A QwQ-style template opens <think> itself, so the answer often holds only the CLOSING tag: everything up to the last
+    </think> is thinking; without this an example JSON inside the thinking was taken as the answer."""
+    text = _THINK.sub("", text or "")
+    if "</think>" in text:
+        text = text.rsplit("</think>", 1)[1]
+    return text.strip()
+
+
+
 def _env_float(name: str, default: float) -> float:
     """عددِ اعشاری از متغیرِ محیطی؛ نبود/خراب ⇐ پیش‌فرض."""
     try:
@@ -279,7 +291,7 @@ class OllamaProvider(TextProvider):
                                     fa=f"InstAI به Ollama وصل نشد ({self.base_url}). مطمئن شوید برنامهٔ Ollama روشن است.") from None
             except _Silence as e:
                 raise self._silence_error(mdl, e, first_t, idle_t) from None
-        text = _THINK.sub("", got["text"]).strip()
+        text = strip_reasoning(got["text"])
         dt = time.time() - t0
         fin = got["final"]
         ev, ed = fin.get("eval_count"), fin.get("eval_duration")

@@ -12,7 +12,7 @@ from django.conf import settings
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import path
-from PIL import Image
+from PIL import Image, ImageOps
 from rest_framework.decorators import api_view, parser_classes
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
@@ -231,7 +231,8 @@ def upload(request):
     tmp = Path(tempfile.mkdtemp(prefix="coverup-", dir=settings.MEDIA_ROOT)) / "upload.png"
     try:
         try:
-            with Image.open(f) as im:
+            with Image.open(f) as src:
+                im = ImageOps.exif_transpose(src)       # a phone photo lies on its side until its EXIF rotation is applied
                 im.thumbnail((2400, 2400))
                 im.convert("RGB" if kind == "background" else "RGBA").save(tmp, "PNG")
         except Exception as exc:  # noqa: BLE001 - not a picture

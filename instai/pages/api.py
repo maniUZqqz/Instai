@@ -273,7 +273,7 @@ def character_reference_upload(request, pk):
     from pathlib import Path
 
     from django.conf import settings
-    from PIL import Image, UnidentifiedImageError
+    from PIL import Image, ImageOps, UnidentifiedImageError
 
     from instai.assets import storage as asset_storage
 
@@ -287,6 +287,7 @@ def character_reference_upload(request, pk):
             raise ValueError("size")
         im = Image.open(io.BytesIO(blob))
         im.load()
+        im = ImageOps.exif_transpose(im)        # a phone photo lies on its side until its EXIF rotation is applied
     except (ValueError, UnidentifiedImageError, OSError):
         raise DomainError("validation_error", "تصویر نامعتبر است (فرمت png/jpg/webp و حداکثر ۱۰ مگابایت).", http_status=400)
     tmpdir = Path(tempfile.mkdtemp(prefix="ref-", dir=settings.MEDIA_ROOT))
