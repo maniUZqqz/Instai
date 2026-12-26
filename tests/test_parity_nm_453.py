@@ -54,3 +54,12 @@ def test_one_register_tags_and_contact_endings():
     pipeline_roles._one_register(result)
     assert result.data["posts"][0]["caption"] == "یک تصمیم سخت؛ قهرمان را چه می‌شود؟ در را باز می‌کند."
     assert result.data["posts"][1]["caption"] == "در رو باز کن!"
+
+
+def test_marks_and_half_spaces_do_not_cut_a_hashtag():
+    """آزمون: نیم‌فاصله و خط‌تیره در هشتگ «_» می‌شود (همتای NM 4.54)."""
+    from instai.publishing import hashtags
+
+    assert hashtags.clean("Gear_-_drive_sprinkler") == "Gear_drive_sprinkler"
+    assert hashtags.clean("#بدن\u200cسازی") == "بدن_سازی"
+    assert hashtags.clean("# هوش  مصنوعی") == "هوش_مصنوعی"
