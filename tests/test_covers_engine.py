@@ -409,3 +409,35 @@ def test_nothing_imports_nmarketing_and_every_ported_module_names_its_source():
         assert "SOURCE:" in text and "NMarketing:backend/apps/" in text and "c23f861" in text, name
     for name in ("ideation", "background", "selftest"):
         assert "SOURCE:" in (root / f"{name}.py").read_text(encoding="utf-8"), name
+
+
+def test_the_card_shadow_is_soft_all_around_and_not_cut_at_the_card_size():
+    """سایهٔ کارتِ عکس پایین‌تر از خودِ کارت هم دیده می‌شود و کارت وسطِ جای خودش می‌ماند (پیش‌تر به اندازهٔ کارت بریده می‌شد؛ از NM ۴٫۴۷)."""
+    c = R.Ctx.__new__(R.Ctx)
+    seen = {}
+    c.u = lambda n: float(n)
+    c.center_add = lambda name, kind, img, xy, *a, **k: seen.update(img=img, xy=xy)
+    c.put_photo("card", Image.new("RGB", (300, 200), "#ff0000"), (100, 100, 400, 300), shadow=True)
+    img = seen["img"]
+    assert seen["xy"] == (250, 200)
+    alpha = np.asarray(img.getchannel("A"))
+    rgb = np.asarray(img.convert("RGB")).astype(int)
+    card = (rgb[..., 0] > 200) & (alpha == 255)
+    ys, xs = np.nonzero(card)
+    assert (xs.min() + xs.max() + 1) / 2 == pytest.approx(img.width / 2, abs=1)
+    below = alpha[ys.max() + 8, xs.min() + 40: xs.max() - 40]
+    assert below.min() > 20                      # the shadow is there under the whole lower edge
+    assert alpha[0].max() < 12 and alpha[-1].max() < 12     # and has faded out before the canvas ends
+
+
+def test_the_list_icon_stays_below_the_top_label():
+    """نمادِ فهرست زیرِ برچسبِ بالا می‌نشیند و به آن نمی‌خورد، در هر قالب (از NM ۴٫۴۷)."""
+    content = {"title": "راهنمای شروع", "subtitle": "گام به گام", "kicker": "فصلِ یک"}
+    for fmt in F.FORMATS:
+        boxes = {layer["name"]: layer["bbox"] for layer in R.render(spec("number_list", fmt, content=content), inputs(), scale=SCALE).layers}
+        icon, label = boxes.get("list icon"), boxes["kicker label"]
+        if icon:
+            assert overlap_frac(icon, label) == 0, (fmt, icon, label)
+            assert overlap_frac(icon, boxes["title"]) < 0.02, (fmt, icon, boxes["title"])
+        else:
+            assert "banner" in fmt, fmt      # فقط نوارِ امنِ باریکِ بنرِ کانال جا ندارد
