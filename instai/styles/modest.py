@@ -20,14 +20,15 @@ _SAME = re.compile(r"(?:(?:fitness|gym|sports?|personal|young|professional|footb
 _NO_PERSON = re.compile(r"\b(?:no|without|free of)\s+(?:people|person|humans?|characters?|models?|hands?)\b[^.,;]*", re.IGNORECASE)
 #: وصفِ پوست و عضلهٔ برهنه: کنارِ «t-shirt» هم مدل را به بالاتنهٔ لخت می‌برد (پوسترِ ۳۴ چغر: «torso and arms visible … sweat glistening on his skin»)
 _SKIN = re.compile(
-    r",?\s*\b(?:(?:bare |muscular |toned )?(?:torso|chest|abs|abdomen|upper body)(?: and (?:bare )?arms?)? (?:clearly )?(?:visible|exposed|on display)|"
+    r",?\s*\b(?:(?:bare |muscular |toned )?(?:torso|chest|abs|abdomen|midriff|stomach|belly|back|shoulders|upper body|arms|legs)"
+    r"(?:(?:,| and|, and) (?:bare )?(?:torso|chest|arms?|legs?|shoulders|back))* (?:clearly |fully )?(?:visible|exposed|on display)|"
     r"(?:highlighting|showing(?: off)?|revealing|emphasi[sz]ing|accentuating|displaying|showcasing) (?:his|her|their|the) (?:\w+ )?(?:physique|muscles|musculature|body|abs|torso)(?: and)?|"
     r"(?:sharp(?:ly)?,? )?(?:well[- ])?(?:defined|chiseled|sculpted|ripped|bulging) (?:muscles|musculature|physique|abs|torso)|"
     r"(?:beads of )?(?:sweat|perspiration) (?:\w+ )?(?:on|over|across|down) (?:his|her|their|the) (?:\w+ )?(?:skin|body|chest|torso|muscles))\b", re.IGNORECASE)
 _DRESSED = re.compile(r"\b(?:t-?shirts?|shirts?|hoodies?|jackets?|sweaters?|uniforms?|tracksuits?|sportswear|coats?|suits?|overalls?|jerseys?|chador|manteau)\b", re.IGNORECASE)
 _ATHLETE = re.compile(r"\b(?:athletes?|bodybuilders?|weightlifters?|lifters?|runners?|boxers?|wrestlers?|gym|muscular|workout|barbell|dumbbells?|fitness)\b", re.IGNORECASE)
 _BARE = re.compile(r"\b(?:shirtless|bare[- ]?chest(?:ed)?|topless|naked|nude|in (?:his|her) underwear|six[- ]pack abs|bikini|lingerie)\b,?\s*", re.IGNORECASE)
-NEGATIVE = "shirtless, bare chest, nudity, revealing clothes"
+NEGATIVE = "shirtless, bare chest, nudity, revealing clothes, bare midriff, crop top"
 
 
 def enabled() -> bool:
