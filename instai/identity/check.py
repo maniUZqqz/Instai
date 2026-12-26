@@ -55,18 +55,25 @@ def signature_colours(palette: list[dict]) -> list[dict]:
     return out
 
 
-def colour_shares(img: Image.Image, palette: list[dict], tol: int = COLOUR_TOL) -> list[dict]:
+def colour_shares(img: Image.Image, palette: list[dict], tol: int = COLOUR_TOL, rivals: list[dict] | None = None) -> list[dict]:
     """برای هر رنگِ پالت سهمِ پیکسل‌های نزدیک به آن (در `tol`).
 
-    For every palette colour the share of pixels within `tol` of it."""
+    `rivals`: رنگ‌های شخصیتِ دیگرِ همان تصویر؛ پیکسلی که به رنگِ او نزدیک‌تر است برای این یکی شمرده نمی‌شود (شالِ نارنجیِ ناصر شالِ قرمزِ رامین نیست).
+
+    For every palette colour the share of pixels within `tol` of it, minus the pixels nearer to a colour of the other character in the picture."""
+    others = [_rgb(p["hex"]) for p in rivals or [] if p.get("hex")]
     im = img.convert("RGB")
-    im.thumbnail((320, 320))
+    # کوچک‌کردن بی آمیختنِ رنگ (NEAREST): میانگین‌گیری لبهٔ صورتی و سبز را «کهربایی» می‌کرد و رنگی که در تصویر نبود «دیده‌شده» حساب می‌شد (0.36.3)
+    scale = 480 / max(im.size)
+    if scale < 1:
+        im = im.resize((max(1, round(im.width * scale)), max(1, round(im.height * scale))), Image.NEAREST)
     px = list(im.get_flattened_data() if hasattr(im, "get_flattened_data") else im.getdata())
     n = max(1, len(px))
     rows = []
     for p in palette:
         r, g, b = _rgb(p["hex"])
-        hit = sum(1 for (x, y, z) in px if (x - r) ** 2 + (y - g) ** 2 + (z - b) ** 2 <= tol * tol)
+        near = [d for d in (((x - r) ** 2 + (y - g) ** 2 + (z - b) ** 2, (x, y, z)) for (x, y, z) in px) if d[0] <= tol * tol]
+        hit = sum(1 for d, (x, y, z) in near if all(d <= (x - a) ** 2 + (y - c) ** 2 + (z - e) ** 2 for a, c, e in others)) if others else len(near)
         rows.append({"role": p.get("role", ""), "hex": p["hex"], "name": p.get("name", ""), "share": round(hit / n, 5), "found": hit / n >= MIN_SHARE})
     return rows
 

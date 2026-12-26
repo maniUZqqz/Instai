@@ -173,7 +173,7 @@ def _one_register(result: AgentResult) -> None:
     data = getattr(result, "data", None)
     for post in (data.get("posts") or []) if isinstance(data, dict) else []:
         if isinstance(post, dict) and post.get("caption"):
-            post["caption"] = fa_register.unify({"caption": post["caption"]})["caption"]
+            post["caption"] = fa_register.ordered_ranges(fa_register.plain_opening(fa_register.unify({"caption": post["caption"]})["caption"]))
 
 
 def season_planner(meta: dict, provider=None) -> AgentResult:

@@ -311,7 +311,8 @@ def check_multiref_identity(ctx, work: Path) -> dict:
         res.cleanup()
     with Image.open(out) as im:
         size = im.size
-        shares = [check.colour_shares(im, check.signature_colours(stick_spec.palette(sp))) for sp in (a, b)]
+        sig = [check.signature_colours(stick_spec.palette(sp)) for sp in (a, b)]
+        shares = [check.colour_shares(im, sig[0], rivals=sig[1]), check.colour_shares(im, sig[1], rivals=sig[0])]
     frac = [round(sum(1 for r in rows if r["found"]) / max(1, len(rows)), 2) for rows in shares]
     big = out.stat().st_size > 50_000
     # keep the picture next to the report so the owner can look at it
