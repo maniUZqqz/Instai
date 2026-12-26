@@ -626,14 +626,13 @@ class Ctx:
             frame.alpha_composite(ph, (pad, pad))
             ph = frame
         if shadow:
-            m = ph.getchannel("A")
-            sh = P.soft_shadow(ph.size, m, self.u(4), self.u(10), self.u(14), "#000000", 0.4)
-            canvas = Image.new("RGBA", (ph.width + int(self.u(60)), ph.height + int(self.u(60))), (0, 0, 0, 0))
-            o = int(self.u(30))
-            canvas.alpha_composite(sh, (o, o))
+            # سایه روی بومِ بزرگ‌تر از کارت کشیده می‌شود؛ اگر به اندازهٔ خودِ کارت باشد بریده می‌شود و فقط چهار مثلثِ خاکستری در گوشه‌ها می‌ماند (از NM ۴٫۴۷)
+            o = int(self.u(44))
+            canvas = Image.new("RGBA", (ph.width + 2 * o, ph.height + 2 * o), (0, 0, 0, 0))
             canvas.alpha_composite(ph, (o, o))
-            ph = canvas
-            rect = (rect[0] - o, rect[1] - o, rect[2], rect[3])
+            sh = P.soft_shadow(canvas.size, canvas.getchannel("A"), self.u(4), self.u(10), self.u(14), "#000000", 0.4)
+            sh.alpha_composite(canvas)
+            ph = sh
         if abs(rot) > 0.01:
             ph = ph.rotate(rot, resample=Image.Resampling.BICUBIC, expand=True)
         cx, cy = (rect[0] + rect[2]) / 2, (rect[1] + rect[3]) / 2

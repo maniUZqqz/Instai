@@ -358,8 +358,11 @@ def number_list(c: Ctx) -> None:
                        extrude=(p.ink, 0.07), shadow=(0.03, 0.08, 0.05, "#000000", 0.5), font_key="lalezar", weight=400, align="center")
         c.text("number", num, num_rect, st, max_lines=1, min_f=0.1, max_f=0.6, ay="middle", ax="center")
     else:
-        ic = S.checklist(c.u(300), c.u(300), "#ffffff", p.accent, p.ink, rows=4)
-        c.center_add("list icon", "shape", ic, ((num_rect[0] + num_rect[2]) / 2, (num_rect[1] + num_rect[3]) / 2))
+        top = max(num_rect[1], c.safe[1] + c.u(92)) if c.has("kicker") else num_rect[1]      # زیرِ برچسب، نه چسبیده به آن (از NM ۴٫۴۷)
+        side = min(c.u(240), num_rect[3] - top)
+        if side >= c.u(70):                                # در بنرِ کم‌ارتفاع جا نیست؛ همان برچسب و عنوان می‌ماند
+            ic = S.checklist(side, side, "#ffffff", p.accent, p.ink, rows=3)
+            c.center_add("list icon", "shape", ic, ((num_rect[0] + num_rect[2]) / 2, (top + num_rect[3]) / 2))
     items = c.stack(title_rect, [("title", 1.0), ("subtitle", 0.35)])
     if "title" in items:
         c.text("title", _strip_number(c.content["title"], num), items["title"], _title_style(c, align="center", auto_hl=True), max_lines=3, max_f=0.12)

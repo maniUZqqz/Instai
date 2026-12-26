@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.34.1",
+    "date": "2026-12-26",
+    "title": {"fa": "کاورِ تمیزتر: سایهٔ کارت و جای فهرست", "en": "Cleaner covers: card shadow and list position"},
+    "items": [
+      {"fa": "سایهٔ کارتِ عکس نرم و کامل است؛ دیگر مثلثِ خاکستری در گوشه‌ها دیده نمی‌شود.", "en": "The shadow of a photo card is soft and complete; no grey triangles at the corners."},
+      {"fa": "در کاورِ «فهرست» نمادِ تیک‌ها زیرِ برچسب می‌نشیند و به آن نمی‌چسبد.", "en": "On the list cover the check marks sit below the label instead of touching it."}
+    ]
+  },
+  {
     "version": "0.34.0",
     "date": "2026-12-26",
     "title": {
