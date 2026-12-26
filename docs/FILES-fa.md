@@ -444,6 +444,7 @@ _مرکزِ انتشار و بستهٔ تحویل._
 - `instai/publishing/caption_lint.py` — دروازهٔ کیفیتِ کپشنِ یک پست پیش از آنکه مالک آن را در برنامه بچسباند (طولِ مجاز هر شبکه، ایموجیِ زیاد، جملهٔ تکراری، هشتگِ چسبیده، ...). برگرفته از NMarketing (caption_guard) و برای تولیدکننده‌های سریال/قسمت تنظیم‌شده.
 - `instai/publishing/delivery_package.py` — بستهٔ تحویلِ یک انتشار: یک فایل برای هر شبکه‌ای که صفحه در آن پست می‌گذارد، کپشنِ وارسی‌شده، هشتگ‌ها، زیرنویس و کاور (در صورتِ وجود). محتوا طبقِ docs/DELIVERY.md. فراخوان: publishing/services.export_package.
 - `instai/publishing/fatext.py` — کمک‌های کوچکِ متنِ فارسی برای بررسی‌هایی که نثرِ فارسی می‌خوانند (کپشن، هشتگ): تبدیلِ ارقام و نرمال‌سازی. برگرفته از NMarketing (`fatext`).
+- `instai/publishing/fa_register.py` — یک‌لحن‌کردنِ متنِ فارسی: «می‌کنه … رو» ⇒ «می‌کند … را»، فقط وقتی متن دولحنه است (همتای `apps/common/fa_register.py` در NMarketing).
 - `instai/publishing/hashtags.py` — هشتگ به شکلی که اینستاگرام می‌خواهد و تعمیرِ هشتگ‌های چسبیده (`repair`: «#روانشناسیموفقیت» را به واژه‌ها می‌شکند). برگرفته از NMarketing و برای سریال/قسمت تنظیم شده.
 - `instai/publishing/migrations/0001_initial.py` — مایگریشنِ Django «0001_initial» برای برنامهٔ «publishing»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
 - `instai/publishing/migrations/0002_notification.py` — مایگریشنِ Django «0002_notification» برای برنامهٔ «publishing»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
