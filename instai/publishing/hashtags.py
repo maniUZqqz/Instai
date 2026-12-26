@@ -95,9 +95,11 @@ def _cut_like(raw: str, pieces: list[str]) -> list[str]:
 
 
 def clean(tag) -> str:
-    """«# هوش  مصنوعی» -> «هوش_مصنوعی» (no leading #, spaces become underscores)."""
+    """«# هوش  مصنوعی» -> «هوش_مصنوعی» (no leading #, spaces become underscores).
+
+    نیم‌فاصله، خط‌تیره و هر نشانهٔ دیگری هم «_» می‌شود: هشتگ در آن نقطه تمام می‌شود («Gear_-_drive»، «بدن‌سازی»). همتای ``apps/content/hashtags.py`` در NMarketing."""
     word = str(tag or "").strip().lstrip("#").strip()
-    return re.sub(r"[\s_]+", "_", word).strip("_")
+    return re.sub(r"(?:[^\w\u064b-\u0652\u0670]|_)+", "_", word).strip("_")
 
 
 def repair(tag, extra=frozenset()) -> str:

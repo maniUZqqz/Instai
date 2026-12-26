@@ -54,3 +54,30 @@ def test_one_register_tags_and_contact_endings():
     pipeline_roles._one_register(result)
     assert result.data["posts"][0]["caption"] == "یک تصمیم سخت؛ قهرمان را چه می‌شود؟ در را باز می‌کند."
     assert result.data["posts"][1]["caption"] == "در رو باز کن!"
+
+
+def test_marks_and_half_spaces_do_not_cut_a_hashtag():
+    """آزمون: نیم‌فاصله و خط‌تیره در هشتگ «_» می‌شود (همتای NM 4.54)."""
+    from instai.publishing import hashtags
+
+    assert hashtags.clean("Gear_-_drive_sprinkler") == "Gear_drive_sprinkler"
+    assert hashtags.clean("#بدن\u200cسازی") == "بدن_سازی"
+    assert hashtags.clean("# هوش  مصنوعی") == "هوش_مصنوعی"
+
+
+def test_a_bare_belly_is_not_described_to_the_image_model():
+    """«torso and legs visible» made a bare midriff (NM poster 52): the words go, the picture of the scene stays. / وصفِ شکم و پای پیدا از پرامپت می‌رود."""
+    from instai.styles.modest import modest_negative, modest_people
+
+    out = modest_people("A woman running on a track, torso and legs visible, dawn light")
+    assert "visible" not in out and "dawn light" in out and "fully clothed" in out
+    assert "bare midriff" in modest_negative("blurry")
+
+
+def test_a_model_number_is_not_a_person():
+    """"model CUDU23" is a product code and "female thread" a pipe end; neither gets a t-shirt (NM picture 55). / کدِ کالا و سرِ نر و مادهٔ لوله آدم نیستند."""
+    from instai.styles.modest import modest_people
+
+    for text in ("A sprinkler, model CUDU23, on a table", "A valve with a female threaded outlet and a male thread"):
+        assert modest_people(text) == text
+    assert "fully clothed" in modest_people("A model in a park")

@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.36.3",
+    "date": "2026-12-26",
+    "title": {"fa": "ژستِ طبیعیِ آدمک، هشتگِ درست و خبرِ به‌دردبخور", "en": "Natural stick-figure poses, whole hashtags, useful news"},
+    "items": [
+      {"fa": "آدمکِ ایستاده روی دو پای جدا می‌ایستد و هنگامِ سلام دستش جلوی صورتش نمی‌آید.", "en": "A standing stick figure rests on two separate legs, and its waving hand no longer covers the face."},
+      {"fa": "هشتگی که نیم‌فاصله یا خط‌تیره دارد دیگر از وسط بریده نمی‌شود.", "en": "A hashtag with a half space or a dash is no longer cut in the middle."},
+      {"fa": "خبرِ یارانه، بیمه و قیمتِ روز فقط وقتی پیشنهاد می‌شود که خبرِ بهتری نباشد.", "en": "News about subsidies, insurance and daily prices is offered only when there is nothing better."},
+      {"fa": "وصفِ بدن از پرامپتِ تصویر برداشته می‌شود تا آدمِ تصویر پوشیده بماند.", "en": "Descriptions of bare skin are removed from picture prompts so that people stay dressed."},
+      {"fa": "کپشن دیگر با «آیا می‌دانید» شروع نمی‌شود، بازهٔ عددی وارونه نوشته نمی‌شود و «مهمه» کنارِ «است» نمی‌آید.", "en": "Captions no longer open with \"did you know\", number ranges go upwards, and spoken verb endings are written out."},
+      {"fa": "آزمونِ «شخصیتِ ثابت» رنگِ دو شخصیت را با هم اشتباه نمی‌گیرد.", "en": "The consistent-character check no longer mistakes one character's colours for the other's."}
+    ]
+  },
+  {
     "version": "0.36.2",
     "date": "2026-12-26",
     "title": {"fa": "کپشنِ یک‌لحن و ایده‌ای که حرف دارد", "en": "Captions in one tone, and ideas that say something"},

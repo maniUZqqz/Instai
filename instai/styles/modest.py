@@ -18,21 +18,37 @@ _PERSON = re.compile(
 #: the same person goes on, with a job adjective between ("male fitness instructor") / ادامهٔ نامِ همان آدم، با یک واژهٔ شغلی در میان
 _SAME = re.compile(r"(?:(?:fitness|gym|sports?|personal|young|professional|football|volleyball)\s+){0,2}" + _PERSON.pattern, re.IGNORECASE)
 _NO_PERSON = re.compile(r"\b(?:no|without|free of)\s+(?:people|person|humans?|characters?|models?|hands?)\b[^.,;]*", re.IGNORECASE)
+#: واژه‌هایی که شکلِ «آدم» را دارند ولی آدم نیستند: «model CUDU23» کدِ کالاست و «male/female thread» سرِ نر و مادهٔ اتصال (عکسِ ۵۵ اباوان: آبپاشی که
+#: پرامپتش «wearing a sports t-shirt» گرفت، ۱۴۰۵/۱۰/۰۶)
+_THING = re.compile(
+    r"\bmodels?\s+(?:no\b\.?|numbers?|names?|codes?|years?|series|[a-z]{0,8}-?\d[\w-]*)|\b(?:3d|scale|product|latest|new|this)[- ]models?\b|"
+    r"\b(?:fe)?male(?:[- ](?:and|to|or|/)[- ](?:fe)?male)?[- ](?:pipe[- ])?(?:thread(?:s|ed)?|connect(?:ors?|ions?)|couplings?|adapt[eo]rs?|fittings?|ends?|outlets?|inlets?|elbows?|tees?|sockets?|"
+    r"plugs?|unions?|flanges?|hoses?|pipes?|npt|bsp|threading)\b|\bman[- ]?(?:made|hole)s?\b|\b(?:table|carpet|hall)[- ]runners?\b|\ba couple of\b|\bcoach(?:es)?[- ]bus(?:es)?\b", re.IGNORECASE)
 #: وصفِ پوست و عضلهٔ برهنه: کنارِ «t-shirt» هم مدل را به بالاتنهٔ لخت می‌برد (پوسترِ ۳۴ چغر: «torso and arms visible … sweat glistening on his skin»)
 _SKIN = re.compile(
-    r",?\s*\b(?:(?:bare |muscular |toned )?(?:torso|chest|abs|abdomen|upper body)(?: and (?:bare )?arms?)? (?:clearly )?(?:visible|exposed|on display)|"
+    r",?\s*\b(?:(?:bare |muscular |toned )?(?:torso|chest|abs|abdomen|midriff|stomach|belly|back|shoulders|upper body|arms|legs)"
+    r"(?:(?:,| and|, and) (?:bare )?(?:torso|chest|arms?|legs?|shoulders|back))* (?:clearly |fully )?(?:visible|exposed|on display)|"
     r"(?:highlighting|showing(?: off)?|revealing|emphasi[sz]ing|accentuating|displaying|showcasing) (?:his|her|their|the) (?:\w+ )?(?:physique|muscles|musculature|body|abs|torso)(?: and)?|"
     r"(?:sharp(?:ly)?,? )?(?:well[- ])?(?:defined|chiseled|sculpted|ripped|bulging) (?:muscles|musculature|physique|abs|torso)|"
     r"(?:beads of )?(?:sweat|perspiration) (?:\w+ )?(?:on|over|across|down) (?:his|her|their|the) (?:\w+ )?(?:skin|body|chest|torso|muscles))\b", re.IGNORECASE)
 _DRESSED = re.compile(r"\b(?:t-?shirts?|shirts?|hoodies?|jackets?|sweaters?|uniforms?|tracksuits?|sportswear|coats?|suits?|overalls?|jerseys?|chador|manteau)\b", re.IGNORECASE)
 _ATHLETE = re.compile(r"\b(?:athletes?|bodybuilders?|weightlifters?|lifters?|runners?|boxers?|wrestlers?|gym|muscular|workout|barbell|dumbbells?|fitness)\b", re.IGNORECASE)
 _BARE = re.compile(r"\b(?:shirtless|bare[- ]?chest(?:ed)?|topless|naked|nude|in (?:his|her) underwear|six[- ]pack abs|bikini|lingerie)\b,?\s*", re.IGNORECASE)
-NEGATIVE = "shirtless, bare chest, nudity, revealing clothes"
+NEGATIVE = "shirtless, bare chest, nudity, revealing clothes, bare midriff, crop top"
 
 
 def enabled() -> bool:
     """آیا قاعدهٔ پوشش روشن است؟ پیش‌فرض: بله. / Is the rule on? Default: yes."""
     return os.getenv("INSTAI_MODEST_PEOPLE", "1") != "0"
+
+
+def _people_only(text: str) -> str:
+    """The same text, same length, with "no people" and look-alike words ("model CUDU23", "male thread") blanked. / همان متن که واژه‌های آدم‌نمایش سفید شده است."""
+    def blank(m):
+        """As many spaces as the match. / به همان درازا فاصله."""
+        return " " * len(m.group(0))
+
+    return _THING.sub(blank, _NO_PERSON.sub(blank, str(text or "")))
 
 
 def modest_people(prompt: str) -> str:
@@ -41,7 +57,7 @@ def modest_people(prompt: str) -> str:
     if not enabled():
         return text
     text = _BARE.sub("", text)
-    if not _PERSON.search(_NO_PERSON.sub(" ", text)):
+    if not _PERSON.search(_people_only(text)):
         return text
     text = re.sub(r"\s+([,.;])", r"\1", re.sub(r"(?:,\s*){2,}", ", ", _SKIN.sub("", text))).strip()
     if "fully clothed" in text.lower():
@@ -53,12 +69,12 @@ def modest_people(prompt: str) -> str:
 
 def _dress(text: str, clothes: str) -> str:
     """Say the clothes right after the first person of the prompt. جملهٔ لباس را درست پس از اولین آدمِ متن می‌گذارد («a male athlete wearing …»). ورودی: پرامپت، لباس؛ خروجی: پرامپت."""
-    skip = [m.span() for m in _NO_PERSON.finditer(text)]
-    who = next((m for m in _PERSON.finditer(text) if not any(a <= m.start() < b for a, b in skip)), None)
+    people = _people_only(text)
+    who = _PERSON.search(people)
     if who is None:
         return text
     end = who.end()
-    while (more := _SAME.match(text, end + 1)) is not None:      # «male athlete» و «male fitness instructor» یک نفرند
+    while (more := _SAME.match(people, end + 1)) is not None:      # «male athlete» و «male fitness instructor» یک نفرند
         end = more.end()
     return f"{text[:end]} {clothes}{text[end:]}"
 
