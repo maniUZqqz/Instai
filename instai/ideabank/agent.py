@@ -43,14 +43,32 @@ TITLES_LIMIT = 16
 #: جملهٔ کامل با فعل تمام می‌شود؛ «تنظیمِ فشارِ آب» عنوان است، نه نکته
 _VERB_END = re.compile(r"(?:ید|ند|[^ا]د|ست|یم|کن|نکن|باش|نباش|بگذار|نگذار|بنویس|بگیر|ببین|بزن|برو|بردار|بپرس|بشمار)[.!؟»)\s]*$")
 #: شعار و برچسب به‌جای خودِ نکته
-_NOT_A_POINT = re.compile(r"^(?:نکات|چند نکته|معرفی|بررسی|آشنایی با|راهنمای|اهمیت|فواید)(?!\w)|تلاش (?:کنید|کن)|انگیزه|بلندپروازانه|نقاط قوت|ایمان داشته|نگرش مثبت|موفقیت|کمک می ?کند")
+_NOT_A_POINT = re.compile(r"^(?:نکات|چند نکته|معرفی|بررسی|آشنایی با|راهنمای|اهمیت|فواید)(?!\w)|تلاش (?:کنید|کن)|انگیزه|بلندپروازانه|نقاط قوت|ایمان داشته|نگرش مثبت|موفقیت|کمک می ?کند|تحقیق کنید|(?:منابع|منبع) معتبر|به دنبال .{2,40} باشید|آمادگی داشته باش|(?:مرتب|منظم)ا? (?:بررسی|دنبال) کنید|گفت ?و ?گو کنید|گفتگو کنید|شرایط بازار")
+
+
+#: عبارتِ توخالی در قلاب («… کلیدِ موفقیت است»): پرامپت منعش می‌کند، مدلِ کوچک باز می‌نویسد. همان قاعدهٔ `apps/ideabank/generator.py` در NM ۴٫۵۳
+_HOLLOW = re.compile(r"کلید (?:موفقیت|طلایی|رسیدن)|با ما همراه|همین (?:امروز|الان|حالا) شروع|جزئیات بیشتر|دنیای جدید|تجربه ?ای متفاوت")
+_COUNT_FA = {2: "دو", 3: "سه"}
+#: نتیجهٔ بازی («4-0» ⇐ «۴ بر ۰») و عددِ تنها؛ عددِ چسبیده به لاتین (GPT4، 1080p) کدِ فنی است و دست نمی‌خورد
+_SCORE = re.compile(r"(?<![0-9A-Za-z۰-۹./-])([0-9۰-۹]{1,2})\s*[-–]\s*([0-9۰-۹]{1,2})(?![0-9A-Za-z۰-۹./-])")
+_NUMBER = re.compile(r"(?<![0-9A-Za-z./_#])(?<![A-Za-z]-)[0-9]+(?![0-9A-Za-z/_])")
+_AGENT_NOUN = re.compile(r"(?<=[آ-ی]) کننده(?=[\s،.؛:!؟«»)]|\u200c|$)")
+_FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
+
+
+def polish(text: str, score: bool = False) -> str:
+    """ویرایشِ آخرِ جملهٔ فارسیِ مدل: عددِ لاتین فارسی می‌شود و «خیره کننده» ⇐ «خیره‌کننده». ورودی: متن، score (فقط در ایدهٔ خبری: «4-0» ⇐ «۴ بر ۰»)؛
+    خروجی: متن. / Last touch on a Persian sentence of the model."""
+    t = _SCORE.sub(r"\1 بر \2", text) if score else text
+    t = _NUMBER.sub(lambda m: m.group(0).translate(_FA_DIGITS), t)
+    return _AGENT_NOUN.sub("\u200cکننده", t)
 
 
 def points_of(raw, fa: bool = True) -> list[str]:
-    """نکته‌های خودِ محتوا از جوابِ مدل: دو تا سه جملهٔ کامل؛ کمتر ⇒ خالی. ورودی: فهرستِ خام، فارسی یا انگلیسی؛ خروجی: list[str]."""
+    """نکته‌های خودِ محتوا از جوابِ مدل: دو تا سه جملهٔ کامل؛ کمتر ⇒ خالی (پرسشِ بی‌جواب نکته نیست). ورودی: فهرستِ خام، فارسی یا انگلیسی؛ خروجی: list[str]."""
     raw = [raw] if isinstance(raw, str) else raw if isinstance(raw, list) else []
     rows = [re.sub(r"\s+", " ", line).strip().lstrip("•*-–0123456789۰۱۲۳۴۵۶۷۸۹.) ").strip() for p in raw if isinstance(p, str) for line in p.split("\n")]
-    good = [p[:130] for p in rows if len(p.split()) >= 5 and (not fa or (_VERB_END.search(real_news.plain(p)) and not _NOT_A_POINT.search(real_news.plain(p))))]
+    good = [p[:130] for p in rows if len(p.split()) >= 5 and not p.rstrip(" .»)").endswith(("؟", "?")) and (not fa or (_VERB_END.search(real_news.plain(p)) and not _NOT_A_POINT.search(real_news.plain(p))))]
     return good[:3] if len(good) >= 2 else []
 
 
@@ -115,7 +133,11 @@ def idea_generator(meta: dict, provider=None) -> AgentResult:
                 i["logline_fa"] = f"{i['logline_fa'].strip()[:200]} (خبر: {real_news.credit(row)})"
                 if not real_news.related(i["hook_fa"], row):
                     i["hook_fa"] = real_news.headline(row)
-            i["logline_fa"] = _with_points(i["logline_fa"], points_of(i.pop("points_fa", None)))
+            points = points_of(i.pop("points_fa", None))
+            if points and _HOLLOW.search(real_news.plain(i["hook_fa"])):
+                i["hook_fa"] = f"{i['title_fa'].strip()}؛ {_COUNT_FA[len(points)]} کارِ مشخص."
+            i["title_fa"], i["hook_fa"], i["logline_fa"] = (polish(i[k], bool(row)) for k in ("title_fa", "hook_fa", "logline_fa"))
+            i["logline_fa"] = _with_points(i["logline_fa"], [polish(p, bool(row)) for p in points])
             i["logline_en"] = _with_points(i["logline_en"], points_of(i.pop("points_en", None), fa=False))
             i.pop("news", None)
         return d

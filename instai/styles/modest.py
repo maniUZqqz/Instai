@@ -14,7 +14,9 @@ import re
 
 _PERSON = re.compile(
     r"\b(?:wom[ae]n|m[ae]n|girls?|boys?|person|people|models?|athletes?|bodybuilders?|weightlifters?|lifters?|runners?|swimmers?|dancers?|coach(?:es)?|"
-    r"trainers?|customers?|workers?|farmers?|engineers?|warriors?|heroes|hero|heroine|kings?|queens?|princess|lad(?:y|ies)|guys?|couple|male|female|teenagers?)\b", re.IGNORECASE)
+    r"trainers?|instructors?|customers?|workers?|farmers?|engineers?|warriors?|heroes|hero|heroine|kings?|queens?|princess|lad(?:y|ies)|guys?|couple|male|female|teenagers?)\b", re.IGNORECASE)
+#: the same person goes on, with a job adjective between ("male fitness instructor") / ادامهٔ نامِ همان آدم، با یک واژهٔ شغلی در میان
+_SAME = re.compile(r"(?:(?:fitness|gym|sports?|personal|young|professional|football|volleyball)\s+){0,2}" + _PERSON.pattern, re.IGNORECASE)
 _NO_PERSON = re.compile(r"\b(?:no|without|free of)\s+(?:people|person|humans?|characters?|models?|hands?)\b[^.,;]*", re.IGNORECASE)
 #: وصفِ پوست و عضلهٔ برهنه: کنارِ «t-shirt» هم مدل را به بالاتنهٔ لخت می‌برد (پوسترِ ۳۴ چغر: «torso and arms visible … sweat glistening on his skin»)
 _SKIN = re.compile(
@@ -23,7 +25,7 @@ _SKIN = re.compile(
     r"(?:sharp(?:ly)?,? )?(?:well[- ])?(?:defined|chiseled|sculpted|ripped|bulging) (?:muscles|musculature|physique|abs|torso)|"
     r"(?:beads of )?(?:sweat|perspiration) (?:\w+ )?(?:on|over|across|down) (?:his|her|their|the) (?:\w+ )?(?:skin|body|chest|torso|muscles))\b", re.IGNORECASE)
 _DRESSED = re.compile(r"\b(?:t-?shirts?|shirts?|hoodies?|jackets?|sweaters?|uniforms?|tracksuits?|sportswear|coats?|suits?|overalls?|jerseys?|chador|manteau)\b", re.IGNORECASE)
-_ATHLETE = re.compile(r"\b(?:athletes?|bodybuilders?|weightlifters?|lifters?|runners?|boxers?|wrestlers?|gym|muscular|workout|barbell|dumbbells?)\b", re.IGNORECASE)
+_ATHLETE = re.compile(r"\b(?:athletes?|bodybuilders?|weightlifters?|lifters?|runners?|boxers?|wrestlers?|gym|muscular|workout|barbell|dumbbells?|fitness)\b", re.IGNORECASE)
 _BARE = re.compile(r"\b(?:shirtless|bare[- ]?chest(?:ed)?|topless|naked|nude|in (?:his|her) underwear|six[- ]pack abs|bikini|lingerie)\b,?\s*", re.IGNORECASE)
 NEGATIVE = "shirtless, bare chest, nudity, revealing clothes"
 
@@ -56,7 +58,7 @@ def _dress(text: str, clothes: str) -> str:
     if who is None:
         return text
     end = who.end()
-    while (more := _PERSON.match(text, end + 1)) is not None:      # «male athlete» یک نفر است
+    while (more := _SAME.match(text, end + 1)) is not None:      # «male athlete» و «male fitness instructor» یک نفرند
         end = more.end()
     return f"{text[:end]} {clothes}{text[end:]}"
 

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.36.2",
+    "date": "2026-12-26",
+    "title": {"fa": "کپشنِ یک‌لحن و ایده‌ای که حرف دارد", "en": "Captions in one tone, and ideas that say something"},
+    "items": [
+      {"fa": "در یک کپشن دیگر «می‌کنه» کنارِ «می‌شود» نمی‌آید؛ متن یک‌لحن می‌شود. هشتگ‌های چسبیده هم خودبه‌خود جدا می‌شوند.", "en": "A caption no longer mixes spoken and written Persian, and hashtags that arrive stuck together are split."},
+      {"fa": "پرسش و شعار دیگر نکتهٔ آموزشی حساب نمی‌شود و جای خالیِ «{…}» به شما نمی‌رسد؛ ایدهٔ بی‌حرف ساخته نمی‌شود.", "en": "Questions and slogans no longer count as teaching points, and unfilled «{…}» blanks never reach you."},
+      {"fa": "آدم‌های تصویرِ ساخته‌شده، مربیِ ورزش هم، همیشه لباسِ پوشیده دارند.", "en": "People in generated pictures, fitness instructors included, always wear modest clothes."}
+    ]
+  },
+  {
     "version": "0.36.1",
     "date": "2026-12-26",
     "title": {"fa": "متنِ دقیق‌تر برای درخواستِ بلند و خبرِ به‌دردبخورتر", "en": "Long requests are read in full, and the news is more useful"},

@@ -38,6 +38,8 @@ _PROMPT_LEAK = re.compile(
 #: a long text should end where a sentence ends (or on an emoji)
 _SENTENCE_END = tuple(".!؟?…)»\"'")
 _LONG_MIN_CHARS = 120
+#: «پیام بدهید: https://…»، «@shop» یا شمارهٔ تلفن هم پایانِ درستِ متن است (a link, a handle or a phone number ends a caption properly)
+_ENDS_WITH_CONTACT = re.compile(r"(?:https?://\S+|www\.\S+|[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?:/\S*)?|@\w[\w.]*|[0-9۰-۹][0-9۰-۹ \-]{6,})$")
 
 #: APPROXIMATE limits of the networks (they change; the screens say so). Instagram: caption about 2200 characters with about 30 hashtags. YouTube: title about 100,
 #: description about 5000, tags about 500 characters in all.
@@ -95,7 +97,7 @@ def check(caption: str, tags: list | None = None, *, networks: list[str] | tuple
     if emoji > MAX_EMOJI:
         _warn(out, seen, "emoji", f"ایموجی زیاد است ({fa_digits(emoji)}).", f"There are many emoji ({emoji}).")
     body = text.rstrip()
-    if len(body) >= _LONG_MIN_CHARS and not body.endswith(_SENTENCE_END) and not _EMOJI.search(body[-1]):
+    if len(body) >= _LONG_MIN_CHARS and not body.endswith(_SENTENCE_END) and not _EMOJI.search(body[-1]) and not _ENDS_WITH_CONTACT.search(body):
         _warn(out, seen, "truncated", "متن ناتمام به نظر می‌رسد (جمله به نقطه نرسیده) - پیش از انتشار تکمیلش کنید.",
               "The text looks unfinished (the last sentence does not end) - complete it before posting.")
     tag_keys: dict[str, str] = {}
