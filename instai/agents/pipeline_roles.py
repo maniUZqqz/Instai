@@ -160,8 +160,20 @@ def choice_caption_writer(meta: dict, provider=None) -> AgentResult:
     extra = ("\nWrite the CAPTION of each post of a choice story, in the working language. The caption restates the situation in one or two lines, then asks the choice. "
              "Do NOT write post numbers yourself: write the placeholder {go:ID} where the number of post ID must appear (for example 'if you choose A go to post {go:p4}'); the system fills in "
              "the real numbers. Add up to 6 hashtags for the first post only. 'alt' is a short description of the picture for accessibility.")
-    return call_json("choice_posts", P.CHOICE_POSTS, system=_system("social copywriter", meta, extra), user=_ctx(meta, ("title", "posts", "tone")), meta=meta, provider=provider,
-                     max_tokens=4500)
+    out = call_json("choice_posts", P.CHOICE_POSTS, system=_system("social copywriter", meta, extra), user=_ctx(meta, ("title", "posts", "tone")), meta=meta, provider=provider,
+                    max_tokens=4500)
+    _one_register(out)
+    return out
+
+
+def _one_register(result: AgentResult) -> None:
+    """کپشنی که «می‌کنه» و «می‌شود» را با هم دارد معیار می‌شود (همان قاعدهٔ NM 4.53)؛ متنِ یک‌دستِ محاوره‌ای دست نمی‌خورد. نتیجه درجا عوض می‌شود."""
+    from instai.publishing import fa_register
+
+    data = getattr(result, "data", None)
+    for post in (data.get("posts") or []) if isinstance(data, dict) else []:
+        if isinstance(post, dict) and post.get("caption"):
+            post["caption"] = fa_register.unify({"caption": post["caption"]})["caption"]
 
 
 def season_planner(meta: dict, provider=None) -> AgentResult:

@@ -34,3 +34,23 @@ def test_hollow_hook_becomes_concrete(monkeypatch):
 def test_instructor_is_a_person_who_gets_clothes():
     out = modest_people("a male fitness instructor lifting a dumbbell in a gym")
     assert out.startswith("a male fitness instructor wearing a sports t-shirt") and "fully clothed" in out
+
+
+def test_one_register_tags_and_contact_endings():
+    """کپشنِ دولحنه معیار می‌شود، چند هشتگ در یک خانه جدا می‌شود و پایانِ «پیوند» ناتمام نیست."""
+    from types import SimpleNamespace
+
+    from instai.agents import pipeline_roles
+    from instai.publishing import caption_lint, fa_register, hashtags
+
+    assert fa_register.to_written("می‌خواید تمرین رو بسازید؟ بهتون کمک می‌کنه.") == "می‌خواهید تمرین را بسازید؟ به شما کمک می‌کند."
+    for same in ("ستونِ بتون و باغِ زیتون رو به رشد است.", "ضد کنه", "https://a.ir #رو_به_رو"):
+        assert fa_register.to_written(same) == same
+    assert hashtags.parse(["آبپاش_#_ABAone_#آبیاری", "#سریال"]) == ["آبپاش", "ABAone", "آبیاری", "#سریال"]
+    body = "این قسمت دربارهٔ تصمیمی است که همه‌چیز را عوض می‌کند و هیچ‌کس نمی‌داند پشتِ در چه چیزی منتظرِ قهرمانِ داستان است. " * 2
+    codes = lambda s: {w["code"] for w in caption_lint.check(s)}
+    assert "truncated" not in codes(body + "ادامه: https://example.ir/x") and "truncated" in codes(body + "و همچنین")
+    result = SimpleNamespace(data={"posts": [{"id": "p1", "caption": "یه تصمیم سخت؛ قهرمان را چه می‌شود؟ در رو باز می‌کنه."}, {"id": "p2", "caption": "در رو باز کن!"}]})
+    pipeline_roles._one_register(result)
+    assert result.data["posts"][0]["caption"] == "یک تصمیم سخت؛ قهرمان را چه می‌شود؟ در را باز می‌کند."
+    assert result.data["posts"][1]["caption"] == "در رو باز کن!"
