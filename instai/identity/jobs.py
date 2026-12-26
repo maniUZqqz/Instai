@@ -16,6 +16,7 @@ from instai.core import settings_store
 from instai.jobs import describe
 from instai.jobs.registry import handler
 from instai.pages.models import Character, CharacterReference
+from instai.styles.modest import modest_negative, modest_people
 
 from . import service
 
@@ -96,7 +97,7 @@ def sheets(ctx):
         else:
             compute.require_workflow(wid)                 # the GPU PC is off / ComfyUI not up: the job WAITS and resumes by itself (never fails)
             spec = get_workflow(wid)
-            inputs = {"prompt": prompt, "negative_prompt": neg, "width": 1536, "height": 896, "seed": lock.seed or None, "steps": 28}
+            inputs = {"prompt": modest_people(prompt), "negative_prompt": modest_negative(neg), "width": 1536, "height": 896, "seed": lock.seed or None, "steps": 28}
             res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": wid, "timeout": 1800, "expected": spec.expected_seconds})
             try:
                 pics = res.of_kind(*hero.IMAGE_SUFFIX)

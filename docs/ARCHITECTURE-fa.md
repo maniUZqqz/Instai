@@ -263,3 +263,17 @@ InstAI **سرورِ اصلی ندارد**؛ روی رایانهٔ مالک اس�
 - `production/puppet.plan_motion` برای حرکتِ پایه، حرف زدن و ژست‌ها `motion_for()` را صدا می‌زند: جایگزینِ طبیعی اگر در دسترس باشد، وگرنه همان حرکتِ داخلی (رندر هرگز به شبکه وابسته نیست).
 - روشن کردن: `NM_MOTIONLIB_URL` و `NM_MOTIONLIB_KEY` در محیط (نمونه: `deploy/server/instai.env.example`). کدی از NMarketing وارد نمی‌شود؛ فقط قراردادِ HTTP.
 - مجوز: `motionlib.attributions()` مجوز و ذکرِ منبعِ حرکت‌های به‌کاررفته را برای تیتراژ می‌دهد.
+
+## هم‌ارزهای نسخهٔ ۴٫۴۹ ِ NMarketing (۰٫۳۵)
+
+هر اصلاحی که در یکی از دو محصول به کارِ دیگری می‌آید در هر دو هست. در این نسخه:
+
+- **قولِ عنوان** (`instai/agents/promise.py` ⇐ `promised_points`؛ مصرف: `agents/roles.py` در نقشِ فیلم‌نامه‌نویس، فیلدِ `points` در `agents/schemas.py`): اگر عنوان «سه عادت» قول بدهد، هر سه
+  باید با نام بیایند. جوابی که نیاورده فقط یک بار برمی‌گردد. همتای NM: `services/ai/promise.py`.
+- **پوششِ آدم‌ها** (`instai/styles/modest.py`؛ مصرف: `production/pipeline.py` و `identity/jobs.py`): آدمِ داخلِ تصویر همیشه لباسِ کامل دارد. خاموش‌کردن برای فروشِ خارجی: `INSTAI_MODEST_PEOPLE=0`.
+  همتای NM: `services/ai/modest.py`.
+- **سقفِ حجمِ موشن** (`remotion/render.mjs` ⇐ `bitrateCap`): به اندازهٔ قاب حساب می‌شود؛ `max_kbps` آن را عوض می‌کند و ۰ یعنی بی‌سقف. همتای NM: `motion/tools/render.mjs`.
+- **ارسالِ فایل در پس‌زمینه** (`instai/remote/agent.py` ⇐ `_send_later`، `SEND_LATER_MB`، `SEND_SLOTS`): وقتی فایلِ رایانهٔ دوم بزرگ است، ارسالش کارت را نگه نمی‌دارد.
+  برای همین `jobs/workers.py` هنگامِ پایانِ یک کار فقط `current_task`ِ همان کار را پاک می‌کند. همتای NM: `processing/agent.py` ⇐ `mark_delivering`.
+
+آزمون‌ها: `tests/test_parity_nm_449.py`. (وارد کردنِ `instai.remote.agent` حالتِ «رایانهٔ بی‌دیتابیس» را روشن می‌کند؛ آزمون باید همان لحظه پسش بگیرد.)

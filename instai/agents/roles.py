@@ -122,14 +122,22 @@ def reading_stats(script: dict, language: str, target_sec: int) -> dict:
 
 def scriptwriter(meta: dict, provider=None) -> AgentResult:
     """نقشِ فیلم‌نامه‌نویس: بلوک‌های روایت با قلاب و پایان؛ بازرسیِ زمان با `reading_stats`."""
+    from instai.agents.promise import promised_points
+
     target = int(meta.get("duration_sec") or 45)
     lang = (meta.get("language") or "fa")
     wps = 2.4 if lang.startswith("fa") else 2.6
+    ep_info = meta.get("episode")
+    promised = promised_points(" ".join(str(x) for x in ([ep_info.get(k) or "" for k in ("title", "premise", "topic", "logline", "hook")] if isinstance(ep_info, dict)
+                                                         else [ep_info or "", meta.get("premise") or ""])))
     system = _base_system("scriptwriter", meta) + (
         f"\nWrite ONE episode script of about {target} seconds of narration (about {int(target * wps)} words total at {wps} words/second). "
         "Start with a strong hook in the first block, keep sentences short and speakable, end with the episode's cliffhanger/CTA. "
         "'blocks' are consecutive spoken lines; 'speaker' is a character name or the narrator. Stay consistent with the continuity memory "
         "and the content rules. For explainers use only the given research claims; label contested ones; do not invent facts or sources.")
+    if promised:                       # «سه عادت» قول است: خودِ عادت‌ها گفته می‌شوند، نه فقط تعریف از صفحه
+        system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»), and list "
+                   f"exactly those {promised} items in 'points'.")
     user = "Episode context:\n" + _j({k: meta.get(k) for k in ("series_title", "premise", "branch_point", "alternative_timeline", "episode",
                                                                "characters", "content_rules", "memory", "claims", "duration_sec",
                                                                "previous_summaries", "bible", "channel", "beats") if meta.get(k) not in (None, "", [])})
@@ -142,8 +150,13 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
             errs.append(f"script is far too long ({st['word_count']} words, about {st['est_duration_sec']} s; target {target} s)")
         if st["est_duration_sec"] < target * 0.4:
             errs.append(f"script is far too short ({st['word_count']} words; target about {int(target * wps)})")
+        named = [p for p in d.get("points") or [] if str(p).strip()]
+        if promised and len(named) < promised and not asked["points"]:
+            asked["points"] = True             # one more try only: a small local model must not fail the whole episode for this
+            errs.append(f"the episode promises {promised} items but 'points' names {len(named)}: say each item in its own block and list all {promised} in 'points'")
         return errs
 
+    asked = {"points": False}
     res = call_json("script", schemas.SCRIPT, system=system, user=user, meta=meta, provider=provider, max_tokens=4000, semantic=semantic)
     res.data.setdefault("language", lang[:2])
     for i, b in enumerate(res.data["blocks"], 1):

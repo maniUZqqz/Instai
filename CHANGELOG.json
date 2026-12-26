@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.35.0",
+    "date": "2026-12-26",
+    "title": {"fa": "ویدیو به قولِ عنوان عمل می‌کند؛ فایل در پس‌زمینه ارسال می‌شود", "en": "The video keeps the promise of its title; files are sent in the background"},
+    "items": [
+      {"fa": "اگر عنوان «سه عادت» قول بدهد، هر سه عادت با نامشان در فیلم‌نامه می‌آید.", "en": "When the title promises three habits, the script names all three."},
+      {"fa": "آدم‌های داخلِ تصویر و ویدیوی ساخته‌شده همیشه لباسِ کامل دارند.", "en": "People in generated pictures and videos are always fully clothed."},
+      {"fa": "رایانهٔ دوم فایلِ آماده را در پس‌زمینه می‌فرستد و کارِ بعدی همان لحظه شروع می‌شود.", "en": "The second PC sends a finished file in the background, so its next task starts at once."},
+      {"fa": "حجمِ ویدیوی موشن سقف دارد؛ سبک‌های پُرنقش دیگر ده‌ها مگابایت نمی‌شوند.", "en": "Motion videos have a size limit; busy styles no longer grow to tens of megabytes."}
+    ]
+  },
+  {
     "version": "0.34.1",
     "date": "2026-12-26",
     "title": {"fa": "کاورِ تمیزتر: سایهٔ کارت و جای فهرست", "en": "Cleaner covers: card shadow and list position"},

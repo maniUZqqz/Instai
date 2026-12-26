@@ -74,6 +74,7 @@ SCRIPT = {
         "blocks": _arr({"type": "object", "required": ["speaker", "text"],
                         "properties": {"speaker": _s(), "text": _s(), "emotion": {"type": "string"}}}, minItems=3, maxItems=60),
         "cta": {"type": "string"},
+        "points": _arr({"type": "string"}),          # the items the title promises ("three habits"), by name; empty when it promises none
     },
 }
 

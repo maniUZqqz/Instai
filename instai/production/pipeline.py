@@ -35,6 +35,7 @@ from instai.render.placeholders import make_placeholder
 from instai.story import costs, services, states
 from instai.story.models import Episode, Shot
 from instai.styles import library as style_library
+from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
 from . import deliveryqc, hero
@@ -388,7 +389,8 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
             plate = shot.technique == "puppet_2d"      # the puppet is drawn on top: the keyframe is only the background
             prompt = ", ".join(x for x in (shot.image_prompt, style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
             neg = ", ".join(x for x in (shot.negative_prompt, style_negative(ep), PLATE_NEGATIVE if plate else "") if x)
-            base = {"prompt": prompt, "negative_prompt": neg, "width": w, "height": h, "seed": shot.seed, "steps": 12 if mode == PREVIEW else style_steps(ep)}
+            base = {"prompt": modest_people(prompt), "negative_prompt": modest_negative(neg), "width": w, "height": h, "seed": shot.seed,
+                    "steps": 12 if mode == PREVIEW else style_steps(ep)}
             use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {})
             use_wid = use_wid or wid
             spec = get_workflow(use_wid)
@@ -552,8 +554,8 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         try:
             v_pos, v_neg = style_video(ep)
             r = hero.make_clip(ctx, shot, ep, kf, next_keyframe(shot, ep) if shot.technique == "wan_flf" else None,
-                               prompt=", ".join(x for x in (shot.image_prompt or shot.description, v_pos) if x),
-                               seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=v_neg)
+                               prompt=modest_people(", ".join(x for x in (shot.image_prompt or shot.description, v_pos) if x)),
+                               seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=modest_negative(v_neg))
         except BaseException as e:
             ShotRender.objects.filter(pk=rec.pk).update(status="failed", error=str(e)[:500])
             raise
