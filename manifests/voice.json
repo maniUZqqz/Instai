@@ -50,7 +50,7 @@
    "kind": "file",
    "title": "Persian voice gyro (medium)",
    "urls": [
-    "{HF}/rhasspy/piper-voices/resolve/main/fa/fa_IR/gyro/medium/fa_IR-gyro-medium.onnx"
+    "{HF}/rhasspy/piper-voices/resolve/2f358b6a560e3a913ebf509b2f3344f20b367f94/fa/fa_IR/gyro/medium/fa_IR-gyro-medium.onnx"
    ],
    "dest": "{MODELS}\\piper\\fa_IR-gyro-medium.onnx",
    "size": 63122309,
@@ -62,7 +62,7 @@
    "kind": "file",
    "title": "Persian voice gyro config",
    "urls": [
-    "{HF}/rhasspy/piper-voices/resolve/main/fa/fa_IR/gyro/medium/fa_IR-gyro-medium.onnx.json"
+    "{HF}/rhasspy/piper-voices/resolve/2f358b6a560e3a913ebf509b2f3344f20b367f94/fa/fa_IR/gyro/medium/fa_IR-gyro-medium.onnx.json"
    ],
    "dest": "{MODELS}\\piper\\fa_IR-gyro-medium.onnx.json",
    "size": 7210,

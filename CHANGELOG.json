@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.36.1",
+    "date": "2026-12-26",
+    "title": {"fa": "متنِ دقیق‌تر برای درخواستِ بلند و خبرِ به‌دردبخورتر", "en": "Long requests are read in full, and the news is more useful"},
+    "items": [
+      {"fa": "درخواستِ بلند دیگر از اول بریده نمی‌شود؛ مدلِ متن همهٔ توضیحِ شما را می‌خواند.", "en": "The start of a long request is no longer cut off; the text model reads all of it."},
+      {"fa": "در ایدهٔ خبری، قیمتِ روز و خبرِ اداری وقتی خبرِ بهتری هست نمی‌آید و حوزهٔ کشاورزی یک منبعِ تازه دارد.", "en": "In news ideas, price lists and office news stay out when there is something better, and farming has one more source."}
+    ]
+  },
+  {
     "version": "0.36.0",
     "date": "2026-12-26",
     "title": {"fa": "ایده با خبرِ واقعی و با خودِ نکته‌ها", "en": "Ideas built on real news, with the points written out"},
