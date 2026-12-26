@@ -86,8 +86,8 @@ def vision_provider():
         raise ProviderError(f"Ollama is not reachable at {url}", code="ollama_down", fa=f"InstAI به Ollama وصل نشد ({url}). مطمئن شوید برنامهٔ Ollama روشن است.")
     model = vision_model(url)
     if not model:
-        raise ProviderError("no vision model is installed in Ollama", retryable=False, code="no_vision_model",
-                            fa="در Ollama مدل بینایی (مثلاً qwen3-vl) نصب نیست؛ از صفحهٔ «مدل‌ها» نصبش کنید. بازبینی با قاعده‌ها همیشه کار می‌کند.")
+        raise ProviderError("no vision model that fits this PC is installed in Ollama", retryable=False, code="no_vision_model",
+                            fa="در Ollama مدل بینایی‌ای که روی این رایانه جا شود (مثلاً qwen3-vl:8b) نصب نیست؛ از صفحهٔ «مدل‌ها» نصبش کنید. بازبینی با قاعده‌ها همیشه کار می‌کند.")
     return OllamaProvider(url, model)
 
 
