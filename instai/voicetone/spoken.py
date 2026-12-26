@@ -53,7 +53,7 @@ def spoken_text(text: str, language: str = "fa") -> str:
 # «۱۰مین») are left alone, spell_numbers turns them into «دوازدهم».
 _FA = "آ-يپچژکگی"      # Persian letters without the Arabic-Indic digits and the decimal / thousands marks that sit in between
 _DIGIT_THEN_WORD = re.compile(r"(\d)(?=[" + _FA + "])(?!(?:‌?ام(?:ین)?|م(?:ین)?)(?![" + _FA + "]))")
-_WORD_THEN_DIGIT = re.compile(r"(?<=[" + _FA + "]{2})(?=\d)")
+_WORD_THEN_DIGIT = re.compile(r"(?<=[" + _FA + r"]{2})(?=\d)")
 
 
 def split_glued_digits(text: str) -> str:

@@ -68,3 +68,45 @@ def test_a_model_that_would_freeze_the_pc_is_replaced(monkeypatch):
     assert _provider(monkeypatch, "qwen3:30b", sizes, ram=65536).effective_model() == "qwen3:30b"
     assert _provider(monkeypatch, "qwen3:30b", {"qwen3:30b": (19000, 30.5)}).effective_model() == "qwen3:30b"
     assert not ollama_fit.too_heavy(5000, 12288, 16384) and not ollama_fit.too_heavy(19000, None, 16384)
+
+
+def test_the_vision_model_really_sees_and_fits(monkeypatch):
+    """مدلِ بینایی از روی قابلیتِ واقعی انتخاب می‌شود نه نام؛ مدلی که رایانه را از کار می‌اندازد هرگز."""
+    from instai.providers import ollama_fit as fit
+
+    def row(name, size_mb, kind, card):
+        """یک ردیفِ `fetch_models`."""
+        return {"name": name, "size_mb": size_mb, "kind": kind, "fit": card, "est_gpu_pct": 100 if card == "gpu" else 40}
+
+    blind, seeing, big = row("gemma3:12b", 7000, "text", "gpu"), row("gemma3:12b-vision", 7900, "vision", "gpu"), row("qwen3-vl:30b", 19000, "vision", "cpu")
+    monkeypatch.setattr(fit, "sees", lambda url, name, timeout=5.0: name != "gemma3:12b")
+    assert fit.pick_vision("http://x", [big, blind, seeing], 12288, 16000) == "gemma3:12b-vision"
+    assert fit.pick_vision("http://x", [big, blind], 12288, 16000) == ""             # 19 GB on 16 GB of RAM would freeze the PC
+    assert fit.pick_vision("http://x", [big, blind], 12288, 64000) == "qwen3-vl:30b"
+    monkeypatch.setattr(fit, "sees", lambda url, name, timeout=5.0: None)             # an old Ollama does not say: the name decides
+    assert fit.pick_vision("http://x", [seeing], 12288, 16000) == "gemma3:12b-vision"
+
+
+def test_music_has_no_silent_tail(tmp_path):
+    """سکوتِ آخرِ موسیقی بریده می‌شود و طول همان است که خواسته شده بود."""
+    import subprocess
+    import wave
+
+    import pytest
+
+    from instai.core import runtime
+    from instai.production import mixing
+
+    exe = runtime.ffmpeg_info().get("ffmpeg")
+    if not exe:
+        pytest.skip("no ffmpeg")
+    f = tmp_path / "a.wav"
+    subprocess.run([exe, "-y", "-v", "error", "-f", "lavfi", "-i", "sine=440:d=12", "-af", "apad=pad_dur=4", str(f)], check=True)
+    assert mixing.trim_music(f, 10.0)
+    with wave.open(str(f)) as w:
+        assert abs(w.getnframes() / w.getframerate() - 10.0) < 0.1
+    assert [p.name for p in tmp_path.iterdir()] == ["a.wav"]
+    quiet = tmp_path / "q.wav"
+    subprocess.run([exe, "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "5", str(quiet)], check=True)
+    before = quiet.read_bytes()
+    assert not mixing.trim_music(quiet, 5.0) and quiet.read_bytes() == before

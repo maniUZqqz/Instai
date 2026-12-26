@@ -29,7 +29,9 @@
       },
       {"fa": "اگر وسطِ سپردنِ کار به کارتِ گرافیک خطایی پیش بیاید، کارت دیگر برای همیشه «مشغول» نمی‌ماند.", "en": "An error while handing a job to the graphics card no longer leaves the card marked busy for ever."},
       {"fa": "زمانی که کار منتظرِ خالی شدنِ کارتِ گرافیک است از مهلتِ آن کم نمی‌شود؛ پس نمونهٔ صدا بی آنکه اجرا شده باشد شکست نمی‌خورد.", "en": "Time spent waiting for a free graphics card no longer counts against a job's time limit."},
-      {"fa": "برچسبِ بالای تصویرِ شاخص در قالب‌های پهن دیگر بریده نمی‌شود.", "en": "The top label of a thumbnail is no longer cut off in wide formats."}
+      {"fa": "برچسبِ بالای تصویرِ شاخص در قالب‌های پهن دیگر بریده نمی‌شود.", "en": "The top label of a thumbnail is no longer cut off in wide formats."},
+      {"fa": "موسیقیِ زمینه دیگر چند ثانیهٔ آخرش سکوت نیست و درست به طولِ قسمت تمام می‌شود.", "en": "Background music no longer ends with seconds of silence and fits the length of the episode."},
+      {"fa": "برای نگاه کردن به عکس، مدلی انتخاب می‌شود که واقعاً عکس می‌بیند و روی کارتِ گرافیک جا می‌شود.", "en": "For looking at pictures, a model is chosen that really sees them and fits the graphics card."}
     ]
   },
   {

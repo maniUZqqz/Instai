@@ -6,8 +6,10 @@ timeline positions for the FFmpeg mix (ducking under dialogue, fades, gains). Th
 from __future__ import annotations
 
 import shutil
+import subprocess
 import tempfile
 import time
+import wave
 from pathlib import Path
 
 from django.conf import settings
@@ -22,6 +24,8 @@ from .models import MixTrack, PageProductionConfig
 MOOD_PROMPTS = {"calm": "calm soft ambient piano and pads", "epic": "epic cinematic orchestral build, drums", "tense": "tense dark suspense underscore",
                 "happy": "light happy upbeat acoustic, ukulele and claps", "sad": "melancholic slow piano and strings", "mystery": "mysterious airy pads, subtle plucks"}
 SFX_MAX = 30.0
+#: موسیقی این‌قدر ثانیه بلندتر خواسته می‌شود، چون مدل چند ثانیهٔ آخر را سکوت می‌گذارد (قطعهٔ ۲۰ ثانیه‌ای ۴ ثانیه سکوت داشت) و در حلقه، میانِ قسمت سکوت می‌افتاد
+MUSIC_SPARE = 6.0
 
 
 def music_prompt(page) -> str:
@@ -56,6 +60,40 @@ def plan(ep) -> list[MixTrack]:
     return out
 
 
+def trim_music(path: Path, want: float) -> bool:
+    """سکوتِ آخرِ موسیقی را می‌بُرد و آن را درست به طولِ `want` ثانیه با محوِ نرمِ ۱٫۵ ثانیه‌ای می‌رساند؛ هر شکستی ⇐ همان فایل. (از NMarketing: services/audio/studio.py)
+
+    Cut the silent tail ACE-Step leaves and fade out at the asked length, in place. False = the file was left as it is."""
+    from instai.core import runtime
+
+    exe = runtime.ffmpeg_info().get("ffmpeg") or ""
+    cut, out = path.with_suffix(".cut.wav"), path.with_suffix(".fit.wav")
+
+    def run(src: Path, chain: str, dst: Path) -> bool:
+        """یک بار ffmpeg با زنجیرهٔ فیلتر. True اگر فایلِ خروجی ساخته شد."""
+        done = subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-i", str(src), "-af", chain, str(dst)], capture_output=True, timeout=300,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return done.returncode == 0 and dst.is_file()
+
+    try:
+        if not exe or not run(path, "areverse,silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.15,areverse", cut):
+            return False
+        with wave.open(str(cut)) as w:
+            have = w.getnframes() / float(w.getframerate() or 1)
+        if have < 3:
+            return False
+        length = min(have, want)
+        if not run(cut, f"atrim=0:{length:.3f},afade=t=out:st={max(0.0, length - 1.5):.3f}:d=1.5", out):
+            return False
+        out.replace(path)
+        return True
+    except (OSError, wave.Error, EOFError, subprocess.SubprocessError):
+        return False
+    finally:
+        cut.unlink(missing_ok=True)
+        out.unlink(missing_ok=True)
+
+
 def generate(ctx, track: MixTrack) -> dict:
     """صدای یک ترک را روی بهترین دستگاهِ آزاد می‌سازد و ثبت می‌کند.
 
@@ -83,6 +121,8 @@ def generate(ctx, track: MixTrack) -> dict:
             r = get_generator("music" if track.kind == "music" else "sfx").generate(payload["prompt"], seconds, tmp, seed=payload["seed"])
             engine, licence, device = r.engine, r.licence, "local"
         else:
+            if track.kind == "music":
+                payload["seconds"] = seconds + MUSIC_SPARE
             res = compute.run_task(ctx, kind, payload)
             try:
                 f = res.file("music.wav" if track.kind == "music" else "sfx.wav")
@@ -90,6 +130,8 @@ def generate(ctx, track: MixTrack) -> dict:
                     raise ProviderError("the audio task returned no file", retryable=True)
                 tmp = Path(tempfile.mkdtemp(prefix="mix-", dir=settings.MEDIA_ROOT)) / "a.wav"
                 shutil.move(str(f), tmp)
+                if track.kind == "music":
+                    trim_music(tmp, seconds)
             finally:
                 res.cleanup()
             engine, licence, device = res.result.get("engine", ""), res.result.get("licence", ""), res.device

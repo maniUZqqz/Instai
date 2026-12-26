@@ -121,6 +121,32 @@ def fetch_models(base_url: str, ctx: int, vram_mb: float | None, timeout: float 
     return out
 
 
+def sees(base_url: str, name: str, timeout: float = 5.0) -> bool | None:
+    """آیا این مدلِ نصب‌شده واقعاً عکس می‌بیند؟ از `/api/show` پرسیده می‌شود (None = Ollama نگفت).
+
+    Does this installed model really read pictures? The name is not proof: a gemma3:12b imported from a text-only file answers every picture with HTTP 500."""
+    try:
+        r = requests.post(base_url.rstrip("/") + "/api/show", json={"model": name}, timeout=timeout)
+        r.raise_for_status()
+        caps = r.json().get("capabilities")
+    except Exception:  # noqa: BLE001
+        return None
+    return "vision" in caps if isinstance(caps, list) else None
+
+
+def pick_vision(base_url: str, models: list[dict], vram_mb: float | None, ram_mb: float | None) -> str:
+    """نامِ بهترین مدلِ بینایی برای این رایانه یا "": اول مدلی که کامل روی کارت جا می‌شود، بعد بزرگ‌ترها؛ مدلی که رایانه را از کار می‌اندازد هرگز.
+
+    The best model for pictures on this PC, or "": one that fits the card first (20 s per look instead of 4 min for a 30B), never one that is too heavy.
+    `models`: the rows of `fetch_models`."""
+    named = [m for m in models if m["kind"] == "vision" or m["name"].lower().startswith(("gemma3:", "gemma4:", "qwen3.5"))]
+    named = [m for m in named if not too_heavy(m["size_mb"], vram_mb, ram_mb)]
+    for m in sorted(named, key=lambda m: (m["fit"] != "gpu", -(m["est_gpu_pct"] or 0), -(m["size_mb"] or 0), m["name"])):
+        if sees(base_url, m["name"]) is not False:
+            return m["name"]
+    return ""
+
+
 def pick_default(models: list[dict], vram_mb: float | None) -> dict | None:
     """مدلی که وقتی مالک چیزی انتخاب نکرده InstAI به کار می‌برد.
 
