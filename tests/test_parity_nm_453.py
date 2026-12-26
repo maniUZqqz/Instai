@@ -72,3 +72,12 @@ def test_a_bare_belly_is_not_described_to_the_image_model():
     out = modest_people("A woman running on a track, torso and legs visible, dawn light")
     assert "visible" not in out and "dawn light" in out and "fully clothed" in out
     assert "bare midriff" in modest_negative("blurry")
+
+
+def test_a_model_number_is_not_a_person():
+    """"model CUDU23" is a product code and "female thread" a pipe end; neither gets a t-shirt (NM picture 55). / کدِ کالا و سرِ نر و مادهٔ لوله آدم نیستند."""
+    from instai.styles.modest import modest_people
+
+    for text in ("A sprinkler, model CUDU23, on a table", "A valve with a female threaded outlet and a male thread"):
+        assert modest_people(text) == text
+    assert "fully clothed" in modest_people("A model in a park")
