@@ -792,15 +792,29 @@ def test_without_ollama_the_critique_waits_and_without_a_vision_model_it_says_so
         critique.vision_provider()
     assert e.value.code == "ollama_down", "no cloud fallback in InstAI: Ollama off is a WAIT"
     monkeypatch.setattr(ollama.OllamaProvider, "health", lambda self: {"ok": True, "detail": "", "models": ["qwen3:8b"]})
-    monkeypatch.setattr(ollama.OllamaProvider, "list_models", lambda self: ["qwen3:8b", "qwq:32b"])
+    from instai.core import hardware
+    from instai.providers import ollama_fit
+
+    def installed(*names):
+        """مدل‌های نصب‌شدهٔ ساختگی: همان ردیف‌هایی که Ollama می‌دهد (نام، اندازه، نوع)."""
+        rows = [{"name": n, "size_mb": mb, "kind": "vision" if "-vl" in n else "text", "fit": "cpu", "est_gpu_pct": 40} for n, mb in names]
+        monkeypatch.setattr(ollama_fit, "fetch_models", lambda *a, **k: rows)
+    monkeypatch.setattr(ollama_fit, "sees", lambda url, name, timeout=5.0: "-vl" in name)
+    monkeypatch.setattr(ollama.OllamaProvider, "_vram_mb", lambda self: 12288)
+    monkeypatch.setattr(hardware, "ram_info", lambda: {"total_mb": 64000})
+    installed(("qwen3:8b", 5000), ("qwq:32b", 19000))
     with pytest.raises(ProviderError) as e2:
         critique.vision_provider()
     assert e2.value.code == "no_vision_model" and not e2.value.retryable
     state = critique.run(plan, measure=make_measure_fake(plan.spec))
     assert state["state"] == "unavailable" and "qwen3-vl" in state["message_en"] and state["message"]
-    monkeypatch.setattr(ollama.OllamaProvider, "list_models", lambda self: ["qwen3:8b", "qwen3-vl:30b"])
+    installed(("qwen3:8b", 5000), ("qwen3-vl:30b", 19000))
     prov = critique.vision_provider()
     assert prov.model == "qwen3-vl:30b", "the owner's own vision model is used, never a download"
+    monkeypatch.setattr(hardware, "ram_info", lambda: {"total_mb": 16000})
+    with pytest.raises(ProviderError) as e3:
+        critique.vision_provider()
+    assert e3.value.code == "no_vision_model" and "جا شود" in e3.value.fa, "a 30B on 16 GB of RAM would freeze the PC: say that a smaller one is needed"
 
 
 # ------------------------------------------------------------------ the API
