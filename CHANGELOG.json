@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.36.0",
+    "date": "2026-12-26",
+    "title": {"fa": "ایده با خبرِ واقعی و با خودِ نکته‌ها", "en": "Ideas built on real news, with the points written out"},
+    "items": [
+      {"fa": "در کادرِ راهنما بنویسید «خبرِ ورزشی» یا «خبرِ فناوری»؛ ایده از تیترهای همان روزِ خبرگزاری‌ها ساخته می‌شود و منبعش زیرِ ایده می‌آید.", "en": "Write «sports news» or «tech news» in the guidance box: ideas are built on that day's agency headlines, with the source."},
+      {"fa": "هر ایدهٔ آموزشی سه نکتهٔ آمادهٔ گفتن دارد، نه فقط یک توضیحِ کلی.", "en": "Every explainer idea carries three points ready to be said, not only a general line."},
+      {"fa": "ایده‌های تازه کمتر شبیهِ عنوان‌های قبلیِ بانک می‌شوند.", "en": "New ideas copy the bank's old titles less often."},
+      {"fa": "در ویدیوی موشن حاشیهٔ کارت‌ها یکدست است، واژهٔ بلند از کادر بیرون نمی‌زند و نشانیِ سایت و نامِ برند تمام‌بزرگ نمی‌شود.", "en": "In motion videos cards keep even margins, a long word stays inside the frame, and web addresses and brand names keep their own letters."},
+      {"fa": "ورزشکارِ داخلِ تصویر حتی با وصفِ عضله و عرق هم لباسِ ورزشی دارد.", "en": "An athlete in a picture wears sports clothes even when the text describes muscles and sweat."}
+    ]
+  },
+  {
     "version": "0.35.0",
     "date": "2026-12-26",
     "title": {"fa": "ویدیو به قولِ عنوان عمل می‌کند؛ فایل در پس‌زمینه ارسال می‌شود", "en": "The video keeps the promise of its title; files are sent in the background"},

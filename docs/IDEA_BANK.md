@@ -42,3 +42,9 @@ Job `ideas.generate` (Ollama on the GPU PC, or the chosen text provider; waits b
 steered by the starred ideas of that category and told every existing title so it does not repeat them (`agent.idea_generator`, one validated
 `call_json`; a deterministic fake keeps tests and demo mode working). New ideas are saved as "mine" (`origin = generated`), duplicates are skipped.
 `tests/test_gpu_smoke.py` has a real-Ollama check (`pytest -m gpu`).
+
+### خبرِ واقعی و خودِ نکته‌ها (۰٫۳۶٫۰)
+- اگر در کادرِ راهنما «خبر» خواسته شود (`news.wants_news`)، `agent.idea_generator` تیترهای همان روزِ ایسنا، مهر، ایرنا، ورزش سه و زومیت را می‌گیرد و مدل فقط از همان‌ها می‌نویسد. ایده‌ای که شمارهٔ خبر ندارد یا
+  از خبرش حرف نمی‌زند رد می‌شود (`semantic`)؛ منبع و روز به توضیح می‌چسبد. فید در دسترس نبود ⇒ ایده‌سازیِ همیشگی.
+- ایدهٔ آموزشی سه جملهٔ آماده دارد (`points_fa`، `points_en`) که با «•» زیرِ توضیح می‌آید؛ شعار، برچسب و جملهٔ بی‌فعل پذیرفته نیست (`points_of`).
+- فقط ۱۶ عنوانِ آخر به مدل گفته می‌شود؛ با فهرستِ بلند همان‌ها را رونویسی می‌کرد. تکراری را کد می‌اندازد.

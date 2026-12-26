@@ -1,0 +1,256 @@
+"""خبرِ واقعیِ همان روز برای محتوای خبری: تیتر، خلاصه، تاریخ و نشانی از فیدِ رسمیِ خبرگزاری‌ها.
+
+مسئله (۱۴۰۵/۱۰/۰۵، «خبرِ ورزشی» برای چغر): مدلِ متن خبر ندارد؛ یا خبر می‌ساخت یا «قالبِ خبریِ» خالی تحویل می‌داد. هیچ‌کدام قابلِ انتشار نیست.
+راه: وقتی موضوع خبری است (`wants_news`) تازه‌ترین تیترهای همان حوزه از فیدِ عمومیِ خبرگزاری‌ها گرفته می‌شود (`latest`) و مدل فقط اجازه دارد از
+همان‌ها بنویسد (`block`). نامِ منبع و نشانیِ خبر همراهِ خروجی می‌ماند تا صاحبِ فروشگاه پیش از انتشار بازش کند.
+
+- فیدها برای خوانده‌شدن منتشر می‌شوند (RSS)؛ چیزی از صفحهٔ خبر کپی نمی‌کنیم، فقط تیتر و خلاصهٔ خودِ فید با نامِ منبع.
+- خبرِ سیاسی، جنگ، مرگ و حادثه کنار گذاشته می‌شود: کسب‌وکار روی آن محتوا نمی‌سازد (`_SENSITIVE`).
+- حوزهٔ تازه؟ یک ردیف به `TOPICS` بیفزایید: نامِ فارسی، واژه‌های نشانه، و فیدها.
+
+استفاده در NM: `apps.ideabank.generator` (ایده بساز)، `apps.motion.ai` (موشن)، `apps.content.tasks` (کپشن و فیلم‌نامه). آزمون‌ها: `services.tests_news`.
+همین فایل بی هیچ تغییری در InstAI هم هست (`instai/ideabank/news.py`)؛ برای همین به جنگو وابسته نیست. اصلاحِ یکی را در دیگری هم کپی کنید.
+"""
+from __future__ import annotations
+
+import datetime as _dt
+import html
+import logging
+import re
+import time
+from concurrent.futures import ThreadPoolExecutor
+from email.utils import parsedate_to_datetime
+from xml.etree import ElementTree
+
+import requests
+
+logger = logging.getLogger(__name__)
+
+HEADERS = {"User-Agent": "Mozilla/5.0 (compatible; RSS reader)"}
+TIMEOUT = 8
+MAX_BYTES = 1_500_000
+CACHE_S = 20 * 60
+#: خبرِ کهنه‌تر از این «خبرِ روز» نیست
+MAX_AGE_H = 72
+
+_ISNA, _MEHR = "https://www.isna.ir/rss/tp/%d", "https://www.mehrnews.com/rss/tp/%d"
+#: فیدی که از حوزه بزرگ‌تر است: فقط ردیفی که خودش واژهٔ حوزه را دارد پذیرفته می‌شود
+ONLY = "#match"
+#: حوزه ⇐ (نامِ فارسی، واژه‌های نشانه، ((منبع، نشانیِ فید)، …)). ترتیبِ فیدها = ترتیبِ اهمیت.
+TOPICS: dict[str, tuple[str, str, tuple[tuple[str, str], ...]]] = {
+    "fitness": ("تمرین و تناسبِ اندام", r"بدن ?ساز|فیتنس|باشگاه|تمرین|تناسب اندام|مربی|ورزشکار|پرورش اندام|عضله|یوگا|پیلاتس",
+                (("ایسنا", _ISNA % 131), ("مهر", _MEHR % 58), ("ایسنا", _ISNA % 134), ("مهر", _MEHR % 113), ("مهر", _MEHR % 552))),
+    "sport": ("ورزش", r"ورزش|فوتبال|والیبال|کشتی|لیگ|تیم ملی|المپیک|بسکتبال|فوتسال",
+              (("ایسنا", _ISNA % 24), ("مهر", _MEHR % 9), ("ایرنا", "https://www.irna.ir/rss/tp/14"), ("ورزش سه", "https://www.varzesh3.com/rss/all"))),
+    "agriculture": ("کشاورزی و آب", r"کشاورز|آبیاری|باغ|زراع|آب ?پاش|گلخانه|(?<!\w)دام(?!\w)|دامدار|مزرعه|مزارع|کم ?آبی|(?<!\w)خاک(?!\w)|محصولات زراعی|گندم|ذرت|محصول باغی",
+                    (("مهر", _MEHR % 520), ("مهر", _MEHR % 46 + ONLY), ("ایسنا", _ISNA % 62 + ONLY), ("ایسنا", _ISNA % 34 + ONLY))),
+    "health": ("سلامت و تغذیه", r"سلامت|تغذیه|رژیم|بهداشت|پوست|دارو|پزشک|مکمل|درمان|دندان",
+               (("مهر", _MEHR % 552), ("مهر", _MEHR % 36), ("ایسنا", _ISNA % 50))),
+    "tech": ("فناوری", r"فناوری|هوش مصنوعی|نرم ?افزار|موبایل|گوشی|لپ ?تاپ|اپلیکیشن|دیجیتال|استارتاپ|کامپیوتر",
+             (("زومیت", "https://www.zoomit.ir/feed/"), ("مهر", _MEHR % 175), ("ایسنا", _ISNA % 535))),
+    "economy": ("بازار و صنعت", r"بازار|صنعت|تولید|صادرات|واردات|قیمت|اقتصاد|تجارت|کارخانه|خودرو|مسکن|ساختمان",
+                (("ایسنا", _ISNA % 74), ("مهر", _MEHR % 48), ("مهر", _MEHR % 772))),
+    "culture": ("فرهنگ و سفر", r"کتاب|فیلم|سینما|موسیقی|هنر|گردشگری|سفر|صنایع دستی|فرهنگ",
+                (("ایسنا", _ISNA % 110), ("ایسنا", _ISNA % 95), ("مهر", _MEHR % 37))),
+    "family": ("خانواده و سبکِ زندگی", r"کودک|خانواده|مادر|نوزاد|سبک زندگی|مدرسه|دانش ?آموز",
+               (("ایسنا", _ISNA % 53), ("ایسنا", _ISNA % 550), ("مهر", _MEHR % 65))),
+}
+
+#: خبری که یک کسب‌وکار نباید رویش محتوا بسازد
+_SENSITIVE = re.compile(
+    r"درگذشت|درگذشته|جان ?باخت|کشته|شهید|شهادت|رهبر|انقلاب|جنگ|حمله|موشک|ترور|قتل|تجاوز|خودکشی|اعدام|زندان|بازداشت|دستگیر|تحریم|"
+    r"تصادف|واژگون|آتش ?سوزی|انفجار|سقوط|زلزله|سیل|مصدوم|مسموم|رئیس ?جمهور|وزیر خارجه|مجلس|نماینده|نظامی|سپاه(?!ان)|ارتش|اسرائیل|رژیم صهیونی|"
+    r"آمریکا|غزه|فلسطین|حجاب|اعتراض|اعتصاب|شکنجه|دادگاه|شکایت|محروم|دوپینگ|رشوه|فساد|قاچاق|احتکار|گرانی|گران ?فروش|تورم|بورس|سهام|سهام ?دار|رمز ?ارز|بیت ?کوین|قیمت دلار|نرخ ارز|کلاه ?برداری|بدهی|اخراج|تعطیلی|ورشکست|بحران|بازیکن خارجی فراری")
+#: خبرِ اداری و نقل‌وانتقال: برای خوانندهٔ یک صفحهٔ کسب‌وکار درسی ندارد (دورِ اولِ چغر، از «تصویبِ برنامهٔ IBSA» ایده ساخت) ⇐ فقط اگر چیزِ بهتری نباشد
+_DULL = re.compile(
+    r"انتصاب|منصوب|مجمع|هیات|هیئت|دبیر ?کل|دبیر فدراسیون|بودجه|تفاهم ?نامه|جلسه|نشست|دیدار با|بازدید|مشاور|سرپرست|رئیس فدراسیون|رییس|رئیس|معاون|مدیر ?کل|مدیرعامل|"
+    r"قرارداد|نقل و انتقال|جذب|تمدید|دستیار|شایعه|جدایی|لایحه|آیین ?نامه|تصویب|عکس\)|\(عکس|فیلم\)|\(فیلم|ویدئو|زمان پخش|برنامه مسابقات|پخش زنده|بلیت")
+#: خبری که از آن درسِ عملی درمی‌آید: نتیجه، رکورد، پژوهش، روش
+_USEFUL = re.compile(
+    r"قهرمان|رکورد|مدال|طلا|پیروز|شکست ناپذیر|برترین|آماده ?سازی|آمادگی|تمرین|تغذیه|پژوهش|تحقیق|مطالعه|محققان|پژوهشگر|نشان می ?دهد|روش|راه ?کار|راهکار|نکته|فواید|"
+    r"کاهش|افزایش|پیشگیری|توصیه|متخصص|هشدار|آموزش|بهره ?وری|صرفه ?جویی|عادت|خواب|پیاده ?روی|عملکرد")
+_WORD = re.compile(r"[\w]{3,}")
+_STOP = set("برای های این آن که است می شود کند شد یک دو سه روز خبر اخبار خبری درس نکته قالب تیتر محتوا پست ریلز ایده فروشگاه".split())
+#: واژه‌هایی که در هر تیترِ ورزشی و هر ایده هست و «ربط» را ثابت نمی‌کند
+_COMMON = set("ورزش ورزشی ورزشکار ورزشکاران باشگاه تمرین برنامه جدید ایران ایرانی تیم سال امروز دیگر همه شده کرده کردن شدن دارد است بود خواهد باید".split())
+_NEWS = re.compile(r"(?<!\w)(?:خبر|خبرها|خبرهای|اخبار|خبری|تیتر روز|news)(?!\w)", re.IGNORECASE)
+_NOT_NEWS = re.compile(r"خبر(?:های)? (?:ساختگی|دروغ|جعلی)[^.؛;\n]*", re.IGNORECASE)
+
+
+def plain(text) -> str:
+    """متنِ یکدست برای مقایسه: بی‌اعراب، نیم‌فاصله ⇒ فاصله، ی/ک فارسی. ورودی/خروجی: str."""
+    t = re.sub(r"[\u064B-\u0652\u0670]", "", str(text or "")).replace("\u200c", " ").replace("ي", "ی").replace("ك", "ک")
+    return re.sub(r"\s+", " ", t).strip()
+
+
+def wants_news(*texts) -> bool:
+    """آیا کاربر محتوای خبری خواسته («خبرِ ورزشیِ روز»)؟ «خبرِ ساختگی ننویس» به‌تنهایی خواستنِ خبر نیست.
+    ایده‌ای که خبرش را همراه دارد («(خبر: ایسنا، ۵ دی)») هم خبرِ تازه نمی‌خواهد؛ وگرنه کپشن از خبرِ دیگری می‌نوشت."""
+    if any("(خبر:" in str(t or "") for t in texts):
+        return False
+    return bool(_NEWS.search(_NOT_NEWS.sub(" ", plain(" ".join(str(t or "") for t in texts)))))
+
+
+def words_of(text) -> set[str]:
+    """واژه‌های معنادارِ متن برای سنجشِ ربط (بی واژه‌های عمومی). ورودی: str؛ خروجی: مجموعه."""
+    return {w for w in _WORD.findall(plain(text)) if len(w) > 3} - _STOP - _COMMON
+
+
+def related(text: str, row: dict) -> bool:
+    """آیا متن واقعاً از همین خبر می‌گوید؟ دست‌کم دو واژهٔ معنادارِ تیترِ خبر (یا یکی، وقتی تیتر کوتاه است) باید در متن باشد.
+    مدل گاهی شمارهٔ یک خبر را زیرِ ایده‌ای می‌گذاشت که ربطی به آن نداشت؛ منبعِ بی‌ربط از بی‌منبعی بدتر است."""
+    title = words_of(row.get("title"))
+    here = plain(text)
+    hits = {w for w in title if w in here}
+    return len(hits) >= (2 if len(title) >= 4 else 1)
+
+
+def headline(row: dict) -> str:
+    """یک تیترِ کوتاه و کامل از تیترِ فید («روتیتر/ تیترِ اصلی» ⇒ تکهٔ گویاتر). ورودی: ردیفِ خبر؛ خروجی: str."""
+    parts = [re.sub(r"\((?:عکس|فیلم|ویدئو|ویدیو)\)|\+ ?(?:عکس|فیلم|ویدئو)", "", p).strip(" -–|") for p in re.split(r"[/|]", str(row.get("title") or ""))]
+    good = [p for p in parts if len(p.split()) >= 4] or [str(row.get("title") or "")]
+    return max(good, key=lambda p: (bool(_USEFUL.search(plain(p))), len(p) <= 90, len(p)))[:140]
+
+
+def topics_of(text: str) -> list[str]:
+    """حوزه‌های خبریِ متن، از پرنشانه‌ترین. ورودی: موضوع + معرفیِ فروشگاه؛ خروجی: کلیدهای TOPICS (حداکثر ۲)."""
+    t = plain(text)
+    hits = {k: len(set(re.findall(rx, t))) for k, (_fa, rx, _f) in TOPICS.items()}
+    return [k for k in sorted(hits, key=lambda k: -hits[k]) if hits[k]][:2]
+
+
+def _when(raw: str) -> _dt.datetime | None:
+    """زمانِ خبر (RFC 822 یا ISO؛ بی‌منطقه = UTC). ناخوانا ⇒ None."""
+    raw = (raw or "").strip()
+    for read in (parsedate_to_datetime, lambda s: _dt.datetime.fromisoformat(s.replace("Z", "+00:00"))):
+        try:
+            when = read(raw)
+        except (TypeError, ValueError, IndexError):
+            continue
+        if when is not None:
+            return when if when.tzinfo else when.replace(tzinfo=_dt.timezone.utc)
+    return None
+
+
+def _strip(text: str) -> str:
+    """متنِ ساده از HTML ِ فید. ورودی/خروجی: str."""
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(text or "")))).strip()
+
+
+def parse(content: bytes, publisher: str) -> list[dict]:
+    """ردیف‌های یک فید. ورودی: XML، نامِ منبع؛ خروجی: [{title, summary, url, publisher, published(ISO), section}]."""
+    out = []
+    for item in ElementTree.fromstring(content).iter("item"):
+        when = _when(item.findtext("pubDate") or "")
+        title, url = _strip(item.findtext("title")), (item.findtext("link") or "").strip()
+        if not title or when is None or not url.startswith("http"):
+            continue
+        out.append({"title": title[:180], "summary": _strip(item.findtext("description"))[:260], "url": url, "publisher": publisher,
+                    "published": when.isoformat(), "section": _strip(item.findtext("category"))[:80]})
+    return out
+
+
+#: نشانیِ فید ⇐ (اعتبار تا، ردیف‌ها)؛ حافظهٔ همین پروسه
+_KEPT: dict[str, tuple[float, list[dict]]] = {}
+
+
+def _fetch(feed: tuple[str, str]) -> list[dict]:
+    """یک فید با حافظهٔ ۲۰دقیقه‌ای. خطا ⇒ فهرستِ خالی (خبر نبودن نباید ایده‌سازی را بیندازد)."""
+    publisher, url = feed[0], feed[1].split("#")[0]
+    until, rows = _KEPT.get(url, (0.0, []))
+    if time.monotonic() < until:
+        return rows
+    try:
+        with requests.get(url, headers=HEADERS, timeout=TIMEOUT, stream=True) as r:
+            r.raise_for_status()
+            rows = parse(r.raw.read(MAX_BYTES, decode_content=True), publisher)
+        _KEPT[url] = (time.monotonic() + CACHE_S, rows)
+        return rows
+    except Exception as exc:  # noqa: BLE001 — شبکه یا فیدِ خراب
+        logger.info("news: %s failed (%s)", url, exc)
+        _KEPT[url] = (time.monotonic() + 120, [])
+        return []
+
+
+def latest(topic: str, about: str = "", *, limit: int = 8, now: _dt.datetime | None = None, fetch=None) -> list[dict]:
+    """تازه‌ترین خبرهای قابلِ‌استفادهٔ حوزهٔ موضوع. ورودی: موضوع، معرفیِ فروشگاه (وقتی موضوع حوزه ندارد)؛ خروجی: ردیف‌ها با age_h، بهترین اول."""
+    keys = topics_of(topic) or topics_of(about)
+    if not keys:
+        return []
+    now = now or _dt.datetime.now(_dt.timezone.utc)
+    feeds = [(rank, f, TOPICS[key][1]) for rank, key in enumerate(keys) for f in TOPICS[key][2]]
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        got = list(pool.map(fetch or _fetch, [f for _r, f, _w in feeds]))
+    want = set(_WORD.findall(plain(topic))) - _STOP
+    rows, seen = [], set()
+    for (rank, feed, words), items in zip(feeds, got):
+        for x in items:
+            text = plain(f"{x['title']} {x['summary']}")
+            age = (now - _dt.datetime.fromisoformat(x["published"])).total_seconds() / 3600
+            k = plain(x["title"])
+            if k in seen or not -3 <= age <= MAX_AGE_H or _SENSITIVE.search(text) or len(k.split()) < 4:
+                continue
+            on_topic = bool(re.search(words, text))
+            if feed[1].endswith(ONLY) and not on_topic:
+                continue
+            seen.add(k)
+            hit = len(want & set(_WORD.findall(text)))
+            rows.append({**x, "age_h": round(max(age, 0), 1), "_s": hit * 2 + on_topic * 2 - rank * 2 - age / 24 + worth(text)})
+    rows.sort(key=lambda x: -x["_s"])
+    out, per = [], {}
+    for x in rows:                                         # بیش از نیمی از فهرست از یک منبع نباشد
+        if per.get(x["publisher"], 0) >= max(2, limit // 2 + 1):
+            continue
+        per[x["publisher"]] = per.get(x["publisher"], 0) + 1
+        x.pop("_s")
+        out.append(x)
+        if len(out) >= limit:
+            break
+    return out
+
+
+def worth(text: str) -> float:
+    """ارزشِ خبر برای محتوای یک کسب‌وکار: نتیجه و پژوهش و روش بالا، خبرِ اداری و نقل‌وانتقال پایین. ورودی: متنِ خبر؛ خروجی: امتیاز."""
+    t = plain(text)
+    return min(2, len(set(_USEFUL.findall(t)))) * 1.5 - (5 if _DULL.search(t) else 0)
+
+
+MONTHS_FA = ("فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند")
+
+
+def day_fa(published: str) -> str:
+    """روزِ خبر به شمسی و وقتِ تهران: «۵ دی». ناخوانا ⇒ ''."""
+    when = _when(published)
+    if when is None:
+        return ""
+    d = (when + _dt.timedelta(hours=3, minutes=30)).date()                     # ایران ساعتِ تابستانی ندارد
+    # نوروز ۲۱ مارس است، جز سال‌های بخش‌پذیر بر ۴ و، از ۲۰۲۹، سالِ پس از آن‌ها (۲۰ مارس)؛ تا ۲۰۶۱ درست است (آزمون: برابر با fa_datetime)
+    start = lambda y: _dt.date(y, 3, 20 if y % 4 == 0 or (y % 4 == 1 and y >= 2029) else 21)      # noqa: E731
+    year = d.year if d >= start(d.year) else d.year - 1
+    n = (d - start(year)).days
+    month, day = (n // 31, n % 31) if n < 186 else (6 + (n - 186) // 30, (n - 186) % 30)
+    return f"{str(day + 1).translate(str.maketrans('0123456789', '۰۱۲۳۴۵۶۷۸۹'))} {MONTHS_FA[min(month, 11)]}"
+
+
+def credit(row: dict) -> str:
+    """نامِ منبع و روز برای زیرِ محتوا: «ایسنا، ۵ دی»."""
+    return "، ".join(x for x in (row.get("publisher"), day_fa(row.get("published") or "")) if x)
+
+
+def block(rows: list[dict]) -> str:
+    """بخشِ خبرهای واقعی در پرامپت. ورودی: خروجیِ latest؛ خروجی: متن (خالی اگر خبری نیست)."""
+    if not rows:
+        return ""
+    lines = [f"[{i}] «{x['title']}»" + (f" — {x['summary']}" if x["summary"] and plain(x["summary"]) != plain(x["title"]) else "") + f" ({credit(x)})"
+             for i, x in enumerate(rows, 1)]
+    return ("REAL NEWS of the last days, from Persian news agencies. This is the ONLY news you may use; copy names and numbers exactly and add no fact:\n"
+            + "\n".join(lines) + "\n")
+
+
+def brief(objective: str, about: str = "", *, find=None) -> str:
+    """هدفِ کپشن یا فیلم‌نامه با خبرهای واقعی (فقط اگر خبری خواسته شده). ورودی: هدف، معرفیِ فروشگاه؛ خروجی: متن برای پرامپت."""
+    rows = (find or latest)(objective, about, limit=6) if wants_news(objective) else []
+    if not rows:
+        return objective
+    return (f"{objective}\n{block(rows)}Choose the ONE item that suits this audience best, say what happened only from that item, name its source in the text "
+            "(«منبع: ایسنا»), then give the practical lesson for this audience. Do not claim any link between the shop and the news.")
