@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.33.0",
+    "date": "2026-12-26",
+    "title": {
+      "fa": "صدای فارسیِ MOSS روی کارت‌های ۱۲ گیگی درست شد",
+      "en": "The Persian MOSS voice now works on 12 GB graphics cards"
+    },
+    "items": [
+      {
+        "fa": "روی کارتِ گرافیکِ ۱۲ گیگی (RTX 3060) هر جمله با خطای دقتِ عددی رد می‌شد و هیچ صدایی ساخته نمی‌شد؛ حالا محاسبه با همان دقتِ مدل انجام می‌شود.",
+        "en": "On a 12 GB card (RTX 3060) every line failed with a number-precision error and no speech was made; the computation now runs in the precision of the model."
+      }
+    ]
+  },
+  {
     "version": "0.32.0",
     "date": "2026-12-22",
     "title": {
