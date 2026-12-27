@@ -313,6 +313,7 @@ _موتورِ برنامهٔ صحنه برای موشن‌گرافیک._
 - `instai/motion_plan/__init__.py` — برنامهٔ «motion_plan»: موتورِ «برنامهٔ صحنه» پشتِ فنِ `motion_graphics`: کتابخانهٔ مؤلفه‌ها (components) + برنامهٔ JSON (specs) + بازرسیِ قاعده‌ها (qa) + نقدِ بصری با مدلِ بینایی (critique)؛ رندر با Remotion.
 - `instai/motion_plan/api.py` — API برنامهٔ صحنه (پشتِ فنِ motion_graphics و صفحهٔ Remotion): کتابخانهٔ مؤلفه‌ها، اعتبارسنجی و برنامهٔ قطعیِ بدونِ مدل، برنامهٔ هر نما، تاریخچه (undo/redo/restore)، patch با دستورِ متنی، بازرسی (QA) و نقدِ بصری. فراخوان: `instai/api.py`.
 - `instai/motion_plan/apps.py` — پیکربندیِ برنامهٔ motion_plan؛ در `ready()` handlerهای کار (motion.plan، motion.qa، motion.critique) و کارهای جعلیِ نقش‌ها را ثبت می‌کند.
+- `instai/motion_plan/contacts.py` — سایت، شماره و شناسه‌ای که مدل روی صحنه می‌نویسد فقط از خودِ کانال یا روایت (`true_contacts`)؛ برگرفته از NMarketing. فراخوان: `role.write_plan`.
 - `instai/motion_plan/colors.py` — ریاضیِ رنگِ برنامهٔ صحنه (کنتراستِ WCAG) که عمداً همان پاسخِ `remotion/src/kit/theme.ts` (luminance، contrast، readableOn، accentOn، mix) و `remotion/src/components/ctx.tsx` (paletteFromKit) را می‌دهد تا بازرسیِ سرور همان چیزی را بسنجد که …
 - `instai/motion_plan/components.py` — کتابخانهٔ مؤلفه‌های برنامهٔ صحنه: هر «صحنه» یک نماگرِ موشن‌گرافیک یکی از این مؤلفه‌های آماده است؛ مدل (یا برنامهٔ قطعیِ fallback.py) فقط مؤلفه را انتخاب و عددها و متن‌هایش را می‌گذارد. طرحِ هر فیلد با `S/N/I/E/L/O`، ثبت با `_add`؛
 - `instai/motion_plan/critique.py` — نقدِ بصری: ۳ تا ۶ فریمِ کلیدی + برنامه ⇐ مدلِ بینایی مالک (Ollama روی GPU) ⇐ مشکل‌ها + patch ⇐ اعمال ⇐ فریم‌های تازه، حداکثر ۳ دور. فراخوان: کارِ `motion.critique`.
@@ -1010,6 +1011,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_jobs.py` — صفِ کار: برداشت، اجاره، تلاش، لغو.
 - `tests/test_ladder.py` — نردبانِ استودیو: نسخه، تأیید، کهنگی، عبورِ خودکار.
 - `tests/test_motion_pipeline.py` — خطِ نماهای موشن‌گرافیک: برنامه، رندر، کلیپ.
+- `tests/test_motion_contacts.py` — شناسهٔ ساختگی، سایت و شمارهٔ ساختگی روی صحنهٔ موشن نمی‌آید.
 - `tests/test_motion_plan.py` — موتورِ برنامهٔ صحنه: مؤلفه‌ها، patch، QA، هم‌خوانی با Remotion.
 - `tests/test_motionlib_client.py` — آزمونِ کلاینتِ کتابخانهٔ حرکتِ NMarketing برای عروسک (instai/render/puppet/motionlib.py): تبدیل، کَش، کار بی‌شبکه، ثبت و قلابِ برنامه‌ریزِ نما. یک لایهٔ HTTP ِ ساختگی جای NMarketing می‌نشیند — بی‌شبکه، بی‌GPU.
 - `tests/test_paths.py` — مسیرهای پوشه‌ها و محافظتِ آن‌ها.
