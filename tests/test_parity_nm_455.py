@@ -53,3 +53,12 @@ def test_one_characters_colour_is_not_the_others():
     assert check.colour_shares(im, red)[0]["found"] is True
     assert check.colour_shares(im, red, rivals=orange)[0]["found"] is False
     assert check.colour_shares(im, orange, rivals=red)[0]["found"] is True
+
+
+def test_one_spoken_verb_in_a_written_caption():
+    """همتای کپشنِ ۹۸ اباوان در NM: «خشک نشن» وسطِ متنِ معیار."""
+    from instai.publishing import fa_register
+
+    text = "با این سه نکته آبپاش را در برابرِ سرما محافظت کنید تا قطعات خشک نشن."
+    assert fa_register.unify({"a": text})["a"].endswith("خشک نشوند.")
+    assert fa_register.unify({"a": "تا خسته نشن"})["a"] == "تا خسته نشن"
