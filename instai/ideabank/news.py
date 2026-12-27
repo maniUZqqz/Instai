@@ -385,5 +385,9 @@ def brief(objective: str, about: str = "", *, find=None, rows: list[dict] | None
     rows = rows_for(objective, about, find=find) if rows is None else rows
     if not rows:
         return objective
+    ready = next((r["story"] for r in rows if r.get("story")), "")
+    if ready:                                              # متنِ همین خبر نوشته و سنجیده شده؛ بقیهٔ کپشن (متنِ بلند، هشتگ، دعوت) باید از همان بگوید
+        return (f"{objective}\n{block(rows)}READY MEDIUM TEXT, already checked:\n«{ready}»\nUse it as the medium text. Write the short line, the long text, the hashtags "
+                "and the CTA about this same event and this same lesson. Do not claim any link between the shop and the news.")
     return (f"{objective}\n{block(rows)}Choose the ONE item that suits this audience best, say what happened only from that item, name its source in the text "
             "(«منبع: ایسنا»), then give the practical lesson for this audience. Do not claim any link between the shop and the news.")
