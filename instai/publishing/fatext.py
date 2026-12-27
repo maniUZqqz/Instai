@@ -57,7 +57,9 @@ def half_spaces(text) -> str:
 
     ورودی: text؛ خروجی: str (بی‌اثرِ تکرارپذیر). «تر» تنها دست نمی‌خورد («هوای تر»). مدلِ محلی گاهی این‌ها را جدا می‌نویسد و روی پوستر و فیلم
     غلطِ املایی دیده می‌شد (موشنِ ۱۰۲ اباوان، ۱۴۰۵/۱۰/۰۶)."""
-    t = str(text if text is not None else "")
+    from .spelling import fix
+
+    t = fix(text)          # غلطِ یک‌حرفیِ مدل («کشاورفی» ⇒ «کشاورزی»)
     t = _DETACHED_PLURAL.sub("\u200c\\1", t)
     t = _DETACHED_MI.sub("\\1\u200c", t)
     return _DETACHED_BEST.sub("\u200cترین", t)
