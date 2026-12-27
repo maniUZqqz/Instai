@@ -59,6 +59,35 @@ _DETACHED_ABLE = re.compile(rf"(?<![{_FA}\u200c])(تنظیم|تمام|فرامو
 _DETACHED_EI = re.compile(rf"(?<=[{_FA}]{{2}}ه)[ ]+ای(?![{_FA}\u200c])(?!\s+(?:کاش|که|دوست|یار|خدا|جان|وای|مردم|همه))")
 
 
+#: حرفِ روسی ⇐ هم‌صدای فارسی‌اش. مدلِ محلی گاهی وسطِ واژهٔ فارسی حرفِ الفبای دیگری می‌نویسد («با Чغر»، فیلم‌نامهٔ ۳۴ چغر، ۱۴۰۵/۱۰/۰۶)
+_CYRILLIC = str.maketrans({
+    "а": "ا", "б": "ب", "в": "و", "г": "گ", "д": "د", "е": "ه", "ё": "یو", "ж": "ژ", "з": "ز", "и": "ی", "й": "ی", "к": "ک", "л": "ل", "м": "م", "н": "ن", "о": "و", "п": "پ",
+    "р": "ر", "с": "س", "т": "ت", "у": "و", "ф": "ف", "х": "خ", "ц": "تس", "ч": "چ", "ш": "ش", "щ": "ش", "ъ": "", "ы": "ی", "ь": "", "э": "ا", "ю": "یو", "я": "یا"})
+_ALIEN = "\u0530-\u05ff\u0900-\u0dff\u0e00-\u0e7f\u10a0-\u10ff\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af"
+_HAS_ALIEN = re.compile(f"[\u0400-\u04ff{_ALIEN}\u3000-\u303f\uff01-\uff1f]")
+_CYR_AND = re.compile(rf"(?<=[{_FA}] )[иИ](?= [{_FA}])")
+_CYR_IN = re.compile(rf"(?<=[{_FA}\u200c])[\u0400-\u04ff]+|[\u0400-\u04ff]+(?=[{_FA}\u200c])")
+_WIDE = str.maketrans({"，": "،", "、": "،", "。": ".", "：": ":", "；": "؛", "！": "!", "？": "؟", "（": "(", "）": ")"})
+_WIDE_MARK = re.compile(rf"(?<=[{_FA}۰-۹])[，、。：；！？（）]")
+_ALIEN_RUN = re.compile(rf"(?<=[{_FA}])[ \u200c]?[{_ALIEN}]+|[{_ALIEN}]+[ \u200c]?(?=[{_FA}])")
+
+
+def native_letters(text) -> str:
+    """حرفِ الفبای دیگر در متنِ فارسی: حرفِ روسیِ وسطِ واژه به هم‌صدای فارسی‌اش برمی‌گردد («Чغر» ⇒ «چغر») و واژهٔ چینی یا هندیِ چسبیده به متنِ فارسی برداشته می‌شود.
+
+    Foreign letters inside Persian prose: a Cyrillic letter becomes its Persian sound ("Чغر" -> «چغر»), a CJK or Indic run glued to Persian text is dropped.
+
+    ورودی: text؛ خروجی: str (بی‌اثرِ تکرارپذیر). متنی که خودش روسی یا چینی است و لاتین دست نمی‌خورد. همهٔ جواب‌های مدلِ متن از این‌جا رد می‌شوند
+    (`instai.agents.runner.extract_json`)."""
+    t = str(text if text is not None else "")
+    if not _HAS_ALIEN.search(t):
+        return t
+    t = _CYR_AND.sub("و", t)
+    t = _CYR_IN.sub(lambda m: m.group(0).lower().translate(_CYRILLIC), t)
+    t = _WIDE_MARK.sub(lambda m: m.group(0).translate(_WIDE), t)
+    return _ALIEN_RUN.sub("", t)
+
+
 def half_spaces(text) -> str:
     """نیم‌فاصلهٔ جاافتاده در متنِ نمایشی: «لوله ها» ⇒ «لوله‌ها»، «می توانید» ⇒ «می‌توانید»، «مهم ترین» ⇒ «مهم‌ترین».
 

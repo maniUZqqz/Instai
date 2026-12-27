@@ -60,7 +60,9 @@ TOPICS: dict[str, tuple[str, str, tuple[tuple[str, str], ...]]] = {
 _SENSITIVE = re.compile(
     r"درگذشت|درگذشته|جان ?باخت|کشته|شهید|شهادت|رهبر|انقلاب|جنگ|حمله|موشک|ترور|قتل|تجاوز|خودکشی|اعدام|زندان|بازداشت|دستگیر|تحریم|"
     r"تصادف|واژگون|آتش ?سوزی|انفجار|سقوط|زلزله|سیل|مصدوم|مسموم|رئیس ?جمهور|وزیر خارجه|مجلس|نماینده|نظامی|سپاه(?!ان)|ارتش|اسرائیل|رژیم صهیونی|"
-    r"آمریکا|غزه|فلسطین|حجاب|اعتراض|اعتصاب|شکنجه|دادگاه|شکایت|محروم|دوپینگ|رشوه|فساد|قاچاق|احتکار|گرانی|گران ?فروش|تورم|بورس|سهام|سهام ?دار|رمز ?ارز|بیت ?کوین|آتش ?بس|جراحات|مجروح|قیمت دلار|نرخ ارز|کلاه ?برداری|بدهی|اخراج|تعطیلی|ورشکست|بحران|بازیکن خارجی فراری")
+    r"آمریکا|غزه|فلسطین|حجاب|اعتراض|اعتصاب|شکنجه|دادگاه|شکایت|محروم|دوپینگ|رشوه|فساد|قاچاق|احتکار|گرانی|گران ?فروش|تورم|بورس|سهام|سهام ?دار|رمز ?ارز|بیت ?کوین|آتش ?بس|جراحات|مجروح|قیمت دلار|نرخ ارز|کلاه ?برداری|بدهی|اخراج|تعطیلی|ورشکست|بحران|بازیکن خارجی فراری|"
+    # خبرِ دعوا و سیاست، هرقدر هم «مدال» در تیترش باشد («دو برادر با ۸ مدال در تبعیدِ خودخواسته»، فیلم‌نامهٔ ۴۵ چغر)
+    r"تبعید|(?<!\w)مهاجر|پناهند|پناهجو|تغییر تابعیت|ترک (?:وطن|کشور|ایران)|فرار|سیاسی|سیاست|انتخابات|جنجال|درگیری|کتک|توهین|محکوم|متهم|اتهام|خشونت|آزار|تعرض|تبعیض|طلاق|اعتیاد|مواد ?مخدر|قمار|شرط ?بندی|استعفا|برکنار|افشا|ناپدید|قربانی|خودسوزی|تهدید به|تجمع")
 #: خبرِ اداری و نقل‌وانتقال: برای خوانندهٔ یک صفحهٔ کسب‌وکار درسی ندارد (دورِ اولِ چغر، از «تصویبِ برنامهٔ IBSA» ایده ساخت) ⇐ فقط اگر چیزِ بهتری نباشد
 _DULL = re.compile(
     r"انتصاب|منصوب|مجمع|هیات|هیئت|دبیر ?کل|دبیر فدراسیون|بودجه|تفاهم ?نامه|جلسه|نشست|دیدار با|بازدید|مشاور|سرپرست|رئیس فدراسیون|رییس|رئیس|معاون|مدیر ?کل|مدیرعامل|"
@@ -303,6 +305,56 @@ def block(rows: list[dict]) -> str:
 def rows_for(objective: str, about: str = "", *, find=None) -> list[dict]:
     """خبرهای واقعی برای این هدف؛ هدفِ غیرخبری ⇒ []. ورودی: هدف، معرفیِ فروشگاه؛ خروجی: ردیف‌ها، بهترین اول."""
     return (find or latest)(objective, about, limit=6) if wants_news(objective) else []
+
+
+#: تصویرِ صحنهٔ خبر در فیلم: خودِ آن رشته، نه بندِ کفش و نه چهرهٔ ساختگیِ آدمِ نام‌برده
+PICTURE_NOTE = ("\nThe scene that tells the news pictures the sport or subject of that news itself (its hall, court, pitch, ball or equipment, or anonymous athletes seen from "
+                "behind), never the named person or team, no flags and no emblems.")
+
+
+#: رشته یا موضوعِ خبر ⇐ (نشانه در تیتر، نشانه‌ای که اگر مدل خودش کشیده کافی است، صحنهٔ انگلیسی). ورزشکارِ ساختگی از پشت و بی‌نشان است
+_SCENES = tuple((re.compile(fa), re.compile(en, re.I), picture) for fa, en, picture in (
+    (r"والیبال", r"volleyball", "A bright indoor volleyball hall, a volleyball high above the net, players in plain uniforms seen from behind"),
+    (r"فوتسال", r"futsal", "An indoor futsal court under bright lights, a ball beside the center line, the empty stands behind it"),
+    (r"بسکتبال", r"basketball", "An indoor basketball court with a polished wooden floor, a basketball in the air near the hoop"),
+    (r"هندبال", r"handball", "An indoor handball court under bright lights, a handball on the floor in front of the goal"),
+    (r"کشتی(?! ?(?:باری|نفتکش|تجاری|مسافر|های))|کشتی ?گیر", r"wrestl", "An empty round wrestling mat in a large sports hall under bright lights, a whistle and a towel on its edge"),
+    (r"وزنه ?بردار", r"barbell|weightlift", "A loaded barbell on a weightlifting platform in a bright hall, chalk dust in the air"),
+    (r"تکواندو|کاراته|جودو|ووشو", r"tatami|martial|karate|taekwondo|judo", "A clean training mat in a martial arts hall, athletes in white uniforms standing in a row, seen from behind"),
+    (r"سه ?گانه|ترای ?اتلون|ترایاتلون", r"triathlon", "A row of racing bicycles beside a blue lake in the morning, running shoes and swimming goggles on the ground next to them"),
+    (r"دوومیدانی|ماراتن|دونده|دو میدانی", r"\btrack\b|marathon", "A red running track in a stadium in the morning, runners in plain t-shirts and long trousers seen from behind"),
+    (r"دوچرخه", r"cycl|bicycle", "Cyclists with helmets riding on a mountain road in the morning, seen from behind"),
+    (r"شنا(?![خس])|واترپلو|شیرجه", r"pool", "An empty swimming pool with blue lanes under bright hall lights, calm water"),
+    (r"قایقران|روئینگ|کانو(?!ن)|دراگون", r"rowing|kayak|canoe", "Rowing boats on a calm lake at sunrise, light mist above the water"),
+    (r"ژیمناستیک", r"gymnastic", "A pommel horse and rings in an empty gymnastics hall, bright daylight"),
+    (r"تنیس روی میز|پینگ ?پنگ", r"table tennis|ping", "A table tennis table in a bright hall, a white ball in the air above the net"),
+    (r"تنیس", r"tennis", "A tennis court in the morning light, a yellow ball bouncing near the net"),
+    (r"بدمینتون", r"badminton", "An indoor badminton court, a shuttlecock in the air above the net"),
+    (r"کوهنورد|صعود به قله|هیمالیا", r"mountain", "Mountaineers with backpacks and warm jackets walking on a snowy ridge at sunrise, seen from behind"),
+    (r"اسکی", r"\bski", "A snowy ski slope in the morning sun with fresh tracks, mountains behind it"),
+    (r"سوارکار|اسب ?دوانی", r"horse", "A brown horse running in a riding arena, dust in the golden light"),
+    (r"شطرنج", r"chess", "A wooden chess board in the middle of a game, soft window light"),
+    (r"بدن ?ساز|پرورش اندام|فیتنس|باشگاه بدن", r"dumbbell|barbell|\bgym", "Rows of dumbbells and a bench in a bright modern gym, morning light"),
+    (r"فوتبال|لیگ قهرمانان|جام جهانی|پرسپولیس|(?<!\w)استقلال (?:تهران|خوزستان)|تراکتور", r"football|soccer|\bpitch", "A football on the green grass of a floodlit pitch at dusk, the goal and the empty stands behind it"),
+    (r"گندم|جو(?!\w)|غلات", r"wheat|grain", "A golden wheat field moving in a light wind, late afternoon sun"),
+    (r"گلخانه", r"greenhouse", "Rows of green plants inside a bright greenhouse, soft daylight"),
+    (r"(?<!\w)باغ|درخت|محصولات باغی|سیب|پسته|انار|مرکبات", r"orchard|garden|tree", "An orchard with rows of fruit trees in the morning light, green leaves close to the camera"),
+    (r"(?<!\w)دام(?!\w)|دامدار|گاو|گوسفند", r"cattle|sheep|cow", "Sheep grazing in a green meadow in the morning light"),
+    (r"آبیاری|کم ?آبی|خشکسالی|منابع آب|چاه", r"irrigat|water", "Water running through a small channel beside a green crop field in the morning light"),
+    (r"کشاورز|زراع|مزرعه|مزارع", r"field|farm", "A wide green crop field with straight rows in the morning light"),
+    (r"ورزش|المپیک|پارالمپیک|تیم ملی|لیگ|قهرمان", r"stadium|arena|sports hall|athlete", "A large stadium under floodlights seen from the stands, the green pitch empty and calm"),
+))
+
+
+def picture_of(row: dict, drawn: str = "") -> str:
+    """صحنهٔ انگلیسیِ یک خبر از رشته یا موضوعِ خودش. ورودی: ردیفِ خبر، صحنه‌ای که مدل نوشته؛ خروجی: پرامپت، یا '' اگر صحنهٔ مدل همان موضوع را دارد یا موضوع شناخته نشد.
+
+    فیلمِ خبرِ والیبال بستنِ بندِ کفش را نشان می‌داد (فیلم‌نامهٔ ۳۵ چغر، ۱۴۰۵/۱۰/۰۶)."""
+    for text in (plain(row.get("title")), plain(row.get("summary"))):
+        for fa, en, picture in _SCENES:
+            if fa.search(text):
+                return "" if en.search(drawn or "") else f"{picture}, wide cinematic shot, true-to-life colours, sharp focus, no flags, no emblems, no text, no letters, no logos"
+    return ""
 
 
 def brief(objective: str, about: str = "", *, find=None, rows: list[dict] | None = None) -> str:

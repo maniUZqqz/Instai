@@ -120,6 +120,58 @@ def reading_stats(script: dict, language: str, target_sec: int) -> dict:
     return {"word_count": n, "est_duration_sec": est, "target_sec": target_sec, "wps": wps, "warnings": warnings, "ok": not warnings}
 
 
+def _checked_moves(meta: dict, promised: int) -> list:
+    """حرکت‌های آماده وقتی قسمت حرکتِ بدنی قول داده («سه حرکتِ کششی»)؛ وگرنه []. ورودی: متای نقش، تعدادِ قول؛ خروجی: list[moves.Tip]."""
+    from instai.agents import moves
+
+    if not (meta.get("language") or "fa").startswith("fa"):
+        return []
+    ep = meta.get("episode")
+    title = " ".join(str(ep.get(k) or "") for k in ("title", "premise", "topic", "logline", "hook")) if isinstance(ep, dict) else str(ep or "")
+    number = ep.get("number") if isinstance(ep, dict) else 0
+    return moves.for_objective(title, promised or 3, f"{meta.get('series_title') or ''} {meta.get('premise') or ''}", seed=number if isinstance(number, int) else 0)
+
+
+def _say_moves(script: dict, checked: list) -> None:
+    """حرکتِ بدنی در فیلم‌نامه عیناً همان جملهٔ درستِ فهرست می‌شود (درجا)؛ اگر مدل آن‌ها را نگفته باشد، بینِ قلاب و پایان می‌نشینند. ورودی: فیلم‌نامه، حرکت‌ها."""
+    from instai.ideabank.news import words_of
+
+    blocks = script.get("blocks") or []
+    if not checked or not blocks:
+        return
+    said = set()
+    for b in blocks:
+        heard = words_of(b.get("text"))
+        share, tip = max(((len(words_of(t) & heard) / max(1, len(words_of(t))), t) for t in checked), key=lambda x: x[0])
+        if share >= 0.55:
+            b["text"] = str(tip)
+            said.add(tip)
+    if len(said) < len(checked):
+        speaker = blocks[0].get("speaker") or ""
+        middle = [{"speaker": speaker, "text": str(t)} for t in checked]
+        script["blocks"] = [blocks[0], *middle, *(blocks[-1:] if len(blocks) > 1 else [])]
+    script["points"] = [str(t) for t in checked]
+
+
+def _show_what_is_said(storyboard: dict, style: str = "") -> int:
+    """نما همان چیزی را نشان می‌دهد که گوینده می‌گوید (درجا): حرکتِ بدنیِ فهرست، و رشتهٔ ورزشیِ خبری که با نامِ منبع گفته می‌شود. خروجی: چند نما عوض شد."""
+    from instai.agents import moves
+    from instai.ideabank.news import picture_of, plain
+
+    look, done = f", {style.strip()}" if (style or "").strip() else "", 0
+    known = {plain(t): f"{moves._MAN} {p}" for _k, _parts, t, p in moves.MOVES}
+    for scene in storyboard.get("scenes", []):
+        for shot in scene.get("shots", []):
+            said = plain(shot.get("narration"))
+            picture = next((p for t, p in known.items() if said and (t.rstrip(".") in said or (len(said) > 25 and said.rstrip(".") in t))), "")
+            if not picture and said.startswith("به گزارش"):
+                picture = picture_of({"title": said}, shot.get("image_prompt") or "")
+            if picture:
+                shot["image_prompt"] = f"{picture}{look}, the whole subject in the frame, no text, no letters, no logos"
+                done += 1
+    return done
+
+
 def scriptwriter(meta: dict, provider=None) -> AgentResult:
     """نقشِ فیلم‌نامه‌نویس: بلوک‌های روایت با قلاب و پایان؛ بازرسیِ زمان با `reading_stats`."""
     from instai.agents.promise import promised_points
@@ -138,6 +190,9 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
     if promised:                       # «سه عادت» قول است: خودِ عادت‌ها گفته می‌شوند، نه فقط تعریف از صفحه
         system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»; advice removes one concrete reason why people fail at exactly this subject, it is never something only good in general), and list "
                    f"exactly those {promised} items in 'points'.")
+    checked = _checked_moves(meta, promised)
+    if checked:                        # دستورِ بدنی را مدل حدس نمی‌زند
+        system += ("\nCHECKED MOVES (correct instructions; each one is its own block, word for word, and no other movement is taught):\n" + "\n".join(f"- {t}" for t in checked))
     user = "Episode context:\n" + _j({k: meta.get(k) for k in ("series_title", "premise", "branch_point", "alternative_timeline", "episode",
                                                                "characters", "content_rules", "memory", "claims", "duration_sec",
                                                                "previous_summaries", "bible", "channel", "beats") if meta.get(k) not in (None, "", [])})
@@ -159,6 +214,7 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
     asked = {"points": False}
     res = call_json("script", schemas.SCRIPT, system=system, user=user, meta=meta, provider=provider, max_tokens=4000, semantic=semantic)
     res.data.setdefault("language", lang[:2])
+    _say_moves(res.data, checked)
     for i, b in enumerate(res.data["blocks"], 1):
         b["id"] = i
     return res
@@ -273,6 +329,8 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         res = AgentResult(data=normalize_storyboard(data, allowed), attempts=0, notes=["fallback: deterministic storyboard from the script"])
         info["fallback"] = True
         info["errors"] = e.errors
+    if (meta.get("language") or "fa").startswith("fa"):
+        info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
     return res, info
 
 
