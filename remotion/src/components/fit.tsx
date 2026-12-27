@@ -180,6 +180,13 @@ export function sameSize(ctx: Ctx, texts: string[], o: { box: [number, number]; 
   }, o.max);
 }
 
+/** height of a text wrapped to `w` at `size` (px at 1080), in the body font */
+export function textHeight(ctx: Ctx, text: string, size: number, w: number, weight: number, lh = 1.55): number {
+  const f = ctx.style.font;
+  const raw = prepText(ctx, text);
+  return raw ? wrapWords(raw, `${weight} ${size}px ${fontStack(f.body_latin ?? "vazirmatn", f.body_fa ?? "vazirmatn")}`, w * 0.97, hasArabic(raw)).lines.length * size * lh : 0;
+}
+
 /** one font size for a list of texts (px at 1080): the largest in [min, max] at which all the wrapped rows together are at most `h` high.
  *  `w(size)` is the text width a row has at that size, `extra(size)` the height a row needs besides its text. */
 export function rowsSize(ctx: Ctx, texts: string[], o: { w: (size: number) => number; h: number; max: number; min: number; lh: number; weight: number; extra: (size: number) => number }): number {
