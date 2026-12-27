@@ -107,3 +107,8 @@ def test_a_headline_without_an_event_is_not_picked_first():
     now = dt.datetime(2026, 12, 27, 5, tzinfo=dt.timezone.utc)
     rows = [{**ISNA, "url": "https://x.ir/1", "section": "ورزش"}, {**MEHR, "url": "https://x.ir/2", "section": "ورزش"}]
     assert news.latest("خبرِ ورزشیِ روز", now=now, fetch=lambda feed: rows)[0]["publisher"] == "مهر"
+
+
+def test_saying_it_matters_is_not_a_point():
+    """«داشتنِ برنامهٔ منظم بسیار مهم است» کاری به بیننده نمی‌گوید (همتای NM 4.56: caption_rules.is_tip)."""
+    assert agent.points_of(["برای پیشرفت در ورزش، داشتن یک برنامهٔ منظم بسیار مهم است.", *POINTS[:2]]) == POINTS[:2]
