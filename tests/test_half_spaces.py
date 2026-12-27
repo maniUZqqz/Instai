@@ -12,3 +12,8 @@ def test_detached_suffixes_are_joined_and_right_text_stays():
 def test_text_on_the_film_is_corrected():
     assert specs._s("ستاره ها نمی خوابند", 60) == "ستاره‌ها نمی‌خوابند"
     assert specs._s("#ff0000", 60) == "#ff0000"
+
+
+def test_able_words_are_joined_but_a_sentence_is_not():
+    assert half_spaces("پایهٔ تنظیم شدنی") == "پایهٔ تنظیم‌شدنی"
+    assert half_spaces("این کار شدنی است") == "این کار شدنی است"

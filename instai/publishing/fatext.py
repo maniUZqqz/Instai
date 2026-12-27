@@ -50,6 +50,8 @@ _FA = "آ-ی"
 _DETACHED_PLURAL = re.compile(rf"(?<=[{_FA}])[ ]+(ها|های|هایی|هایم|هایت|هایش|هایمان|هایتان|هایشان)(?![{_FA}\u200c])")
 _DETACHED_MI = re.compile(rf"(?<![{_FA}\u200c])(ن?می)[ ]+(?=[{_FA}]{{2,}})")
 _DETACHED_BEST = re.compile(rf"(?<=[{_FA}]{{2}})[ ]+ترین(?![{_FA}\u200c])")
+# فقط با این ریشه‌ها؛ «این کار شدنی است» جمله‌ای جداست و نباید بچسبد
+_DETACHED_ABLE = re.compile(rf"(?<![{_FA}\u200c])(تنظیم|تمام|فراموش|حل|تعویض|تعمیر|جدا|باز|خم|شارژ|باور|توصیف|وصف|کنترل)[ ]+(ن?شدنی|ن?کردنی)(?![{_FA}\u200c])")
 
 
 def half_spaces(text) -> str:
@@ -62,4 +64,5 @@ def half_spaces(text) -> str:
     t = fix(text)          # غلطِ یک‌حرفیِ مدل («کشاورفی» ⇒ «کشاورزی»)
     t = _DETACHED_PLURAL.sub("\u200c\\1", t)
     t = _DETACHED_MI.sub("\\1\u200c", t)
-    return _DETACHED_BEST.sub("\u200cترین", t)
+    t = _DETACHED_BEST.sub("\u200cترین", t)
+    return _DETACHED_ABLE.sub("\\1\u200c\\2", t)
