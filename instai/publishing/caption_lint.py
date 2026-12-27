@@ -41,6 +41,9 @@ _LONG_MIN_CHARS = 120
 #: «پیام بدهید: https://…»، «@shop» یا شمارهٔ تلفن هم پایانِ درستِ متن است (a link, a handle or a phone number ends a caption properly)
 _ENDS_WITH_CONTACT = re.compile(r"(?:https?://\S+|www\.\S+|[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}(?:/\S*)?|@\w[\w.]*|[0-9۰-۹][0-9۰-۹ \-]{6,})$")
 
+#: نشانیِ سایت در متن؛ داخلِ کپشنِ اینستاگرام باز نمی‌شود (همتای `caption_rules.platform_links` در NMarketing؛ آنجا متن خودکار عوض می‌شود، اینجا فقط گفته می‌شود)
+_RAW_LINK = re.compile(r"(?:https?://|www\.)\S+", re.I)
+
 #: APPROXIMATE limits of the networks (they change; the screens say so). Instagram: caption about 2200 characters with about 30 hashtags. YouTube: title about 100,
 #: description about 5000, tags about 500 characters in all.
 LIMITS = {"instagram": {"caption": 2200, "tags": 30}, "youtube": {"title": 100, "description": 5000, "tags_chars": 500}}
@@ -119,6 +122,10 @@ def check(caption: str, tags: list | None = None, *, networks: list[str] | tuple
     groups = {delivery.NETWORKS[n]["group"] for n in networks if n in delivery.NETWORKS}
     if "instagram" in groups:
         lim = LIMITS["instagram"]
+        link = _RAW_LINK.search(text)
+        if link:
+            _warn(out, seen, "ig_dead_link", "نشانیِ داخلِ کپشنِ اینستاگرام باز نمی‌شود؛ آن را در بیوی صفحه بگذارید و اینجا بنویسید «لینک در بیو».",
+                  "A link inside an Instagram caption cannot be tapped: put it in the bio and write 'link in bio' here.", level="note")
         full = text + ("\n\n" + " ".join("#" + hashtag_tools.clean(t) for t in tags) if tags else "")
         if len(full) > lim["caption"]:
             _warn(out, seen, "ig_caption_long", f"کپشن با هشتگ‌ها {fa_digits(len(full))} نویسه است؛ اینستاگرام حدود {fa_digits(lim['caption'])} نویسه می‌پذیرد (تقریبی).",
