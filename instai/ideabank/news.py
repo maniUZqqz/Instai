@@ -314,6 +314,15 @@ PICTURE_NOTE = ("\nThe scene that tells the news pictures the sport or subject o
 
 #: رشته یا موضوعِ خبر ⇐ (نشانه در تیتر، نشانه‌ای که اگر مدل خودش کشیده کافی است، صحنهٔ انگلیسی). ورزشکارِ ساختگی از پشت و بی‌نشان است
 _SCENES = tuple((re.compile(fa), re.compile(en, re.I), picture) for fa, en, picture in (
+    (r"اسنوکر|بیلیارد|پاکت ?بیلیارد", r"snooker|billiard", "A snooker table with green cloth under a warm hanging lamp, coloured balls and a cue resting on the edge"),
+    (r"هاکی", r"hockey", "An empty ice hockey rink under bright lights, a stick and a puck on the clean ice"),
+    (r"اسکیت|رولر", r"skat", "An empty smooth skating track in the morning light, a pair of skates and a helmet beside it"),
+    (r"کمانداری|تیر ?و ?کمان|با کمان|کمان ?دار", r"archer|bow\b", "An archery range in the morning, a round target in the distance, a bow on a stand"),
+    (r"تیرانداز", r"target|shooting range", "A clean indoor shooting sports range with paper targets far away under bright light, nobody there"),
+    (r"شمشیرباز", r"fencing", "Two fencers in white uniforms and masks on a long fencing strip in a bright hall, seen from the side"),
+    (r"بوکس|مویتای|رزمی|موی ?تای|کونگ ?فو", r"boxing|\bring\b", "An empty boxing ring under a single bright lamp, a pair of gloves hanging on the ropes"),
+    (r"سنگ ?نورد|صعودهای ورزشی|دیواره ?نورد", r"climb", "An indoor climbing wall with colourful holds and hanging ropes, bright daylight"),
+    (r"گلف", r"golf", "A golf ball beside the hole on a green course in the morning light"),
     (r"والیبال", r"volleyball", "A bright indoor volleyball hall, a volleyball high above the net, players in plain uniforms seen from behind"),
     (r"فوتسال", r"futsal", "An indoor futsal court under bright lights, a ball beside the center line, the empty stands behind it"),
     (r"بسکتبال", r"basketball", "An indoor basketball court with a polished wooden floor, a basketball in the air near the hoop"),
@@ -324,7 +333,7 @@ _SCENES = tuple((re.compile(fa), re.compile(en, re.I), picture) for fa, en, pict
     (r"سه ?گانه|ترای ?اتلون|ترایاتلون", r"triathlon", "A row of racing bicycles beside a blue lake in the morning, running shoes and swimming goggles on the ground next to them"),
     (r"دوومیدانی|ماراتن|دونده|دو میدانی", r"\btrack\b|marathon", "A red running track in a stadium in the morning, runners in plain t-shirts and long trousers seen from behind"),
     (r"دوچرخه", r"cycl|bicycle", "Cyclists with helmets riding on a mountain road in the morning, seen from behind"),
-    (r"شنا(?![خس])|واترپلو|شیرجه", r"pool", "An empty swimming pool with blue lanes under bright hall lights, calm water"),
+    (r"(?<!\w)شنا(?:ی|گر\w*)?(?!\w)|واترپلو|شیرجه", r"pool", "An empty swimming pool with blue lanes under bright hall lights, calm water"),
     (r"قایقران|روئینگ|کانو(?!ن)|دراگون", r"rowing|kayak|canoe", "Rowing boats on a calm lake at sunrise, light mist above the water"),
     (r"ژیمناستیک", r"gymnastic", "A pommel horse and rings in an empty gymnastics hall, bright daylight"),
     (r"تنیس روی میز|پینگ ?پنگ", r"table tennis|ping", "A table tennis table in a bright hall, a white ball in the air above the net"),
@@ -341,8 +350,10 @@ _SCENES = tuple((re.compile(fa), re.compile(en, re.I), picture) for fa, en, pict
     (r"(?<!\w)باغ|درخت|محصولات باغی|سیب|پسته|انار|مرکبات", r"orchard|garden|tree", "An orchard with rows of fruit trees in the morning light, green leaves close to the camera"),
     (r"(?<!\w)دام(?!\w)|دامدار|گاو|گوسفند", r"cattle|sheep|cow", "Sheep grazing in a green meadow in the morning light"),
     (r"آبیاری|کم ?آبی|خشکسالی|منابع آب|چاه", r"irrigat|water", "Water running through a small channel beside a green crop field in the morning light"),
-    (r"کشاورز|زراع|مزرعه|مزارع", r"field|farm", "A wide green crop field with straight rows in the morning light"),
-    (r"ورزش|المپیک|پارالمپیک|تیم ملی|لیگ|قهرمان", r"stadium|arena|sports hall|athlete", "A large stadium under floodlights seen from the stands, the green pitch empty and calm"),
+    (r"کشاورز|زراع|مزرعه|مزارع|(?<!\w)کشت(?!\w)|محصولات زمستان|بذر|ذرت|برنج", r"field|farm", "A wide green crop field with straight rows in the morning light"),
+    (r"مدال", r"medal", "A plain gold medal with a blue ribbon on a wooden bench in a bright sports hall, shallow depth of field"),
+    # رشته معلوم نیست: زمینِ فوتبال نشان داده نمی‌شود، چون خبر شاید از رشتهٔ دیگری باشد
+    (r"ورزش|المپیک|پارالمپیک|تیم ملی|لیگ|قهرمان", r"stadium|arena|sports hall|athlete", "A large indoor sports arena seen from the stands, bright lights over an empty polished floor, calm before the event"),
 ))
 
 
@@ -350,9 +361,9 @@ def picture_of(row: dict, drawn: str = "") -> str:
     """صحنهٔ انگلیسیِ یک خبر از رشته یا موضوعِ خودش. ورودی: ردیفِ خبر، صحنه‌ای که مدل نوشته؛ خروجی: پرامپت، یا '' اگر صحنهٔ مدل همان موضوع را دارد یا موضوع شناخته نشد.
 
     فیلمِ خبرِ والیبال بستنِ بندِ کفش را نشان می‌داد (فیلم‌نامهٔ ۳۵ چغر، ۱۴۰۵/۱۰/۰۶)."""
-    for text in (plain(row.get("title")), plain(row.get("summary"))):
+    for text, times in ((plain(row.get("title")), 1), (plain(row.get("summary")), 2)):       # یک «درخت» در خلاصهٔ خبرِ آلودگیِ هوا، خبر را باغی نمی‌کند
         for fa, en, picture in _SCENES:
-            if fa.search(text):
+            if len(fa.findall(text)) >= times:
                 return "" if en.search(drawn or "") else f"{picture}, wide cinematic shot, true-to-life colours, sharp focus, no flags, no emblems, no text, no letters, no logos"
     return ""
 
