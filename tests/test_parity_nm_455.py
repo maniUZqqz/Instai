@@ -53,3 +53,38 @@ def test_one_characters_colour_is_not_the_others():
     assert check.colour_shares(im, red)[0]["found"] is True
     assert check.colour_shares(im, red, rivals=orange)[0]["found"] is False
     assert check.colour_shares(im, orange, rivals=red)[0]["found"] is True
+
+
+def test_one_spoken_verb_in_a_written_caption():
+    """همتای کپشنِ ۹۸ اباوان در NM: «خشک نشن» وسطِ متنِ معیار."""
+    from instai.publishing import fa_register
+
+    text = "با این سه نکته آبپاش را در برابرِ سرما محافظت کنید تا قطعات خشک نشن."
+    assert fa_register.unify({"a": text})["a"].endswith("خشک نشوند.")
+    assert fa_register.unify({"a": "تا خسته نشن"})["a"] == "تا خسته نشن"
+
+
+def test_a_news_kicker_never_stands_alone():
+    """همتای کپشنِ ۹۹ چغر در NM: «با پیروزی برابر هند در فینال؛» بی تیتر چاپ شد."""
+    from instai.ideabank import news
+
+    assert news.headline({"title": "با پیروزی برابر هند در فینال؛/ تیم اسنوکر ایران قهرمان آسیا شد"}) == "با پیروزی برابر هند در فینال؛ تیم اسنوکر ایران قهرمان آسیا شد"
+    assert news.headline({"title": "با پیروزی برابر هند در فینال / تیم اسنوکر ایران قهرمان آسیا شد"}) == "تیم اسنوکر ایران قهرمان آسیا شد"
+
+
+def test_spoken_breakfast():
+    """همتای کپشنِ ۱۰۱ چغر در NM: «صبحونه خوردین؟» بالای متنِ معیار."""
+    from instai.publishing import fa_register
+
+    assert fa_register.unify({"a": "صبحونه خوردین؟ یک هدفِ کوچک تعیین کنید؛ سپاسگزاری هم مهم است."})["a"].startswith("صبحانه خوردید؟")
+    assert fa_register.to_written("آخرین میوهٔ شیرین را بچینید") == "آخرین میوهٔ شیرین را بچینید"
+
+
+def test_an_episode_about_one_habit():
+    """همتای کپشنِ «یک عادت» در NM: فیلم‌نامه هم همان یک عادت را کامل می‌گوید، نه سه تای گذرا."""
+    from instai.agents.promise import promised_points, promises_one
+
+    assert promises_one("یک عادتِ کوچکِ صبح برای رشدِ فردی") and promises_one("one habit for the morning")
+    assert not promises_one("سه عادتِ کوچک") and promised_points("سه عادتِ کوچک") == 3
+    assert not promises_one("یک داستانِ کوتاه از باشگاه")
+    assert not promises_one("یک اشتباهِ بزرگ در شبِ مسابقه")

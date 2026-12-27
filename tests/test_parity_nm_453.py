@@ -43,6 +43,7 @@ def test_one_register_tags_and_contact_endings():
     from instai.agents import pipeline_roles
     from instai.publishing import caption_lint, fa_register, hashtags
 
+    assert fa_register.to_written("می‌دونستید یک کم تنفس می‌تواند تمرینتان را متحول کنه؟") == "می‌دانستید کمی تنفس می‌تواند تمرینتان را متحول کند؟"
     assert fa_register.to_written("می‌خواید تمرین رو بسازید؟ بهتون کمک می‌کنه.") == "می‌خواهید تمرین را بسازید؟ به شما کمک می‌کند."
     for same in ("ستونِ بتون و باغِ زیتون رو به رشد است.", "ضد کنه", "https://a.ir #رو_به_رو"):
         assert fa_register.to_written(same) == same

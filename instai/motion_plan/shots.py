@@ -133,7 +133,8 @@ def series_context(ep, shot=None) -> dict:
         chars = [c.name for c in page_of(ep).characters.all()][:8]
     except Exception:  # noqa: BLE001
         pass
-    return {"title": ep.series.title[:80], "episode": int(ep.number or 0), "episode_title": (ep.title or "")[:140], "channel": (page_of(ep).name or "")[:80], "characters": chars}
+    return {"title": ep.series.title[:80], "episode": int(ep.number or 0), "episode_title": (ep.title or "")[:140], "channel": (page_of(ep).name or "")[:80], "characters": chars,
+            "handle": (page_of(ep).handle or "")[:40]}
 
 
 def verified_sources(ep) -> list:

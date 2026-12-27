@@ -135,3 +135,10 @@ def test_text_helpers_are_the_comparison_form_only():
     """آزمون: text helpers are the comparison form only."""
     assert fatext.en_digits("۱۲۳٤") == "1234" and fatext.fa_digits("12") == "۱۲"
     assert fatext.normalize("جايگزينِ  مربي ٪ ٩٨") == fatext.normalize("جایگزین مربی ٪ ۹۸") and caption_lint.LIMITS["instagram"] == {"caption": 2200, "tags": 30}
+
+
+def test_a_raw_link_is_noted_for_instagram_only():
+    """نشانیِ خام در کپشنِ اینستاگرام باز نمی‌شود؛ برای شبکه‌های دیگر هشدار نمی‌آید."""
+    text = "برنامهٔ این هفته را ببینید: https://example.com/week"
+    assert [w["level"] for w in check(text, [], networks=["ig_reel"]) if w["code"] == "ig_dead_link"] == ["note"]
+    assert "ig_dead_link" not in codes(text, [], networks=["telegram"])

@@ -8,7 +8,7 @@ import type { Ctx } from "./ctx";
 import ICONSET from "./icons.generated.json";
 import { easeOf } from "./presets";
 import { T } from "./text";
-import { clamp, col, onColor } from "./util";
+import { clamp, col, contrast, onColor } from "./util";
 
 /**
  * ناحیهٔ محتوا: کادر منهای حاشیه‌های سبک منهای نوارهای رابطِ پلتفرم (پیکسلِ ترکیب).
@@ -73,10 +73,13 @@ export const Badge: React.FC<{ n: string; size?: number }> = ({ n, size = 76 }) 
 
 /**
  * فریم‌هایی که المانِ iام از n المان منتظر می‌ماند: پله‌ای با تأخیرِ سبک، یا وقتی صحنه زمان‌بندیِ واژه‌ها را دارد لحظهٔ گفته‌شدنِ واژهٔ متناظر.
- * frames the i-th of n elements waits: stepped by the style's stagger, or - when the scene has word timings - the moment the matching word is spoken
+ * صحنهٔ بلندِ بی‌صدا (بیش از ۵ ثانیه) ردیف‌ها را با سرعتِ خواندن و در نیمهٔ اولش می‌آورد؛ نیمهٔ دوم برای خواندنِ ردیفِ آخر می‌ماند.
+ * frames the i-th of n elements waits: stepped by the style's stagger, or - when the scene has word timings - the moment the matching word is spoken.
+ * A long silent scene brings its rows in at reading pace over its first half; with the stagger alone everything was there after two seconds and the picture stood still.
  */
 export function itemDelay(ctx: Ctx, i: number, n: number, base: number, step: number): number {
-  const fallback = base + i * step;
+  const calm = ctx.scene.frames > ctx.fps * 5 && n > 1 ? Math.min(ctx.fps * 1.6, (ctx.scene.frames * 0.5 - base) / (n - 1)) : 0;
+  const fallback = Math.round(base + i * Math.max(step, calm));
   const cues = ctx.cues;
   if (!cues.length) return fallback;
   const idx = Math.min(cues.length - 1, Math.floor((i * cues.length) / Math.max(1, n)));
@@ -131,6 +134,19 @@ export const IconTile: React.FC<{ name: string; size?: number; fill?: string }> 
  * the colour i of the style's accent cycle
  */
 export const accentAt = (ctx: Ctx, i: number): string => col(ctx.pal, ["accent", "accent2", "accent3"][i % 3]);
+
+/**
+ * رنگِ تأکیدِ iام که روی کارتِ همین سبک دیده می‌شود (در سبکی که خودِ کارت رنگِ تأکید دارد، کاشی در کارت گم می‌شد).
+ * the i-th accent that can be SEEN on a card of this style: in a style whose cards are filled with the accent colour, an accent tile vanished into its card
+ */
+export const accentOnCard = (ctx: Ctx, i: number): string => {
+  const fill = ctx.style.shape.fill ?? "paper";
+  const all = ["accent", "accent2", "accent3"].map((k) => col(ctx.pal, k));
+  if (fill === "glass" || fill === "none") return all[i % 3];
+  const card = col(ctx.pal, fill);
+  const seen = all.filter((c) => contrast(c, card) >= 1.35);
+  return seen.length ? seen[i % seen.length] : onColor(card);
+};
 
 export const PLATFORM_ICON: { [k: string]: string } = {
   instagram: "camera", telegram: "send", whatsapp: "message-circle", website: "globe", youtube: "play", aparat: "play", eitaa: "message-circle", rubika: "message-circle", phone: "phone", email: "mail", app: "smartphone",

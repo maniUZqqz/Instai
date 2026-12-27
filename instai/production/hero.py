@@ -83,6 +83,47 @@ def reference_sheet(shot, ep) -> tuple[Path | None, object | None]:
     return None, None
 
 
+def fit_guide(source: Path, out: Path, width: int, height: int) -> Path:
+    """راهنمای تن را بی‌برش در قابِ خواسته می‌نشاند و کناره را با ادامهٔ همان دیوار و کف پر می‌کند (همتای `services/imaging/preprocess.fit_guide` در NM). خروجی: مسیرِ PNG.
+
+    Put the body guide into the wanted frame without cutting the body; the margin continues the same wall and floor."""
+    from PIL import Image
+
+    with Image.open(source) as raw:
+        image = raw.convert("RGB")
+    scale = min(width / image.width, height / image.height)
+    image = image.resize((max(1, round(image.width * scale)), max(1, round(image.height * scale))), Image.LANCZOS)
+    left, top = (width - image.width) // 2, (height - image.height) // 2
+    canvas = Image.new("RGB", (width, height))
+    if left > 0:
+        canvas.paste(image.crop((0, 0, 1, image.height)).resize((left + 1, image.height)), (0, top))
+        canvas.paste(image.crop((image.width - 1, 0, image.width, image.height)).resize((width - left - image.width + 1, image.height)), (left + image.width - 1, top))
+    canvas.paste(image, (left, top))
+    if top > 0:
+        low = top + image.height
+        canvas.paste(canvas.crop((0, top, width, top + 1)).resize((width, top + 1)), (0, 0))
+        canvas.paste(canvas.crop((0, low - 1, width, low)).resize((width, height - low + 1)), (0, low - 1))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out, format="PNG")
+    return out
+
+
+def move_guide_inputs(shot, base_inputs: dict) -> tuple[str, dict, dict, str] | None:
+    """کی‌فریمِ یک حرکتِ ورزشیِ فهرست، از روی راهنمای تنِ همان حرکت؛ None اگر نما حرکت نیست یا FLUX img2img آماده نیست.
+
+    چرا: مدلِ عکس کشش را از روی واژه درست نمی‌کشد (دستی که باید مچِ پا را بگیرد آزاد می‌ماند). تن از راهنما و آدم و جا از پرامپت می‌آید.
+    A checked body movement is drawn from its own body guide (img2img): from words alone the image model gets the limbs wrong."""
+    from instai.agents import moves
+
+    guide = moves.guide_for(shot.image_prompt or "")
+    if guide is None or not compute.workflow_available("flux_dev_fp8_img2img"):
+        return None
+    w, h = int(base_inputs["width"]), int(base_inputs["height"])
+    placed = fit_guide(guide, Path(settings.MEDIA_ROOT) / "cache" / "move_guides" / f"{guide.stem}-{w}x{h}.png", w, h)
+    inputs = {k: base_inputs[k] for k in ("prompt", "negative_prompt", "seed", "width", "height", "steps") if k in base_inputs}
+    return "flux_dev_fp8_img2img", {**inputs, "image": "@input:ref.png", "denoise": moves.GUIDE_DENOISE}, {"ref.png": placed}, f"body movement drawn from its guide «{guide.stem}»"
+
+
 def keyframe_inputs(shot, ep, base_inputs: dict, files: dict) -> tuple[str, dict, dict, str]:
     """`(شناسهٔ workflow، ورودی‌ها، فایل‌های ورودی، یادداشت)` برای یک کی‌فریم.
 
@@ -92,6 +133,9 @@ def keyframe_inputs(shot, ep, base_inputs: dict, files: dict) -> tuple[str, dict
     plan = identity.plan_for_shot(shot, ep, base_inputs, reference_workflow)          # a LOCKED character identity wins (any technique, several characters)
     if plan is not None:
         return plan.workflow, plan.inputs, plan.files, plan.note
+    guided = move_guide_inputs(shot, base_inputs)
+    if guided is not None:
+        return guided
     sheet, _ = reference_sheet(shot, ep) if shot.technique in HERO_TECHNIQUES else (None, None)
     wid = reference_workflow() if sheet else None
     if not sheet or not wid:

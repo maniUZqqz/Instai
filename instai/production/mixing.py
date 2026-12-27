@@ -5,6 +5,8 @@ generation (ACE-Step music, MOSS-SoundEffect ambience/SFX through the GPU router
 timeline positions for the FFmpeg mix (ducking under dialogue, fades, gains). The filter maths lives in render/assemble.py."""
 from __future__ import annotations
 
+import math
+import re
 import shutil
 import subprocess
 import tempfile
@@ -60,28 +62,55 @@ def plan(ep) -> list[MixTrack]:
     return out
 
 
-def trim_music(path: Path, want: float) -> bool:
-    """سکوتِ آخرِ موسیقی را می‌بُرد و آن را درست به طولِ `want` ثانیه با محوِ نرمِ ۱٫۵ ثانیه‌ای می‌رساند؛ هر شکستی ⇐ همان فایل. (از NMarketing: services/audio/studio.py)
+#: موسیقیِ کوتاه‌تر از این (ثانیه) برای رسیدن به طولِ خواسته‌شده تکرار نمی‌شود؛ همپوشانیِ دو تکه (ثانیه)
+LOOP_MIN, BLEND = 10.0, 2.0
 
-    Cut the silent tail ACE-Step leaves and fade out at the asked length, in place. False = the file was left as it is."""
+
+def _quiet_db(exe: str, src: Path) -> float:
+    """از چه بلندایی به پایین برای این قطعه «سکوت» است: ۲۴ دسی‌بل پایین‌تر از بلندیِ میانگینِ خودش (بینِ ۵۸- و ۳۸-)؛ سنجیده نشد ⇐ ۴۸-."""
+    said = subprocess.run([exe, "-nostdin", "-hide_banner", "-i", str(src), "-af", "volumedetect", "-f", "null", "-"], capture_output=True, timeout=300,
+                          creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    m = re.search(rb"mean_volume:\s*(-?[\d.]+) dB", said.stderr or b"")
+    return max(-58.0, min(-38.0, float(m.group(1)) - 24.0)) if m else -48.0
+
+
+def trim_music(path: Path, want: float) -> bool:
+    """سکوتِ اول و آخرِ موسیقی را می‌بُرد و آن را درست به طولِ `want` ثانیه با محوِ نرمِ ۱٫۵ ثانیه‌ای می‌رساند؛ هر شکستی ⇐ همان فایل. (از NMarketing: services/audio/studio.py)
+
+    Cut the silence ACE-Step leaves at both ends (once 17 of 60 seconds), carry a piece that became too short on with a two-second blend, and fade out
+    at the asked length, in place. False = the file was left as it is."""
     from instai.core import runtime
 
     exe = runtime.ffmpeg_info().get("ffmpeg") or ""
-    cut, out = path.with_suffix(".cut.wav"), path.with_suffix(".fit.wav")
+    cut, joined, out = path.with_suffix(".cut.wav"), path.with_suffix(".join.wav"), path.with_suffix(".fit.wav")
 
-    def run(src: Path, chain: str, dst: Path) -> bool:
-        """یک بار ffmpeg با زنجیرهٔ فیلتر. True اگر فایلِ خروجی ساخته شد."""
-        done = subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-i", str(src), "-af", chain, str(dst)], capture_output=True, timeout=300,
+    def run(src: Path, chain: str, dst: Path, times: int = 0) -> bool:
+        """یک بار ffmpeg با زنجیرهٔ فیلتر (`times` > 0 ⇐ همان ورودی چند بار با filter_complex). True اگر فایلِ خروجی ساخته شد."""
+        how = [x for _ in range(times) for x in ("-i", str(src))] + ["-filter_complex", chain, "-map", "[out]"] if times else ["-i", str(src), "-af", chain]
+        done = subprocess.run([exe, "-nostdin", "-y", "-v", "error", *how, str(dst)], capture_output=True, timeout=300,
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         return done.returncode == 0 and dst.is_file()
 
+    def length_of(f: Path) -> float:
+        """مدتِ یک WAV به ثانیه."""
+        with wave.open(str(f)) as w:
+            return w.getnframes() / float(w.getframerate() or 1)
+
     try:
-        if not exe or not run(path, "areverse,silenceremove=start_periods=1:start_threshold=-48dB:start_silence=0.15,areverse", cut):
+        if not exe:
             return False
-        with wave.open(str(cut)) as w:
-            have = w.getnframes() / float(w.getframerate() or 1)
+        quiet = f"silenceremove=start_periods=1:start_threshold={_quiet_db(exe, path):.0f}dB:start_duration=0.25:start_silence=0.32"
+        if not run(path, f"{quiet},areverse,{quiet},areverse", cut):
+            return False
+        have = length_of(cut)
         if have < 3:
             return False
+        if LOOP_MIN <= have < want - 0.5:
+            times = min(12, math.ceil((want - BLEND) / (have - BLEND)))
+            chain = ";".join(f"{'[0]' if i == 1 else f'[a{i - 1}]'}[{i}]acrossfade=d={BLEND}:c1=qsin:c2=qsin[{'out' if i == times - 1 else f'a{i}'}]" for i in range(1, times))
+            if run(cut, chain, joined, times):
+                joined.replace(cut)
+                have = length_of(cut)
         length = min(have, want)
         if not run(cut, f"atrim=0:{length:.3f},afade=t=out:st={max(0.0, length - 1.5):.3f}:d=1.5", out):
             return False
@@ -90,8 +119,25 @@ def trim_music(path: Path, want: float) -> bool:
     except (OSError, wave.Error, EOFError, subprocess.SubprocessError):
         return False
     finally:
-        cut.unlink(missing_ok=True)
-        out.unlink(missing_ok=True)
+        for f in (cut, joined, out):
+            f.unlink(missing_ok=True)
+
+
+def unpack(src: Path, dst: Path) -> None:
+    """خروجیِ صوتیِ گره را به WAVِ `dst` می‌رساند: WAV جابه‌جا و فشرده (m4a) باز می‌شود؛ باز نشد ⇐ ProviderError (کار دوباره امتحان می‌شود)."""
+    from instai.core import runtime
+
+    if src.suffix.lower() == ".wav":
+        shutil.move(str(src), dst)
+        return
+    exe = runtime.ffmpeg_info().get("ffmpeg") or ""
+    try:
+        done = subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-i", str(src), "-c:a", "pcm_s16le", str(dst)], capture_output=True, timeout=300,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError) as e:
+        raise ProviderError(f"the music file could not be opened: {e}", retryable=True) from e
+    if done.returncode != 0 or not dst.is_file():
+        raise ProviderError("the music file could not be opened", retryable=True)
 
 
 def generate(ctx, track: MixTrack) -> dict:
@@ -123,13 +169,14 @@ def generate(ctx, track: MixTrack) -> dict:
         else:
             if track.kind == "music":
                 payload["seconds"] = seconds + MUSIC_SPARE
+                payload["format"] = "m4a"               # کوچک فرستاده می‌شود تا کارتِ گرافیک پشتِ ارسال نماند
             res = compute.run_task(ctx, kind, payload)
             try:
-                f = res.file("music.wav" if track.kind == "music" else "sfx.wav")
+                f = (res.file("music.m4a") or res.file("music.wav")) if track.kind == "music" else res.file("sfx.wav")
                 if f is None:
                     raise ProviderError("the audio task returned no file", retryable=True)
                 tmp = Path(tempfile.mkdtemp(prefix="mix-", dir=settings.MEDIA_ROOT)) / "a.wav"
-                shutil.move(str(f), tmp)
+                unpack(f, tmp)
                 if track.kind == "music":
                     trim_music(tmp, seconds)
             finally:

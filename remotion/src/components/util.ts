@@ -100,6 +100,23 @@ export function toEnDigits(s: string): string {
   return String(s).replace(/[۰-۹]/g, (d) => String(FA_DIGITS.indexOf(d))).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660));
 }
 
+/** The words of a line in groups that must stay on one line: a number and the word it counts («۱۵ توپ», «۳۰ ثانیه», "600 g").
+ *
+ *  Every word is its own animated box, so a normal no-break space cannot hold them together. In the news motion of 2026-12-27 a row ended with
+ *  «رقابت‌ها: ۱۵» and the next line began with «توپ تیمی آسیا». Used by the wrapping measure (fit.tsx) and by the text itself (text.tsx).
+ *  The same function is in NM (motion/remotion/src/util.ts): change both. */
+const COUNT = /^[(«"]?[\d۰-۹٠-٩](?:[\d۰-۹٠-٩.,٫٬/:]*[\d۰-۹٠-٩])?[٪%]?$/;
+export function glueWords(line: string): string[][] {
+  const words = line.split(/[ \t\n]+/).filter(Boolean);
+  const out: string[][] = [];
+  for (let i = 0; i < words.length; i++) {
+    const next = words[i + 1];
+    if (next && COUNT.test(words[i]) && /^\p{L}/u.test(next) && words[i].length + next.length <= 14) out.push([words[i], words[++i]]);
+    else out.push([words[i]]);
+  }
+  return out;
+}
+
 /** عدد را با جداکننده و زبان قالب می‌کند. */
 export function fmtNumber(n: number, fa: boolean, decimals = 0): string {
   const fixed = n.toFixed(decimals);

@@ -19,6 +19,8 @@ from __future__ import annotations
 
 import re
 
+from instai.publishing.fatext import half_spaces
+
 from . import components, motionlib, timeline
 
 SCHEMA_VERSION = 1
@@ -76,7 +78,7 @@ def _s(v, n: int, field: str = "") -> str:
         raise SpecError(f"مقدار «{field}» باید متن باشد.", f"“{field}” must be text.")
     s = str(v).replace("\r", "").replace("\x00", "").strip()
     s = re.sub(r"[‪-‮⁦-⁩]", "", s)         # hidden bidi controls
-    return s[:n]
+    return half_spaces(s)[:n]                          # «لوله ها» ⇒ «لوله‌ها» روی فیلم
 
 
 def _ref(v, field: str) -> str:

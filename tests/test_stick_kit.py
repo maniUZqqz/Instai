@@ -108,8 +108,8 @@ def test_standing_poses_show_two_legs_and_the_waving_hand_leaves_the_face_free()
         assert p["leg_l"]["rot"] != p["leg_r"]["rot"], name
         assert p["arm_l"]["rot"] and p["arm_r"]["rot"], name
     assert poses.POSES["wave"]["arm_r"]["rot"] == -108
-    assert poses.POSES["point_right"]["arm_r"]["rot"] == -92 and poses.POSES["think"]["arm_l"]["rot"] == 8
-    assert "forearm_l" not in poses.POSES["think"]
+    assert poses.POSES["point_right"]["arm_r"]["rot"] == -92 and poses.POSES["think"]["arm_l"]["rot"] == 16
+    assert poses.POSES["think"]["forearm_l"]["rot"] == -8 and poses.POSES["hold"]["arm_l"]["rot"] == 16        # دستِ آزاد مثلِ ایستادن از تنه دور است (NM ۴٫۵۶)
 
 
 def test_still_has_the_right_size_and_is_deterministic(tmp_path):

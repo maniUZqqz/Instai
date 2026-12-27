@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { cameraCss, enterCss, enterProgress } from "./anim";
 import { fontStack, useCtx, useQF } from "./ctx";
 import type { Pal } from "./types";
-import { R, bestText, canUpper, clamp, col, contrast, hasArabic, lum, mix, onColor, rgba, shade, toEnDigits, toFaDigits } from "./util";
+import { R, bestText, canUpper, clamp, col, contrast, glueWords, hasArabic, lum, mix, onColor, rgba, shade, toEnDigits, toFaDigits } from "./util";
 
 /**
  * متنِ ساده و کوچک (کیکر، نویسنده ...) روی پس‌زمینهٔ سبک: اگر رنگش تقریباً محو شود تیره/روشن می‌شود وگرنه بهترین رنگِ ممکن می‌آید.
@@ -241,7 +241,8 @@ export const T: React.FC<TProps> = (p) => {
     <div style={css} data-nm="text" data-nm-role={role} data-nm-size={size}>
       {lines.map((line, li) => (
         <div key={li}>
-          {line.split(/[ \t]+/).filter(Boolean).map((w, k, arr) => {
+          {glueWords(line).map((group, g, groups) => {
+            const nodes = group.map((w, k) => {
             const i = wi++;
             const prog = p.noAnim ? 1 : enterProgress(ctx, qf, p.wordDelays && p.wordDelays[i] !== undefined ? p.wordDelays[i] : (p.delay ?? 0) + i * stag);
             const anim = p.noAnim ? {} : enterCss(role === "body" && kind === "slam" ? "rise" : kind, prog, { u, rtl: ctx.rtl, i, qf, fps });
@@ -265,7 +266,14 @@ export const T: React.FC<TProps> = (p) => {
             return (
               <React.Fragment key={k}>
                 <span style={merged}>{w}</span>
-                {k < arr.length - 1 ? " " : ""}
+                {k < group.length - 1 ? " " : ""}
+              </React.Fragment>
+            );
+            });
+            return (
+              <React.Fragment key={g}>
+                {group.length > 1 ? <span style={{ whiteSpace: "nowrap" }}>{nodes}</span> : nodes}
+                {g < groups.length - 1 ? " " : ""}
               </React.Fragment>
             );
           })}

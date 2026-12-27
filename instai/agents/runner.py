@@ -55,8 +55,12 @@ class AgentResult:
 def extract_json(text: str) -> Any:
     """اولین شیء/آرایهٔ JSON را از جوابِ مدل بیرون می‌کشد (حصارهای ```json و حرف‌های دورِ آن را تحمل می‌کند).
 
-    Pull the first JSON object/array out of a model answer (handles ```json fences and chatter around it)."""
-    text = (text or "").strip()
+    Pull the first JSON object/array out of a model answer (handles ```json fences and chatter around it).
+
+    حرفِ روسی یا چینیِ وسطِ متنِ فارسی همین‌جا درست می‌شود، چون همهٔ نقش‌ها از این تابع می‌گذرند (`publishing.fatext.native_letters`)."""
+    from instai.publishing.fatext import native_letters
+
+    text = native_letters(text or "").strip()
     m = _FENCE.search(text)
     candidates = [m.group(1).strip()] if m else []
     candidates.append(text)

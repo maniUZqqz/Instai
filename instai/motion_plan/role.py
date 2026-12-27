@@ -16,7 +16,7 @@ from instai.agents.runner import AgentError, call_json
 from instai.providers import fake
 from instai.providers.base import ProviderError
 
-from . import fallback, promptkit, specs, timeline
+from . import contacts, fallback, promptkit, specs, timeline
 from . import patch as patch_mod
 
 log = logging.getLogger("instai.motion_plan")
@@ -60,6 +60,9 @@ def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", th
         scenes = [s for s in (data.get("scenes") or []) if isinstance(s, dict)]
         if not scenes:
             raise AgentError("motion_plan: no scenes", errors=["no scenes"])
+        ser = series or {}
+        scenes = contacts.true_contacts(scenes, handle=str(ser.get("handle") or ""), channel=str(ser.get("channel") or ""),
+                                        known=" ".join([narration, *(str(v) for v in ser.values() if isinstance(v, str)), *(str(a) for a in allowed_sources or ())]))
         plan = specs.normalize_spec({"style": style, "theme": theme, "size": size, "lang": lang, "series": series or {}, "platform": platform, "scenes": scenes},
                                     max_total=specs.MAX_TOTAL_S * 2, allowed_sources=allowed_sources, kit=kit)
         plan = retime(plan, seconds, kit)
