@@ -174,14 +174,15 @@ def _show_what_is_said(storyboard: dict, style: str = "") -> int:
 
 def scriptwriter(meta: dict, provider=None) -> AgentResult:
     """نقشِ فیلم‌نامه‌نویس: بلوک‌های روایت با قلاب و پایان؛ بازرسیِ زمان با `reading_stats`."""
-    from instai.agents.promise import promised_points
+    from instai.agents.promise import promised_points, promises_one
 
     target = int(meta.get("duration_sec") or 45)
     lang = (meta.get("language") or "fa")
     wps = 2.4 if lang.startswith("fa") else 2.6
     ep_info = meta.get("episode")
-    promised = promised_points(" ".join(str(x) for x in ([ep_info.get(k) or "" for k in ("title", "premise", "topic", "logline", "hook")] if isinstance(ep_info, dict)
-                                                         else [ep_info or "", meta.get("premise") or ""])))
+    said = " ".join(str(x) for x in ([ep_info.get(k) or "" for k in ("title", "premise", "topic", "logline", "hook")] if isinstance(ep_info, dict)
+                                                         else [ep_info or "", meta.get("premise") or ""]))
+    promised = promised_points(said)
     system = _base_system("scriptwriter", meta) + (
         f"\nWrite ONE episode script of about {target} seconds of narration (about {int(target * wps)} words total at {wps} words/second). "
         "Start with a strong hook in the first block, keep sentences short and speakable, end with the episode's cliffhanger/CTA. "
@@ -190,6 +191,9 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
     if promised:                       # «سه عادت» قول است: خودِ عادت‌ها گفته می‌شوند، نه فقط تعریف از صفحه
         system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»; advice removes one concrete reason why people fail at exactly this subject, it is never something only good in general), and list "
                    f"exactly those {promised} items in 'points'.")
+    elif promises_one((ep_info.get("title") or "") if isinstance(ep_info, dict) else ep_info):           # «یک عادتِ کوچک» یعنی همان یکی، کامل؛ نه سه عادتِ گذرا (کپشنِ ۱۰۱ چغر در NMarketing)
+        system += ("\nThe episode is about exactly ONE habit or tip. Name it once, then use the other blocks for the everyday moment it helps in, how to do it the first time "
+                   "(where, with what), what to do on a day it is forgotten, and what gets easier after a while. Never add a second habit or tip.")
     checked = _checked_moves(meta, promised)
     if checked:                        # دستورِ بدنی را مدل حدس نمی‌زند
         system += ("\nCHECKED MOVES (correct instructions; each one is its own block, word for word, and no other movement is taught):\n" + "\n".join(f"- {t}" for t in checked))

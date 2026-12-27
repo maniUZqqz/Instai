@@ -78,3 +78,13 @@ def test_spoken_breakfast():
 
     assert fa_register.unify({"a": "صبحونه خوردین؟ یک هدفِ کوچک تعیین کنید؛ سپاسگزاری هم مهم است."})["a"].startswith("صبحانه خوردید؟")
     assert fa_register.to_written("آخرین میوهٔ شیرین را بچینید") == "آخرین میوهٔ شیرین را بچینید"
+
+
+def test_an_episode_about_one_habit():
+    """همتای کپشنِ «یک عادت» در NM: فیلم‌نامه هم همان یک عادت را کامل می‌گوید، نه سه تای گذرا."""
+    from instai.agents.promise import promised_points, promises_one
+
+    assert promises_one("یک عادتِ کوچکِ صبح برای رشدِ فردی") and promises_one("one habit for the morning")
+    assert not promises_one("سه عادتِ کوچک") and promised_points("سه عادتِ کوچک") == 3
+    assert not promises_one("یک داستانِ کوتاه از باشگاه")
+    assert not promises_one("یک اشتباهِ بزرگ در شبِ مسابقه")
