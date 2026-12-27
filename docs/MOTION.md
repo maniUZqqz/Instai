@@ -78,6 +78,13 @@ Fonts: only Vazirmatn (SIL OFL, `remotion/public/fonts/OFL.txt`), as before. NMa
 
 See `docs/BENCHMARKS.md` ("Motion-graphics components").
 
+## Reading pace and equal sizes (0.36.4, parity with NM 4.56)
+
+* `parts.tsx itemDelay`: a silent scene longer than 5 s brings its rows in over its first half; with narration the word timings still decide.
+* `fit.tsx sameSize` / `rowsSize`: rows, steps and cards of one scene share one font size (the smallest any of them needs).
+* `parts.tsx accentOnCard`: a tick or tile never takes the colour of the card it lies on.
+* The same code lives in NM (`motion/remotion/src/kit.tsx`, `fit.tsx`, `comp-text.tsx`): a change here belongs there too, and the other way round.
+
 ## Port provenance (read this before the next sync)
 
 Ported on 2026-11-14 from the motion-studio v2 STAGING copy (`/root/stage/motion2`, the files unchanged since 11:46 UTC of that day: `components.py`, `specs.py`, `plans.py`, `patch.py`, `qa.py`, `critique.py`, `promptkit.py`, `timeline.py`, `motionlib.py`, `qa_browser.py` and `motion/remotion/src/{scenes,comp-data,comp-text,ctx,kit,fit,anim,text,qa,registry,presets,timeline,types,util}`, plus `motion/tools/qa.mjs`), because the v2 deploy (`motion2-integrate.log`) had not finished yet. NMarketing v3.02 is at `c23f861`. The live NM tree must be compared with this port when v2 lands: every NM file that this port copied is named in a `SOURCE:` line.

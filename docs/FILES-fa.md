@@ -610,7 +610,7 @@ _سرورهای صدای محلی._
 - `instai/voice_servers/__init__.py` — سرورهای کوچکِ صدای محلی (GPU): MOSS-TTS (گفتار فارسی)، MOSS-SoundEffect (افکت/فضا) و ACE-Step (موسیقی). همان پروتکلِ `/health` + `/run` ی عاملِ NMarketing؛ `providers/audio/services.py` آن‌ها را در لحظهٔ نیاز راه می‌اندازد.
 - `instai/voice_servers/_common.py` — بنیادِ مشترکِ سرورهای صدا (برگرفته از Qasem: processing-server/audio/_common.py): کلاسِ `Worker` (بارگذاریِ مدل در پس‌زمینه، `/health` و `/run`، تشخیصِ کمبودِ حافظه، آزاد کردنِ حافظه) و `serve()` که سرورِ HTTP را بالا می‌آورد.
 - `instai/voice_servers/acestep_server.py` — سرورِ ACE-Step 1.5 (موسیقی) با همان پروتکلِ `/health` + `/run`: پشتِ آن یک API ِ ACE-Step (از پوشهٔ vendor) اجرا می‌شود؛ حالتِ `--fake` یک تُنِ ساختگی می‌دهد. `main()` خط فرمان را می‌خواند. برگرفته از Qasem. چک‌پوینت‌های `models/acestep` را به پوشهٔ vendor پیوند می‌دهد و دانلودِ خودکار وسطِ کار را می‌بندد.
-- `instai/voice_servers/moss_sfx_server.py` — سرورِ MOSS-SoundEffect (افکت و فضای صوتی) با همان پروتکلِ `/health` + `/run`. برگرفته از Qasem.
+- `instai/voice_servers/moss_sfx_server.py` — سرورِ MOSS-SoundEffect (افکت و فضای صوتی) با همان پروتکلِ `/health` + `/run`. برگرفته از Qasem. روی کارتِ کم‌حافظه هر بخشِ مدل فقط هنگامِ کارِ خودش روی کارت است (`lean_vram`) و صدای آماده کوتاه و تراز می‌شود (`finish_sound`)؛ همین فایل در NM هم هست (`processing/audio/`): هر تغییر در هر دو.
 - `instai/voice_servers/moss_tts_server.py` — سرورِ MOSS-TTS با LoRAِ فارسی (گفتار) با همان پروتکلِ `/health` + `/run`: متن را قطعه‌قطعه با صدای مرجع می‌سازد. برگرفته از Qasem.
 
 ## `instai/voicetone/`

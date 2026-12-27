@@ -165,6 +165,21 @@ export function tallScale(ctx: Ctx, n: number): number {
   return n <= 2 ? 1.5 : n === 3 ? 1.35 : n === 4 ? 1.2 : 1.08;
 }
 
+/**
+ * یک اندازهٔ فونت برای متن‌هایی که در کادرهای هم‌اندازه کنارِ هم‌اند: کوچک‌ترینِ اندازه‌هایی که هر کدام جدا می‌گرفت.
+ * one font size for texts that stand in equal boxes (the steps or cards of one scene): the smallest of the sizes each of them would take.
+ */
+export function sameSize(ctx: Ctx, texts: string[], o: { box: [number, number]; max: number; min: number; maxLines: number; weight: number; lh?: number }): number {
+  const f = ctx.style.font;
+  const stack = fontStack(f.body_latin ?? "vazirmatn", f.body_fa ?? "vazirmatn");
+  const { u } = ctx;
+  return texts.filter(Boolean).reduce((size, s) => {
+    const raw = prepText(ctx, s);
+    const r = fitText({ text: raw, stack, weight: o.weight, lh: o.lh ?? 1.55, boxW: o.box[0] * u * 0.97, boxH: o.box[1] * u, max: o.max * u, min: o.min * u, maxLines: o.maxLines, rtl: hasArabic(raw) });
+    return Math.min(size, r.size / u);
+  }, o.max);
+}
+
 /** one font size for a list of texts (px at 1080): the largest in [min, max] at which all the wrapped rows together are at most `h` high.
  *  `w(size)` is the text width a row has at that size, `extra(size)` the height a row needs besides its text. */
 export function rowsSize(ctx: Ctx, texts: string[], o: { w: (size: number) => number; h: number; max: number; min: number; lh: number; weight: number; extra: (size: number) => number }): number {
