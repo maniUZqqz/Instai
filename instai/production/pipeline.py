@@ -35,6 +35,7 @@ from instai.render.placeholders import make_placeholder
 from instai.story import costs, services, states
 from instai.story.models import Episode, Shot
 from instai.styles import library as style_library
+from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
@@ -389,21 +390,30 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
             plate = shot.technique == "puppet_2d"      # the puppet is drawn on top: the keyframe is only the background
             prompt = ", ".join(x for x in (shot.image_prompt, style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
             neg = ", ".join(x for x in (shot.negative_prompt, style_negative(ep), PLATE_NEGATIVE if plate else "") if x)
-            base = {"prompt": modest_people(prompt), "negative_prompt": modest_negative(neg), "width": w, "height": h, "seed": shot.seed,
-                    "steps": 12 if mode == PREVIEW else style_steps(ep)}
-            use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {})
-            use_wid = use_wid or wid
-            spec = get_workflow(use_wid)
-            res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
-            try:
-                pics = res.of_kind(*hero.IMAGE_SUFFIX)
-                if not pics:
-                    raise ProviderError("ComfyUI returned no image", retryable=True)
-                shutil.move(str(pics[0]), tmp)
-            finally:
-                res.cleanup()
-            prov = {**spec.provenance(inputs), "provider": "comfyui", "job_id": ctx.job.pk, "engine": "comfyui", "device": res.device, "reference": bool(files),
-                    "note": note}
+            left: list[str] = []
+            for n in range(2 if modest_check.risky(prompt) else 1):          # بارِ دوم فقط اگر مدلِ بینا آدمِ بی‌لباس دید / the second try only for a refused picture
+                base = {"prompt": modest_check.stricter(prompt) if n else modest_people(prompt), "negative_prompt": modest_negative(neg), "width": w, "height": h,
+                        "seed": shot.seed + n, "steps": 12 if mode == PREVIEW else style_steps(ep)}
+                use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {})
+                use_wid = use_wid or wid
+                spec = get_workflow(use_wid)
+                res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
+                pic = tmp.with_name(f"try{n}.png")
+                try:
+                    pics = res.of_kind(*hero.IMAGE_SUFFIX)
+                    if not pics:
+                        raise ProviderError("ComfyUI returned no image", retryable=True)
+                    shutil.move(str(pics[0]), pic)
+                finally:
+                    res.cleanup()
+                now = modest_check.check(pic, prompt) or []
+                if not n or len(now) < len(left):
+                    shutil.move(str(pic), tmp)
+                    left = now
+                    prov = {**spec.provenance(inputs), "provider": "comfyui", "job_id": ctx.job.pk, "engine": "comfyui", "device": res.device, "reference": bool(files),
+                            "note": note, **({"cover_check": left} if left else {})}
+                if not now:
+                    break
         asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)
         _cleanup(tmp.parent)
         Shot.objects.filter(pk=shot.pk).update(status="done", last_error="")

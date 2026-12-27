@@ -5,7 +5,7 @@ every prompt that goes to an image or video model: bare-body words are taken out
 negative prompt names what must not appear. Same rule as NMarketing's `services/ai/modest.py`; a fix in one belongs in the other. Here no head scarf is
 added: a character's look belongs to its identity lock. Off for a page that sells swimwear and the like: environment variable INSTAI_MODEST_PEOPLE=0.
 
-Used by: `instai.production.pipeline` (keyframes, clips), `instai.identity.jobs` (model sheets).
+Used by: `instai.production.pipeline` (keyframes, clips), `instai.identity.jobs` (model sheets). The finished keyframe is looked at too: `styles.modest_check`.
 """
 from __future__ import annotations
 

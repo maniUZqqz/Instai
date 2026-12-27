@@ -271,7 +271,8 @@ InstAI **سرورِ اصلی ندارد**؛ روی رایانهٔ مالک اس�
 - **قولِ عنوان** (`instai/agents/promise.py` ⇐ `promised_points`؛ مصرف: `agents/roles.py` در نقشِ فیلم‌نامه‌نویس، فیلدِ `points` در `agents/schemas.py`): اگر عنوان «سه عادت» قول بدهد، هر سه
   باید با نام بیایند. جوابی که نیاورده فقط یک بار برمی‌گردد. همتای NM: `services/ai/promise.py`.
 - **پوششِ آدم‌ها** (`instai/styles/modest.py`؛ مصرف: `production/pipeline.py` و `identity/jobs.py`): آدمِ داخلِ تصویر همیشه لباسِ کامل دارد. خاموش‌کردن برای فروشِ خارجی: `INSTAI_MODEST_PEOPLE=0`.
-  همتای NM: `services/ai/modest.py`.
+  خودِ کی‌فریمِ ساخته‌شده هم دیده می‌شود (`instai/styles/modest_check.py`): نمای ورزشکار، باشگاه، استخر یا خانم اگر بی‌لباس درآمد یک بارِ دیگر ساخته می‌شود و بهتری می‌ماند. مدلِ بینا نبود ⇒ عکس نگه داشته می‌شود.
+  همتای NM: `services/ai/modest.py` و `services/ai/modest_check.py`.
 - **سقفِ حجمِ موشن** (`remotion/render.mjs` ⇐ `bitrateCap`): به اندازهٔ قاب حساب می‌شود؛ `max_kbps` آن را عوض می‌کند و ۰ یعنی بی‌سقف. همتای NM: `motion/tools/render.mjs`.
 - **ارسالِ فایل در پس‌زمینه** (`instai/remote/agent.py` ⇐ `_send_later`، `SEND_LATER_MB`، `SEND_SLOTS`): وقتی فایلِ رایانهٔ دوم بزرگ است، ارسالش کارت را نگه نمی‌دارد.
   برای همین `jobs/workers.py` هنگامِ پایانِ یک کار فقط `current_task`ِ همان کار را پاک می‌کند. همتای NM: `processing/agent.py` ⇐ `mark_delivering`.
