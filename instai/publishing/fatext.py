@@ -55,6 +55,10 @@ _DETACHED_TAKING = re.compile(rf"(?<![{_FA}\u200c])(اندازه|نتیجه|تص
 _DETACHED_ABLE = re.compile(rf"(?<![{_FA}\u200c])(تنظیم|تمام|فراموش|حل|تعویض|تعمیر|جدا|باز|خم|شارژ|باور|توصیف|وصف|کنترل)[ ]+(ن?شدنی|ن?کردنی)(?![{_FA}\u200c])")
 
 
+#: "ضربه ای", "قطره ای", "حرفه ای" get a half space; the vocative "ای کاش" stays / با نیم‌فاصله؛ «ای کاش» و «ای دوست» ندا است
+_DETACHED_EI = re.compile(rf"(?<=[{_FA}]{{2}}ه)[ ]+ای(?![{_FA}\u200c])(?!\s+(?:کاش|که|دوست|یار|خدا|جان|وای|مردم|همه))")
+
+
 def half_spaces(text) -> str:
     """نیم‌فاصلهٔ جاافتاده در متنِ نمایشی: «لوله ها» ⇒ «لوله‌ها»، «می توانید» ⇒ «می‌توانید»، «مهم ترین» ⇒ «مهم‌ترین».
 
@@ -65,5 +69,5 @@ def half_spaces(text) -> str:
     t = fix(text)          # غلطِ یک‌حرفیِ مدل («کشاورفی» ⇒ «کشاورزی»)
     t = _DETACHED_PLURAL.sub("\u200c\\1", t)
     t = _DETACHED_MI.sub("\\1\u200c", t)
-    t = _DETACHED_BEST.sub("\u200cترین", t)
+    t = _DETACHED_EI.sub("\u200cای", _DETACHED_BEST.sub("\u200cترین", t))
     return _DETACHED_TAKING.sub("\\1\u200c\\2", _DETACHED_ABLE.sub("\\1\u200c\\2", t))
