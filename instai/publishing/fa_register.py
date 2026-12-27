@@ -69,8 +69,10 @@ _POSSESS_FA = {"تون": "تان", "شون": "شان", "مون": "مان"}
 _TOON = re.compile(r"(?<!\w)(\w{3,})تون(?!\w)")
 _TOON_WORDS = frozenset("ستون زیتون بتون کارتون پیستون فوتون پروتون ماراتون بادمینتون پلانکتون استون نیوتون هیلتون واشنگتون کلینتون میلتون بوستون کاتیتون".split())
 #: «کمک کنه» ⇒ «کمک کند»؛ «کنه»ی تنها آفتِ گیاه است و دست نمی‌خورد
-_KONE = re.compile(r"(?<!\w)(کمک|کار|پیدا|باز|حفظ|ایجاد|شروع|حس|درک|تمرین|پیشرفت|رشد|کم|زیاد|بیشتر|کمتر|آسان|راحت|تمام|ثبت|خراب|عمل|حل|پر|قطع|وصل|تنظیم|جویی|جلوگیری|تغییر|فرق|بهتر|سریع‌تر|آماده) کنه(?!\w|"
+_KONE = re.compile(r"(?<!\w)(متحول|عوض|دگرگون|تبدیل|تقویت|ترمیم|درست|فعال|خشک|پاک|اثر|کمک|کار|پیدا|باز|حفظ|ایجاد|شروع|حس|درک|تمرین|پیشرفت|رشد|کم|زیاد|بیشتر|کمتر|آسان|راحت|تمام|ثبت|خراب|عمل|حل|پر|قطع|وصل|تنظیم|جویی|جلوگیری|تغییر|فرق|بهتر|سریع‌تر|آماده) کنه(?!\w|"
                    + Z + r"\w)")
+#: «می‌دونستید»، «نمی‌تونستم» ⇒ «می‌دانستید»، «نمی‌توانستم»
+_PAST_SPOKEN = re.compile(r"(?<!\w)(ن?می)[" + Z + r" ]?(دون|تون)(ست(?:م|ی|یم|ید|ند|ن)?)(?!\w)")
 #: «تو ایجادِ عادت» یعنی «در»؛ فقط در متنی که خواننده را «شما» صدا می‌زند (وگرنه «تو» ضمیر است)
 _TOO = re.compile(r"(?<=\w) تو (?=\w)(?!را\b|رو\b|هم\b|که\b)")
 _PLURAL_YOU = re.compile(r"(?<!\w)شما(?!\w)|\w(?:ید|تان)(?!\w)")
@@ -84,7 +86,7 @@ _WRITTEN_SIGN = re.compile(r"(?<!\w)(?:ن?می[" + Z + r" ]?(?:کند|شود|د�
 
 def _spoken(text: str) -> bool:
     """آیا نشانهٔ محاوره‌ای (فعل، «رو»، ضمیر) در متن هست؟"""
-    return bool(_VERB.search(text) or _RA.search(text) or _SPOKEN_SIGN.search(text) or _POSSESS.search(text) or _ADJ_IS.search(text) or _TAN_IS.search(text))
+    return bool(_VERB.search(text) or _PAST_SPOKEN.search(text) or _RA.search(text) or _SPOKEN_SIGN.search(text) or _POSSESS.search(text) or _ADJ_IS.search(text) or _TAN_IS.search(text))
 
 
 def mixed(*texts) -> bool:
@@ -96,7 +98,9 @@ def mixed(*texts) -> bool:
 def _convert(text: str) -> str:
     """تبدیلِ یک تکه متنِ بی‌پیوند."""
     text = _VERB.sub(lambda m: m.group(1) + Z + _VERBS[m.group(2)], text)
+    text = _PAST_SPOKEN.sub(lambda m: m.group(1) + Z + {"دون": "دان", "تون": "توان"}[m.group(2)] + (m.group(3) + "د" if m.group(3) == "ستن" else m.group(3)), text)
     text = _WORD.sub(lambda m: _WORDS[m.group(1)], text)
+    text = re.sub(r"(?<!\w)یک کم(?= )", "کمی", text)
     text = _RA.sub(" را", text)
     text = _ADJ_IS.sub(lambda m: {"آسون": "آسان", "ارزون": "ارزان", "گرون": "گران"}.get(m.group(1), m.group(1)) + " است", text)
     text = _TAN_IS.sub(r"\1 است", text)
