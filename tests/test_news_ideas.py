@@ -73,3 +73,37 @@ def test_useful_news_first_and_crisis_out():
 
     got = [x["title"] for x in news.latest("خبر ورزشی", now=now, fetch=fetch)]
     assert got == [titles[2], titles[0]]
+
+
+# ── کدام خبر گفته شده، با چه منبعی، و کدام تیتر اصلاً خبر است (همتای NM 4.56: WhichNewsTests)
+ISNA = {"title": "بمب‌های نقل‌وانتقالاتی تاریخ لیگ برتر ایران", "summary": "افزایش احتمال حضور سردار آزمون در استقلال", "publisher": "ایسنا", "published": "2026-12-27T04:00:00+00:00"}
+MEHR = {"title": "قهرمانی تاریخی در ۲۰۲۶؛ نخستین طلای والیبال ایران در جهان", "summary": "قهرمانی تاریخی تیم زیر ۱۷ سال پسر ایران در جهان", "publisher": "مهر",
+        "published": "2026-12-26T07:00:00+00:00"}
+TEXT = "خبر فوری: تیم زیر ۱۷ سال پسر ایران در مسابقات جهانی والیبال قهرمان شدند! این موفقیت تاریخی است. منبع: مهر"
+
+
+def test_the_closest_item_wins_not_the_first():
+    """خبرِ هم‌واژه‌تر برنده است، نه اولین خبرِ فهرست."""
+    assert news.told(TEXT, [ISNA, MEHR]) is MEHR
+
+
+def test_one_source_and_the_right_one():
+    """منبعِ درست دست نمی‌خورد؛ منبعِ غلط یا دوتایی یکی می‌شود."""
+    assert news.with_source(TEXT, MEHR) == TEXT
+    wrong = news.with_source(TEXT.replace("منبع: مهر", "منبع: ایسنا"), MEHR)
+    assert "ایسنا" not in wrong and wrong.count("منبع") == 1 and "(منبع: مهر، ۵ دی)" in wrong
+    both = news.with_source(TEXT + "\n(منبع: ایسنا، ۶ دی)", MEHR)
+    assert both.count("منبع") == 1 and "ایسنا" not in both
+
+
+def test_yesterday_is_not_breaking_news():
+    """«خبر فوری» از سرِ خبرِ دیروز برداشته می‌شود."""
+    assert news.not_urgent(TEXT).startswith("تیم زیر ۱۷ سال")
+    assert news.not_urgent("تیم ملی برد.") == "تیم ملی برد."
+
+
+def test_a_headline_without_an_event_is_not_picked_first():
+    """تیترِ بی‌اتفاق عقب‌تر از قهرمانی است، حتی اگر تازه‌تر باشد."""
+    now = dt.datetime(2026, 12, 27, 5, tzinfo=dt.timezone.utc)
+    rows = [{**ISNA, "url": "https://x.ir/1", "section": "ورزش"}, {**MEHR, "url": "https://x.ir/2", "section": "ورزش"}]
+    assert news.latest("خبرِ ورزشیِ روز", now=now, fetch=lambda feed: rows)[0]["publisher"] == "مهر"
