@@ -2,7 +2,7 @@
 
 Small Persian-text helpers for the checks that read Persian prose (caption lint, hashtags).
 
-SOURCE: ported from NMarketing:backend/apps/common/fatext.py (en_digits, fa_digits, normalize) @ v3.02 (c23f861); the shop-rule helpers (negated phrases, Jalali
+SOURCE: ported from NMarketing:backend/apps/common/fatext.py (en_digits, fa_digits, normalize) @ v3.02 (c23f861), half_spaces @ v4.56; the shop-rule helpers (negated phrases, Jalali
 dates) are left out.
 
 The same sentence can be typed in several byte-different ways: Persian or Arabic-Indic or Latin digits, with or without a half-space (ZWNJ), with Arabic ي/ك from an
@@ -44,3 +44,20 @@ def normalize(text: str) -> str:
     t = t.translate(_LETTERS).translate(_PERCENT)
     t = re.sub(r"(\d)\s+%", r"\1%", t)
     return _SPACES.sub(" ", t).casefold().strip()
+
+
+_FA = "آ-ی"
+_DETACHED_PLURAL = re.compile(rf"(?<=[{_FA}])[ ]+(ها|های|هایی|هایم|هایت|هایش|هایمان|هایتان|هایشان)(?![{_FA}\u200c])")
+_DETACHED_MI = re.compile(rf"(?<![{_FA}\u200c])(ن?می)[ ]+(?=[{_FA}]{{2,}})")
+_DETACHED_BEST = re.compile(rf"(?<=[{_FA}]{{2}})[ ]+ترین(?![{_FA}\u200c])")
+
+
+def half_spaces(text) -> str:
+    """نیم‌فاصلهٔ جاافتاده در متنِ نمایشی: «لوله ها» ⇒ «لوله‌ها»، «می توانید» ⇒ «می‌توانید»، «مهم ترین» ⇒ «مهم‌ترین».
+
+    ورودی: text؛ خروجی: str (بی‌اثرِ تکرارپذیر). «تر» تنها دست نمی‌خورد («هوای تر»). مدلِ محلی گاهی این‌ها را جدا می‌نویسد و روی پوستر و فیلم
+    غلطِ املایی دیده می‌شد (موشنِ ۱۰۲ اباوان، ۱۴۰۵/۱۰/۰۶)."""
+    t = str(text if text is not None else "")
+    t = _DETACHED_PLURAL.sub("\u200c\\1", t)
+    t = _DETACHED_MI.sub("\\1\u200c", t)
+    return _DETACHED_BEST.sub("\u200cترین", t)
