@@ -32,8 +32,31 @@ def test_the_shot_shows_what_is_said():
     shots = [{"narration": str(tip), "image_prompt": "a man ties his shoes"}, {"narration": "به گزارشِ ایسنا، تیم ملی والیبال قهرمان شد.", "image_prompt": "a man ties his shoes"},
              {"narration": "فردا ادامه می‌دهیم.", "image_prompt": "a sunrise"}]
     assert roles._show_what_is_said({"scenes": [{"title": "x", "shots": shots}]}, "flat illustration") == 2
-    assert "An Iranian man" in shots[0]["image_prompt"] and "flat illustration" in shots[0]["image_prompt"]
+    assert "an Iranian man" in shots[0]["image_prompt"] and "flat illustration" in shots[0]["image_prompt"]
     assert "volleyball" in shots[1]["image_prompt"] and shots[2]["image_prompt"] == "a sunrise"
+
+
+def test_a_movement_is_drawn_from_its_own_body_guide(monkeypatch, tmp_path, settings):
+    """نمای «آرنج پشتِ سر» از راهنمای همان حرکت ساخته می‌شود و نمای دیگر دست نمی‌خورد / parity with NM `test_every_movement_has_its_own_body_guide`."""
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from instai.production import hero
+
+    assert len({m[4] for m in moves.MOVES}) == len(moves.MOVES)
+    for _kind, _parts, _text, picture, name in moves.MOVES:
+        assert moves.guide_for(f"{moves._MAN} {picture}, flat illustration").name == f"{name}.jpg"
+    settings.MEDIA_ROOT = str(tmp_path)
+    monkeypatch.setattr(hero.compute, "workflow_available", lambda wid: wid == "flux_dev_fp8_img2img")
+    base = {"prompt": "p", "negative_prompt": "", "seed": 1, "width": 640, "height": 360, "steps": 12}
+    wid, inputs, files, _note = hero.move_guide_inputs(SimpleNamespace(image_prompt=f"{moves._MAN} {moves.MOVES[8][3]}"), base)
+    assert (wid, inputs["image"], inputs["denoise"], inputs["width"]) == ("flux_dev_fp8_img2img", "@input:ref.png", moves.GUIDE_DENOISE, 640)
+    with Image.open(files["ref.png"]) as im:
+        assert im.size == (640, 360) and im.getpixel((0, 0)) != (0, 0, 0)
+    assert hero.move_guide_inputs(SimpleNamespace(image_prompt="a sunrise"), base) is None
+    monkeypatch.setattr(hero.compute, "workflow_available", lambda wid: False)
+    assert hero.move_guide_inputs(SimpleNamespace(image_prompt=f"{moves._MAN} {moves.MOVES[8][3]}"), base) is None
 
 
 def test_news_pictures_follow_the_sport():

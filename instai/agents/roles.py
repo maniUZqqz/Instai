@@ -159,7 +159,7 @@ def _show_what_is_said(storyboard: dict, style: str = "") -> int:
     from instai.ideabank.news import picture_of, plain
 
     look, done = f", {style.strip()}" if (style or "").strip() else "", 0
-    known = {plain(t): f"{moves._MAN} {p}" for _k, _parts, t, p in moves.MOVES}
+    known = {plain(t): f"{moves._MAN} {p}" for _k, _parts, t, p, _guide in moves.MOVES}
     for scene in storyboard.get("scenes", []):
         for shot in scene.get("shots", []):
             said = plain(shot.get("narration"))

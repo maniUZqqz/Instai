@@ -269,7 +269,8 @@ InstAI **سرورِ اصلی ندارد**؛ روی رایانهٔ مالک اس�
 هر اصلاحی که در یکی از دو محصول به کارِ دیگری می‌آید در هر دو هست. در این نسخه:
 
 - **حرکتِ بدنی** (`instai/agents/moves.py`؛ مصرف: `roles._checked_moves`، `_say_moves`، `_show_what_is_said`): قسمتِ «سه حرکتِ کششی» جمله‌ها را از فهرستِ درست می‌گیرد، نه از حدسِ مدل، و
-  نمای هر جمله همان حرکت را نشان می‌دهد. نمای خبر هم رشتهٔ همان خبر است (`ideabank/news.picture_of`). همتای NM: `services/ai/prompts/moves.py`.
+  نمای هر جمله همان حرکت را نشان می‌دهد: کی‌فریم از راهنمای تنِ همان حرکت (`instai/agents/move_guides/*.jpg`) با FLUX img2img و شدتِ ۰٫۶ ساخته می‌شود (`production/hero.move_guide_inputs`)، چون مدلِ عکس
+  کشش را از روی واژه درست نمی‌کشد. راهنماها با `up3d-engine/tools/move_guides/make.py` ِ مخزنِ NM ساخته می‌شوند. نمای خبر هم رشتهٔ همان خبر است (`ideabank/news.picture_of`). همتای NM: `services/ai/prompts/moves.py`.
 - **حرفِ بیگانه** (`publishing/fatext.native_letters` در `runner.extract_json`): حرفِ روسی یا چینی که مدل وسطِ متنِ فارسی می‌نویسد درست می‌شود. همتای NM: `services/ai/ollama.strip_reasoning`.
 - **قولِ عنوان** (`instai/agents/promise.py` ⇐ `promised_points`؛ مصرف: `agents/roles.py` در نقشِ فیلم‌نامه‌نویس، فیلدِ `points` در `agents/schemas.py`): اگر عنوان «سه عادت» قول بدهد، هر سه
   باید با نام بیایند. جوابی که نیاورده فقط یک بار برمی‌گردد. همتای NM: `services/ai/promise.py`.
