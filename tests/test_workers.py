@@ -425,3 +425,29 @@ def test_a_killed_worker_does_not_lose_the_task(pc_b):
 
     assert queue.wait_code_of(err[0]) == err[0].code
     assert RemoteTask.objects.get().status == "failed" and RemoteTask.objects.get().error_code == "worker_lost"
+
+
+def test_a_lost_answer_does_not_hold_the_worker_for_half_an_hour(tmp_path):
+    """آزمون: جوابِ گم‌شدهٔ یک ارسال، عامل را نیم ساعت نگه نمی‌دارد؛ فایل دوباره فرستاده می‌شود / parity with NM `processing/tests/test_outbox.py`."""
+    from types import SimpleNamespace
+
+    from instai.remote import agent
+
+    asked = []
+
+    def call(method, path, *, data=None, headers=None, timeout=60, **_kw):
+        """بارِ اول جواب گم می‌شود."""
+        asked.append(timeout)
+        assert data.read() == b"PNG"
+        if len(asked) == 1:
+            raise ConnectionError("read timed out")
+        return SimpleNamespace(status_code=200, text="")
+
+    (tmp_path / "a.png").write_bytes(b"PNG")
+    worker = SimpleNamespace(server=SimpleNamespace(call=call))
+    old, agent.time.sleep = agent.time.sleep, lambda s: None
+    try:
+        assert agent.Agent.upload_outputs(worker, 7, tmp_path) == ["a.png"]
+    finally:
+        agent.time.sleep = old
+    assert len(asked) == 2 and max(max(t) for t in asked) <= 180

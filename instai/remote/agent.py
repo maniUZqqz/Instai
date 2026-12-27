@@ -149,6 +149,10 @@ class AgentCtx:
 
 
 #: a result bigger than this is sent in the background, so the graphics card starts the next task at once
+#: (وصل شدن و هر تکهٔ ارسال، جوابِ سرور پس از آخرین تکه) به ثانیه. مهلتِ نیم‌ساعته اینجا بود: وای‌فای پس از ارسال بی‌صدا قطع می‌شد و عامل با خطِ سالم هم منتظرِ
+#: جوابی می‌ماند که گم شده بود (همتای NM `processing/outbox.send_timeout`، ۱۴۰۵/۱۰/۰۶). فایل تکه‌تکه می‌رود، پس خطِ کند ولی سالم قطع نمی‌شود.
+#: (connect and each piece sent, the answer after the last piece): a half-hour wait kept the card idle whenever Wi-Fi dropped right after the body.
+SEND_TIMEOUT = (30, 150)
 SEND_LATER_MB = 4
 #: how many finished tasks may be sending at the same time; with more, the line is the bottleneck and new work would only fill the disk
 SEND_SLOTS = 2
@@ -253,7 +257,7 @@ class Agent:
                 try:
                     with open(f, "rb") as fh:
                         r = self.server.call("PUT", f"/api/worker/tasks/{task_id}/outputs/{f.name}", data=fh, headers={"X-Content-SHA256": h.hexdigest()},
-                                             timeout=1800)
+                                             timeout=SEND_TIMEOUT)
                     if r.status_code == 200:
                         break
                     last = f"HTTP {r.status_code} {r.text[:80]}"
