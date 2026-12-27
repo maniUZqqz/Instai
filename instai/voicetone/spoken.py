@@ -330,6 +330,12 @@ def _slash_decimal(m) -> str:
     return m.group(0)
 
 
+#: «۱ ۱/۲ اینچ» (سایزِ لوله و آبپاش): عددِ درست و کسر با هم یک عددند ⇒ «یک و نیم اینچ»؛ «۱/۲ اینچ» ⇒ «نیم اینچ»
+_MIXED = re.compile(r"(?<![\d./])(\d{1,3})(?:\s+(?:و\s+)?|-)(1/2|1/4|3/4)(?![\d/])")
+_HALF_INCH = re.compile(r"(?<![\d./])1/2(?=\s*(?:اینچ|\"|″))")
+_QUARTERS = {"1/2": "نیم", "1/4": "یک چهارم", "3/4": "سه چهارم"}
+
+
 def _half(n: str) -> str:
     """«نیم» یا «n و نیم»."""
     return "نیم" if int(n) == 0 else f"{cardinal(int(n))} و نیم"
@@ -342,6 +348,8 @@ def spell_numbers(text: str) -> str:
     text = _PICTURE_K.sub(lambda m: f"{cardinal(int(m.group(1)))} کی ", text)
     text = _SLASH_THOUSANDS.sub(lambda m: f"{m.group(1)},{m.group(2)}", text)
     text = _ALL_DAY.sub(" بیست و چهار ساعته و هفت روز هفته ", text)
+    text = _MIXED.sub(lambda m: f"{cardinal(int(m.group(1)))} و {_QUARTERS[m.group(2)]}", text)
+    text = _HALF_INCH.sub("نیم", text)
     text = _SLASH_DECIMAL.sub(_slash_decimal, text)
     text = _MINUS.sub("منفی ", text)
     text = _CURR_BEFORE.sub(lambda m: f"{_num_to_words(m.group(2))} {CURRENCY_BEFORE[m.group(1)]}", text)
