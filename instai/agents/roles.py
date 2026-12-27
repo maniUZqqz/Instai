@@ -136,7 +136,7 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
         "'blocks' are consecutive spoken lines; 'speaker' is a character name or the narrator. Stay consistent with the continuity memory "
         "and the content rules. For explainers use only the given research claims; label contested ones; do not invent facts or sources.")
     if promised:                       # «سه عادت» قول است: خودِ عادت‌ها گفته می‌شوند، نه فقط تعریف از صفحه
-        system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»), and list "
+        system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»; advice removes one concrete reason why people fail at exactly this subject, it is never something only good in general), and list "
                    f"exactly those {promised} items in 'points'.")
     user = "Episode context:\n" + _j({k: meta.get(k) for k in ("series_title", "premise", "branch_point", "alternative_timeline", "episode",
                                                                "characters", "content_rules", "memory", "claims", "duration_sec",
