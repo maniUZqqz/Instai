@@ -152,6 +152,11 @@ def not_urgent(text: str) -> str:
     return _URGENT.sub("", text or "")
 
 
+#: تکه‌ای که با حرفِ اضافه آغاز می‌شود («با پیروزی برابر هند در فینال») روتیتر است، مگر خودش فعل داشته باشد
+_KICKER = re.compile(r"^(?:با|در|پس از|بعد از|به ?دنبال|هم ?زمان با|در پی|به گزارش|برای)\s")
+_TOLD = re.compile(r"(?<!\w)(?:شد|شدند|کرد|کردند|رسید|رسیدند|رفت|رفتند|گرفت|گرفتند|داد|دادند|زد|زدند|برد|بردند|باخت|ماند|آمد|یافت|شکست|است|می ?شود|می ?کند|می ?دهد|می ?رود|دارد|دارند)[.!]?$")
+
+
 def lead(row: dict) -> str:
     """یک خطِ آمادهٔ انتشار از خبر: «تیتر» و منبعش. برای وقتی که مدل خبر را از قلم انداخته. ورودی: ردیف؛ خروجی: str."""
     return f"{headline(row)}\n(منبع: {credit(row)})"
@@ -160,8 +165,15 @@ def lead(row: dict) -> str:
 def headline(row: dict) -> str:
     """یک تیترِ کوتاه و کامل از تیترِ فید («روتیتر/ تیترِ اصلی» ⇒ تکهٔ گویاتر). ورودی: ردیفِ خبر؛ خروجی: str."""
     parts = [re.sub(r"\((?:عکس|فیلم|ویدئو|ویدیو)\)|\+ ?(?:عکس|فیلم|ویدئو)", "", p).strip(" -–|") for p in re.split(r"[/|]", str(row.get("title") or ""))]
-    good = [p for p in parts if len(p.split()) >= 4] or [str(row.get("title") or "")]
-    return max(good, key=lambda p: (bool(_USEFUL.search(plain(p))), len(p) <= 90, len(p)))[:140]
+    whole = []                                             # «روتیتر؛ / تیترِ اصلی»: روتیتر به‌تنهایی نمی‌گوید چه شد؛ به تیتر می‌چسبد یا کنار می‌رود
+    for p in parts:
+        if whole and re.search(r"[؛:،]$", whole[-1]):
+            kicker = whole.pop()
+            whole.append(f"{kicker} {p}" if len(kicker) + len(p) <= 105 else p)
+        else:
+            whole.append(p)
+    good = [re.sub(r"[\s؛:،]+$", "", p) for p in whole if len(p.split()) >= 4] or [str(row.get("title") or "")]
+    return max(good, key=lambda p: (not _KICKER.search(plain(p)) or bool(_TOLD.search(plain(p))), bool(_USEFUL.search(plain(p))), len(p) <= 90, len(p)))[:140]
 
 
 def topics_of(text: str) -> list[str]:

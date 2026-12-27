@@ -62,3 +62,11 @@ def test_one_spoken_verb_in_a_written_caption():
     text = "با این سه نکته آبپاش را در برابرِ سرما محافظت کنید تا قطعات خشک نشن."
     assert fa_register.unify({"a": text})["a"].endswith("خشک نشوند.")
     assert fa_register.unify({"a": "تا خسته نشن"})["a"] == "تا خسته نشن"
+
+
+def test_a_news_kicker_never_stands_alone():
+    """همتای کپشنِ ۹۹ چغر در NM: «با پیروزی برابر هند در فینال؛» بی تیتر چاپ شد."""
+    from instai.ideabank import news
+
+    assert news.headline({"title": "با پیروزی برابر هند در فینال؛/ تیم اسنوکر ایران قهرمان آسیا شد"}) == "با پیروزی برابر هند در فینال؛ تیم اسنوکر ایران قهرمان آسیا شد"
+    assert news.headline({"title": "با پیروزی برابر هند در فینال / تیم اسنوکر ایران قهرمان آسیا شد"}) == "تیم اسنوکر ایران قهرمان آسیا شد"
