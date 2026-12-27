@@ -70,3 +70,11 @@ def test_a_news_kicker_never_stands_alone():
 
     assert news.headline({"title": "با پیروزی برابر هند در فینال؛/ تیم اسنوکر ایران قهرمان آسیا شد"}) == "با پیروزی برابر هند در فینال؛ تیم اسنوکر ایران قهرمان آسیا شد"
     assert news.headline({"title": "با پیروزی برابر هند در فینال / تیم اسنوکر ایران قهرمان آسیا شد"}) == "تیم اسنوکر ایران قهرمان آسیا شد"
+
+
+def test_spoken_breakfast():
+    """همتای کپشنِ ۱۰۱ چغر در NM: «صبحونه خوردین؟» بالای متنِ معیار."""
+    from instai.publishing import fa_register
+
+    assert fa_register.unify({"a": "صبحونه خوردین؟ یک هدفِ کوچک تعیین کنید؛ سپاسگزاری هم مهم است."})["a"].startswith("صبحانه خوردید؟")
+    assert fa_register.to_written("آخرین میوهٔ شیرین را بچینید") == "آخرین میوهٔ شیرین را بچینید"
