@@ -110,3 +110,59 @@ def test_music_has_no_silent_tail(tmp_path):
     subprocess.run([exe, "-y", "-v", "error", "-f", "lavfi", "-i", "anullsrc=r=44100:cl=mono", "-t", "5", str(quiet)], check=True)
     before = quiet.read_bytes()
     assert not mixing.trim_music(quiet, 5.0) and quiet.read_bytes() == before
+
+
+def test_music_travels_compressed_and_is_opened_again(tmp_path):
+    """موسیقیِ گره m4a فرستاده و سمتِ سایت باز می‌شود؛ فایلِ خراب کار را برای امتحانِ دوباره برمی‌گرداند (هم‌تراز با NM ۴٫۵۶)."""
+    import math
+    import struct
+    import wave
+
+    from instai.core import runtime
+    from instai.gpu.executors import _compact
+    from instai.production import mixing
+    from instai.providers.base import ProviderError
+
+    if not runtime.ffmpeg_info().get("ffmpeg"):
+        pytest.skip("no ffmpeg here")
+    src = tmp_path / "music.wav"
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(2), w.setsampwidth(2), w.setframerate(48000)
+        w.writeframes(b"".join(struct.pack("<hh", v, v) for v in (int(9000 * math.sin(i / 20)) for i in range(48000 * 6))))
+    size = src.stat().st_size
+    assert _compact(src) == "music.m4a" and not src.exists()
+    packed = tmp_path / "music.m4a"
+    assert packed.stat().st_size < size / 4
+    out = tmp_path / "a.wav"
+    mixing.unpack(packed, out)
+    with wave.open(str(out)) as w:
+        assert abs(w.getnframes() / w.getframerate() - 6.0) < 0.15
+    bad = tmp_path / "bad.m4a"
+    bad.write_bytes(b"not music")
+    with pytest.raises(ProviderError):
+        mixing.unpack(bad, tmp_path / "b.wav")
+    broken = tmp_path / "x.wav"
+    broken.write_bytes(b"not a wav")
+    assert _compact(broken) == "x.wav" and broken.exists(), "a file that cannot be packed is sent as it is"
+
+
+def test_music_with_a_silent_start_is_cut_and_carried_on(tmp_path):
+    """هفده ثانیه سکوتِ اولِ یک موسیقیِ واقعی: بریده می‌شود و قطعهٔ کوتاه‌شده با همپوشانی به طولِ خواسته‌شده می‌رسد (هم‌تراز با NM ۴٫۵۶)."""
+    import subprocess
+    import wave
+
+    from instai.core import runtime
+    from instai.production import mixing
+
+    exe = runtime.ffmpeg_info().get("ffmpeg")
+    if not exe:
+        pytest.skip("no ffmpeg here")
+    f = tmp_path / "late.wav"
+    subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-f", "lavfi", "-i", "anoisesrc=d=6:a=0.002:r=44100", "-f", "lavfi", "-i", "sine=frequency=330:duration=14:sample_rate=44100",
+                    "-f", "lavfi", "-i", "anoisesrc=d=5:a=0.002:r=44100", "-filter_complex", "[0][1][2]concat=n=3:v=0:a=1", str(f)], check=True)
+    assert mixing.trim_music(f, 24.0)
+    with wave.open(str(f)) as w:
+        assert abs(w.getnframes() / w.getframerate() - 24.0) < 0.3
+    said = subprocess.run([exe, "-nostdin", "-i", str(f), "-af", "atrim=0:22,silencedetect=n=-40dB:d=0.5", "-f", "null", "-"], capture_output=True, text=True).stderr
+    assert "silence_start" not in said
+    assert [x.name for x in tmp_path.iterdir()] == ["late.wav"]

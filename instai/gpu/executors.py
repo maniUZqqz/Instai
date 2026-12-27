@@ -10,7 +10,7 @@ Task kinds
                 payload: {graph, timeout, install: [{input, dest: "loras"}]}  ->  output files = what the graph saved (images / video)
   voice.tts     one line of speech. payload: {engine, text, voice, language, seed, reference_input, tone?}  -> speech.wav  (tone = the engine's own tone parameters)
   voice.sfx     one sound effect. payload: {prompt, seconds, seed}  -> sfx.wav
-  voice.music   one music bed. payload: {prompt, seconds, seed, bpm}  -> music.wav
+  voice.music   one music bed. payload: {prompt, seconds, seed, bpm, format?}  -> music.wav, or music.m4a when format is "m4a"
   bench.node    a short benchmark of this machine (image + speech); result = measured seconds
 """
 from __future__ import annotations
@@ -169,6 +169,26 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
             "tone_native": kw.get("tone") or {}, "files": [{"name": "speech.wav", "kind": "audio"}]}
 
 
+def _compact(path) -> str:
+    """فایلِ WAV را پیش از ارسال به m4a (AAC ۱۹۲) فشرده می‌کند و نامِ فایلی را که می‌ماند می‌دهد. ورودی: Path؛ خروجی: str.
+
+    یک دقیقه موسیقی حدودِ ۲۵ مگابایت است و روی اینترنتِ کندِ رایانهٔ گرافیک چهار دقیقه ارسال می‌خواهد. نبودِ ffmpeg یا هر خطا ⇐ همان WAV.
+    (هم‌تراز با NMarketing: processing/agent.py::compact_audio)"""
+    import subprocess
+
+    exe, dest = runtime.ffmpeg_info().get("ffmpeg") or "", path.with_suffix(".m4a")
+    try:
+        done = subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-i", str(path), "-vn", "-c:a", "aac", "-b:a", "192k", str(dest)], capture_output=True, timeout=300,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)) if exe else None
+        if done is not None and done.returncode == 0 and dest.is_file() and dest.stat().st_size > 1000:
+            path.unlink()
+            return dest.name
+    except (OSError, subprocess.SubprocessError):
+        pass
+    dest.unlink(missing_ok=True)
+    return path.name
+
+
 def _run_generator(kind: str, payload: dict, io: TaskIO) -> dict:
     """افکتِ صوتی یا موسیقی را با مولدِ صدای مناسب می‌سازد و فایلِ wav می‌نویسد."""
     from instai.providers.audio import get_generator
@@ -178,6 +198,8 @@ def _run_generator(kind: str, payload: dict, io: TaskIO) -> dict:
     io.progress(0.1, f"generating with {gen.id}")
     _live(phase="rendering", provider=gen.id, model=gen.id, device={"net": "net", "cpu": "cpu"}.get(getattr(gen, "resource", "gpu"), "gpu"), step=None, steps=None)
     r = gen.generate(payload["prompt"], float(payload.get("seconds") or 8), io.out_dir / name, seed=payload.get("seed"), bpm=payload.get("bpm"))
+    if payload.get("format") == "m4a":
+        name = _compact(io.out_dir / name)
     return {"engine": r.engine, "seconds": r.seconds, "render_seconds": r.render_seconds, "licence": r.licence, "files": [{"name": name, "kind": "audio"}]}
 
 

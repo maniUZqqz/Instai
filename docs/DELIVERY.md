@@ -96,6 +96,8 @@ Since 0.36.2: a caption that mixes spoken and written Persian is brought to the 
 
 Since 0.36.3: a half space, a dash or a vowel mark inside a tag becomes `_` instead of cutting it (`hashtags.clean`; NMarketing `apps/content/hashtags.py`, 4.54). Office and price news is offered only when fewer than two useful items exist (`ideabank/news.py`; NMarketing `services/research/news.py`). Standing stick figures share one stance (`STANCE` in the stick kit; NMarketing `apps/mascot/engine/poses.py`). Words that describe bare skin are taken out of picture prompts (`styles/modest.py`; NMarketing also looks at the finished picture, `services/ai/modest_check.py`): change both.
 
+Since 0.36.4: the music a worker makes travels as m4a when the payload says `format: "m4a"` (`gpu/executors.py::_compact`, opened again by `production/mixing.py::unpack`; NMarketing `processing/agent.py::compact_audio`). `trim_music` cuts the silence at both ends with a threshold taken from the piece itself (`_quiet_db`) and carries a piece that became too short on with a two-second blend (NMarketing `services/audio/studio.py::_music_post`): change both.
+
 Arithmetic rules only (no model): `broken_number` («۶۰۰٬۰۰»), `repeated` (the same sentence twice - a call to action written twice), `image_prompt` (storyboard / style words in the post),
 `emoji` (> 6), `truncated` (a text of 120+ characters that stops mid-sentence), `glued_hashtag`, `duplicate_hashtag`. Dropped from NMarketing: the shop's «never say» list and the price reminders.
 Approximate limits are NOTES (`level: "note"`): Instagram caption 2200 characters with its hashtags and 30 hashtags; YouTube title 100, description 5000, tags 500 characters.

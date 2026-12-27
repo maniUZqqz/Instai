@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.36.4",
+    "date": "2026-12-27",
+    "title": {"fa": "موسیقیِ بی‌سکوت و سبک‌تر، دستِ آزادِ طبیعی‌ترِ آدمک", "en": "Music without gaps, smaller files, and a more natural free arm"},
+    "items": [
+      {"fa": "موسیقیِ زمینه از ثانیهٔ اول شنیده می‌شود: سکوتِ اول و آخر بریده و قطعهٔ کوتاه تا طولِ لازم ادامه داده می‌شود.", "en": "Background music starts at the first second: silence at both ends is cut and a short piece is carried on to the needed length."},
+      {"fa": "موسیقی فشرده از رایانهٔ گرافیک می‌رسد (حدودِ یک‌پانزدهمِ حجم) و کارهای دیگر پشتِ ارسالش نمی‌مانند.", "en": "Music arrives compressed from the graphics computer (about a fifteenth of the size), so other work no longer waits for the upload."},
+      {"fa": "در ژستِ فکر و نگه‌داشتن، دستِ آزادِ آدمک کمی از تنه دور است.", "en": "While thinking or holding something, the stick figure's free arm rests slightly away from the body."}
+    ]
+  },
+  {
     "version": "0.36.3",
     "date": "2026-12-26",
     "title": {"fa": "ژستِ طبیعیِ آدمک، هشتگِ درست و خبرِ به‌دردبخور", "en": "Natural stick-figure poses, whole hashtags, useful news"},
