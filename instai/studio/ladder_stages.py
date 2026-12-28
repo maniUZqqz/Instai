@@ -80,8 +80,8 @@ STAGES: list[dict] = [
     # ---------------------------------------------------------------- post
     {"key": "sound_design", "scope": "episode", "phase": "post", "source": "stored", "gen": "llm", "task": "sound_design", "needs": ["animatic"],
      "fa": "طراحی صدا", "en": "Sound design", "term_fa": "فضا، افکت، فولی و موسیقی", "term_en": "Ambience, effects, foley and music",
-     "effect_fa": "بعد از تأیید: موسیقی، فضا و افکت‌ها در بخشِ «میکس» ساخته می‌شوند و در نسخهٔ نهایی می‌آیند؛ در سکوت‌ها موسیقی قطع می‌شود. ردیف‌های دستی و موسیقیِ خودتان می‌مانند.",
-     "effect_en": "Once approved: the music, ambience and effects are made in Mix and used in the final cut; the music stops in the silences. Your own tracks stay.",
+     "effect_fa": "بعد از تأیید: موسیقی، فضا و افکت‌ها همراهِ نسخهٔ نهایی ساخته می‌شوند و در آزمایشگاه تولید، «موسیقی و افکت» دیده می‌شوند؛ در سکوت‌ها موسیقی قطع می‌شود. ردیف‌های دستی و موسیقیِ خودتان می‌مانند.",
+     "effect_en": "Once approved: the music, ambience and effects are made with the final cut; you see them in Production lab, Music and effects; the music stops in the silences. Your own tracks stay.",
      "fields": [field("cues", "نشانه‌های صدا", "Cues", R, columns=[col("kind", "نوع", "Kind", "choice", options=CUES), col("shot", "نما", "Shot", "number"), col("start_sec", "از", "From", "number"),
                                                               col("end_sec", "تا", "To", "number"), col("description", "توضیح", "Description", L), col("prompt", "پرامپت انگلیسی", "English prompt", L),
                                                               col("gain_db", "dB", "dB", "number")]), field("mix_notes", "یادداشت میکس", "Mix notes", L), field("loudness_target", "هدف بلندی (LUFS)", "Loudness target (LUFS)", "number")]},
