@@ -201,25 +201,75 @@ def caption_segments(shots: list[ShotSpec], timeline: list[dict]) -> list[dict]:
     return segs
 
 
-def build_filter(shots: list[ShotSpec], timeline: list[dict], opts: RenderOptions, n_clips: int, audio_first_input: int,
-                 has_subs: bool) -> str:
-    """گرافِ `filter_complex` ffmpeg را برای ترکیبِ نماها، گذارها، زیرنویس و صدا می‌سازد."""
+#: روی سرورِ کوچک هیچ‌وقت بیشتر از این تعداد کلیپ با هم باز نمی‌شود (هر کلیپِ بازِ ۱۰۸۰×۱۹۲۰ حدودِ ۷۰ مگابایت است)
+JOIN_AT_ONCE = 4
+#: همان ffmpeg با حافظهٔ کمتر: خواندن و فیلترِ یک‌رشته‌ای و نگاهِ کوتاه‌ترِ کدگذار؛ (پیش از همه، پیش از هر ورودیِ ویدیو، برای کدگذار)
+_LEAN = (["-filter_threads", "1", "-filter_complex_threads", "1"], ["-threads", "1"], ["-threads", "2", "-x264-params", "rc-lookahead=20:sync-lookahead=0"])
+
+
+def small_machine() -> bool:
+    """آیا مونتاژ روی سرورِ کوچکِ سایت است (`INSTAI_LIGHT_MODE=1`)؟ رایانهٔ خودِ مالک حافظه دارد و همان راهِ یک‌باره را می‌رود."""
+    from django.conf import settings
+
+    return bool(settings.configured and getattr(settings, "LIGHT_MODE", False))
+
+
+def _video_chain(pieces: list[dict], opts: RenderOptions) -> tuple[list[str], str]:
+    """زنجیرهٔ تصویر: برش (concat) یا محو (xfade) بینِ تکه‌ها. ورودی: برای هر ورودیِ ویدیو {duration، overlap_next، grade}؛ خروجی: (تکه‌های گراف، برچسبِ خروجی)."""
     parts: list[str] = []
     # video: chain clips with cut (concat) or crossfade (xfade). Every stream gets the same fps/timebase first: ffmpeg 7.1's
     # xfade refuses inputs whose timebases differ (a concat output has 1/1000000, an mp4 clip 1/15360).
     norm = f"settb=AVTB,setpts=PTS-STARTPTS,fps={opts.fps},setsar=1,format=yuv420p"
-    for i, s in enumerate(shots):
-        parts.append(f"[{i}:v]{norm}{f',{s.grade},format=yuv420p' if s.grade else ''}[c{i}]")
-    acc, acc_len = "[c0]", timeline[0]["duration"]
-    for i in range(1, len(shots)):
-        ov = timeline[i - 1]["overlap_next"]
+    for i, p in enumerate(pieces):
+        parts.append(f"[{i}:v]{norm}{f',{grade},format=yuv420p' if (grade := p.get('grade')) else ''}[c{i}]")
+    acc, acc_len = "[c0]", pieces[0]["duration"]
+    for i in range(1, len(pieces)):
+        ov = pieces[i - 1]["overlap_next"]
         nxt = f"[v{i}]"
         if ov > 0:
             parts.append(f"{acc}[c{i}]xfade=transition=fade:duration={ov:.3f}:offset={acc_len - ov:.3f},{norm}{nxt}")
         else:
             parts.append(f"{acc}[c{i}]concat=n=2:v=1:a=0,{norm}{nxt}")
-        acc_len += timeline[i]["duration"] - ov
+        acc_len += pieces[i]["duration"] - ov
         acc = nxt
+    return parts, acc
+
+
+def join_in_groups(clips: list[Path], pieces: list[dict], opts: RenderOptions, workdir: Path, *, ctx=None) -> tuple[list[Path], list[dict]]:
+    """کلیپ‌ها را چهارتا‌چهارتا به هم می‌چسباند تا مونتاژِ آخر چند ورودیِ کم داشته باشد.
+
+    چرا (۱۴۰۵/۱۰/۰۸): مونتاژِ ۸ نمای ۱۰۸۰×۱۹۲۰ روی سرورِ سایت ۶۴۰ مگابایت گرفت و سیستم آن را بست («ffmpeg failed» بی هیچ توضیحی). این راه همان فیلم را با یک‌سومِ حافظه
+    می‌سازد و برای فیلمِ بلندتر هم بیشتر نمی‌شود. تکه‌ها با کیفیتِ بالا (crf 12) نوشته و بعد از مونتاژ با پوشهٔ کار پاک می‌شوند.
+    ورودی: کلیپ‌ها و {duration، overlap_next، grade} ِ هر کدام؛ خروجی: همان دو فهرست، کوتاه‌تر (هر تکه مدتِ خودش و گذارِ بعد از خودش را دارد)."""
+    first, reading, _enc = _LEAN
+    level = 0
+    while len(clips) > JOIN_AT_ONCE:
+        new_clips, new_pieces = [], []
+        for n in range(0, len(clips), JOIN_AT_ONCE):
+            some, group = clips[n:n + JOIN_AT_ONCE], pieces[n:n + JOIN_AT_ONCE]
+            if len(some) == 1:
+                new_clips.append(some[0])
+                new_pieces.append(group[0])
+                continue
+            parts, last = _video_chain(group, opts)
+            script, out = workdir / f"join{level}-{n}.txt", workdir / f"join{level}-{n}.mp4"
+            script.write_text(";\n".join([*parts, f"{last}null[vout]"]), encoding="utf-8")
+            seconds = sum(p["duration"] for p in group) - sum(p["overlap_next"] for p in group[:-1])
+            args = list(first)
+            for c in some:
+                args += [*reading, "-i", str(c)]
+            ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[vout]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-threads", "2", "-pix_fmt", "yuv420p",
+                        "-r", str(opts.fps), "-t", f"{seconds:.3f}", str(out)], ctx=ctx, cwd=workdir)
+            new_clips.append(out)
+            new_pieces.append({"duration": seconds, "overlap_next": group[-1]["overlap_next"], "grade": ""})
+        clips, pieces, level = new_clips, new_pieces, level + 1
+    return clips, pieces
+
+
+def build_filter(shots: list[ShotSpec], timeline: list[dict], opts: RenderOptions, n_clips: int, audio_first_input: int,
+                 has_subs: bool, pieces: list[dict] | None = None) -> str:
+    """گرافِ `filter_complex` ffmpeg را برای ترکیبِ نماها، گذارها، زیرنویس و صدا می‌سازد. `pieces`: ورودی‌های ویدیو وقتی نماها پیش‌تر به هم چسبیده‌اند."""
+    parts, acc = _video_chain(pieces or [{**t, "grade": s.grade} for s, t in zip(shots, timeline)], opts)
     parts.append(f"{acc}ass=sub.ass:fontsdir=fonts[vout]" if has_subs else f"{acc}null[vout]")
     # audio: each narration delayed to its shot start, mixed, optional ducked music, loudness normalised
     total = total_duration(timeline)
@@ -335,12 +385,15 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
     if cap["srt"]:                                                # the soft copy travels next to the video (publishing package, YouTube / Aparat upload)
         srt_path = workdir / "episode.srt"
         srt_path.write_text(cap["srt"], encoding="utf-8-sig")
-    graph = build_filter(shots, timeline, opts, len(clips), len(clips), has_subs)
+    lean, pieces = small_machine(), [{**t, "grade": s.grade} for s, t in zip(shots, timeline)]
+    if lean:
+        clips, pieces = join_in_groups(clips, pieces, opts, workdir, ctx=ctx)
+    graph = build_filter(shots, timeline, opts, len(clips), len(clips), has_subs, pieces)
     script = workdir / "filter.txt"
     script.write_text(graph, encoding="utf-8")
-    args: list[str] = []
+    args: list[str] = list(_LEAN[0]) if lean else []
     for c in clips:
-        args += ["-i", str(c)]
+        args += [*(_LEAN[1] if lean else []), "-i", str(c)]
     for s in shots:
         if s.audio:
             args += ["-i", s.audio]
@@ -350,7 +403,7 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
         args += ["-i", t["file"]]
     total = total_duration(timeline)
     args += [*ffmpeg.filter_complex_args(script), "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", opts.preset,
-             "-crf", str(opts.crf), "-pix_fmt", "yuv420p", "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+             "-crf", str(opts.crf), *(_LEAN[2] if lean else []), "-pix_fmt", "yuv420p", "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
              "-movflags", "+faststart", "-t", f"{total:.3f}", str(out_path)]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg.run(args, ctx=ctx, cwd=workdir, expected_sec=total, on_progress=on_progress)
