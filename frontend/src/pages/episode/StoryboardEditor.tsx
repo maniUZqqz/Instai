@@ -337,7 +337,7 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
         </div>
         <AreaField label={t('sbd.description')} compact value={sh.description} onChange={(v) => onChange({ description: v })} disabled={!editable} />
         <AreaField label={t('sbd.image_prompt')} compact value={sh.image_prompt} onChange={(v) => onChange({ image_prompt: v })} disabled={!editable} hint={t('sbd.prompt_hint')} dir="ltr" />
-        {(sh.technique === 'wan_i2v' || sh.technique === 'wan_flf') && (
+        {(sh.technique === 'wan_i2v' || sh.technique === 'wan_flf' || fallback?.code === 'video_later') && (
           <AreaField label={t('sbd.motion')} compact value={sh.motion} onChange={(v) => onChange({ motion: v })} disabled={!editable} hint={t('sbd.motion_hint')} dir="ltr" />
         )}
         <div className="grid-3">
@@ -346,8 +346,8 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
           <NumberField label={t('sbd.intensity')} min={0} max={1} step={0.1} value={sh.intensity} onChange={(v) => onChange({ intensity: v ?? 0.5 })} disabled={!editable} />
         </div>
         {fallback ? (
-          <Notice tone="warn">
-            <strong>{t('sbd.fb_title')}</strong> <span>{lang === 'en' ? fallback.en : fallback.fa}</span>
+          <Notice tone={fallback.code === 'video_later' ? 'info' : 'warn'}>
+            <strong>{t(fallback.code === 'video_later' ? 'sbd.fb_final' : 'sbd.fb_title')}</strong> <span>{lang === 'en' ? fallback.en : fallback.fa}</span>
             {fallback.code === 'no_rig' && (
               <span className="row" style={{ marginBlockStart: '0.4rem' }}>
                 <Button size="sm" icon="spark" busy={act.busy} onClick={() => act.run(onAutoRig, { success: t('pf.rigs_made') })}>{t('pf.make_rigs')}</Button>

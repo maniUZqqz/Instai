@@ -9,6 +9,7 @@ export const fa: Record<string, string> = {
   'next.script_stuck_btn': 'برگرد و دوباره بنویس',
   // ---- shots that silently became stills: banner in the shot list, pre-flight before production, the quality check
   'sbd.fb_title': 'ساخته نمی‌شود مثل برنامه:',
+  'sbd.fb_final': 'در نسخهٔ نهایی ویدیو می‌شود:',
   'pf.title': 'عروسکِ شخصیت‌ها آماده نیست',
   'pf.text': 'برای «{names}» هنوز عروسک ساخته نشده است. بدون عروسک، {n} شاتِ عروسکی به تصویرِ ثابت با حرکتِ دوربین تبدیل می‌شود. عروسکِ چوبیِ ساده را همین حالا خودکار بسازم؟',
   'pf.auto': 'بساز و ادامه بده',
@@ -80,6 +81,7 @@ export const en: Record<string, string> = {
   'next.script_stuck': 'Writing the script stopped half-way and no job for it is left in the queue. Put the episode back to "Planned" and write again.',
   'next.script_stuck_btn': 'Go back and write again',
   'sbd.fb_title': 'Will not be made as planned:',
+  'sbd.fb_final': 'Becomes video in the final version:',
   'pf.title': 'The characters have no puppets yet',
   'pf.text': '"{names}" has no puppet yet. Without it, {n} puppet shot(s) become a still picture with a camera move. Make a simple stick-figure puppet automatically now?',
   'pf.auto': 'Make it and continue',

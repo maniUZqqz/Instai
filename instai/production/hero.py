@@ -53,6 +53,20 @@ def i2v_workflow(page) -> tuple[str, str | None]:
     return want, None
 
 
+def acted(shot, ep) -> bool:
+    """نمای «عروسکی» که شخصیتش هنوز عروسک ندارد: در نسخهٔ نهایی خودِ عکسِ شخصیت با مدلِ ویدیو جان می‌گیرد (نه عکسِ ثابت با حرکتِ دوربین).
+
+    A puppet shot whose character has no rig yet: the final version animates the character's own picture with the video model."""
+    from . import puppet
+
+    return shot.technique == "puppet_2d" and puppet.rig_for_shot(shot, ep)[0] is None
+
+
+def video_ready(page) -> bool:
+    """آیا همین حالا رایانه‌ای هست که از عکس ویدیو بسازد؟"""
+    return compute.workflow_available(i2v_workflow(page)[0])
+
+
 def reference_workflow() -> str | None:
     """نخستین گردش‌کارِ تصویرِ مرجع که روی یکی از رایانه‌ها آماده است یا None."""
     for wid in REF_WORKFLOWS:
@@ -295,9 +309,14 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
     try:
         made: list[dict] = []          # every generation of this shot (the first one and the automatic repair's second attempts)
 
+        from instai.agents import moves
+
+        hold = getattr(shot, "technique", "") != "talking_video" and moves.held(shot.image_prompt or "")
+
         def generate(new_seed: int, folder: Path) -> Path:
-            """یک ساختِ کاملِ نما با seed ِ داده‌شده: زنجیرهٔ Wan و هم‌رنگی."""
-            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end_path, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
+            """یک ساختِ کاملِ نما با seed ِ داده‌شده: زنجیرهٔ Wan و هم‌رنگی. حرکتِ «نگه دارید» که بارِ اول رها شد (made پر است): قابِ آخر همان قابِ اول می‌شود تا بدن همان‌جا بماند."""
+            end = end_path or (kf_path if made and hold and compute.workflow_available(FLF_WORKFLOW) else None)
+            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
                                work=folder, negative_extra=negative_extra)
             out = folder / "matched.mp4"
             made.append({**g, "colour": colormatch.match_clip(g["video"], kf_path, out, ctx=ctx), "matched": out})
@@ -307,12 +326,10 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
         g = made[0]
         sheet, _ = reference_sheet(shot, ep)
         qc = consistency.check_clip(matched, kf_path, sheet)
-        from instai.agents import moves
-
         repair_shot = autofix.Shot(page=page, keyframe=kf_path, prompt=prompt, negative=shot.negative_prompt, negative_extra=negative_extra, seed=seed,
                                    need_seconds=_needed_seconds(shot, ep), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
                                    character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")),
-                                   hold=getattr(shot, "technique", "") != "talking_video" and moves.held(shot.image_prompt or ""))
+                                   hold=hold)
         matched, qc = autofix.run(ctx, matched, qc, repair_shot, work / "autofix")
         colour = next((m["colour"] for m in made if m["matched"] == matched), g["colour"])
         final = Path(tempfile.mkdtemp(prefix="clip-", dir=settings.MEDIA_ROOT)) / "clip.mp4"

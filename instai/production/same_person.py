@@ -107,7 +107,41 @@ def keep(ep, shot, asset) -> None:
             CharacterReference.objects.create(character=c, kind="image", label=KEPT, asset=asset, approved=False)
 
 
-def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict) -> tuple[str, dict, dict, str] | None:
+def near(ctx, refs: list[tuple[str, Path]], crowded=()) -> tuple[list[tuple[str, Path]], Path | None]:
+    """مرجع‌ها بی حالتِ بدن: از عکسی که فقط یک آدم دارد سر و بالاتنه می‌ماند (``pose_match.upper_box``)، وگرنه نشستن یا دویدنِ نمای قبل به نمای تازه می‌آمد.
+
+    crowded: عکسِ نماهایی که چند شخصیت دارند؛ آن‌جا چه کسی کیست را فقط عکسِ کامل می‌گوید (مرد و گربه: بریدنِ مرد، گربه را از عکس می‌انداخت).
+    خروجی: (همان فهرست با عکس‌های تازه، سرِ او از نزدیک وقتی فقط یک شخصیت هست). حیوان، چند نفر یا نبودِ نگهبان ⇒ همان عکسِ کامل. هر عکس یک بار سنجیده و نگه داشته می‌شود."""
+    from PIL import Image
+
+    from instai.gpu import compute
+
+    from . import pose_check, pose_match
+
+    if not refs or not compute.workflow_available(BY_REFERENCE):
+        return refs, None
+    folder = Path(settings.MEDIA_ROOT) / "cache" / "same_person"
+    folder.mkdir(parents=True, exist_ok=True)
+    out, faces, whole = [], [], {str(p) for p in crowded if p}
+    for look, path in refs:
+        name = hashlib.sha256(f"{path}|{Path(path).stat().st_mtime_ns}".encode()).hexdigest()[:16]
+        upper, face = folder / f"{name}-upper.png", folder / f"{name}-face.png"
+        if str(path) not in whole and not (upper.is_file() and face.is_file()):
+            seen = pose_check.people(ctx, [path])
+            if seen and len(seen[0]) == 1:
+                with Image.open(path) as raw:
+                    picture = raw.convert("RGB")
+                body, head = pose_match.upper_box(seen[0][0], *picture.size), pose_match.head_box(seen[0][0], *picture.size)
+                if body and head:
+                    picture.crop(head).resize((768, 768), Image.LANCZOS).save(face)
+                    picture.crop(body).save(upper)
+        ready = str(path) not in whole and upper.is_file() and face.is_file()
+        out.append((look, upper if ready else path))
+        faces += [face] if ready else []
+    return out, faces[0] if len(refs) == 1 and faces else None
+
+
+def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Path | None = None) -> tuple[str, dict, dict, str] | None:
     """ورودی‌های ساختِ نما از روی عکسِ آمادهٔ شخصیت‌هایش (همان شکلِ ``hero.keyframe_inputs``)؛ None اگر عکسی نیست یا مدلش روی هیچ رایانه‌ای نیست."""
     from instai.gpu import compute
 
@@ -118,10 +152,11 @@ def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict) -> tuple
     for look, _p in refs:
         text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
     if len(refs) == 1:
-        who = f"The same character as in image 1: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}."
+        who = f"The same character as in image 1{'; image 2 shows the head from nearby' if face else ''}: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}."
+        paths += [face] if face else []
     else:
         who = " ".join(f"Image {n} shows {' and '.join(look for look, q in refs if q == p)}." for n, p in enumerate(paths, 1)) + " The same characters: the same faces, the same hair, the same clothes in the same colours."
-    inputs = {"prompt": f"{who} Now in a new scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    inputs = {"prompt": f"{who} Now in a new scene, in the body position of this scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
     files = {}
     for n, p in enumerate(paths, 1):
         name = "ref.png" if n == 1 else f"ref{n}.png"

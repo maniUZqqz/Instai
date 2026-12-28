@@ -67,9 +67,18 @@ def shot_fallback(shot, ep, mode: str = "preview", *, have_clip: bool | None = N
 
         rig, _draft = puppet.rig_for_shot(shot, ep)
         if rig is None:
+            if have_clip and mode == "final":                      # شخصیت با کلیپِ ویدیوییِ خودش آمد: چیزی کم نشده
+                return None
             name = _character_name(shot, ep)
             who_fa = f"شخصیتِ «{name}» هنوز عروسک ندارد" if name else "این صفحه هنوز شخصیتی با عروسک ندارد"
             who_en = f"the character \"{name}\" has no puppet yet" if name else "this page has no character with a puppet yet"
+            if have_clip is not False or mode == "preview":
+                from . import hero
+
+                if hero.video_ready(ep.series.page):
+                    return _entry(shot, "video_later", f"{sl_fa}: {who_fa}؛ در پیش‌نمایش تصویر ثابت با حرکت دوربین می‌آید و در نسخهٔ نهایی خودِ شخصیت حرکت می‌کند.",
+                                  f"{sl_en}: {who_en}; the preview shows a still picture with a camera move, in the final version the character itself moves.",
+                                  character=name) if mode == "preview" else None
             return _entry(shot, "no_rig", f"{sl_fa}: {who_fa}؛ به‌جای عروسکِ متحرک {still_fa}", f"{sl_en}: {who_en}; {still_en}",
                           character=name)
         return None
@@ -185,6 +194,8 @@ def qc_check(fallbacks: list[dict]) -> dict:
         names = sorted({f.get("character") or "" for f in by_code["no_rig"]} - {""})
         parts.append(f"{fd(len(by_code['no_rig']))} شاتِ عروسکی بدون عروسک" + (f" (شخصیتِ «{'»، «'.join(names)}»)" if names else "")
                      + "؛ عروسک را از «آزمایشگاه تولید ← شخصیت‌های پاپت» بسازید")
+    if "video_later" in by_code:
+        parts.append(f"{fd(len(by_code['video_later']))} شات در نسخهٔ نهایی ویدیو می‌شود و شخصیت حرکت می‌کند")
     if "no_layers" in by_code:
         parts.append(f"{fd(len(by_code['no_layers']))} شاتِ پارالاکس بدون لایه")
     if "not_implemented" in by_code:
@@ -198,6 +209,8 @@ def qc_check(fallbacks: list[dict]) -> dict:
     if "no_rig" in by_code:
         names = sorted({f.get("character") or "" for f in by_code["no_rig"]} - {""})
         en.append(f"{len(by_code['no_rig'])} puppet shot(s) without a rig" + (f" (character {', '.join(names)})" if names else "") + "; make the rig in Production lab > Puppet characters")
+    if "video_later" in by_code:
+        en.append(f"{len(by_code['video_later'])} shot(s) become real video in the final version")
     if "no_layers" in by_code:
         en.append(f"{len(by_code['no_layers'])} parallax shot(s) without layers")
     if "not_implemented" in by_code:

@@ -365,7 +365,7 @@ def update_shot(shot: Shot, data: dict) -> Shot:
             Asset.objects.filter(shot=shot, is_current=True, role__in=roles).update(approved=False)
         shot.approved = False
         shot.status = "ready"
-        shot.est_gpu_seconds = costs.shot_estimate(shot.technique, shot.duration_sec)["gpu_seconds"]
+        shot.est_gpu_seconds = costs.shot_estimate(costs.made_as(shot), shot.duration_sec)["gpu_seconds"]
         shot.save()
         refresh_estimate(shot.scene.episode)
     return shot

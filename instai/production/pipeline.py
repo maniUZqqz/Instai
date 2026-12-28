@@ -239,9 +239,9 @@ def missing_narration(ep: Episode) -> list[Shot]:
 
 
 def wan_shots(ep: Episode) -> list[Shot]:
-    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، «عمق» و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
+    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، شخصیتِ بی عروسک (`hero.acted`)، «عمق» و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
     return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES + depth_shots.DEPTH_TECHNIQUES
-            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip())]
+            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip()) or hero.acted(s, ep)]
 
 
 def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
@@ -328,7 +328,7 @@ def advance(ep: Episode, mode: str) -> list[Job]:
     if ep.state == states.ASSET_GENERATION:
         kf, tts = missing_keyframes(ep, mode), missing_narration(ep)
         if kf:
-            sec = sum(costs.shot_estimate(s.technique, s.duration_sec, mode)["gpu_seconds"] for s in kf)
+            sec = sum(costs.shot_estimate(costs.made_as(s), s.duration_sec, mode)["gpu_seconds"] for s in kf)
             jobs.append(_enqueue_step(ep, "prod.keyframes", mode, _h([(s.pk, keyframe_hash(s, ep, mode)) for s in kf]),
                                       f"تصاویر کلیدی ({len(kf)} شات)", sec))
         if tts:
@@ -489,7 +489,12 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                         "seed": shot.seed + n, "steps": 12 if mode == PREVIEW else style_steps(ep)}
                 before = same_person.earlier(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode)) if same_person.look_of(shot) else None      # همان آدمِ نمای قبلی
                 use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {}, **({"found": before} if before else {}))
-                again = None if use_wid or plate else same_person.by_reference(shot, same_person.references(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode), ep), base)
+                again = None
+                if not use_wid and not plate and same_person.cast_of(shot):
+                    drawn = {s.pk: _keyframe_path(s, ep, mode) for s in services.all_shots(ep)}
+                    refs, face = same_person.near(ctx, same_person.references(shot, services.all_shots(ep), lambda s: drawn.get(s.pk), ep),
+                                                  [drawn.get(s.pk) for s in services.all_shots(ep) if len(same_person.cast_of(s)) > 1])
+                    again = same_person.by_reference(shot, refs, base, face)
                 if again:                                   # شخصیتِ داستان: از روی عکسِ آمادهٔ خودش، تا در همهٔ نماها همان بماند
                     use_wid, inputs, files, note = again
                 use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه
@@ -775,6 +780,8 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             clip = motion.current_clip(s)                 # the Remotion clip of THIS shot (not a stale video clip of an earlier technique)
         layers = None
         puppet_scene = None
+        if s.technique == "puppet_2d" and not hero.acted(s, ep):
+            clip = None                                   # عروسک ساخته شده: کلیپِ ویدیوییِ پیشین دیگر به کار نمی‌آید
         if s.technique == "puppet_2d":
             from . import puppet as puppet_mod
 
@@ -788,7 +795,7 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             notes.append(fb["en"])
         last = i == len(shots) - 1
         seconds = studio_plans.seconds(s, ep)
-        if mode == FINAL and clip and s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
+        if mode == FINAL and clip and (s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES or hero.acted(s, ep)) and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
             notes.append(f"shot {i + 1}: the edit plan asks for {seconds:.1f} s but its video clip is {clip.duration_sec:.1f} s long; it was not stretched into a still")
             seconds = max(float(s.duration_sec), round(clip.duration_sec + 0.3, 2))
         specs.append(asm.ShotSpec(

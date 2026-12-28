@@ -83,6 +83,28 @@ def head_box(kp, width: int, height: int) -> tuple[int, int, int, int] | None:
     return round(left), round(top), round(left + side), round(top + side)
 
 
+def upper_box(kp, width: int, height: int) -> tuple[int, int, int, int] | None:
+    """کادرِ سر، شانه و سینهٔ یک نفر، بی ران و زانو. ورودی: ۱۷ نقطهٔ تن و اندازهٔ عکس؛ خروجی: (چپ، بالا، راست، پایین) یا None.
+
+    چرا: عکسِ کاملِ یک آدمِ نشسته حالتِ نشستن را هم به صحنهٔ تازه می‌برد؛ «یک پا را بکشد» همان بندِ کفش بستن شد و یک بار با دستِ سوم آمد (۱۴۰۵/۱۰/۰۸).
+    با این کادر همان چهره و لباس ماند و بدن آزاد شد."""
+    head, a, b = head_box(kp, width, height), _point(kp, 5), _point(kp, 6)
+    if head is None or not a or not b:
+        return None
+    chest, size = ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), _size(kp)
+    hips = [p for p in (_point(kp, 11), _point(kp, 12)) if p]
+    way = (sum(p[0] for p in hips) / len(hips) - chest[0], sum(p[1] for p in hips) / len(hips) - chest[1]) if hips else (0.0, size)
+    low = (chest[0] + 0.35 * way[0], chest[1] + 0.35 * way[1])
+    xs, ys = [head[0], head[2], a[0], b[0], low[0]], [head[1], head[3], a[1], b[1], low[1]]
+    side = 0.3 * size
+    if abs(way[1]) >= abs(way[0]):                         # ایستاده یا نشسته: پهلوها باز، پایین همان سینه (سرِ خم‌شده هم کادر را تا زانو پایین نمی‌برد)
+        box = (min(xs) - side, min(ys), max(xs) + side, max(a[1], b[1], low[1]))
+    else:                                                  # خوابیده: بالا و پایین باز
+        box = (min(head[0], a[0], b[0], low[0]), min(ys) - side, max(head[2], a[0], b[0], low[0]), max(ys) + side)
+    left, top, right, bottom = max(0, round(box[0])), max(0, round(box[1])), min(width, round(box[2])), min(height, round(box[3]))
+    return (left, top, right, bottom) if right - left >= 32 and bottom - top >= 32 else None
+
+
 def drift(before, after) -> float | None:
     """بیشترین جابه‌جاییِ یک نقطهٔ تن میانِ دو عکسِ هم‌اندازه، به نسبتِ تنه. دستِ گم‌شده یا کوتاه‌شده را هم نشان می‌دهد که ``compare`` نمی‌بیند. None: تن دیده نمی‌شود."""
     size = _size(before)

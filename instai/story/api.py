@@ -60,7 +60,7 @@ def shot_dict(s: Shot) -> dict:
     kf = Asset.objects.filter(shot=s, role="keyframe", is_current=True).order_by("-id").first()
     nar = Asset.objects.filter(shot=s, role="narration", is_current=True).order_by("-id").first()
     clip = Asset.objects.filter(shot=s, role="shot_clip", is_current=True).order_by("-id").first()
-    est = costs.shot_estimate(s.technique, s.duration_sec)
+    est = costs.shot_estimate(costs.made_as(s), s.duration_sec)
     return {"id": s.pk, "scene": s.scene_id, "index": s.index, "description": s.description, "image_prompt": s.image_prompt, "motion": s.motion,
             "negative_prompt": s.negative_prompt, "technique": s.technique, "camera": s.camera, "duration_sec": s.duration_sec,
             "narration": s.narration, "speaker": s.speaker, "tone": s.tone or {}, "sfx": s.sfx, "transition": s.transition, "seed": s.seed,

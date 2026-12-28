@@ -195,3 +195,39 @@ def test_the_film_has_a_rhythm():
     assert [s["duration_sec"] for s in shots] == [4.8, 6, 9, 4, 2]
     still = {"scenes": [{"shots": [{**one(said, 3), "camera": {"move": "static"}} for _ in range(3)]}]}
     assert rhythm(still)["moves"] == 0
+
+
+STANDING = [[100, 40, .9], [106, 34, .9], [94, 34, .9], [112, 38, .9], [88, 38, .9], [130, 80, .9], [70, 80, .9], [140, 130, .9], [60, 130, .9], [142, 175, .9], [58, 175, .9],
+            [120, 180, .9], [80, 180, .9], [120, 250, .9], [80, 250, .9], [120, 320, .9], [80, 320, .9]]
+
+
+def test_the_reference_shows_the_head_and_chest_but_never_the_legs(tmp_path, monkeypatch, settings):
+    """آزمون: حالتِ بدنِ نمای قبل به نمای تازه نمی‌رود: مرجعِ یک آدم سر و بالاتنه است؛ عکسِ چند شخصیتی، حیوان و نبودِ نگهبان همان عکسِ کامل می‌ماند."""
+    from PIL import Image
+
+    from instai.gpu import compute
+    from instai.production import pose_check, pose_match
+
+    settings.MEDIA_ROOT = tmp_path
+    box = pose_match.upper_box(STANDING, 200, 360)
+    assert box[1] < 34 and 80 < box[3] < 130 and box[0] < 70 and box[2] > 130                     # بالای سر تا سینه، نه تا لگن
+    assert pose_match.upper_box([[0, 0, 0]] * 17, 200, 360) is None
+    one, two = tmp_path / "one.png", tmp_path / "two.png"
+    for p in (one, two):
+        Image.new("RGB", (200, 360), "grey").save(p)
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: wid == same_person.BY_REFERENCE)
+    seen = []
+    monkeypatch.setattr(pose_check, "people", lambda ctx, pics: seen.append(pics) or [[STANDING]])
+    refs, face = same_person.near(None, [(LOOK, one)])
+    assert refs[0][1].name.endswith("-upper.png") and face.name.endswith("-face.png")
+    with Image.open(refs[0][1]) as im:
+        assert im.height < 130
+    same_person.near(None, [(LOOK, one)])
+    assert len(seen) == 1                                                                       # هر عکس فقط یک بار سنجیده می‌شود
+    wid, inputs, files, _ = same_person.by_reference(shot(1, f"Main character: {LOOK}. He runs."), refs, {"prompt": f"Main character: {LOOK}. He runs.", "width": 480, "height": 832}, face)
+    assert files == {"ref.png": refs[0][1], "ref2.png": face} and "image 2 shows the head" in inputs["prompt"] and "body position of this scene" in inputs["prompt"]
+    assert same_person.near(None, [(CAT, two)], [two]) == ([(CAT, two)], None)                  # مرد و گربه در یک عکس: گربه نباید بریده شود
+    monkeypatch.setattr(pose_check, "people", lambda ctx, pics: [[]])
+    assert same_person.near(None, [(CAT, two)]) == ([(CAT, two)], None)
+    monkeypatch.setattr(pose_check, "people", lambda ctx, pics: None)
+    assert same_person.near(None, [(CAT, two)]) == ([(CAT, two)], None)

@@ -312,7 +312,9 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "wan_flf (transitions), talking_video (one real person looks into the camera and SPEAKS this shot's narration with their own mouth: for a greeting, a promise or the "
         "call to action, at most two per episode; image_prompt first says who the person is, then the place), three_d (the same talking presenter as a stylised 3D "
         "character). Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
-        "in English, consistent with the visual style and the character appearance. For every wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
+        "in English, consistent with the visual style and the character appearance. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
+        "over the shoulder, close-up of hands or of the one object the line talks about), and always name a real place with two or three things in it; never a plain or "
+        "simple background. For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
         "English words that say what MOVES, starting from that picture: first the one action step by step, then a small living detail (breath, cloth, "
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
     if allowed:

@@ -14,7 +14,7 @@ versions of the characters in the shot, so a new lock version makes **only the p
 
 Most stories never get an approved sheet. After every storyboard `agents/cast.py` finds who is visible in two or more shots, fixes one English look for each and writes it at the start of all their prompts
 (`Main character: ...`); the look is stored as the draft anchor of a page character, so later episodes reuse it and the owner can edit it. `production/same_person.py` then draws the first picture of
-that character, and every other shot from that finished picture. An approved sheet or a locked identity always wins over this. Exercise shots keep their checked body and only get the same face (`same_face`).
+that character, and every other shot from that finished picture; of a person it only shows the head and chest (`same_person.near`), so the earlier body position is not copied. An approved sheet or a locked identity always wins over this. Exercise shots keep their checked body and only get the same face (`same_face`).
 
 ## Strategies (`identity/strategies.py`; `auto` picks the strongest one that can run right now)
 

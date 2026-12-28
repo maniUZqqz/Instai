@@ -844,7 +844,7 @@ export interface ShotFallback {
   scene: number
   index: number
   technique: string
-  code: 'no_rig' | 'no_layers' | 'not_implemented' | 'no_clip'
+  code: 'no_rig' | 'video_later' | 'no_layers' | 'not_implemented' | 'no_clip'
   fa: string
   en: string
   character?: string
