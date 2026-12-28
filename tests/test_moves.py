@@ -121,6 +121,20 @@ def test_a_wrong_pose_is_seen():
     assert pose_check.guide_of(SimpleNamespace(technique="talking_video", image_prompt=f"{moves._MAN} {moves.MOVES[2][3]}")) is None
 
 
+def test_a_held_movement_is_judged_to_the_end():
+    """سری که وسطِ «نگه دارید» صاف می‌شود نما را از نو می‌سازد؛ حرکتِ تکراری آزاد است / parity with NM `Held`."""
+    from instai.production import guard_core as core
+
+    spots = {0: (45, 42), 1: (49, 33), 2: (40, 38), 5: (60, 60), 6: (30, 60), 7: (64, 85), 8: (8, 66), 9: (66, 110), 10: (4, 38), 11: (55, 110), 12: (35, 110), 13: (56, 145), 14: (34, 145)}
+    kp = lambda s: [[*s.get(i, (45, 30)), 0.9] for i in range(17)] + [[0, 0, 0.0]] * 116      # noqa: E731
+    row = lambda s: {"people": [{"box": [0, 0, 90, 200], "score": 0.9, "kp": kp(s)}], "faces": [], "objects": [], "flow": {"bad": 0.0}}      # noqa: E731
+    film = {"fps": 16, "width": 90, "height": 200, "frames": [row(spots) if i < 30 else row({**spots, 1: (49, 35), 2: (40, 35)}) for i in range(80)]}
+    assert core.plan_repair(core.analyze(film, hold=True), need_seconds=4.8).action == core.REGENERATE
+    assert core.plan_repair(core.analyze(film), need_seconds=4.8).action == core.ACCEPT
+    held = {m[4]: moves.held(f"{moves._MAN} {m[3]}") for m in moves.MOVES}
+    assert held["neck"] and held["doorchest"] and not held["squat"] and not held["circles"]
+
+
 def test_news_pictures_follow_the_sport():
     assert "racing bicycles" in news.picture_of({"title": "قهرمانی سپاهان در لیگ برتر ترای‌اتلون باشگاه‌های کشور"}, "a man")
     assert news.picture_of({"title": "تیم ملی والیبال"}, "a volleyball over the net") == ""

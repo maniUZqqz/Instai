@@ -3,9 +3,8 @@
 چرا (۱۴۰۵/۱۰/۰۷): راهنمای «کششِ سینه کنارِ در» ساعد را هم‌قدِ شانه نشان می‌داد، ولی مدلِ عکس آرنج را پایین آورد و ویدیو به‌جای کشش،
 مردی شد که به در تکیه داده است. مدلِ بینایی این فرق را نمی‌بیند؛ زاویهٔ دست و پا آن را عددی نشان می‌دهد.
 چطور: ۱۷ نقطهٔ تنِ راهنما و عکس (DWPose، کارِ ``vguard.scan``) مقایسه می‌شود: جهتِ بازو، ساعد، ران و ساق در صفحهٔ عکس.
-که صدا می‌زند: ``instai/production/pose_check.py``. رونوشتِ بی‌تغییرِ کدِ ``NMarketing:backend/services/video/pose_match.py``؛ هر دو را عوض کنید. ورودی: دو فهرستِ نقطه؛ خروجی: ``{"worst": درجه، "part": نام، "parts": {...}}`` یا None وقتی تن دیده نمی‌شود.
-
-Does the person in the picture hold the pose of the body guide? Compares the direction of every upper arm, forearm, thigh and shin."""
+که صدا می‌زند: ``pose_check`` (عکسِ شروع) و ``guard_core.hold_flags`` (کلیپ). این فایل در NM و InstAI بایت‌به‌بایت یکی است: اول در NM عوض کنید. ورودی: دو فهرستِ نقطه؛ خروجی: ``{"worst": درجه، "part": نام، "parts": {...}}`` یا None وقتی تن دیده نمی‌شود.
+"""
 from __future__ import annotations
 
 import math

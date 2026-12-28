@@ -14,13 +14,15 @@ from __future__ import annotations
 import math
 from dataclasses import asdict, dataclass, field
 
+from . import pose_match
+
 VERSION = 1
 
-BODY, HAND, MOTION, FACE, PERSON, OBJECT = "body", "hand", "motion", "face", "person", "object"
-KIND_FA = {BODY: "بدن", HAND: "دست", MOTION: "حرکت", FACE: "چهره", PERSON: "آدمِ اضافه", OBJECT: "جانورِ ناخواسته"}
+BODY, HAND, MOTION, FACE, PERSON, OBJECT, POSE = "body", "hand", "motion", "face", "person", "object", "pose"
+KIND_FA = {BODY: "بدن", HAND: "دست", MOTION: "حرکت", FACE: "چهره", PERSON: "آدمِ اضافه", OBJECT: "جانورِ ناخواسته", POSE: "نگه نداشتنِ حرکت"}
 #: نگهبان‌هایی که اجازه دارند ویدیو را عوض کنند (سنجیده روی ۵۱ کلیپِ واقعی؛ README-fa.md). دست، بدن و چهره خوب را از بد
 #: جدا نکردند و فقط ثبت می‌شوند. آدمِ تازه فقط در صحنهٔ «فقط کالا» عمل می‌کند.
-ACTING_KINDS: frozenset = frozenset({MOTION, PERSON, OBJECT})
+ACTING_KINDS: frozenset = frozenset({MOTION, PERSON, OBJECT, POSE})
 #: کلاس‌های جانور در COCO (پرنده … زرافه)
 ANIMALS = range(14, 24)
 
@@ -50,6 +52,9 @@ T = {
     "face_sim": 0.35,         # SFace: زیرِ این، دیگر همان آدم نیست (آستانهٔ خودِ OpenCV ۰٫۳۶۳)
     "motion_bad": 0.10,       # سهمِ پیکسل‌هایی که با هیچ حرکتی توضیح داده نمی‌شوند
     "motion_rise": 3.0,       # و این چند برابرِ معمولِ همان کلیپ
+    "head_tilt": 10.0,        # سرِ خم‌تر از این، خودِ حرکت است (کششِ گردن)
+    "head_off": 15.0,         # و این‌قدر صاف شدنش یعنی حرکت نگه داشته نشد
+    "hold_off": 45.0,         # همان برای دست و پا در حرکت‌های «نگه دارید»
     "new_frames": 6,          # جانوری که دستِ‌کم این‌قدر فریم بماند «تازه آمده» است
     "object_conf": 0.45,
     "object_area": 0.02,      # کوچک‌تر از این سهمِ قاب: بوته و لکه‌ای که «پرنده» خوانده می‌شود
@@ -229,6 +234,35 @@ def face_flags(frames: list) -> dict:
     return flags
 
 
+def hold_flags(track: dict) -> dict:
+    """حرکتی که گوینده می‌گوید «نگه دارید» باید تا آخر همان بماند. خروجی: {فریم: (شدت، نامِ جا)}.
+
+    سنجه (۱۴۰۵/۱۰/۰۷): شیبِ خطِ چشم‌ها وقتی خم بودنِ سر خودِ حرکت است (کششِ گردنِ فیلمِ ۵۶: ۲۸ درجه صاف شد؛ کلیپ‌های سالم تا ۶)،
+    و جهتِ دست و پا نسبت به آغازِ کلیپ (سالم‌ها تا ۳۶ درجه و گذرا)."""
+    order = sorted(track)
+    first = track[order[0]]["kp"] if order else []
+
+    def tilt(kp):
+        """شیبِ خطِ چشم‌ها به درجه، یا None وقتی چهره از روبه‌رو دیده نمی‌شود."""
+        if len(kp) < 7 or min(kp[1][2], kp[2][2]) < T["kp"] or math.dist(kp[1][:2], kp[2][:2]) < 0.12 * max(1.0, math.dist(kp[5][:2], kp[6][:2])):
+            return None
+        return math.degrees(math.atan2(kp[1][1] - kp[2][1], kp[1][0] - kp[2][0]))
+
+    start, out = tilt(first), {}
+    for i in order[1:]:
+        kp = track[i]["kp"]
+        now = tilt(kp)
+        if start is not None and now is not None and abs(start) >= T["head_tilt"]:
+            off = abs((now - start + 180) % 360 - 180)
+            if off > T["head_off"]:
+                out[i] = (min(1.0, off / 30.0), "سر")
+                continue
+        limbs = pose_match.compare(first, kp)
+        if limbs and limbs["worst"] > T["hold_off"]:
+            out[i] = (min(1.0, limbs["worst"] / 90.0), "بدن")
+    return out
+
+
 def motion_flags(frames: list) -> dict:
     """جهش/دگردیسی: سهمِ بزرگی از تصویر ناگهان از فریمِ پیش ساختنی نیست ⇒ {فریم: شدت}."""
     bad = [f["flow"]["bad"] for f in frames]
@@ -265,11 +299,11 @@ def newcomers(frames: list, *, allow_people: bool, size=(0, 0)) -> tuple:
     return people, seen if len(seen) >= T["new_frames"] else {}
 
 
-def analyze(observations: dict, *, allow_people: bool = True, acting=None) -> dict:
+def analyze(observations: dict, *, allow_people: bool = True, acting=None, hold: bool = False) -> dict:
     """همهٔ نگهبان‌ها روی همهٔ فریم‌ها.
 
     خروجی: {"version", "frames", "fps", "duration", "windows": [..], "bad_share", "people"}؛ هر بازه t0/t1 (ثانیه)، f0/f1،
-    kind، severity، why_fa و acting دارد. ``acting`` مجموعهٔ نوع‌هایی است که اجازهٔ تعمیر دارند (پیش‌فرض ACTING_KINDS).
+    kind، severity، why_fa و acting دارد. ``hold``: حرکتِ این نما باید تا آخر نگه داشته شود. ``acting`` مجموعهٔ نوع‌هایی است که اجازهٔ تعمیر دارند (پیش‌فرض ACTING_KINDS).
     """
     acting = ACTING_KINDS if acting is None else frozenset(acting)
     frames = observations.get("frames") or []
@@ -286,6 +320,8 @@ def analyze(observations: dict, *, allow_people: bool = True, acting=None) -> di
             windows.append(Window(f0, f1, kind, round(severity, 2), why, round(t0, 2), round(t1, 2), may_act and kind in acting))
 
     people = tracks(frames)
+    if hold and people and len(max(people, key=len)) >= 8:
+        add(hold_flags(max(people, key=len)), POSE, lambda n: f"حالتِ {n or 'بدن'} نگه داشته نمی‌شود", least=8)
     for track in people:
         if len(track) < 8:
             continue
@@ -350,6 +386,8 @@ def plan_repair(report: dict, *, need_seconds: float = 0.0, rebuilds: int = 0, r
         return Plan(TRIM, 0, end, (end + 1, n - 1), f"سرِ خراب ({what}) بریده شد", kinds)
     if at_start and at_end:
         return Plan(REGENERATE, 0, n - 1, reason_fa=f"سر و ته خراب است ({what}) ⇒ کلِ نما از نو", kinds=kinds)
+    if POSE in kinds:                                    # آن‌سوی بازه هم حالتِ غلط است؛ لنگرِ سالمی برای وصله نیست
+        return Plan(REGENERATE, 0, n - 1, reason_fa=f"حرکت تا آخر نگه داشته نشد ({what}) ⇒ کلِ نما از نو", kinds=kinds)
     start, end = max(1, start), min(n - 2, end)          # بازسازی دو لنگرِ سالم می‌خواهد: یکی پیش، یکی پس
     if at_start or at_end:
         start, end = (1, end) if at_start else (start, n - 2)
