@@ -66,7 +66,7 @@ def motion_for(guide: str, hold: bool) -> str:
 _LOOK = "soft daylight, DSLR photo"
 #: همان یک نفر در همهٔ صحنه‌ها: مو، ریش و کفش گفته می‌شود؛ وگرنه هر صحنه آدمِ دیگری است و پا نیمه‌جوراب می‌شود. «Candid photo» اول می‌آید چون بی آن، عکسِ ساخته‌شده از راهنما
 #: گاهی نقاشی می‌شود؛ «training trousers» و «no logos» هم نشانِ یک برندِ خارجی روی شلوار می‌آورد (۱۴۰۵/۱۰/۰۶)
-_MAN = "Candid photo of an Iranian man with black hair and a short beard, gray t-shirt, black trousers, dark blue sports shoes. He"
+_MAN = "Candid photo of an Iranian man with black hair and a short beard, gray crew-neck t-shirt, black trousers, dark blue sneakers. He"
 
 #: (نوع، واژه‌هایی که همین حرکت را می‌خواهند، جمله، تصویر، نامِ راهنمای تن در `move_guides/`). هر جمله در پنج ثانیه گفته می‌شود و تصویرش با `_MAN` و `_LOOK` از ۵۵ واژه نمی‌گذرد
 #: (سقفِ `scene_state.SCENE_WORD_BUDGET` در NM؛ بلندتر، آخرش بریده می‌شود)
