@@ -502,8 +502,9 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                 pic = tmp.with_name(f"try{n}.png")
                 guide = pose_check.guide_of(shot) if use_wid in pose_check.GUIDED else None
                 off = None
-                for turn, less in enumerate(pose_check.LESS if guide else (0.0,)):      # حرکتِ ورزشی با حالتِ غلط پذیرفته نمی‌شود: دوباره، نزدیک‌تر به راهنما
-                    ask = {**inputs, "seed": inputs["seed"] + 100 * turn, "denoise": round(inputs["denoise"] - less, 2)} if turn else inputs
+                someone = not guide and not plate and pose_check.enabled() and bool(same_person.cast_of(shot) or hero._PERSON.search(shot.image_prompt or ""))
+                for turn, less in enumerate(pose_check.LESS if guide else (0.0,) * (1 + pose_check.AGAIN * someone)):      # حالتِ غلط یا دستِ سوم پذیرفته نمی‌شود: دوباره
+                    ask = {**inputs, "seed": inputs["seed"] + 100 * turn, **({"denoise": round(inputs["denoise"] - less, 2)} if guide else {})} if turn else inputs
                     res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(ask), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
                     drawn = tmp.with_name(f"try{n}-{turn}.png")
                     try:
@@ -516,6 +517,9 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                     if use_wid == same_person.WORKFLOW:
                         same_person.cut(drawn, w, h)
                     found = pose_check.measure(ctx, guide, drawn) if guide else None
+                    more = pose_check.extra_hands(ctx, drawn) if someone else None
+                    if more is not None:
+                        found = {"worst": 60.0 * more}                       # هر دستِ اضافه از هر حالتِ پذیرفتنی بدتر است
                     if off is None or (found and found["worst"] < off):
                         shutil.move(str(drawn), pic)
                         off, made_with = (found or {}).get("worst"), ask
@@ -528,7 +532,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                     shutil.move(str(pic), tmp)
                     left = now
                     prov = {**spec.provenance(inputs), "provider": "comfyui", "job_id": ctx.job.pk, "engine": "comfyui", "device": res.device, "reference": bool(files),
-                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if off is not None else {}), **({"same_face": True} if face else {})}
+                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if guide and off is not None else {"extra_hands": round(off / 60)} if off else {}), **({"same_face": True} if face else {})}
                 if not now:
                     break
         made = asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)

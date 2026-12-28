@@ -128,10 +128,11 @@ def near(ctx, refs: list[tuple[str, Path]], crowded=()) -> tuple[list[tuple[str,
         upper, face = folder / f"{name}-upper.png", folder / f"{name}-face.png"
         if str(path) not in whole and not (upper.is_file() and face.is_file()):
             seen = pose_check.people(ctx, [path])
-            if seen and len(seen[0]) == 1:
+            him = pose_match.leading(seen[0]) if seen else None     # آدم‌های پس‌زمینه (بازار، خیابان) جلوِ بریدن را نمی‌گیرند
+            if him:
                 with Image.open(path) as raw:
                     picture = raw.convert("RGB")
-                body, head = pose_match.upper_box(seen[0][0], *picture.size), pose_match.head_box(seen[0][0], *picture.size)
+                body, head = pose_match.upper_box(him, *picture.size), pose_match.head_box(him, *picture.size)
                 if body and head:
                     picture.crop(head).resize((768, 768), Image.LANCZOS).save(face)
                     picture.crop(body).save(upper)
@@ -145,18 +146,22 @@ def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Pa
     """ورودی‌های ساختِ نما از روی عکسِ آمادهٔ شخصیت‌هایش (همان شکلِ ``hero.keyframe_inputs``)؛ None اگر عکسی نیست یا مدلش روی هیچ رایانه‌ای نیست."""
     from instai.gpu import compute
 
+    from . import framing
+
     if not refs or not compute.workflow_available(BY_REFERENCE):
         return None
     paths = list(dict.fromkeys(p for _look, p in refs))
     text = base_inputs["prompt"]
     for look, _p in refs:
         text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
+    refs = [(framing.look(look, text), p) for look, p in refs]                  # شلوار و کفش در نمای نزدیک گفته نمی‌شود، وگرنه مدل تمام‌قد می‌کشد
     if len(refs) == 1:
         who = f"The same character as in image 1{'; image 2 shows the head from nearby' if face else ''}: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}."
         paths += [face] if face else []
     else:
         who = " ".join(f"Image {n} shows {' and '.join(look for look, q in refs if q == p)}." for n, p in enumerate(paths, 1)) + " The same characters: the same faces, the same hair, the same clothes in the same colours."
-    inputs = {"prompt": f"{who} Now in a new scene, in the body position of this scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    size_of_shot = framing.sentence(text)
+    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who} Now in a new scene, in the body position of this scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
     files = {}
     for n, p in enumerate(paths, 1):
         name = "ref.png" if n == 1 else f"ref{n}.png"

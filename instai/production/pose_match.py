@@ -70,6 +70,21 @@ def compare(guide, made) -> dict | None:
     return {"worst": parts[part], "part": part, "parts": parts}
 
 
+
+#: آدمِ اصلی دست‌کم این‌قدر از نفرِ دوم بزرگ‌تر است؛ کمتر از این یعنی دو نفر کنارِ هم‌اند و معلوم نیست کدام مهم است
+LEADS = 1.5
+
+
+def leading(people):
+    """آدمِ اصلیِ یک عکس وقتی آدم‌های پس‌زمینه هم دیده می‌شوند. ورودی: فهرستِ نقطه‌های آدم‌ها؛ خروجی: نقطه‌های او، یا None (هیچ‌کس، یا دو نفرِ هم‌اندازه).
+
+    چرا (۱۴۰۵/۱۰/۰۸): اولین عکسِ شخصیت در بازارِ شلوغ بود؛ چون «چند نفر» دیده می‌شد کلِ عکس مرجع می‌ماند و بدنِ ایستاده با دست‌های آویزان به صحنهٔ بعد می‌رفت."""
+    sizes = sorted(((_size(kp), i) for i, kp in enumerate(people)), reverse=True)
+    if not sizes or not sizes[0][0] or (len(sizes) > 1 and sizes[0][0] < LEADS * sizes[1][0]):
+        return None
+    return people[sizes[0][1]]
+
+
 def head_box(kp, width: int, height: int) -> tuple[int, int, int, int] | None:
     """کادرِ مربعِ سر و گردن، برای نشان دادنِ چهرهٔ یک نفر به مدلِ عکس. ورودی: ۱۷ نقطهٔ تن و اندازهٔ عکس؛ خروجی: (چپ، بالا، راست، پایین) یا None وقتی سر دیده نمی‌شود."""
     face = [p for p in (_point(kp, i) for i in range(5)) if p]
@@ -110,3 +125,49 @@ def drift(before, after) -> float | None:
     size = _size(before)
     moved = [math.dist(before[i][:2], after[i][:2]) for i in range(5, min(17, len(before), len(after))) if before[i][2] >= 0.5]
     return round(max(moved) / size, 3) if size and moved else None
+
+
+#: دستی که شمرده می‌شود: اطمینانِ مدل، و کوچک‌ترین و بزرگ‌ترین اندازه به نسبتِ تنه (کوچک‌تر: دستِ آدم‌های پس‌زمینه)
+HAND_SURE, HAND_SMALL, HAND_BIG = 0.38, 0.1, 0.9
+#: دستی که تا مچِ یک آدمِ دیگر کمتر از این فاصله دارد (به نسبتِ تنهٔ آدمِ اصلی) مالِ اوست
+HAND_NEAR = 0.35
+
+
+def _separate(boxes) -> list:
+    """هر دست یک بار: کادرِ توی کادرِ دیگر همان دست است، و کادری که دو دستِ جدا را در خود دارد (دست‌های به‌هم‌چسبیده) شمرده نمی‌شود."""
+    def share(a, b) -> float:
+        """چه سهمی از کادرِ a داخلِ b است."""
+        w, h = min(a[2], b[2]) - max(a[0], b[0]), min(a[3], b[3]) - max(a[1], b[1])
+        return max(0, w) * max(0, h) / max(1, (a[2] - a[0]) * (a[3] - a[1]))
+
+    kept = []
+    for one in sorted(boxes, key=lambda o: (o[2] - o[0]) * (o[3] - o[1])):        # از کوچک به بزرگ
+        inside = [k for k in kept if share(k, one) > 0.7]
+        if len(inside) >= 2:
+            continue
+        kept = [k for k in kept if k not in inside or k[4] > one[4]] + ([] if any(k[4] > one[4] for k in inside) else [one])
+    return kept
+
+
+def _reach(kp, box) -> float:
+    """فاصلهٔ وسطِ یک دست تا نزدیک‌ترین مچِ این آدم (بی‌نهایت وقتی مچی دیده نمی‌شود)."""
+    x, y = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
+    return min((math.hypot(p[0] - x, p[1] - y) for p in (_point(kp, 9), _point(kp, 10)) if p), default=math.inf)
+
+
+def extra_hands(people, hands) -> int | None:
+    """چند دست بیشتر از «هر نفر دو دست» در یک عکس هست؟ ۰ یعنی درست؛ None یعنی تنِ کسی آن‌قدر دیده نمی‌شود که بشود شمرد.
+
+    چرا (۱۴۰۵/۱۰/۰۸): مدلِ عکس گاهی دستِ سوم می‌کشد و نقطه‌های تن آن را نشان نمی‌دهند، چون برای هر نفر همیشه دو دست گزارش می‌کنند.
+    ورودی: آدم‌ها (هر کدام ``{"kp": نقطه‌ها}``) و دست‌ها (``[x1, y1, x2, y2, اطمینان]``) از ``vguard_engine``. وقتی یک نفر آدمِ اصلی است فقط دست‌های
+    هم‌اندازهٔ او شمرده می‌شود، بی دستی که به مچِ آدمِ دیگری چسبیده (مربیِ ایستاده کنارِ ورزشکارِ نشسته)؛ وگرنه همهٔ آدم‌های نزدیک."""
+    seen = [one["kp"] for one in people if _point(one["kp"], 5) and _point(one["kp"], 6) and _size(one["kp"])]
+    if not seen:
+        return None                                        # نمای نزدیکِ دست: معلوم نیست دست‌ها مالِ چند نفرند
+    lead = leading([one["kp"] for one in people])
+    near = [lead] if lead is not None else [kp for kp in seen if _size(kp) * LEADS > max(map(_size, seen))]
+    small, big = HAND_SMALL * min(map(_size, near)), HAND_BIG * max(map(_size, near))
+    found = _separate([h for h in hands if h[4] >= HAND_SURE and small <= math.sqrt(max(0, h[2] - h[0]) * max(0, h[3] - h[1])) <= big])
+    others = [one["kp"] for one in people if lead is not None and one["kp"] is not lead]
+    found = [h for h in found if not any(_reach(kp, h) < min(HAND_NEAR * _size(lead), _reach(lead, h)) for kp in others)]
+    return max(0, len(found) - 2 * len(near))

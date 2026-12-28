@@ -1,4 +1,4 @@
-"""کی‌فریمِ هر حرکتِ ورزشی پیش از ساختِ ویدیو با راهنمایش سنجیده می‌شود؛ حالتِ غلط دوباره کشیده می‌شود.
+"""کی‌فریمِ هر نمای آدم‌دار پیش از ساختِ ویدیو سنجیده می‌شود: حرکتِ ورزشی با راهنمایش، و هر آدمی برای دستِ اضافه؛ عکسِ غلط دوباره کشیده می‌شود.
 
 چرا: در NM (فیلمِ ۵۶ چغر) مدلِ عکس آرنجِ راهنما را پایین آورد و «کششِ سینه کنارِ در» مردی شد که به در تکیه داده؛ InstAI همان راه را می‌رود.
 چطور: راهنما و عکس دو قابِ یک کلیپِ کوتاه می‌شوند؛ کارِ ``video.guard`` (روی پردازنده، چند ثانیه) نقطه‌های تن را می‌دهد و ``pose_match`` زاویه‌ها را
@@ -26,6 +26,8 @@ log = logging.getLogger("instai.pose")
 LIMIT = 35.0
 #: هر بارِ ساختِ دوباره چقدر از «مقدارِ تغییرِ راهنما» کم شود؛ تعدادِ همین فهرست تعدادِ بارهاست
 LESS = (0.0, 0.08, 0.16)
+#: عکسی که دستِ اضافه دارد حداکثر چند بار دیگر، با دانهٔ تازه، کشیده می‌شود
+AGAIN = 2
 #: گردشِ کارهایی که از راهنمای تن می‌کشند و مقدارِ تغییرشان (denoise) کم‌شدنی است
 GUIDED = ("flux_dev_fp8_img2img", "flux_dev_fp8_beside")
 
@@ -44,8 +46,8 @@ def guide_of(shot) -> Path | None:
     return moves.guide_for(shot.image_prompt or "")
 
 
-def people(ctx, pictures: list[Path]) -> list[list] | None:
-    """آدم‌های هر عکس (هر آدم: ۱۷ نقطهٔ تن) در اندازهٔ عکسِ اول. همهٔ عکس‌ها قاب‌های یک کلیپ می‌شوند، پس یک کارِ چندثانیه‌ای بس است. None یعنی «نشد بسنجیم»."""
+def look(ctx, pictures: list[Path]) -> list[dict] | None:
+    """آنچه موتور در هر عکس می‌بیند (``people``، ``faces``، ``hands``) در اندازهٔ عکسِ اول. همهٔ عکس‌ها قاب‌های یک کلیپ می‌شوند، پس یک کارِ چندثانیه‌ای بس است. None یعنی «نشد بسنجیم»."""
     from PIL import Image
 
     if not enabled() or not autofix.available():
@@ -64,8 +66,7 @@ def people(ctx, pictures: list[Path]) -> list[list] | None:
             frames = json.loads(res.file("observations.json").read_text(encoding="utf-8"))["frames"]
         finally:
             res.cleanup()
-        found = [[one["kp"] for one in f.get("people") or []] for f in frames[:len(pictures)]]
-        return found if len(found) == len(pictures) else None
+        return frames[:len(pictures)] if len(frames) >= len(pictures) else None
     except autofix.STOP:
         raise
     except Exception as e:  # noqa: BLE001 - سنجش هرگز ساختِ کی‌فریم را نمی‌اندازد
@@ -73,6 +74,23 @@ def people(ctx, pictures: list[Path]) -> list[list] | None:
         return None
     finally:
         shutil.rmtree(work, ignore_errors=True)
+
+
+def people(ctx, pictures: list[Path]) -> list[list] | None:
+    """آدم‌های هر عکس (هر آدم: نقطه‌های تنش)؛ None یعنی «نشد ببینیم»."""
+    seen = look(ctx, pictures)
+    return seen and [[one["kp"] for one in f.get("people") or []] for f in seen]
+
+
+def _extra(frame: dict) -> int | None:
+    """چند دستِ اضافه در یک عکسِ دیده‌شده؛ None: شمرده نشد (مدلش روی رایانه نیست یا تن دیده نمی‌شود)."""
+    return pose_match.extra_hands(frame.get("people") or [], frame["hands"]) if "hands" in frame else None
+
+
+def extra_hands(ctx, picture: Path) -> int | None:
+    """چند دستِ اضافه در این عکس هست؛ ۰ یعنی درست، None یعنی «نشد بشماریم» (عکس همان می‌ماند). همتای NM: ``pose_check.natural``."""
+    seen = look(ctx, [picture])
+    return _extra(seen[0]) if seen else None
 
 
 def measure(ctx, guide: Path, picture: Path) -> dict | None:
@@ -88,12 +106,14 @@ def measure(ctx, guide: Path, picture: Path) -> dict | None:
         with Image.open(picture) as im:
             size = (im.width // 2 * 2, im.height // 2 * 2)
         fit_guide(guide, work / "guide.png", *size)
-        seen = people(ctx, [work / "guide.png", picture])
+        seen = look(ctx, [work / "guide.png", picture])
     except OSError as e:
         log.warning("pose of %s was not checked: %s", Path(picture).name, e)
         return None
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    if not seen or not seen[0]:
+    bodies = [[one["kp"] for one in f.get("people") or []] for f in seen or []]
+    if not seen or not bodies[0]:
         return None
-    return pose_match.compare(seen[0][0], seen[1][0]) if seen[1] else {"worst": 180.0, "part": "nobody", "parts": {}}
+    found = pose_match.compare(bodies[0][0], bodies[1][0]) if bodies[1] else {"worst": 180.0, "part": "nobody", "parts": {}}
+    return {**found, "worst": 180.0, "part": "a hand too many"} if found and _extra(seen[1]) else found

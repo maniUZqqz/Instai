@@ -25,6 +25,8 @@ MODEL_FILES = (
     ("vguard", "face_recognition_sface_2021dec.onnx", 38696353),
     ("multiangle", "face_detection_yunet_2023mar.onnx", 232589),
 )
+#: شمارندهٔ دست (Grounding DINO tiny، Apache-2.0)؛ اختیاری: اگر نباشد نگهبان کار می‌کند و فقط دستِ اضافه را نمی‌شمارد. موتور خودش پیدایش می‌کند
+HANDS_FILE = ("vguard", "grounding_dino_tiny_uint8.onnx", 203824675)
 PROBE = "import numpy, cv2, onnxruntime; cv2.FaceDetectorYN; cv2.FaceRecognizerSF"
 RETRY_S = 600                                     # a Python that could not import is asked again after this (packages may arrive later)
 _PROBED: dict[tuple[str, float], tuple[bool, float]] = {}

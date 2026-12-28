@@ -267,7 +267,10 @@ def motion_of(shot) -> str:
     What moves in this shot: the shot's own `motion`, else a checked body movement's own steps, else calm natural movement plus the shot's camera move."""
     from instai.agents import moves
 
-    camera = _CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly")
+    from . import framing
+
+    text = shot.image_prompt or shot.description or ""
+    camera = framing.gentle(_CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly"), text)       # سرِ آدم در قاب می‌ماند
     own = (shot.motion or "").strip().rstrip(".")
     if own:
         return own if "camera" in own.lower() else f"{own}, {camera}"             # `agents/motions.py` فقط حرکتِ آدم و صحنه را می‌نویسد
@@ -279,13 +282,19 @@ def motion_of(shot) -> str:
     return f"small natural movement in the scene (light, air, leaves, water), {camera}"
 
 
+#: همتای PERSON_ANCHORS ِ NM: نورِ ثابت، تا رنگِ لباس و پوست وسطِ کلیپ عوض نشود
+STEADY = "Steady light, the same colours from the first to the last moment"
+
+
 def video_prompt(shot, look: str = "") -> str:
     """دستورِ مدلِ ویدیو: اول حرکت، بعد صحنه (کوتاه؛ عکس خودش نشانش می‌دهد)، بعد ظاهرِ حرکتیِ سبک. ورودی: نما، قطعهٔ ویدیوییِ سبک؛ خروجی: str.
 
     Motion first, then a short scene (the start picture already shows it), then the look's motion fragment. Twin: NMarketing scene_state.compile_prompt."""
     move = motion_of(shot)
-    scene = " ".join((shot.image_prompt or shot.description or "").split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
-    return ". ".join(x for x in (move[:1].upper() + move[1:], scene, (look or "").strip().rstrip(".")) if x) + "."
+    whole = shot.image_prompt or shot.description or ""
+    scene = " ".join(whole.split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
+    steady = STEADY if _PERSON.search(whole) else ""
+    return ". ".join(x for x in (move[:1].upper() + move[1:], scene, steady, (look or "").strip().rstrip(".")) if x) + "."
 
 
 def _needed_seconds(shot, ep) -> float:

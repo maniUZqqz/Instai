@@ -26,9 +26,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 #: اثرِ انگشتِ فایل‌های مشترک با NM (پایانِ خط یکسان‌شده). تغییر ⇒ اول در NM عوض کنید، کپی کنید، بعد این عدد را
 SHARED = {
-    "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "efa12b2404fc33d8aba43bdf4dfffd7273d5df10a543deee4373d6c329402986"),
-    "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "d868fc6baf0ae6772f9d9b9913e4cbd8056ceacac144cc87b09f6efa8eeb23c9"),
-    "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "65e12a1d2e83e9305bfa06ad08a984576c1b4b0d8852c269ec4153ddb6716e61"),
+    "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "e770b50745ef9e49a9e013b09c932acfe7bd1fe3b221bdc7feea306f80210d12"),
+    "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "7170a467985b4751c007de2b323a34192130f6db1c74c10388b9b3d68e5091b7"),
+    "instai/production/framing.py": ("backend/services/video/framing.py", "ef07fda40ba7ff8ecbe37b87a87ace733fa11b4110333cddc639a73ca393250e"),
+    "instai/production/framing.py": ("backend/services/video/framing.py", "ef07fda40ba7ff8ecbe37b87a87ace733fa11b4110333cddc639a73ca393250e"),
+    "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "a88a8c07710f960b5f3ff8c8a50baf970e84dd840eaf34bc2549737a8f4d1017"),
 }
 
 
