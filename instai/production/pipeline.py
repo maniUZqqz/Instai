@@ -117,8 +117,9 @@ def style_steps(ep: Episode, default: int = 24) -> int:
     return max(12, min(40, n))
 
 
-#: مدلِ مخصوصِ سبک ⇐ گردشِ کارش. سبکی که اینجا نیست با مدلِ عمومیِ تنظیمات (`image_workflow`) ساخته می‌شود
-STYLE_WORKFLOWS = {"sdxl_anime": "sdxl_anime_t2i"}
+#: سبک ⇐ گردشِ کارِ مدلِ مخصوصش. خالی است، عمداً: ۱۴۰۵/۱۰/۰۷ «sdxl_anime» (Animagine XL 4.0) کنارِ FLUX سنجیده شد و بدتر بود؛ برای «چای و خرما» یک دختر کشید
+#: و پوششِ خواسته‌شده را رعایت نکرد. مدلِ تازه فقط بعد از دیدنِ خروجیِ کنارِ هم این‌جا بیاید. همتای NM: ``style_models.AUTOMATIC``
+STYLE_WORKFLOWS: dict[str, str] = {}
 
 
 def style_workflow(ep: Episode) -> str:

@@ -180,6 +180,8 @@ def test_an_anime_style_is_drawn_with_its_own_model_when_a_pc_has_it(monkeypatch
     monkeypatch.setattr(pipeline, "look", lambda ep: {"gen": {"model": ep}})
     monkeypatch.setattr(compute, "workflow_available", lambda wid: have["ok"])
     monkeypatch.setattr(settings_store, "effective", lambda key: chosen[key])
+    assert pipeline.style_workflow("sdxl_anime") == ""                       # در مقایسه بدتر از FLUX بود، پس خودکار نیست
+    monkeypatch.setattr(pipeline, "STYLE_WORKFLOWS", {"sdxl_anime": "sdxl_anime_t2i"})
     assert pipeline.style_workflow("sdxl_anime") == "sdxl_anime_t2i"
     assert pipeline.style_workflow("flux_dev") == ""
     chosen["image_workflow"] = "qwen_image"
