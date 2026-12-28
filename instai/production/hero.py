@@ -20,7 +20,7 @@ from instai.providers.base import ProviderError
 from instai.providers.comfy.workflows import get_workflow
 from instai.render import colormatch, ffmpeg
 
-from . import consistency
+from . import autofix, consistency
 
 HERO_TECHNIQUES = ("wan_i2v", "wan_flf")
 FPS = 16
@@ -265,6 +265,17 @@ def video_prompt(shot, look: str = "") -> str:
     return ". ".join(x for x in (move[:1].upper() + move[1:], scene, (look or "").strip().rstrip(".")) if x) + "."
 
 
+def _needed_seconds(shot) -> float:
+    """کوتاه‌ترین مدتی که کلیپ باید بماند تا مونتاژ فریمِ آخر را یخ نزند: همان مدتِ نما در مونتاژ (روایت بلندتر باشد، روایت).
+
+    The length assembly gives this shot (`render/assemble.shot_duration`); a shorter clip would freeze on its last frame."""
+    from instai.assets.models import Asset
+    from instai.render import assemble as asm
+
+    nar = Asset.objects.filter(shot=shot, role="narration", is_current=True).order_by("-version").first()
+    return asm.shot_duration(asm.ShotSpec(key=str(shot.pk), duration=shot.duration_sec, audio="x" if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0))
+
+
 def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, flf: bool, on_note=None, negative_extra: str = "") -> dict:
     """کلیپِ یک شات را تولید می‌کند.
 
@@ -275,15 +286,28 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
     extra = ["first/last-frame shot without a following keyframe: image-to-video used"] if (flf and end_path is None) else []
     work = Path(tempfile.mkdtemp(prefix="hero-", dir=settings.MEDIA_ROOT))
     try:
-        g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end_path, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=seed, work=work,
-                           negative_extra=negative_extra)
-        matched = work / "matched.mp4"
-        colour = colormatch.match_clip(g["video"], kf_path, matched, ctx=ctx)
+        made: list[dict] = []          # every generation of this shot (the first one and the automatic repair's second attempts)
+
+        def generate(new_seed: int, folder: Path) -> Path:
+            """یک ساختِ کاملِ نما با seed ِ داده‌شده: زنجیرهٔ Wan و هم‌رنگی."""
+            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end_path, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
+                               work=folder, negative_extra=negative_extra)
+            out = folder / "matched.mp4"
+            made.append({**g, "colour": colormatch.match_clip(g["video"], kf_path, out, ctx=ctx), "matched": out})
+            return out
+
+        matched = generate(seed, work)
+        g = made[0]
         sheet, _ = reference_sheet(shot, ep)
         qc = consistency.check_clip(matched, kf_path, sheet)
+        repair_shot = autofix.Shot(page=page, keyframe=kf_path, prompt=prompt, negative=shot.negative_prompt, negative_extra=negative_extra, seed=seed,
+                                   need_seconds=_needed_seconds(shot), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
+                                   character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")))
+        matched, qc = autofix.run(ctx, matched, qc, repair_shot, work / "autofix")
+        colour = next((m["colour"] for m in made if m["matched"] == matched), g["colour"])
         final = Path(tempfile.mkdtemp(prefix="clip-", dir=settings.MEDIA_ROOT)) / "clip.mp4"
         shutil.move(str(matched), final)
-        return {"path": final, "device": "+".join(dict.fromkeys(g["devices"])), "seconds": round(g["seconds"], 2), "segments": g["segments"], "colour": colour, "qc": qc,
+        return {"path": final, "device": "+".join(dict.fromkeys(d for m in made for d in m["devices"])), "seconds": round(sum(m["seconds"] for m in made), 2), "segments": g["segments"], "colour": colour, "qc": qc,
                 "workflow": g["workflow"], "flf": g["flf"], "notes": g["notes"] + extra}
     finally:
         shutil.rmtree(work, ignore_errors=True)

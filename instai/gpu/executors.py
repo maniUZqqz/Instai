@@ -11,6 +11,7 @@ Task kinds
   voice.tts     one line of speech. payload: {engine, text, voice, language, seed, reference_input, tone?}  -> speech.wav  (tone = the engine's own tone parameters)
   voice.sfx     one sound effect. payload: {prompt, seconds, seed}  -> sfx.wav
   voice.music   one music bed. payload: {prompt, seconds, seed, bpm, format?}  -> music.wav, or music.m4a when format is "m4a"
+  video.guard   look at every frame of a clip on the CPU. payload: {video, timeout}  -> observations.json (no verdict: production/guard_core.py)
   bench.node    a short benchmark of this machine (image + speech); result = measured seconds
 """
 from __future__ import annotations
@@ -27,7 +28,7 @@ from typing import Callable
 from instai.core import runtime
 from instai.providers.base import ProviderError
 
-OCCUPANT = {"comfy.graph": "comfy", "voice.tts": "voice", "voice.sfx": "voice", "voice.music": "voice", "bench.node": "comfy", "download.pack": None}   # None: no GPU
+OCCUPANT = {"comfy.graph": "comfy", "voice.tts": "voice", "voice.sfx": "voice", "voice.music": "voice", "bench.node": "comfy", "download.pack": None, "video.guard": None}   # None: no GPU
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 INPUT_REF = re.compile(r"^@input:(.+)$")
 
@@ -243,6 +244,43 @@ def run_voice_music(payload: dict, io: TaskIO) -> dict:
     return _run_generator("music", payload, io)
 
 
+def run_video_guard(payload: dict, io: TaskIO) -> dict:
+    """نگهبانِ همهٔ فریم‌ها: `vguard_engine.py` را روی کلیپ اجرا می‌کند (CPU) و `observations.json` می‌دهد؛ لغو یا مهلت فرایند را می‌کشد.
+
+    Run the whole-frame guard engine on one clip in its own Python (CPU). It only observes; the site decides."""
+    import subprocess
+
+    from instai.gpu import guard
+
+    found = guard.find()
+    if found is None:
+        raise ProviderError("the whole-frame video guard is not installed on this PC", retryable=False, code="not_ready")
+    python, models = found
+    video, out = io.input(str(payload.get("video") or "")), io.out_dir / "observations.json"
+    log_file = io.out_dir.parent / "vguard.log"
+    deadline = time.time() + float(payload.get("timeout") or 600)
+    _live(phase="rendering", provider="vguard", model="video guard", device="cpu", step=None, steps=None)
+    with open(log_file, "wb") as log_to:           # a file, not a pipe: nothing can fill up and stall the engine
+        proc = subprocess.Popen([python, "-X", "utf8", str(guard.ENGINE), "--video", str(video), "--models", str(models), "--out", str(out), "--provider", "cpu"],
+                                stdout=log_to, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=str(io.out_dir.parent),
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            while proc.poll() is None:
+                time.sleep(0.5)
+                io.check()
+                if time.time() > deadline:
+                    raise ProviderError("the video guard ran out of time", retryable=False, code="guard_timeout")
+                io.progress(0.5, "checking every frame")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=30)
+    if proc.returncode != 0 or not out.is_file():
+        tail = log_file.read_text(encoding="utf-8", errors="replace")[-400:]
+        raise ProviderError("the video guard failed: " + tail, retryable=False, code="guard_failed")
+    return {"files": [{"name": "observations.json", "kind": "file"}]}
+
+
 def run_bench_node(payload: dict, io: TaskIO) -> dict:
     """آنچه این رایانه دربارهٔ خودش اندازه می‌گیرد (بنچمارکِ گره).
 
@@ -344,7 +382,8 @@ def run_download(payload: dict, io: TaskIO) -> dict:
 
 
 EXECUTORS: dict[str, Callable[[dict, TaskIO], dict]] = {"comfy.graph": run_comfy_graph, "voice.tts": run_voice_tts, "voice.sfx": run_voice_sfx,
-                                                         "voice.music": run_voice_music, "bench.node": run_bench_node, "download.pack": run_download}
+                                                         "voice.music": run_voice_music, "bench.node": run_bench_node, "download.pack": run_download,
+                                                         "video.guard": run_video_guard}
 
 
 def run(kind: str, payload: dict, io: TaskIO) -> dict:

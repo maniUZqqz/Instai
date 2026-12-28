@@ -1,0 +1,269 @@
+"""نگهبانِ همهٔ فریم‌ها و تعمیرِ خودکار (همتای NM `services/tests_video_guard.py`): همتایی، هر کار با ساختگی‌ها، لغو، نبودِ توان و خطا. بی کارتِ گرافیک و شبکه.
+
+Whole-frame video guard and automatic repair: parity with NMarketing, every action with fakes, cancellation, missing capability, errors."""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from PIL import Image
+
+from instai.gpu import compute, executors, guard
+from instai.jobs.context import JobCancelled
+from instai.production import autofix, hero
+from instai.production import guard_core as core
+from tests import fakes
+
+pytestmark = pytest.mark.django_db(transaction=True)
+ROOT = Path(__file__).resolve().parents[1]
+
+#: اثرِ انگشتِ فایل‌های مشترک با NM (پایانِ خط یکسان‌شده). تغییر ⇒ اول در NM عوض کنید، کپی کنید، بعد این عدد را
+SHARED = {
+    "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "fdeb74566add625ee12e1755e28d909a99d50eba1b9e98a63a6a70941657aa00"),
+    "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "65e12a1d2e83e9305bfa06ad08a984576c1b4b0d8852c269ec4153ddb6716e61"),
+}
+
+
+@pytest.mark.parametrize("ours", sorted(SHARED))
+def test_shared_files_are_the_ones_of_nmarketing(ours):
+    """رونوشتِ بی‌تغییر: با اثرِ انگشتِ ثبت‌شده و (اگر مخزنِ NM با `NM_REPO` داده شده) بایت‌به‌بایت با خودِ آن."""
+    theirs, pinned = SHARED[ours]
+    data = (ROOT / ours).read_bytes().replace(b"\r\n", b"\n")
+    assert hashlib.sha256(data).hexdigest() == pinned, f"{ours} is shared with NMarketing: edit it there ({theirs}), copy it here, update the hash"
+    if os.environ.get("NM_REPO"):
+        assert data == (Path(os.environ["NM_REPO"]) / theirs).read_bytes().replace(b"\r\n", b"\n")
+
+
+# ------------------------------------------------------------------ fakes
+
+class Ctx:
+    """بافتِ ساختگیِ کار."""
+
+    def __init__(self):
+        self.said, self.cancel = [], False
+        self.job = SimpleNamespace(pk=0, priority=0)
+
+    def check(self):
+        if self.cancel:
+            raise JobCancelled()
+
+    def log_bi(self, fa, en, level="info"):
+        self.said.append((fa, en, level))
+
+    def progress(self, *a):
+        pass
+
+    def waiting(self, reason):
+        pass
+
+    def run_cmd(self, cmd, *, cwd=None, on_line=None, timeout=None, env=None):
+        done = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return done.returncode, done.stderr[-2000:]
+
+
+def report(*spans, frames=80, kind=core.MOTION):
+    """گزارشِ ساختگیِ نگهبان با بازه‌های (f0, f1)."""
+    windows = [{"f0": a, "f1": b, "kind": kind, "severity": 0.9, "why_fa": "تصویر ناگهان دگرگون می‌شود", "t0": a / 16, "t1": (b + 1) / 16,
+                "acting": kind in core.ACTING_KINDS} for a, b in spans]
+    return {"frames": frames, "fps": 16.0, "windows": windows, "bad_share": sum(b - a + 1 for a, b in spans) / frames}
+
+
+def video(path: Path, frames=80) -> Path:
+    path.write_bytes(fakes.make_test_video(96, 160, frames, 16))
+    return path
+
+
+@pytest.fixture
+def kit(tmp_path, ffmpeg_available, monkeypatch):
+    """یک نمای ۵ ثانیه‌ایِ کوچک، نگهبانِ «حاضر» و گزارش‌هایی که آزمون به صف می‌گذارد."""
+    clip = video(tmp_path / "clip.mp4")
+    Image.new("RGB", (96, 160), (90, 120, 200)).save(tmp_path / "kf.png")
+    reports, seen, made = [], [], []
+    monkeypatch.setattr(autofix, "available", lambda: True)
+    monkeypatch.setattr(autofix, "inspect", lambda ctx, path, **kw: (seen.append(Path(path).name), reports.pop(0))[1])
+    monkeypatch.setattr(autofix.consistency, "check_clip", lambda *a, **kw: {"ok": True, "drift": 0.99, "notes": []})
+
+    def remake(seed, folder):
+        made.append(seed)
+        return video(folder / "again.mp4")
+
+    shot = autofix.Shot(page=None, keyframe=tmp_path / "kf.png", prompt="p", negative="", negative_extra="", seed=5, need_seconds=2.0, remake=remake)
+    return SimpleNamespace(ctx=Ctx(), clip=clip, shot=shot, reports=reports, seen=seen, made=made, work=tmp_path / "work",
+                           qc={"ok": True, "drift": 0.99, "notes": []})
+
+
+def run(kit):
+    return autofix.run(kit.ctx, kit.clip, kit.qc, kit.shot, kit.work)
+
+
+def frames_of(path):
+    from instai.render import ffmpeg
+
+    info = ffmpeg.probe(path)
+    return int(round(info["duration"] * info["fps"]))
+
+
+# ------------------------------------------------------------------ each action
+
+def test_clean_clip_is_left_alone_and_only_recorded(kit):
+    kit.reports[:] = [report()]
+    out, qc = run(kit)
+    assert out == kit.clip and qc["autofix"]["steps"] == [] and qc["autofix"]["line_fa"] == "" and not kit.ctx.said
+
+
+def test_bad_tail_is_trimmed_when_the_shot_stays_long_enough(kit):
+    kit.reports[:] = [report((60, 79)), report(frames=58)]
+    out, qc = run(kit)
+    assert out != kit.clip and frames_of(out) == 58 and qc["autofix"]["steps"][0]["action"] == core.TRIM and qc["autofix"]["changed"]
+    assert "بریده شد" in qc["autofix"]["line_fa"] and "cut off" in qc["autofix"]["line_en"] and kit.ctx.said[0][2] == "info" and not kit.made
+
+
+def test_bad_tail_of_a_shot_that_needs_every_second_is_rebuilt_not_cut(kit, monkeypatch):
+    kit.shot.need_seconds = 5.0
+    asked = []
+
+    def chain(ctx, *, start_path, end_path, work, seed, duration, **kw):
+        asked.append((start_path.name, end_path.name, seed, duration))
+        return {"video": video(work / "gen.mp4", 25), "devices": ["local"], "seconds": 1.0, "segments": 1, "workflow": "w", "notes": []}
+
+    monkeypatch.setattr(hero, "generate_chain", chain)
+    kit.reports[:] = [report((60, 79)), report()]
+    out, qc = run(kit)
+    step = qc["autofix"]["steps"][0]
+    assert step["action"] == core.REBUILD and step["kept"] and frames_of(out) == 80
+    assert asked[0][:2] == ("before.png", "after.png") and asked[0][2] != kit.shot.seed
+
+
+def test_mostly_broken_is_made_again_with_a_new_seed_and_kept_only_if_better(kit):
+    kit.reports[:] = [report((0, 60)), report()]
+    out, qc = run(kit)
+    assert out.name == "again.mp4" and qc["autofix"]["steps"][0]["action"] == core.REGENERATE and kit.made[0] != kit.shot.seed
+
+
+def test_two_failed_attempts_end_in_a_camera_move_over_the_keyframe(kit):
+    kit.reports[:] = [report((0, 60)), report((0, 70)), report((0, 70))]
+    out, qc = run(kit)
+    steps = qc["autofix"]["steps"]
+    assert [s["action"] for s in steps] == [core.REGENERATE, core.REGENERATE, core.FALLBACK] and [s["kept"] for s in steps] == [False, False, True]
+    assert len(kit.made) == core.MAX_REBUILDS and out.name == "camera.mp4" and frames_of(out) == 80 and not qc["autofix"]["left"]
+    assert "حرکتِ دوربین" in qc["autofix"]["line_fa"]
+
+
+def test_guards_that_may_not_act_change_nothing(kit):
+    kit.reports[:] = [report((0, 79), kind=core.HAND)]
+    out, qc = run(kit)
+    assert out == kit.clip and not kit.made and qc["autofix"]["line_fa"] == "" and qc["autofix"]["found"]
+
+
+def test_character_drift_gets_one_new_attempt_and_the_better_one_stays(kit, monkeypatch):
+    monkeypatch.setattr(autofix, "available", lambda: False)
+    kit.shot.character, kit.qc = True, {"ok": False, "drift": 0.5, "notes": []}
+    out, qc = run(kit)
+    assert out.name == "again.mp4" and len(kit.made) == 1 and qc["autofix"]["drift"]["kept"] and qc["drift"] == 0.99
+    monkeypatch.setattr(autofix.consistency, "check_clip", lambda *a, **kw: {"ok": False, "drift": 0.3, "notes": []})
+    out, qc = run(kit)
+    assert out == kit.clip and qc["drift"] == 0.5 and kit.ctx.said[-1][2] == "warning"
+
+
+# ------------------------------------------------------------------ cancel, missing capability, errors
+
+def test_cancelled_job_stays_cancelled(kit):
+    kit.reports[:] = [report((60, 79))]
+    kit.ctx.cancel = True
+    with pytest.raises(JobCancelled):
+        run(kit)
+
+    def cancelled(seed, folder):
+        raise JobCancelled()
+
+    kit.ctx.cancel, kit.shot.remake = False, cancelled
+    kit.reports[:] = [report((0, 60))]
+    with pytest.raises(JobCancelled):
+        run(kit)
+
+
+def test_without_the_capability_nothing_changes(kit, monkeypatch):
+    monkeypatch.setattr(autofix, "available", lambda: False)
+    out, qc = run(kit)
+    assert out is kit.clip and qc is kit.qc and not kit.seen and not kit.made and not kit.ctx.said
+
+
+def test_any_error_returns_the_original_clip(kit, monkeypatch):
+    def boom(*a, **kw):
+        raise RuntimeError("x")
+
+    with monkeypatch.context() as m:
+        m.setattr(autofix, "inspect", boom)
+        assert run(kit) == (kit.clip, kit.qc)
+    # a second attempt that raises (GPU PC off) ends the repair: no camera move replaces the clip because of it
+    kit.shot.remake = boom
+    kit.reports[:] = [report((0, 60))]
+    out, qc = run(kit)
+    assert out == kit.clip and [s["action"] for s in qc["autofix"]["steps"]] == [core.REGENERATE] and not qc["autofix"]["changed"]
+    assert "بهترش نکرد" in qc["autofix"]["line_fa"]
+
+
+# ------------------------------------------------------------------ worker side
+
+def fake_models(tmp_path, monkeypatch):
+    monkeypatch.setattr(guard, "MODEL_FILES", tuple((sub, name, 3) for sub, name, _size in guard.MODEL_FILES))
+    data = tmp_path / "node-data"
+    for sub, name, _size in guard.MODEL_FILES:
+        (data / "models" / sub).mkdir(parents=True, exist_ok=True)
+        (data / "models" / sub / name).write_bytes(b"abc")
+    monkeypatch.setenv("INSTAI_VGUARD_DATA", str(data))
+    return data
+
+
+def test_capability_only_when_models_and_python_are_there(tmp_path, monkeypatch):
+    from instai.gpu import capabilities
+
+    monkeypatch.setattr(guard, "_can_run", lambda py: pytest.fail("no Python is started without the models"))
+    monkeypatch.setenv("INSTAI_VGUARD_DATA", str(tmp_path / "empty"))
+    assert guard.find_models([tmp_path / "empty"]) is None
+    data = fake_models(tmp_path, monkeypatch)
+    monkeypatch.setattr(guard, "_can_run", lambda py: True)
+    assert guard.find()[1] == data / "models" and guard.CAPABILITY in capabilities.local_capabilities()["caps"]
+    (data / "models" / "vguard" / guard.MODEL_FILES[1][1]).write_bytes(b"half a file")
+    assert guard.find() is None and guard.CAPABILITY not in capabilities.local_capabilities()["caps"]
+    assert capabilities.needs_for("video.guard", {}) == [guard.CAPABILITY] and capabilities.vram_for("video.guard", {}) == 0
+
+
+def test_the_task_runs_the_engine_through_the_router_and_stops_when_cancelled(tmp_path, monkeypatch, ffmpeg_available):
+    engine = tmp_path / "engine.py"
+    engine.write_text("import argparse, json\np = argparse.ArgumentParser()\n"
+                      "for a in ('--video', '--models', '--out', '--provider'):\n    p.add_argument(a)\n"
+                      "a = p.parse_args()\n"
+                      "frames = [{'people': [], 'faces': [], 'objects': [], 'flow': {'bad': 0.0}}] * 20\n"
+                      "json.dump({'fps': 16, 'width': 96, 'height': 160, 'frames': frames}, open(a.out, 'w'))\n", encoding="utf-8")
+    monkeypatch.setattr(guard, "ENGINE", engine)
+    monkeypatch.setattr(guard, "find", lambda: (sys.executable, tmp_path))
+    compute._CAP_CACHE.update(at=0.0, value=None)
+    clip = video(tmp_path / "c.mp4", 20)
+    try:
+        assert autofix.available()
+        ctx = Ctx()
+        got = autofix.inspect(ctx, clip)
+        assert got["frames"] == 20 and got["windows"] == []
+    finally:
+        compute._CAP_CACHE.update(at=0.0, value=None)
+    engine.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
+    (tmp_path / "in").mkdir(exist_ok=True)
+    shutil.copy(clip, tmp_path / "in" / "c.mp4")
+    (tmp_path / "out").mkdir(exist_ok=True)
+    with pytest.raises(executors.TaskCancelled):
+        executors.run("video.guard", {"video": "c.mp4"}, executors.TaskIO(tmp_path / "in", tmp_path / "out", cancelled=lambda: True))
+
+
+def test_quality_row_names_the_shot_in_both_languages():
+    assert autofix.qc_check([("شاتِ ۱٫۱", "shot 1.1", {"line_fa": ""})]) is None
+    row = autofix.qc_check([("شاتِ ۱٫۲", "shot 1.2", {"line_fa": "الف.", "line_en": "a.", "changed": True, "left": []})])
+    assert row["level"] == "ok" and "شاتِ ۱٫۲: الف." in row["message"] and row["message_en"].endswith("shot 1.2: a.")
+    assert autofix.qc_check([("x", "y", {"line_fa": "ب.", "line_en": "b.", "left": [1]})])["level"] == "warn"

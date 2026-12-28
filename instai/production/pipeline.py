@@ -748,6 +748,9 @@ def run_qc(ep: Episode, video: Asset) -> dict:
 
     recorded = (video.provenance or {}).get("fallbacks")             # what the assembly really did (older videos: ask the shots now)
     checks.append(fb_mod.qc_check(recorded if recorded is not None else fb_mod.episode_fallbacks(ep, video.role or "preview")))
+    row = _autofix_row(ep) if video.role == FINAL else None       # «تعمیرِ خودکار»: only the final video uses the generated clips
+    if row:
+        checks.append(row)
     from instai.chanid import guard as identity_guard
 
     try:
@@ -773,6 +776,20 @@ def run_qc(ep: Episode, video: Asset) -> dict:
     report["ok"] = not any(c["level"] == "fail" for c in checks)
     report["warnings"] = sum(1 for c in checks if c["level"] == "warn")
     return report
+
+
+def _autofix_row(ep: Episode) -> dict | None:
+    """آنچه نگهبانِ ویدیو دربارهٔ کلیپ‌های جاریِ قسمت گفته (`autofix.qc_check`)، یا None."""
+    from . import autofix
+    from . import fallbacks as fb_mod
+
+    rows = []
+    for shot in services.all_shots(ep):
+        clip = current(shot, "shot_clip")
+        record = (((clip.provenance if clip else None) or {}).get("consistency") or {}).get("autofix")
+        if record:
+            rows.append((*fb_mod.shot_label(shot), record))
+    return autofix.qc_check(rows)
 
 
 def _voice_engines_used(ep: Episode) -> list[dict]:

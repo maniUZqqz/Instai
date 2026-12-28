@@ -13,6 +13,7 @@ Routing of GPU tasks to a device: this PC or a paired worker PC.
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import shutil
 import tempfile
@@ -36,6 +37,7 @@ log = logging.getLogger("instai.compute")
 ONLINE_SECONDS = 45
 LEASE_SECONDS = 120
 LOCAL = "local"
+CPU_ONLY = frozenset({"video.guard"})
 _CAP_CACHE: dict = {"at": 0.0, "value": None}
 _RESERVED: dict[str, int] = {}          # device name -> tasks that were handed to it and have not finished (set atomically with the choice)
 _RESERVE_LOCK = threading.Lock()
@@ -251,7 +253,8 @@ def _run_local(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None) ->
     t0 = time.time()
     try:
         io = executors.TaskIO(in_dir, out_dir, progress=lambda f, t="": ctx.progress(f, t), cancelled=lambda: queue.is_cancel_requested(ctx.job.pk))
-        with ARBITER.hold(ctx, executors.OCCUPANT.get(kind, "comfy")):
+        # the video guard runs on the CPU: it takes no card, unloads nothing and costs no GPU seconds
+        with contextlib.nullcontext() if kind in CPU_ONLY else ARBITER.hold(ctx, executors.OCCUPANT.get(kind, "comfy")):
             res = executors.run(kind, payload, io)
     except executors.TaskCancelled:
         shutil.rmtree(root, ignore_errors=True)
@@ -327,7 +330,8 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
         RemoteTask.objects.filter(pk=t.pk, status=RemoteTask.RUNNING).update(cancel_requested=True)
         raise
     secs = t.seconds or (time.time() - t0)
-    ctx.add_gpu_seconds(secs)                                        # GPU time of a worker counts against the job (and the weekly budget)
+    if kind not in CPU_ONLY:
+        ctx.add_gpu_seconds(secs)                                    # GPU time of a worker counts against the job (and the weekly budget)
     keep = Path(tempfile.mkdtemp(prefix="task-", dir=tasks_root()))
     for f in (d / "out").iterdir():
         shutil.move(str(f), keep / f.name)
