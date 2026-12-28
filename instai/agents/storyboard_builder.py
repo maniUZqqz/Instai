@@ -47,3 +47,33 @@ def shots_from_script(script: dict, *, fmt: str, language: str, allowed: list[st
         scenes.append({"title": (f"صحنه {si // per_scene + 1}" if fa else f"Scene {si // per_scene + 1}"),
                        "summary": grp[0]["text"][:90], "location": "", "characters": (characters or [])[:2], "shots": shots})
     return {"scenes": scenes}
+
+
+#: حرکت‌هایی که سرِ آدم را از قاب بیرون نمی‌برند (بالا و پایین رفتن در نمای تمام‌قد می‌برد)
+CALM_MOVES = ("zoom_in", "pan_right", "zoom_out", "pan_left")
+
+
+def rhythm(storyboard: dict, language: str = "fa") -> dict:
+    """ضربِ فیلم (درجا): دو نمای پشتِ سرِ هم یک حرکتِ دوربین ندارند و نما خیلی بیشتر از گفتارش طول نمی‌کشد. خروجی: {"moves": چند حرکت عوض شد، "shorter": چند نما کوتاه شد}.
+
+    چرا: مدلِ متن برای هر هشت نما «zoom_in» و مدتِ حدسی می‌نوشت؛ فیلم یک‌نواخت بود و آخرش نزدیکِ چهار ثانیه سکوت داشت. نمای بی‌گفتار و حرکتِ ورزشیِ فهرست (که باید نگه داشته شود) کوتاه نمی‌شود."""
+    from . import moves
+
+    done, last, turn = {"moves": 0, "shorter": 0}, "", 0
+    wps = WORDS_PER_SECOND.get((language or "fa")[:2], 2.5)
+    for sc in storyboard.get("scenes", []):
+        for sh in sc.get("shots", []):
+            cam = sh.setdefault("camera", {"move": "zoom_in", "intensity": 0.5})
+            if cam.get("move", "zoom_in") == last and last != "static":
+                while CALM_MOVES[turn % len(CALM_MOVES)] == last:
+                    turn += 1
+                cam["move"] = CALM_MOVES[turn % len(CALM_MOVES)]
+                turn += 1
+                done["moves"] += 1
+            last = cam.get("move", "zoom_in")
+            said = words(sh.get("narration") or "")
+            fits = round(max(2.5, said / wps + 1.0), 1)
+            if said and float(sh.get("duration_sec") or 0) > fits + 0.5 and moves.guide_for(sh.get("image_prompt") or "") is None:
+                sh["duration_sec"] = fits
+                done["shorter"] += 1
+    return done

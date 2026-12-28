@@ -12,7 +12,7 @@ from typing import Any
 
 from . import cast, schemas
 from .runner import AgentResult, call_json
-from .storyboard_builder import CHEAPEST_FIRST, shots_from_script, words
+from .storyboard_builder import CHEAPEST_FIRST, shots_from_script, words, rhythm
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -341,6 +341,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
     if (meta.get("language") or "fa").startswith("fa"):
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
     info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها
+    info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")
     return res, info
 
 

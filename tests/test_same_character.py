@@ -177,3 +177,21 @@ def test_the_face_of_the_first_shot_is_put_on_the_new_one_only_when_the_body_sta
     assert asked == [("flux2_klein_refs", drawn, (768, 768))]
     with Image.open(drawn) as im:
         assert im.size == (480, 832) and im.getpixel((5, 5)) == ((0, 128, 0) if kept_face else (0, 0, 255))
+
+
+def test_the_film_has_a_rhythm():
+    """آزمون: حرکتِ دوربین پشتِ سرِ هم تکرار نمی‌شود، نمای خیلی بلندتر از گفتارش کوتاه می‌شود و نمای بی‌گفتار یا حرکتِ ورزشی نه."""
+    from instai.agents import moves
+    from instai.agents.storyboard_builder import CALM_MOVES, rhythm
+
+    said = "اوه! این چی شد؟ این گل داره زرد میشه!"
+    one = lambda text, sec, prompt="x": {"narration": text, "duration_sec": sec, "image_prompt": prompt, "camera": {"move": "zoom_in", "intensity": 0.5}}      # noqa: E731
+    exercise = f"{moves._MAN} {moves.MOVES[7][3]}, {moves._LOOK}."
+    sb = {"scenes": [{"shots": [one(said, 7), one("", 6)]}, {"shots": [one(said, 9, exercise), one(said, 4), one(said, 2)]}]}
+    assert rhythm(sb) == {"moves": 4 - [s["camera"]["move"] for sc in sb["scenes"] for s in sc["shots"]][1:].count("zoom_in"), "shorter": 1}
+    shots = [s for sc in sb["scenes"] for s in sc["shots"]]
+    got = [s["camera"]["move"] for s in shots]
+    assert got[0] == "zoom_in" and all(a != b for a, b in zip(got, got[1:])) and set(got) <= set(CALM_MOVES)
+    assert [s["duration_sec"] for s in shots] == [4.8, 6, 9, 4, 2]
+    still = {"scenes": [{"shots": [{**one(said, 3), "camera": {"move": "static"}} for _ in range(3)]}]}
+    assert rhythm(still)["moves"] == 0

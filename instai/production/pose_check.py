@@ -54,7 +54,7 @@ def people(ctx, pictures: list[Path]) -> list[list] | None:
     try:
         with Image.open(pictures[0]) as im:
             size = (im.width // 2 * 2, im.height // 2 * 2)
-        for n, path in enumerate(pictures):
+        for n, path in enumerate([*pictures, pictures[-1]]):                   # موتور دست‌کم دو قاب می‌خواهد؛ یک عکسِ تنها هم سنجیده می‌شود
             with Image.open(path) as im:
                 im.convert("RGB").resize(size).save(work / f"f{n}.png")
         ffmpeg.run(["-framerate", "16", "-i", str(work / "f%d.png"), "-c:v", "libx264", "-crf", "8", "-g", "1", "-pix_fmt", "yuv420p", str(work / "clip.mp4")])
