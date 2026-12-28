@@ -84,6 +84,8 @@ LICENCE: dict[str, str] = {
 
 # ------------------------------------------------------------------ how the licence was checked (core/licences.py `verified`)
 VERIFIED: dict[str, str] = {
+    "repo LICENSE and model card read on 2026-12-27": "متنِ مجوزِ مخزن و صفحهٔ مدل در ۶ دی ۱۴۰۵ خوانده شد",
+    "model card read on 2026-11-14": "صفحهٔ مدل در ۲۳ آبان ۱۴۰۵ خوانده شد",
     "GitHub licence field + PyPI classifier read on 2026-10-29": "فیلد مجوزِ گیت‌هاب و دسته‌بندیِ PyPI در ۷ آبان ۱۴۰۵ خوانده شد",
     "HF card + GitHub LICENSE read on 2026-10-28 (not audited)": "صفحهٔ مدل و متن مجوزِ گیت‌هاب در ۶ آبان ۱۴۰۵ خوانده شد (حقوقی بررسی نشده)",
     "HF card + LICENSE read on 2026-10-28 (licence line only)": "صفحهٔ مدل و متن مجوز در ۶ آبان ۱۴۰۵ خوانده شد (فقط سطرِ مجوز)",
@@ -98,6 +100,7 @@ VERIFIED: dict[str, str] = {
 
 # ------------------------------------------------------------------ what a model is for (`role`)
 ROLE: dict[str, str] = {
+    "depth camera": "دوربینِ عمق",
     "image": "تصویر", "image + edit": "تصویر و ویرایشِ تصویر", "anime image": "تصویرِ انیمه", "video": "ویدئو", "anime video": "ویدئوی انیمه",
     "loads GGUF models in ComfyUI": "بارگذاریِ مدل‌های GGUF در ComfyUI", "speech, voice cloning": "گویندگی و شبیه‌سازیِ صدا", "ambience / SFX": "صدای محیط و جلوه‌های صوتی",
     "music": "موسیقی", "speech (CPU fallback)": "گویندگی (پشتیبانِ CPU)", "speech recognition": "تشخیصِ گفتار", "speech": "گویندگی", "mouth shapes": "حالتِ دهانِ عروسک",
@@ -155,6 +158,8 @@ NAME: dict[str, str] = {
 
 # ------------------------------------------------------------------ notes of a model / package
 NOTE: dict[str, str] = {
+    "Talking presenter shots. Installed by the processing node of NMarketing (models/latentsync-1.5); nothing is downloaded by InstAI. Uses sd-vae-ft-mse (MIT) and Whisper tiny (MIT).": "برای نماهای مجریِ حرف‌زن. همراهِ سیستمِ پردازشِ NMarketing نصب می‌شود و این برنامه خودش چیزی دانلود نمی‌کند. از sd-vae-ft-mse (MIT) و Whisper tiny (MIT) هم استفاده می‌کند.",
+    "Camera moves inside a still (parallax shots). Only the Small model is Apache-2.0; Base and Large are non-commercial and are not used.": "حرکتِ دوربین داخلِ یک عکسِ ثابت (نماهای عمق). فقط مدلِ Small مجوزِ آزادِ Apache-2.0 دارد؛ دو مدلِ Base و Large غیرتجاری‌اند و استفاده نمی‌شوند.",
     "Weights are non-commercial. The model card says generated outputs may be used commercially 'as described in the licence'; the full text (gated on Hugging Face) was not readable here. Owner/lawyer must read it. Fallback: Qwen-Image / Z-Image (Apache-2.0), to be benchmarked.":
         "وزن‌ها غیرتجاری است. صفحهٔ مدل می‌گوید خروجی را می‌شود «طبق متن مجوز» تجاری استفاده کرد، ولی متنِ کاملِ مجوز (پشتِ ورودِ Hugging Face) خوانده نشد؛ باید خودِ شما یا وکیلتان بخوانید. جایگزین: Qwen-Image یا Z-Image (Apache-2.0) که هنوز اندازه‌گیری نشده‌اند.",
     "Supported by the installed ComfyUI. Candidate to replace FLUX; also pose/expression editing from references.": "ComfyUIِ نصب‌شده پشتیبانی‌اش می‌کند. نامزدِ جایگزینیِ FLUX است؛ ژست و حالتِ چهره را هم از روی نمونه ویرایش می‌کند.",

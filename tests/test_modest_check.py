@@ -64,6 +64,7 @@ def test_a_refused_keyframe_is_drawn_once_more(monkeypatch, tmp_path, settings):
     monkeypatch.setattr(pipeline, "_shot_live", lambda *a: None)
     monkeypatch.setattr(pipeline, "keyframe_hash", lambda *a: "abcdef012345")
     monkeypatch.setattr(pipeline, "style_prompt", lambda e: "")
+    monkeypatch.setattr(pipeline, "style_workflow", lambda ep: "")
     monkeypatch.setattr(pipeline, "style_negative", lambda e: "")
     monkeypatch.setattr(pipeline, "style_steps", lambda e: 20)
     monkeypatch.setattr(pipeline, "page_of", lambda e: None)
