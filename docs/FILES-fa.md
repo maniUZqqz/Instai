@@ -165,6 +165,8 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 
 - `instai/core/README-fa.md` — سند: instai/core/ — زیرساخت
 - `instai/core/__init__.py` — برنامهٔ «core»: زیرساختِ مشترکِ InstAI (تنظیمات، خطاها، کشفِ سخت‌افزار و مدل‌ها، دیتابیس SQLite، لاگ). بقیهٔ برنامه‌ها روی آن تکیه می‌کنند.
+- `instai/core/admin.py` — مدیریتِ کاملِ InstAI در `/admin/`: کاربرها و رمزها، و همهٔ مدل‌های برنامه با نامِ فارسی، جست‌وجو و صافی (۱۴۰۵/۱۰/۰۷، خواستِ مالک: مثلِ NM).
+- `instai/core/admin_names.py` — نام‌های فارسیِ مدیریت (`/admin/`): بخش‌ها، مدل‌ها و فیلدها. فقط داده است؛ `instai/core/admin.py` آن را می‌خواند.
 - `instai/core/api.py` — API سیستمی زیرِ /api/: فرمت‌های محتوا، بنچمارک، تنظیمات (و «حالت نمایشی»)، مدل‌ها و دانلودها و داشبورد. هر تابعِ `@api_view` یک آدرس است؛ فهرستِ آدرس‌ها پایینِ همین فایل (`urlpatterns`) است. فراخوان: `instai/api.py`.
 - `instai/core/api_gpu.py` — پنل GPU: عددهای زنده و بررسیِ عمیقِ «چرا کارت گرافیک استفاده نمی‌شود» (core/gpu_diag.py)، همزیستی با NMarketing و تنظیمِ Ollama. فراخوان: `instai/api.py`.
 - `instai/core/api_models.py` — API صفحهٔ «مدل‌ها»: آنچه کشفِ خودکار پیدا کرده، اسکنِ دوباره، پوشه‌های دستی، روشن کردنِ ComfyUI و دانلودهای اختیاری (فقط پس از تأییدِ مالک).
@@ -186,6 +188,7 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/management/commands/__init__.py` — فهرستِ فرمان‌های `python manage.py <نام>` ِ برنامهٔ core: `benchmark`، `run_worker` و `instai_insight_setup` (آماده‌سازیِ بخشِ «کنترل بازدید» روی سرور).
 - `instai/core/management/commands/benchmark.py` — فرمانِ `python manage.py benchmark [--enqueue] [--quick]`: بنچمارکِ فاز ۰ را در صفِ کارها می‌گذارد (همان کاری که START.bat و دکمهٔ رابط می‌کنند). `--quick` مرحلهٔ کندِ ویدئو را رد می‌کند.
 - `instai/core/management/commands/instai_insight_setup.py` — فرمانِ `python manage.py instai_insight_setup`: بخشِ «کنترل بازدید و بازخورد مارکتینگ» را برای اولین بار آماده می‌کند (هر بار بی‌خطر قابلِ تکرار است).
+- `instai/core/management/commands/instai_site_user.py` — فرمانِ `manage.py instai_site_user --from-htpasswd`: کاربرهای فایلِ رمزِ قبلیِ nginx را (از ورودیِ استاندارد) به کاربرِ جنگو تبدیل می‌کند.
 - `instai/core/management/commands/run_worker.py` — فرمانِ `python manage.py run_worker`: کارگرِ صفِ کارها (یک خطِ GPU و چند خطِ CPU). START.bat آن را اجرا می‌کند؛ با `--once` کارهای آماده را انجام می‌دهد و می‌ایستد. پیش از شروع صبر می‌کند تا migrationهای سرور تمام شود.
 - `instai/core/migrations/0001_initial.py` — مایگریشنِ Django «0001_initial» برای برنامهٔ «core»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
 - `instai/core/migrations/__init__.py` — بستهٔ مایگریشن‌های دیتابیسِ برنامهٔ «core» (فقط فایل‌های ساخته‌شدهٔ Django؛ با `python manage.py makemigrations` ساخته می‌شوند).
@@ -194,6 +197,10 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/models.py` — مدل‌های دیتابیسِ برنامهٔ core: تنظیمات (`AppSetting`) و بنچمارک (`BenchmarkRun`، `BenchmarkResult`).
 - `instai/core/runtime.py` — «همه‌چیز کجاست»: پوشه‌ها (پروژه، media، models، tools)، آدرس سرویس‌ها (Ollama، ComfyUI، موتورهای صدا) و ابزارهای بیرونی (ffmpeg، piper، ...). آدرس‌ها اول از تنظیماتِ رابط، بعد متغیرِ محیطی، بعد پیش‌فرض می‌آیند.
 - `instai/core/settings_store.py` — خواندن/نوشتنِ تنظیماتِ غیرِ مخفی در جدولِ `AppSetting` با کشِ کوتاه (کارگر یک پردازشِ جداست پس TTL کوتاه است). ترتیبِ مقدارِ مؤثر: رابط ⇐ `.env` ⇐ پیش‌فرض. رازها (کلیدها) هرگز اینجا نیستند.
+- `instai/core/site_login.py` — ورودِ سایت با کاربرهای خودِ جنگو (فقط روی سرور): صفحهٔ ورود، خروج، قفلِ حدس زدنِ رمز و نگهبانی که بی ورود چیزی نشان نمی‌دهد.
+- `instai/core/templates/instai/login.html` — (بدونِ توضیح)
+- `instai/core/templates/instai/password_box.html` — (بدونِ توضیح)
+- `instai/core/templates/instai/password_change.html` — (بدونِ توضیح)
 - `instai/core/urls.py` — سه آدرسِ پایهٔ سیستم: `/api/health` (سلامت و نسخه)، `/api/system/hardware` (وضعیتِ سخت‌افزار) و `/api/system/mode` (حالتِ سبکِ سرور). آدرس‌های بقیهٔ API در فایل‌های `api*.py` هستند.
 - `instai/core/views.py` — نمایش‌های پایه: سلامت، سخت‌افزار، پخشِ فایل‌های ساخته‌شده (با Range برای پرشِ ویدئو) و پوستهٔ صفحهٔ React. فراخوان: `instai/urls.py` و `core/urls.py`.
 
@@ -578,6 +585,7 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 ## `instai/static/`
 
 - `instai/static/light/banner.js` — نوارِ «حالتِ سبک» برای InstAIِ روی سرور (بدونِ کارت گرافیک): یک نوارِ باریکِ پایینِ صفحه می‌گوید ساختِ متن/تصویر/صدا/ویدئو روی کامپیوترِ گرافیکی اجرا می‌شود، وقتی سرور برای یک کارِ سازنده جواب ۵۰۳ با کدِ `gpu_pc_only` می‌دهد همان جمله …
+- `instai/static/light/session.js` — دکمهٔ کاربر روی سرور: نامِ کسی که وارد شده، پیوندِ «مدیریت» (اگر مدیر است) و «خروج». اگر ورود تمام شده باشد (۴۰۱ با کدِ login_required) صفحهٔ ورود را باز می‌کند.
 
 ## `instai/static/app/`
 
@@ -1158,11 +1166,13 @@ _آزمون‌های «حالتِ سرور» (سبک + کنترل بازدید)�
 - `tests/server_mode/__init__.py` — آزمون‌های «حالتِ سرور» (سبک + کنترل بازدید)؛ فقط با `INSTAI_LIGHT_MODE=1 INSTAI_INSIGHT=1` جمع می‌شوند (`conftest.py`).
 - `tests/server_mode/banner_harness.js` — نخِ آزمونِ banner.js (حالتِ سبک): آن را بدونِ مرورگر و با یک DOM ساختگی اجرا می‌کند و متنِ گره‌ها را پس از اصلاحِ جمله‌ها چاپ می‌کند.
 - `tests/server_mode/conftest.py` — راه‌اندازیِ آزمون‌های «حالتِ سرور» (`INSTAI_LIGHT_MODE=1` + `INSTAI_INSIGHT=1`): این پوشه فقط وقتی جمع می‌شود که هر دو روشن باشند و بستهٔ `nm_insight` نصب باشد. در اجرای عادیِ pytest نادیده گرفته می‌شود؛
+- `tests/server_mode/test_admin_site.py` — مدیریتِ کامل (`instai/core/admin.py`): هر مدل ثبت است و نامِ فارسی دارد، هر صفحه باز می‌شود، راز دیده نمی‌شود، و رمز (ساده هم) از همان‌جا عوض می‌شود.
 - `tests/server_mode/test_insight_admin.py` — آزمون‌های بخشِ مدیریت و صفحه‌های همراهِ «کنترل بازدید و بازخورد مارکتینگ» در InstAI: ورودِ مدیر، فارسی/راست‌به‌چپ بودنِ ادمین، باز شدنِ همهٔ صفحه‌های گزارش، ردیابِ صفحهٔ React، لینکِ کمپین و QR، و اینکه API دست‌نخورده می‌ماند (بدونِ …
 - `tests/server_mode/test_insight_flow.py` — آزمون‌های رویدادهای «کارهای اصلیِ InstAI» (`core/insight.FLOW_RULES` و `FlowEventsMiddleware`): هر ردیفِ جدول یک رویدادِ درست می‌دهد، فقط درخواستِ موفق ثبت می‌شود، رویداد به پایگاه‌داده هم می‌رسد (با فلاشر) و هیچ خطایی به کاربر نمی‌رسد.
 - `tests/server_mode/test_insight_scanners.py` — آزمون‌های «اسکنرهای آسیب‌پذیری ربات‌اند» در InstAI (nm_insight ≥ ۱٫۲٫۴، insightup ۱۴۰۵/۰۹/۲۹): درخواستِ ‎/.env‎ یا ‎/wp-login.php‎ با UA ِ مرورگرِ جعلی پس از فلاش ربات شمرده می‌شود و در «پربازدیدترین صفحه‌ها» ِ حالتِ بی‌ربات نمی‌آید؛
 - `tests/server_mode/test_insight_setup.py` — آزمونِ فرمانِ آماده‌سازیِ `instai_insight_setup`: تنظیمات و قیف را می‌سازد، کاربرِ مدیر را با رمزِ داده‌شده یا تصادفی می‌سازد، و اجرای دوباره هیچ‌چیز را عوض نمی‌کند. فقط در حالتِ سرور اجرا می‌شود.
 - `tests/server_mode/test_light_mode.py` — آزمون‌های «حالتِ سبک»: هر کارِ سازنده با ۵۰۳ و جملهٔ «این بخش روی کامپیوترِ گرافیکی اجرا می‌شود» رد می‌شود، هیچ ارائه‌دهندهٔ جعلی/راه‌دوری کار نمی‌کند، و دیدن/ویرایشِ داده‌ها (صفحه‌ها، فهرست‌ها) سالم می‌ماند. فقط در حالتِ سرور اجرا می‌شود.
+- `tests/server_mode/test_site_login.py` — ورودِ سایت (`instai/core/site_login.py`): بی ورود هیچ داده‌ای نیست، ورود و خروج کار می‌کند، رمزِ غلط قفل می‌شود، و رمزِ قبلیِ nginx همان می‌ماند.
 
 ## `tests_ui/`
 
