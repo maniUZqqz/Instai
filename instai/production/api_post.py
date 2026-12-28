@@ -90,6 +90,15 @@ def episode_mix_plan(request, pk):
 
 
 @api_view(["POST"])
+def episode_mix_upload(request, pk):
+    """POST /api/episodes/<pk>/mix/upload {data, filename, kind?, replace?} ⇐ موسیقی یا صدای خودِ کاربر را به‌صورتِ ترکِ آماده می‌گذارد."""
+    ep = get_object_or_404(Episode, pk=pk)
+    d = request.data
+    t = mixing.add_own(ep, data_b64=d.get("data") or "", filename=str(d.get("filename") or ""), kind=str(d.get("kind") or "music"), replace=d.get("replace") is not False)
+    return Response(track_dict(t), status=201)
+
+
+@api_view(["POST"])
 def episode_mix_generate(request, pk):
     """POST /api/episodes/<pk>/mix/generate ⇐ ساختِ ترک‌های «طرح‌شده/ناموفق» را در صف می‌گذارد."""
     ep = get_object_or_404(Episode, pk=pk)
@@ -132,5 +141,6 @@ urlpatterns = [
     path("episodes/<int:pk>/mix", episode_mix),
     path("episodes/<int:pk>/mix/plan", episode_mix_plan),
     path("episodes/<int:pk>/mix/generate", episode_mix_generate),
+    path("episodes/<int:pk>/mix/upload", episode_mix_upload),
     path("mix-tracks/<int:pk>", mix_track_detail),
 ]

@@ -108,6 +108,10 @@ Approximate limits are NOTES (`level: "note"`): Instagram caption 2200 character
 The hashtag repair splits a glued tag only when every piece is a known word: a generic everyday-Persian list plus the page's own words (niche, pillars, hashtags, series and episode titles, character names).
 The stored caption and hashtags are never changed; the package carries the repaired tags and says so.
 
+Since 0.37.0, generated clips get a finishing pass (`render/enhance.py`, called from `assemble.render_shot_clip`, final mode only): light denoise, deband, motion-compensated interpolation to the output rate, lanczos upscale, contrast-adaptive sharpening. A failed or slow pass falls back to the plain clip. The clip cache key holds `enhance.VERSION`.
+
+Voice engine decision (2026-12-28): Chatterbox with Persian weights was compared with MOSS on the same 494 real words. Wrong words, one take: MOSS 22, Chatterbox 26; best of three takes: 10 and 13. MOSS stays; saying a sentence again helps more than changing the engine (`voicetone/ear.py`).
+
 ## 6. API and screens
 
 * `GET /api/delivery/networks` - the table, the loudness profiles, `rerender_aspects`.

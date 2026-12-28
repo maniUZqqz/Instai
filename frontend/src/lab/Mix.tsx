@@ -1,5 +1,5 @@
 /** میکسِ صدای قسمت: ترک‌های موسیقی، فضا و افکت، طرح‌ریزیِ خودکار، ساخت و بلندی/محو. داده از `/api/episodes/<id>/mix`. */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
 import { JobView } from '../components/domain'
@@ -8,6 +8,7 @@ import { Async, Badge, Button, Card, CardSkeletons, Empty, Notice, NumberField, 
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
 import type { MixTrackRow } from './api2'
 import { EpisodePicker } from './pickers'
+import { fileToBase64 } from './shared'
 import { useL } from './useL'
 import './lab.css'
 
@@ -93,6 +94,34 @@ function AddTrack({ episodeId, onAdded }: { episodeId: number; onAdded: () => vo
   )
 }
 
+/** «موسیقیِ خودت»: فایلِ صوتیِ کاربر را روی همین قسمت می‌گذارد (POST /episodes/<id>/mix/upload). */
+function OwnMusic({ episodeId, hasMusic, onAdded }: { episodeId: number; hasMusic: boolean; onAdded: () => void }) {
+  const { s } = useL()
+  const act = useAction()
+  const file = useRef<HTMLInputElement>(null)
+  const [replace, setReplace] = useState(true)
+  /** فایلِ انتخاب‌شده را می‌فرستد. */
+  const send = async (picked: File | undefined) => {
+    if (file.current) file.current.value = ''
+    if (!picked) return
+    await act.run(async () => {
+      if (picked.size > 11 * 1024 * 1024) throw new Error(s('mx.own_too_big'))
+      await api.post(`/episodes/${episodeId}/mix/upload`, { data: await fileToBase64(picked), filename: picked.name, kind: 'music', replace })
+      onAdded()
+    }, { success: s('mx.own_done') })
+  }
+  return (
+    <div className="stack-sm" data-testid="mix-own">
+      <p className="small muted">{s('mx.own_text')}</p>
+      {hasMusic && <SwitchField label={s('mx.own_replace')} hint={s('mx.own_replace_hint')} checked={replace} onChange={setReplace} />}
+      <div className="row">
+        <input ref={file} type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac" hidden aria-label={s('mx.own_pick')} data-testid="mix-own-file" onChange={(e) => send(e.target.files?.[0])} />
+        <Button variant="primary" icon="upload" busy={act.busy} onClick={() => file.current?.click()}>{s('mx.own_pick')}</Button>
+      </div>
+    </div>
+  )
+}
+
 /** پنلِ میکسِ یک قسمت. */
 export function MixPanel({ episodeId }: { episodeId: number }) {
   const { s } = useL()
@@ -135,6 +164,9 @@ export function MixPanel({ episodeId }: { episodeId: number }) {
           )
         }}
       </Async>
+      <Card title={s('mx.own_title')}>
+        <OwnMusic episodeId={episodeId} hasMusic={!!mix.data?.tracks.some((t) => t.kind === 'music')} onAdded={mix.reload} />
+      </Card>
       <Card title={s('mx.add_title')}>
         <AddTrack episodeId={episodeId} onAdded={mix.reload} />
       </Card>

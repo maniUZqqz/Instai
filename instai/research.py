@@ -23,7 +23,7 @@ class SourceFetcher(abc.ABC):
 
 
 class NullFetcher(SourceFetcher):
-    """دریافت‌کنندهٔ خاموش: همیشه فهرستِ خالی برمی‌گرداند (پیش‌فرضِ تنظیم `research_fetch=off`)."""
+    """دریافت‌کنندهٔ خاموش: همیشه فهرستِ خالی برمی‌گرداند (تنظیمِ `research_fetch=off`؛ از ۰٫۳۷ پیش‌فرض ویکی‌پدیاست)."""
     name = "off"
 
     def search(self, query, language="en", limit=2):

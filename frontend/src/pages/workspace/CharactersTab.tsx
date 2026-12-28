@@ -1,11 +1,12 @@
 /** زبانهٔ «شخصیت‌ها» در کارگاهِ صفحه: افزودن، ویرایش، تأیید و مرجع‌ها (تصویر، برگه، LoRA، صدا). */
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { api } from '../../api/client'
 import type { Character } from '../../api/types'
 import { CharacterFields, emptyChar, type CharDraft } from '../../components/CharacterFields'
 import { useConfirm } from '../../components/feedback'
 import { Badge, Button, Card, CheckField, Empty, Notice, SelectField, TextField, AreaField } from '../../components/ui'
 import { useAction } from '../../hooks'
+import { fileToBase64 } from '../../lab/shared'
 import { useI18n } from '../../i18n'
 import { useWs } from './Workspace'
 import { IdentityCard } from '../../pipeline/Identity'
@@ -151,6 +152,19 @@ function References({ c, onChanged }: { c: Character; onChanged: () => void }) {
     const r = await act.run(async () => { await api.post(`/characters/${c.id}/references`, { kind, label: label.trim(), notes }); onChanged(); return true }, { success: t('chars.ref_added') })
     if (r) { setLabel(''); setNotes('') }
   }
+  const file = useRef<HTMLInputElement>(null)
+  /** عکسِ انتخاب‌شده را به‌عنوانِ مرجعِ همین شخصیت می‌فرستد (POST /characters/<id>/references/upload). */
+  const upload = async (picked: File | undefined) => {
+    if (file.current) file.current.value = ''                      // همان فایل دوباره هم انتخاب‌شدنی بماند
+    if (!picked) return
+    const r = await act.run(async () => {
+      if (picked.size > 10 * 1024 * 1024) throw new Error(t('chars.ref_too_big'))
+      await api.post(`/characters/${c.id}/references/upload`, { data: await fileToBase64(picked), kind: ['lora', 'voice'].includes(kind) ? 'image' : kind, label: label.trim() || picked.name.replace(/\.[^.]+$/, '').slice(0, 80) })
+      onChanged()
+      return true
+    }, { success: t('chars.ref_uploaded') })
+    if (r) setLabel('')
+  }
   return (
     <section className="stack" aria-label={t('chars.refs')}>
       <h3>{t('chars.refs')}</h3>
@@ -162,7 +176,11 @@ function References({ c, onChanged }: { c: Character; onChanged: () => void }) {
             <div className="row">
               <Badge>{tr('refkind.' + r.kind, r.kind)}</Badge>
               <span className="strong">{r.label || '—'}</span>
-              {r.asset_url && <a href={r.asset_url} target="_blank" rel="noreferrer noopener">{t('common.open')}</a>}
+              {r.asset_url && (r.kind === 'lora' || r.kind === 'voice' ? <a href={r.asset_url} target="_blank" rel="noreferrer noopener">{t('common.open')}</a> : (
+                <a href={r.asset_url} target="_blank" rel="noreferrer noopener">
+                  <img src={r.asset_url} alt={r.label || tr('refkind.' + r.kind, r.kind)} loading="lazy" style={{ height: 72, maxWidth: 120, objectFit: 'contain', borderRadius: 8, display: 'block' }} />
+                </a>
+              ))}
             </div>
             {r.notes && <div className="small muted">{r.notes}</div>}
           </div>
@@ -184,7 +202,9 @@ function References({ c, onChanged }: { c: Character; onChanged: () => void }) {
         <TextField label={t('chars.ref_label')} value={label} onChange={setLabel} />
         <AreaField label={t('chars.ref_notes')} value={notes} onChange={setNotes} compact />
       </div>
-      <div>
+      <div className="row">
+        <input ref={file} type="file" accept="image/png,image/jpeg,image/webp" hidden aria-label={t('chars.ref_upload')} data-testid={`char-ref-file-${c.id}`} onChange={(e) => upload(e.target.files?.[0])} />
+        <Button variant="primary" icon="upload" busy={act.busy} onClick={() => file.current?.click()}>{t('chars.ref_upload')}</Button>
         <Button icon="plus" busy={act.busy} onClick={add}>{t('chars.ref_add')}</Button>
       </div>
     </section>

@@ -224,9 +224,66 @@ export default function ChoiceEditor() {
               <ErrorLine text={act.error} />
             </div>
           </Card>
+          <SchedulePanel story={story} titles={Object.fromEntries(nodes.map((x) => [x.id, x.title]))} />
         </>
       )}
+      <HistoryPanel story={story} busy={act.busy} onRestore={(number) => post('/restore', { number })} />
     </div>
+  )
+}
+
+/** جدولِ ارسالِ پست‌ها (`GET schedule`): هر پست با شماره، روز و ساعتِ پیشنهادی؛ روزِ شروع را می‌شود عوض کرد. */
+function SchedulePanel({ story, titles }: { story: Story; titles: Record<string, string> }) {
+  const { L, n, lang } = usePL()
+  const [start, setStart] = useState('')
+  const q = useQuery<{ posts: { id: string; number: number; local: string }[] }>(`/choice-stories/${story.id}/schedule${start ? `?start=${start}` : ''}`)
+  // تاریخ و ساعتِ محلی را به زبانِ صفحه می‌نویسد (فارسی: تقویمِ شمسی).
+  const when = (iso: string) => new Date(iso).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
+  return (
+    <Card title={L('۵ · جدولِ ارسال', '5 · Posting schedule')}>
+      <div className="stack-sm">
+        <p className="small muted">{L('پست‌ها باید به ترتیبِ شماره گذاشته شوند، چون هر انتخاب به شمارهٔ یک پستِ بعدی اشاره می‌کند.', 'Posts must go out in number order, because every choice points to the number of a later post.')}</p>
+        <label className="row small">{L('روزِ شروع', 'Start day')} <input type="date" value={start} onChange={(e) => setStart(e.target.value)} aria-label={L('روزِ شروع', 'Start day')} /></label>
+        {q.error && !q.data ? <ErrorState error={q.error} onRetry={q.reload} /> : !q.data ? <Loading /> : (
+          <ol style={{ listStyle: 'none', margin: 0, padding: 0 }} data-testid="choice-schedule">
+            {q.data.posts.map((p) => (
+              <li key={p.id} className="row between small" style={{ paddingBlock: 4 }}>
+                <span><b>{n(p.number)}</b> · {titles[p.id] || p.id}</span><span className="muted">{when(p.local)}</span>
+              </li>))}
+          </ol>)}
+      </div>
+    </Card>
+  )
+}
+
+/** هر نسخه عکسی از نمودار «پیش از» یک تغییر است؛ یادداشتِ سرور (`save_graph(note=…)`) را به جملهٔ خوانا تبدیل می‌کند. */
+function versionReason(note: string): [string, string] {
+  if (note === 'planned') return ['پیش از طراحیِ تازه', 'before a new plan']
+  if (note === 'captions') return ['پیش از نوشتنِ کپشن با هوش مصنوعی', 'before the AI captions']
+  if (note === 'default captions') return ['پیش از کپشنِ ساده', 'before the plain captions']
+  if (note.startsWith('restored')) return ['پیش از برگرداندنِ یک نسخه', 'before restoring a version']
+  return ['پیش از یک ویرایش', 'before an edit']
+}
+
+/** تاریخچهٔ نمودار (`GET versions`) با دکمهٔ برگرداندن (`POST restore`). */
+function HistoryPanel({ story, onRestore, busy }: { story: Story; onRestore: (number: number) => Promise<unknown>; busy: boolean }) {
+  const { L, n, lang } = usePL()
+  const confirm = useConfirm()
+  const q = useQuery<{ number: number; author: string; note: string; created_at: string; posts: number }[]>(`/choice-stories/${story.id}/versions?v=${story.version}`)
+  if (!q.data || q.data.length === 0) return null
+  return (
+    <Card title={L('تاریخچه', 'History')}>
+      <details>
+        <summary className="small">{n(q.data.length)} {L('نسخهٔ ذخیره‌شده', 'saved versions')}</summary>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0 }} data-testid="choice-history">
+          {[...q.data].sort((a, b) => b.number - a.number).map((v) => (
+            <li key={v.number} className="row between small" style={{ paddingBlock: 6 }}>
+              <span><b>{L('نسخهٔ', 'Version')} {n(v.number)}</b> · {n(v.posts)} {L('پست', 'posts')} · {new Date(v.created_at).toLocaleString(lang === 'fa' ? 'fa-IR' : 'en-GB')} · {L(...versionReason(v.note))}</span>
+              <Button size="sm" busy={busy} onClick={async () => { if (await confirm({ message: L('نمودار به این نسخه برگردد؟ نسخهٔ فعلی هم در تاریخچه می‌ماند.', 'Go back to this version? The current one stays in the history.'), confirmLabel: L('برگردان', 'Restore') })) await onRestore(v.number) }}>{L('برگردان', 'Restore')}</Button>
+            </li>))}
+        </ul>
+      </details>
+    </Card>
   )
 }
 

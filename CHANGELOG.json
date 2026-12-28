@@ -8,7 +8,12 @@
       {"fa": "برنامه تلفظِ واژه‌های خیلی بیشتری را می‌داند و کسرهٔ بینِ واژه‌ها را بهتر می‌گذارد.", "en": "Many more Persian words are pronounced from a dictionary, and the linking vowel between words is placed better."},
       {"fa": "در ویدیو، شخصیت همان کاری را می‌کند که در سناریو نوشته شده است و دیگر مثلِ مجسمه نمی‌ایستد.", "en": "In a video, the character does what the script says instead of standing still."},
       {"fa": "اگر وسطِ کلیپ پرشِ ناگهانی، آدمِ اضافه یا جانورِ ناخواسته پیدا شود، برنامه خودش همان تکه را می‌بُرد یا دوباره می‌سازد.", "en": "If a clip has a sudden jump, an extra person or an unwanted animal, the program cuts or remakes that part by itself."},
-      {"fa": "حرکتِ طبیعیِ دوربین دیگر به‌اشتباه «دور شدن از شخصیت» حساب نمی‌شود.", "en": "A natural camera move is no longer mistaken for the character changing."}
+      {"fa": "حرکتِ طبیعیِ دوربین دیگر به‌اشتباه «دور شدن از شخصیت» حساب نمی‌شود.", "en": "A natural camera move is no longer mistaken for the character changing."},
+      {"fa": "تصویرِ ویدیوهای ساخته‌شده پیش از خروجی واضح‌تر و حرکتشان نرم‌تر می‌شود. سبک‌هایی که عمداً کم‌فریم‌اند همان‌طور می‌مانند.", "en": "Generated clips become sharper and smoother before the final video. Styles that use few frames on purpose stay as they are."},
+      {"fa": "می‌توانید موسیقیِ خودتان را روی قسمت بگذارید: «میکسِ صدا»، دکمهٔ «انتخابِ فایلِ موسیقی».", "en": "You can put your own music under an episode: Sound mix, “Choose a music file”."},
+      {"fa": "عکسِ شخصیت را از خودِ صفحه می‌دهید تا همه‌جا همان چهره و لباس بماند.", "en": "Give a character's picture from the page itself, so the face and clothes stay the same everywhere."},
+      {"fa": "داستانِ انتخابی: جدولِ ارسالِ پست‌ها و تاریخچه نشان داده می‌شود. برگرداندنِ نسخه حالا ویرایشِ متن را هم درست برمی‌گرداند.", "en": "Choice stories show the posting schedule and the history. Restoring a version now also undoes text edits."},
+      {"fa": "برای قسمت‌های آموزشی، منبع خودکار از ویکی‌پدیا آورده می‌شود (از تنظیمات خاموش می‌شود).", "en": "Explainer episodes get real sources from Wikipedia by default (you can turn it off in Settings)."}
     ]
   },
   {

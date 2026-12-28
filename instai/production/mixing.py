@@ -194,6 +194,61 @@ def generate(ctx, track: MixTrack) -> dict:
         raise
 
 
+OWN_MAX = 11 * 1024 * 1024
+OWN_KINDS = (".mp3", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".flac")
+
+
+def add_own(ep, *, data_b64: str, filename: str, kind: str = "music", replace: bool = True) -> MixTrack:
+    """صدای خودِ کاربر (موسیقی، فضا یا افکت) را روی قسمت می‌گذارد: base64 ⇒ WAVِ ۴۸ کیلوهرتز ⇒ ترکِ آماده.
+
+    ورودی: `filename` فقط برای پسوند و برچسب است. `replace=True` ⇒ موسیقی‌های قبلیِ قسمت از میکس برداشته می‌شوند تا دو موسیقی روی هم نیفتد
+    (فایلشان می‌ماند). فایلِ خراب یا بزرگ ⇒ DomainError با پیامِ فارسی.
+
+    Put the user's own audio on an episode: decode, convert to 48 kHz WAV, register, make a READY track. With `replace` earlier music leaves the mix."""
+    import base64
+    import binascii
+
+    from instai.core.errors import DomainError
+    from instai.core import runtime
+
+    name = Path(str(filename or "audio")).name
+    if kind not in ("music", "ambience", "sfx"):
+        raise DomainError("validation_error", "نوع باید موسیقی، فضا یا افکت باشد.", message_en="Kind must be music, ambience or sfx.", http_status=400)
+    if Path(name).suffix.lower() not in OWN_KINDS:
+        raise DomainError("validation_error", "این نوع فایل پذیرفته نیست؛ mp3، wav، m4a، ogg یا flac بدهید.", message_en="Use an mp3, wav, m4a, ogg or flac file.", http_status=400)
+    raw = str(data_b64 or "")
+    raw = raw.split(",", 1)[1] if "," in raw[:80] else raw
+    try:
+        blob = base64.b64decode(raw, validate=False)
+    except (binascii.Error, ValueError):
+        blob = b""
+    if not blob or len(blob) > OWN_MAX:
+        raise DomainError("validation_error", "فایل خالی است یا از ۱۱ مگابایت بزرگ‌تر است.", message_en="The file is empty or larger than 11 MB.", http_status=400)
+    exe = runtime.ffmpeg_info().get("ffmpeg") or ""
+    tmp = Path(tempfile.mkdtemp(prefix="own-", dir=settings.MEDIA_ROOT))
+    try:
+        src, dst = tmp / ("in" + Path(name).suffix.lower()), tmp / "own.wav"
+        src.write_bytes(blob)
+        try:
+            done = subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-i", str(src), "-vn", "-t", "900", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(dst)],
+                                  capture_output=True, timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            ok = done.returncode == 0 and dst.is_file() and dst.stat().st_size > 5000
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if not ok:
+            raise DomainError("validation_error", "این فایل باز نشد؛ شاید خراب است یا صدا ندارد.", message_en="The file could not be opened; it may be damaged or have no sound.", http_status=400)
+        aud = ep.series.page.profile("audio")
+        a = asset_storage.register(dst, f"episodes/{ep.pk}/mix/own-{int(time.time() * 1000)}.wav", kind="audio", role="sfx" if kind == "sfx" else "music", page=ep.series.page, episode=ep,
+                                   shot=None, provenance={"purpose": "mix", "kind": kind, "source": "upload", "engine": "upload", "licence": "owner", "filename": name[:160]})
+        if kind == "music" and replace:
+            ep.mix_tracks.filter(kind="music").delete()
+        gain = {"music": float(aud.get("music_volume_db", -22)), "ambience": -26.0, "sfx": -12.0}[kind]
+        return MixTrack.objects.create(episode=ep, kind=kind, label=Path(name).stem[:160] or kind, prompt="", gain_db=gain, duck=kind != "sfx", fade_in=1.0 if kind != "sfx" else 0.02,
+                                       fade_out=2.0 if kind != "sfx" else 0.15, status="ready", asset=a)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
     """ترک‌های آماده به‌صورتِ موقعیتِ مطلق روی خطِ زمانیِ قسمت.
 

@@ -30,7 +30,7 @@ from instai.jobs.models import Job
 from instai.pages import formats
 from instai.providers.base import ProviderError
 from instai.render import assemble as asm
-from instai.render import ffmpeg
+from instai.render import enhance, ffmpeg
 from instai.render.placeholders import make_placeholder
 from instai.story import costs, services, states
 from instai.story.models import Episode, Shot
@@ -593,6 +593,14 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
     return {"generated": done}
 
 
+def smooth_motion(ep: Episode) -> bool:
+    """آیا سبکِ این قسمت فریمِ میانی می‌پذیرد؟ سبک‌های کم‌فریم (استاپ‌موشن، انیمهٔ ۱۲ فریمی) نه: نرم شدن حالشان را می‌برد.
+
+    May generated clips get in-between frames? Not in styles that are animated on purpose with few frames."""
+    style = style_library.get_style(style_library.look_of(page_of(ep), ep.series).get("style_key") or "") or {}
+    return float(style.get("fps_feel") or 24) >= 20
+
+
 def shot_specs(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[str]]:
     """`ShotSpec`ها از دارایی‌ها و یادداشت‌های جاری و تنزل‌ها (یادداشت‌های فنیِ انگلیسی).
 
@@ -610,6 +618,7 @@ def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[st
 
     specs, notes, fallbacks = [], [], []
     shots = services.all_shots(ep)
+    smooth = smooth_motion(ep)
     for i, s in enumerate(shots):
         kf, nar, clip = current(s, "keyframe"), current(s, "narration"), current(s, "shot_clip")
         if s.technique == "motion_graphics":
@@ -635,7 +644,7 @@ def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[st
             key=str(s.pk), duration=s.duration_sec, image=str(asset_storage.storage.path_for(kf.path)) if kf else None,
             video=str(asset_storage.storage.path_for(clip.path)) if (clip and (mode == FINAL or s.technique == "motion_graphics")) else None, layers=layers, camera=s.camera or {},
             technique=s.technique, transition="cut" if last else (s.transition or "cut"),
-            audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
+            smooth=smooth, audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
             subtitle=s.narration, puppet=puppet_scene, words=(nar.provenance or {}).get("words") if nar else None))
     return specs, notes, fallbacks
 
@@ -672,7 +681,8 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
             from . import puppet as puppet_mod
 
             chash = _h("clip", spec.image and Path(spec.image).name, spec.video and Path(spec.video).name, spec.camera, round(dur, 3),
-                       opts.width, opts.height, opts.fps, mode, puppet_mod.spec_hash_parts(spec.puppet))
+                       opts.width, opts.height, opts.fps, mode, puppet_mod.spec_hash_parts(spec.puppet),
+                       *([enhance.VERSION, spec.smooth] if mode == FINAL and spec.video else []))      # only clips the finishing pass can touch are made again
             cached = Asset.objects.filter(shot=shot, role="render_clip", is_current=True, input_hash=chash).first()
             if cached and asset_storage.storage.exists(cached.path):
                 clips.append(asset_storage.storage.path_for(cached.path))

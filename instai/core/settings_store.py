@@ -31,7 +31,7 @@ DEFAULTS: dict[str, tuple[str, Any]] = {
     "music_engine": ("INSTAI_MUSIC_ENGINE", "auto"),
     "image_workflow": ("INSTAI_IMAGE_WORKFLOW", "flux_dev_fp8_t2i"),
     "image_engine": ("INSTAI_IMAGE_ENGINE", "auto"),
-    "research_fetch": ("INSTAI_RESEARCH_FETCH", "off"),
+    "research_fetch": ("INSTAI_RESEARCH_FETCH", "wikipedia"),
     "comfyui_dir": ("COMFYUI_DIR", ""),
     "ui_language": ("INSTAI_UI_LANGUAGE", "fa"),
 }
