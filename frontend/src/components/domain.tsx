@@ -211,10 +211,10 @@ export function JobView({ job, offline, onCancel, compact, extra }: { job: Job; 
 }
 
 /** شمارنده‌ی مصرفِ GPU. */
-export function GpuMeter({ gpu, busyReason }: { gpu: Pick<GpuInfo, 'present' | 'name' | 'total_mb' | 'used_mb' | 'utilization'> | null; busyReason?: string }) {
+export function GpuMeter({ gpu, busyReason }: { gpu: Pick<GpuInfo, 'present' | 'note' | 'name' | 'total_mb' | 'used_mb' | 'utilization'> | null; busyReason?: string }) {
   const { t, f } = useI18n()
   if (!gpu || !gpu.present) {
-    return <Notice tone="warn">{t('gpu.none')}</Notice>
+    return <Notice tone="warn">{gpu?.note || t('gpu.none')}</Notice>
   }
   const total = gpu.total_mb ?? 0
   const used = gpu.used_mb ?? 0

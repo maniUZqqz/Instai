@@ -22,6 +22,8 @@ from instai.providers.base import ProviderError
 from . import queue
 from .context import JobCancelled, JobContext, JobDeferred, JobTimeout, set_current
 from .models import Job, Worker
+from instai.core import lightmode
+
 from .registry import HANDLERS, load_handlers
 
 log = logging.getLogger("instai.worker")
@@ -57,6 +59,8 @@ def execute(job: Job, worker: str = "inline") -> str:
         queue.log_job(job, f"started (attempt {job.attempts}/{job.max_attempts}) by {worker}", dedupe=True, code="started",
                       params={"attempt": job.attempts, "max": job.max_attempts, "worker": worker})
         ctx.check()
+        if lightmode.disk_is_low():
+            return queue.defer(job, lightmode.DISK_FA, "disk_low", delay=300)
         result = fn(ctx) or {}
         queue.complete(job, result, ctx.gpu_seconds)
         if ctx.vram_peak_mb:
@@ -208,6 +212,8 @@ def tick_steps() -> list[tuple[str, object]]:
 
     def styles():
         """نمونه‌تصویرهای واقعیِ سبک‌ها را خودکار در شبِ بی‌کاری در صف می‌گذارد (`styles/previews.auto_queue`)."""
+        if lightmode.is_connected():                            # سیستمِ پردازش مالِ کارِ مشتری است (و با برنامهٔ دیگر مشترک)، نه نمونه‌های خودکار
+            return
         from instai.styles import previews
 
         previews.auto_queue()                                   # real sample pictures of the styles, by themselves, in the night window, once ComfyUI is ready

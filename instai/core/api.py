@@ -213,7 +213,7 @@ def dashboard(request):
     day = now - timedelta(hours=24)
     failed_eps = Episode.objects.filter(state=states.FAILED).select_related("series__page")
     failed_jobs = Job.objects.filter(status=Job.FAILED, finished_at__gte=day)
-    gpu = hardware.gpu_status()
+    gpu = hardware.shown_gpu()
     running_gpu = Job.objects.filter(status=Job.RUNNING, resource="gpu").first()
     return Response({
         "pages": [page_dict(p, detail=False) for p in ContentPage.objects.filter(status="active")],
@@ -227,7 +227,7 @@ def dashboard(request):
                         [{"type": "job_failed", "job": j.pk, "title": j.title, "error": j.error[:200]} for j in failed_jobs[:10]] +
                         [{"type": "ready_for_approval", "episode": e.pk, "title": f"{e.series.page.name} - قسمت {fa_digits(e.number)}"}
                          for e in Episode.objects.filter(state=states.READY_FOR_APPROVAL).select_related("series__page")[:10]],
-        "gpu": {"present": gpu is not None, "name": gpu["name"] if gpu else None, "total_mb": gpu["total_mb"] if gpu else None,
+        "gpu": {"present": gpu is not None, "note": "" if gpu else hardware.gpu_note(), "name": gpu["name"] if gpu else None, "total_mb": gpu["total_mb"] if gpu else None,
                 "used_mb": gpu["used_mb"] if gpu else None, "utilization": gpu["utilization"] if gpu else None,
                 "busy_job": running_gpu.pk if running_gpu else None, "busy_reason": running_gpu.waiting_reason if running_gpu else ""},
         "worker_alive": Worker.objects.filter(last_seen__gte=now - timedelta(seconds=30)).exists(),

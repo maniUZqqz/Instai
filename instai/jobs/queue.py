@@ -80,6 +80,7 @@ def enqueue(kind: str, payload: dict | None = None, *, resource: str | None = No
     from instai.core import lightmode
 
     lightmode.refuse()      # light server mode: nobody would ever run the job
+    lightmode.refuse_kind(kind)
     from .registry import HANDLERS, default_resource, default_timeout, load_handlers
 
     if kind not in HANDLERS:

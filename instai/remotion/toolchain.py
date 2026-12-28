@@ -102,10 +102,25 @@ def fa_reason(error: str) -> str:
     return "نصب به مشکلی خورد؛ جزئیاتِ فنی در گزارشِ نصب است."
 
 
+def _on_the_processing_pc() -> dict:
+    """همان شکلِ `status()` برای «سایتِ وصل‌شده»: این سرور Node و مرورگر ندارد و کارِ موشن‌گرافیک را رایانهٔ پردازش می‌کند (`gpu/executors.run_remotion`)."""
+    from instai.gpu import compute
+
+    ok = compute.paired_can("remotion")
+    fa = "ساختِ موشن‌گرافیک روی سیستمِ پردازش انجام می‌شود." if ok else "موتورِ موشن‌گرافیک روی سیستمِ پردازش هنوز نصب نشده است."
+    return {"ready": ok, "node": {"path": "", "version": "processing PC"}, "packages": ok, "browser": {"path": "processing PC", "mode": ""}, "state": "ready" if ok else "idle",
+            "phase": "", "message_fa": fa, "message_en": "Motion graphics are rendered on the processing PC." if ok else "The motion-graphics engine is not installed on the processing PC yet.",
+            "error": "", "error_fa": "", "remotion": None, "updated_at": "", "project": PROJECT.is_dir(), "auto": False, "node_version_wanted": ""}
+
+
 def status() -> dict:
     """`{ready, node, packages, browser, state, phase, message_fa, message_en, error, remotion, project}` برای صفحه.
 
     {ready, node, packages, browser, state, phase, message_fa, message_en, error, remotion, project} for the page. Installs nothing."""
+    from instai.core import lightmode
+
+    if lightmode.is_connected():
+        return _on_the_processing_pc()
     m = setup_module()
     now = _now_cached(m)
     saved = m.read_status()

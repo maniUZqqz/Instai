@@ -70,6 +70,18 @@ class AudioGenerator(abc.ABC):
         ...
 
 
+def _paired(capability: str) -> tuple[bool, str] | None:
+    """در «سایتِ وصل‌شده»: آیا سیستمِ پردازش این توان را دارد؟ جای دیگر None (خودِ همین رایانه سنجیده می‌شود)."""
+    from instai.core import lightmode
+
+    if not lightmode.is_connected():
+        return None
+    from instai.gpu import compute
+
+    ok = compute.paired_can(capability)
+    return ok, "on the processing PC" if ok else "no paired processing PC has it"
+
+
 class FakeAudio(AudioGenerator):
     """مولدِ آزمایشی که فقط یک بوقِ ساده می‌سازد (بدونِ GPU)."""
 
@@ -100,7 +112,9 @@ class MossSFX(AudioGenerator):
     max_seconds = 30.0
 
     def available(self):
-        """آماده اگر سرور روشن است یا نصب شده و در لحظهٔ نیاز روشن می‌شود؛ وگرنه راهنمای نصب."""
+        """آماده اگر سرور روشن است یا نصب شده و در لحظهٔ نیاز روشن می‌شود؛ وگرنه راهنمای نصب. «سایتِ وصل‌شده» از سیستمِ پردازش می‌پرسد."""
+        if (told := _paired("voice:sfx")) is not None:
+            return told
         h = services.health("sfx")
         if h["status"] == "ready":
             return True, "server ready"
@@ -136,6 +150,8 @@ class AceStepMusic(AudioGenerator):
 
     def available(self):
         """مانندِ MossSFX برای سرورِ ACE-Step."""
+        if (told := _paired("voice:music")) is not None:
+            return told
         h = services.health("music")
         if h["status"] == "ready":
             return True, "server ready"

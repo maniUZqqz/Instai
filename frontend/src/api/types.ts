@@ -493,6 +493,8 @@ export interface Publication {
 
 export interface GpuInfo {
   present: boolean
+  /** چرا کارتی نشان داده نمی‌شود (سایتی که کارتش روی سیستمِ پردازش است)؛ خالی = همین رایانه کارت ندارد */
+  note?: string
   name: string | null
   total_mb: number | null
   used_mb: number | null

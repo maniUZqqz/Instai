@@ -26,7 +26,7 @@ from pathlib import Path
 from django.conf import settings
 from django.utils import timezone
 
-from instai.core import settings_store
+from instai.core import lightmode, settings_store
 from instai.jobs import queue
 from instai.providers.base import ProviderError
 
@@ -37,7 +37,7 @@ log = logging.getLogger("instai.compute")
 ONLINE_SECONDS = 45
 LEASE_SECONDS = 120
 LOCAL = "local"
-CPU_ONLY = frozenset({"video.guard", "image.move"})
+CPU_ONLY = frozenset({"video.guard", "image.move", "remotion.run"})
 _CAP_CACHE: dict = {"at": 0.0, "value": None}
 _RESERVED: dict[str, int] = {}          # device name -> tasks that were handed to it and have not finished (set atomically with the choice)
 _RESERVE_LOCK = threading.Lock()
@@ -191,7 +191,7 @@ def candidates(kind: str, payload: dict, *, needs: list[str], vram_mb: int, loca
     """فهرستِ دستگاه‌هایی (این رایانه و کارگرها) که توان و VRAM لازم را دارند."""
     key = _speed_key(kind, payload)
     out: list[Candidate] = []
-    if local_ok and LOCAL not in exclude:
+    if local_ok and LOCAL not in exclude and not lightmode.is_connected():      # سایت خودش کارت ندارد و پردازنده‌اش هم برای این کارها نیست
         lc = local_caps()
         if all(n in lc["caps"] for n in needs) and (not vram_mb or not lc["vram_total_mb"] or lc["vram_total_mb"] >= vram_mb):
             out.append(Candidate(LOCAL, True, ARBITER.busy or _RESERVED.get(LOCAL, 0) > 0, lc["vram_free_mb"], lc["vram_total_mb"], local_speed(key)))
@@ -216,6 +216,13 @@ def choose(cands: list[Candidate]) -> Candidate | None:
     if len(known) == len(idle) and len(idle) > 1:
         return sorted(idle, key=lambda c: (c.speed, not c.local))[0]
     return sorted(idle, key=lambda c: (not c.local,))[0]          # unknown speeds: this PC first, the other PC takes the next task
+
+
+def paired_can(capability: str) -> bool:
+    """آیا رایانهٔ جفت‌شده‌ای (روشن یا خاموش) این توان را دارد؟ خاموش هم حساب است: کار منتظرش می‌ماند. فقط برای «سایتِ وصل‌شده»."""
+    from instai.jobs.models import WorkerNode
+
+    return any(capability in (w.capabilities or []) for w in WorkerNode.objects.filter(enabled=True))
 
 
 def overview() -> list[dict]:
@@ -274,7 +281,7 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
     """
     from instai.jobs.models import RemoteTask, WorkerNode
 
-    t = RemoteTask.objects.create(kind=kind, payload=payload, needs=needs, vram_mb=vram_mb, target_worker_id=cand.worker_id, job=ctx.job,
+    t = RemoteTask.objects.create(kind=kind, payload=payload, needs=needs, vram_mb=vram_mb, target_worker_id=cand.worker_id, job=ctx.job if ctx.job.pk else None,
                                   priority=ctx.job.priority)
     t0 = time.time()
     queued_since = time.time()

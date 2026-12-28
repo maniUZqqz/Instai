@@ -3,14 +3,15 @@
 What THIS PC can do for the GPU tasks (used for routing and reported by worker PCs).
 
 Capability names: `gpu`; `comfy:<workflow id>` (the ComfyUI on this PC has the nodes and model files); `voice:moss`, `voice:sfx`,
-`voice:music`, `voice:piper`, `voice:pocket`, `video:guard` (whole-frame video guard, CPU), `image:depth_move` (depth camera on a still, CPU), `video:lipsync` (LatentSync). Detected at call time, never hard-coded.
+`text:ollama` (a text model in Ollama), `text:vision` (one that sees pictures), `remotion` (motion graphics), `voice:music`, `voice:piper`, `voice:pocket`, `video:guard` (whole-frame video guard, CPU), `image:depth_move` (depth camera on a still, CPU), `video:lipsync` (LatentSync). Detected at call time, never hard-coded.
 """
 from __future__ import annotations
 
 TASK_NEEDS = {"voice.tts": lambda p: [f"voice:{p.get('engine')}"] if p.get("engine") in ("moss", "piper", "pocket") else [],
               "voice.sfx": lambda p: ["voice:sfx"], "voice.music": lambda p: ["voice:music"],
               "comfy.graph": lambda p: [f"comfy:{p['workflow']}"] if p.get("workflow") else [], "bench.node": lambda p: [], "download.pack": lambda p: ["downloads"],
-              "video.guard": lambda p: ["video:guard"], "image.move": lambda p: ["image:depth_move"], "video.lipsync": lambda p: ["video:lipsync"]}
+              "video.guard": lambda p: ["video:guard"], "image.move": lambda p: ["image:depth_move"], "video.lipsync": lambda p: ["video:lipsync"], "text.chat": lambda p: ["text:ollama"],
+                                                      "remotion.run": lambda p: ["remotion"]}
 # free VRAM a task needs before it may start on a PC (MB); 0 = no GPU needed
 VRAM_NEED = {"comfy": 10500, "moss": 9500, "sfx": 8000, "music": 7000, "lipsync": 4000, "piper": 0, "pocket": 0}
 
@@ -62,9 +63,39 @@ def local_capabilities(refresh: bool = False) -> dict:
             caps.append(engines.LIPS)
     except Exception:  # noqa: BLE001 - detection must never break routing
         pass
+    text = text_models()
+    if text["models"]:
+        caps += ["text:ollama"] + (["text:vision"] if text["vision"] else [])
+    if _remotion_ready():
+        caps.append("remotion")
     return {"caps": sorted(set(caps)), "gpu_name": (gpu or {}).get("name") or "", "vram_total_mb": int((gpu or {}).get("total_mb") or 0),
             "vram_free_mb": int(((gpu or {}).get("total_mb") or 0) - ((gpu or {}).get("used_mb") or 0)) if gpu else 0,
-            "models": {"comfyui": info is not None, "comfyui_startable": startable, "workflows": workflows, "voices": voices}}
+            "models": {"comfyui": info is not None, "comfyui_startable": startable, "workflows": workflows, "voices": voices, "text": text}}
+
+
+def _remotion_ready() -> bool:
+    """آیا موتورِ موشن‌گرافیک (Node و مرورگر) روی همین رایانه آماده است؟ خطا ⇐ نه."""
+    try:
+        from instai.remotion import toolchain
+
+        return bool(toolchain.status()["ready"])
+    except Exception:  # noqa: BLE001 - detection must never break routing
+        return False
+
+
+def text_models() -> dict:
+    """مدل‌های متنِ Ollamaِ همین رایانه و آن که برای کارتش مناسب است: `{models, default}`؛ خاموش ⇐ خالی. `vision` = مدلی که عکس می‌بیند. هرگز خطا نمی‌دهد."""
+    from instai.core import runtime
+    from instai.providers.ollama import OllamaProvider
+
+    try:
+        p = OllamaProvider(runtime.ollama_url())
+        models = p.health().get("models") or []
+        from instai.identity.check import _vision_model
+
+        return {"models": models[:40], "default": p.effective_model() if models else "", "vision": _vision_model(runtime.ollama_url()) if models else ""}
+    except Exception:  # noqa: BLE001 - detection must never break routing
+        return {"models": [], "default": "", "vision": ""}
 
 
 def needs_for(kind: str, payload: dict) -> list[str]:

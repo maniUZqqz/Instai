@@ -109,7 +109,7 @@ def hello(w: WorkerNode, data: dict, address: str) -> None:
         last_seen=timezone.now(), address=address[:80], gpu_name=str(gpu.get("name") or data.get("gpu_name") or "")[:120],
         vram_total_mb=int(gpu.get("total_mb") or data.get("vram_total_mb") or 0), vram_free_mb=int(gpu.get("free_mb") or data.get("vram_free_mb") or 0),
         capabilities=[str(c)[:60] for c in (data.get("caps") or [])][:80], models_info=data.get("models") or {},
-        info={**(w.info or {}), **(data.get("info") or {})},
+        info={**(w.info or {}), **(data.get("info") or {}), **({"stats": data["stats"]} if isinstance(data.get("stats"), dict) else {})},
         measured={**(w.measured or {}), **{k: v for k, v in (data.get("measured") or {}).items() if k != "avg"}})
 
 

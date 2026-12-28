@@ -18,7 +18,9 @@ Task kinds
 """
 from __future__ import annotations
 
+import base64
 import dataclasses
+import json
 import re
 import shutil
 import time
@@ -31,7 +33,7 @@ from instai.core import runtime
 from instai.providers.base import ProviderError
 
 OCCUPANT = {"comfy.graph": "comfy", "voice.tts": "voice", "voice.sfx": "voice", "voice.music": "voice", "bench.node": "comfy", "download.pack": None, "video.guard": None,
-            "image.move": None, "video.lipsync": "lipsync"}   # None: no GPU
+            "image.move": None, "video.lipsync": "lipsync", "text.chat": "llm", "remotion.run": None}   # None: no GPU
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 INPUT_REF = re.compile(r"^@input:(.+)$")
 
@@ -457,10 +459,72 @@ def run_download(payload: dict, io: TaskIO) -> dict:
     return {"installed": ids}
 
 
+def run_remotion(payload: dict, io: TaskIO) -> dict:
+    """یک کارِ `render.mjs` (ویدئو، تصویر یا اندازه‌گیریِ فریم‌ها) برای «سایتِ وصل‌شده» که خودش Node و مرورگر ندارد. مشخصات در `spec.json` ِ بسته است.
+
+    Runs one Remotion job for the server: `out` (a file name) or a `qa` batch, whose pictures and results.json all go back flat."""
+    from instai.jobs.context import JobContext
+    from instai.jobs.handlers import remotion as rh
+    from instai.remotion import toolchain
+
+    st = toolchain.status()
+    if not st["ready"]:
+        raise ProviderError("Remotion is not installed on this PC", retryable=False, code="not_ready")
+    spec, work = json.loads(io.input("spec.json").read_text(encoding="utf-8")), io.out_dir.parent / "remotion"
+    if spec.get("out"):
+        spec["out"] = str(io.out_dir / Path(spec["out"]).name)
+    if spec.get("qa"):
+        spec["qa"]["out_dir"] = str(io.out_dir)
+
+    class Ctx:
+        """همان چند تابعی از JobContext که `run_renderer` لازم دارد، وصل به همین کار."""
+
+        run_cmd, check, progress, live = JobContext.run_cmd, staticmethod(io.check), staticmethod(io.progress), staticmethod(lambda **kw: _live(**kw))
+        log = log_t = staticmethod(lambda *a, **kw: None)
+
+    done = rh.run_renderer(Ctx(), st, spec, work=work, label=str(payload.get("label") or ""), base=0.0, timeout=int(payload.get("timeout") or 7200))
+    shutil.rmtree(work, ignore_errors=True)
+    return {"done": done, "files": [{"name": f.name, "kind": "file"} for f in sorted(io.out_dir.iterdir()) if f.is_file()]}
+
+
+def run_text_chat(payload: dict, io: TaskIO) -> dict:
+    """یک پرسش از مدلِ متنِ همین رایانه (Ollama). ورودی: `{model, messages, schema, temperature, max_tokens}`؛ خروجی: متن و نامِ مدل و شمارِ توکن‌ها."""
+    import threading
+
+    from instai.core import runtime
+    from instai.providers.ollama import OllamaProvider
+
+    provider, box = OllamaProvider(runtime.ollama_url(), str(payload.get("model") or "")), {}
+    messages = [{**m, "images": [base64.b64encode(io.input(n).read_bytes()).decode("ascii") for n in m["images"]]} if m.get("images") else m
+                for m in payload.get("messages") or []]
+
+    def ask() -> None:
+        """در رشتهٔ جدا، تا لغو شدن منتظرِ پایانِ جواب نماند."""
+        try:
+            box["said"] = provider.generate(messages, schema=payload.get("schema"), temperature=float(payload.get("temperature") or 0.4),
+                                            max_tokens=int(payload.get("max_tokens") or 4096))
+        except BaseException as e:  # noqa: BLE001 - در رشتهٔ اصلی بالا می‌رود
+            box["error"] = e
+
+    io.progress(0.05, "writing the text")
+    t, t0 = threading.Thread(target=ask, daemon=True), time.time()
+    t.start()
+    while t.is_alive():
+        t.join(0.5)
+        if io.cancelled():
+            raise TaskCancelled()
+    if "error" in box:
+        raise box["error"]
+    said = box["said"]
+    return {"text": said.text, "model": said.model, "seconds": round(said.seconds or time.time() - t0, 2), "prompt_tokens": said.prompt_tokens,
+            "completion_tokens": said.completion_tokens, "tokens_per_second": said.tokens_per_second}
+
+
 EXECUTORS: dict[str, Callable[[dict, TaskIO], dict]] = {"comfy.graph": run_comfy_graph, "voice.tts": run_voice_tts, "voice.sfx": run_voice_sfx,
                                                          "voice.music": run_voice_music, "bench.node": run_bench_node, "download.pack": run_download,
                                                          "video.guard": run_video_guard,
-                                                         "image.move": run_image_move, "video.lipsync": run_video_lipsync}
+                                                         "image.move": run_image_move, "video.lipsync": run_video_lipsync, "text.chat": run_text_chat,
+                                                             "remotion.run": run_remotion}
 
 
 def run(kind: str, payload: dict, io: TaskIO) -> dict:

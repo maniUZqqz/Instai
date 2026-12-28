@@ -428,7 +428,7 @@ def normalise_server(s: str) -> str:
     s = s.strip().rstrip("/")
     if not s.startswith("http"):
         s = "http://" + s
-    if s.count(":") == 1:             # http://192.168.1.5  -> default worker port
+    if s.startswith("http://") and s.count(":") == 1:             # http://192.168.1.5 -> default worker port; https:// = یک سایت، درگاهِ خودش
         s += ":8766"
     return s
 

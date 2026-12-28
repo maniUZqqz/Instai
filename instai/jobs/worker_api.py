@@ -20,6 +20,7 @@ import json
 import time
 from pathlib import Path
 
+from django.conf import settings
 from django.http import FileResponse, Http404, JsonResponse
 from django.urls import path
 from django.utils import timezone
@@ -58,7 +59,9 @@ def lock_safe(view):
 
 
 def _client(request) -> str:
-    """نشانیِ IPِ درخواست‌دهنده (برای محدودیتِ تلاش‌های ناموفقِ جفت‌سازی)."""
+    """نشانیِ IPِ درخواست‌دهنده (برای محدودیتِ تلاش‌های ناموفقِ جفت‌سازی)؛ روی سرور پشتِ nginx است و نشانیِ واقعی در X-Real-IP می‌آید."""
+    if getattr(settings, "LIGHT_MODE", False) and request.META.get("HTTP_X_REAL_IP"):
+        return request.META["HTTP_X_REAL_IP"]
     return request.META.get("REMOTE_ADDR", "?")
 
 

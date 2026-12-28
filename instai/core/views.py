@@ -15,7 +15,7 @@ from django.utils import timezone
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
-from . import hardware, runtime
+from . import hardware, lightmode, runtime
 
 
 @api_view(["GET"])
@@ -34,7 +34,7 @@ def health(request):
     d = hardware.disk_info(runtime.media_root())
     return Response({"ok": db_ok, "version": settings.VERSION, "db": db_ok, "workers": workers,
                      "ffmpeg": bool(ff["ffmpeg"]), "disk_free_gb": d["free_gb"], "time": timezone.now().isoformat(),
-                     "light_mode": bool(getattr(settings, "LIGHT_MODE", False))})
+                     "light_mode": lightmode.is_light()})
 
 
 @api_view(["GET"])

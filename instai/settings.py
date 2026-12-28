@@ -30,6 +30,9 @@ DEBUG = _env_bool("INSTAI_DEBUG", False)
 #                         Default: on in light mode, off on the owner's PC (his PC then gets no new tables, no admin, no tracker).
 LIGHT_MODE = _env_bool("INSTAI_LIGHT_MODE", False)
 INSIGHT_ENABLED = _env_bool("INSTAI_INSIGHT", LIGHT_MODE)
+#   INSTAI_REMOTE_GPU=1 : «سایتِ وصل‌شده»: همان سرورِ بی‌کارتِ گرافیک، ولی یک رایانهٔ پردازش با آن جفت شده؛ کارگر اجرا می‌شود و متن، عکس، صدا و ویدئو
+#                         به آن رایانه می‌رود (instai/core/lightmode.is_connected، docs/SERVER-LIGHT-fa.md بخشِ ۲ـب). ورود و آمار مثلِ حالتِ سبک است.
+REMOTE_GPU = LIGHT_MODE and _env_bool("INSTAI_REMOTE_GPU", False)
 #   INSTAI_SITE_LOGIN=1 : the site itself asks for a Django user (instai/core/site_login.py); needs the insight/admin apps.
 SITE_LOGIN = INSIGHT_ENABLED and _env_bool("INSTAI_SITE_LOGIN", LIGHT_MODE)
 
