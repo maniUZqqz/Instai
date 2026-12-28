@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.37.0",
+    "date": "2026-12-28",
+    "title": {"fa": "صدایی که خودش را گوش می‌دهد و ویدیویی که خودش را درست می‌کند", "en": "Narration that listens to itself, video that repairs itself"},
+    "items": [
+      {"fa": "هر جملهٔ گوینده بعد از ساخت شنیده می‌شود و اگر واژه‌ای غلط گفته شده باشد، همان جمله دوباره گفته می‌شود.", "en": "Every narrated sentence is listened to after it is made; if a word was said wrong, that sentence is said again."},
+      {"fa": "برنامه تلفظِ واژه‌های خیلی بیشتری را می‌داند و کسرهٔ بینِ واژه‌ها را بهتر می‌گذارد.", "en": "Many more Persian words are pronounced from a dictionary, and the linking vowel between words is placed better."},
+      {"fa": "در ویدیو، شخصیت همان کاری را می‌کند که در سناریو نوشته شده است و دیگر مثلِ مجسمه نمی‌ایستد.", "en": "In a video, the character does what the script says instead of standing still."},
+      {"fa": "اگر وسطِ کلیپ پرشِ ناگهانی، آدمِ اضافه یا جانورِ ناخواسته پیدا شود، برنامه خودش همان تکه را می‌بُرد یا دوباره می‌سازد.", "en": "If a clip has a sudden jump, an extra person or an unwanted animal, the program cuts or remakes that part by itself."},
+      {"fa": "حرکتِ طبیعیِ دوربین دیگر به‌اشتباه «دور شدن از شخصیت» حساب نمی‌شود.", "en": "A natural camera move is no longer mistaken for the character changing."}
+    ]
+  },
+  {
     "version": "0.36.4",
     "date": "2026-12-27",
     "title": {"fa": "موسیقیِ بی‌سکوت و سبک‌تر، دستِ آزادِ طبیعی‌ترِ آدمک", "en": "Music without gaps, smaller files, and a more natural free arm"},

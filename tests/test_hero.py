@@ -62,7 +62,7 @@ def test_colour_match_pulls_a_drifting_clip_back_to_the_reference(tmp_path, ffmp
     assert r2["before"] < 6 and r2["after"] < 6 and all(abs(g - 1) < 0.2 for g in r2["gain"])
 
 
-def test_embedding_similarity_catches_drift_and_ignores_plain_backgrounds(tmp_path, ffmpeg_available):
+def test_embedding_similarity_catches_drift_and_ignores_plain_backgrounds(tmp_path, ffmpeg_available, monkeypatch):
     """آزمون: embedding similarity catches drift and ignores plain backgrounds."""
     from instai.production import consistency
 
@@ -86,7 +86,12 @@ def test_embedding_similarity_catches_drift_and_ignores_plain_backgrounds(tmp_pa
     ok = consistency.check_clip(good, kf, kf)
     assert ok["ok"] and ok["drift"] >= consistency.DRIFT_OK and ok["sheet"] > 0.95
     drifted = consistency.check_clip(bad, kf, None)
-    assert not drifted["ok"] and drifted["notes"] and "drifts" in drifted["notes"][0]
+    assert not drifted["ok"] and drifted["notes"] and "changes suddenly" in drifted["notes"][0]
+    # a slow camera push-in changes the whole picture, little by little: that is good motion, not drift
+    push = [a.crop((i * 6, i * 9, 200 - i * 6, 300 - i * 9)).resize((200, 300)) for i in range(11)]
+    assert consistency.similarity(push[-1], push[0]) < consistency.DRIFT_OK
+    monkeypatch.setattr(consistency, "sample_frames", lambda *x, **kw: push[1:])
+    assert consistency.check_clip(good, kf, None)["ok"]
     consistency.set_embedder(lambda im: [1.0, 0.0])                  # a stronger embedder can be plugged in
     try:
         assert consistency.similarity(a, recoloured) == 1.0

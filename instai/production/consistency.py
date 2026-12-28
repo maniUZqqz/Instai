@@ -18,7 +18,9 @@ from typing import Callable
 
 from PIL import Image, ImageFilter
 
-DRIFT_OK = 0.88          # similarity of a late clip frame to the shot reference keyframe (heuristic: a green recolour of a character scores 0.82, an identical clip 1.0)
+DRIFT_OK = 0.88          # similarity of each sampled frame to the one BEFORE it (the first one to the keyframe). A green recolour of a character scores 0.82;
+#                          measured 2026-12-28 on ten real Wan clips: 0.92 to 1.0. Comparing with the keyframe itself punished good motion: a scripted camera push-in
+#                          scored 0.58 and a frozen clip 0.99, so the most natural clip looked like the worst one.
 SHEET_OK = 0.45          # palette similarity of the keyframe to the approved character sheet (sheet layout differs from a scene)
 HIST_BINS = (8, 3, 3)
 
@@ -105,10 +107,13 @@ def sample_frames(video: Path, count: int = 5, width: int = 192) -> list[Image.I
     return out
 
 
-def check_clip(video: Path, keyframe: Path, sheet: Path | None = None, samples: int = 5) -> dict:
+def check_clip(video: Path, keyframe: Path, sheet: Path | None = None, samples: int = 10) -> dict:
     """`{drift, drift_min_frame, sheet, ok, thresholds, notes[]}` سنجشِ ثباتِ شخصیت در یک کلیپ.
 
-    {drift, drift_min_frame, sheet, ok, thresholds, notes[]}: does the clip still look like its reference keyframe (and the sheet's colours)?"""
+    حرکتِ دوربین و آدم تصویر را آرام‌آرام عوض می‌کند و ایراد نیست؛ عوض شدنِ ناگهانی (آدمِ دیگر، رنگِ دیگر) ایراد است. پس هر فریم با فریمِ پیش از خودش
+    سنجیده می‌شود، نه با کی‌فریم. `per_frame` شباهت به خودِ کی‌فریم است و فقط برای دیدن.
+
+    {drift, per_frame, sheet, ok, thresholds, notes[]}: does the clip change its subject suddenly (and does the keyframe match the sheet's colours)?"""
     frames = sample_frames(video, samples)
     notes: list[str] = []
     if not frames:
@@ -116,12 +121,12 @@ def check_clip(video: Path, keyframe: Path, sheet: Path | None = None, samples: 
     with Image.open(keyframe) as k:
         kf = k.convert("RGB").copy()
     sims = [similarity(f, kf) for f in frames]
-    drift = min(sims)
+    drift = min(similarity(b, a) for a, b in zip([kf, *frames], frames))
     res: dict = {"drift": round(drift, 3), "per_frame": [round(s, 3) for s in sims], "sheet": None, "thresholds": {"drift": DRIFT_OK, "sheet": SHEET_OK},
                  "embedder": "histogram+structure (built-in, weak: catches big drift only)"}
     ok = drift >= DRIFT_OK
     if not ok:
-        notes.append(f"the clip drifts from its keyframe (similarity {drift:.2f} < {DRIFT_OK})")
+        notes.append(f"the picture changes suddenly inside the clip (similarity {drift:.2f} < {DRIFT_OK})")
     if sheet is not None and Path(sheet).exists():
         with Image.open(sheet) as s_:
             sh = s_.convert("RGB").copy()
