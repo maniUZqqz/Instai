@@ -326,7 +326,7 @@ def render(ep, ctx=None) -> dict:
         for i, s in enumerate(spec["slides"], 1):
             if ctx is not None:
                 ctx.check()
-                ctx.progress((i - 1) / n, f"{i}/{n}")
+                ctx.progress((i - 1) / n, f"card {i}/{n}")
             pic = _open(_picture_by_id(ep, s["shot"])) if spec["look"] == "photo" and s["kind"] != "end" else None
             if spec["look"] == "photo" and s["kind"] != "end" and pic is None:
                 bare.append(i)
