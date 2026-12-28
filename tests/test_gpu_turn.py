@@ -1,0 +1,99 @@
+"""نوبتِ کارت بینِ NM و InstAI (`instai/gpu/gpu_turn.py`): یکی در هر لحظه، یکی‌درمیان، و هیچ‌وقت گیر نمی‌کند."""
+from __future__ import annotations
+
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+import pytest
+
+from instai.gpu import gpu_turn
+from instai.gpu.arbiter import GPUArbiter
+
+ENGINE = Path(gpu_turn.__file__)
+
+
+@pytest.fixture(autouse=True)
+def folder(tmp_path, monkeypatch):
+    """پوشهٔ نوبتِ جدا برای هر آزمون."""
+    monkeypatch.setenv("NM_GPU_TURN_DIR", str(tmp_path))
+    return tmp_path
+
+
+def test_one_at_a_time_and_the_wait_says_who():
+    """دومی صبر می‌کند، می‌گوید دستِ کیست، و بعد از پس دادن می‌گیرد."""
+    a, b, heard = gpu_turn.Turn("nm"), gpu_turn.Turn("instai"), []
+    assert a.take() and a.take() and a.holder() == "nm"
+    assert not b.take(heard.append, limit_s=0.6) and heard == ["nm"]
+    a.give()
+    a.give()
+    assert b.take(limit_s=0.6) and b.holder() == "instai"
+    b.give()
+    assert b.holder() == ""
+
+
+def test_a_long_queue_does_not_starve_the_other():
+    """برنامه‌ای که پشتِ هم کار دارد بعد از هر کار جا می‌دهد."""
+    order, a, b = [], gpu_turn.Turn("nm"), gpu_turn.Turn("instai")
+    a.take()
+
+    def other():
+        """برنامهٔ دیگر، وسطِ صفِ بلندِ اولی."""
+        b.take()
+        order.append("instai")
+        b.give()
+
+    t = threading.Thread(target=other)
+    t.start()
+    time.sleep(0.8)
+    for _ in range(2):
+        a.give()
+        a.take()
+        order.append("nm")
+    a.give()
+    t.join(20)
+    assert order == ["instai", "nm", "nm"]
+
+
+def test_a_program_that_dies_does_not_keep_the_card(folder):
+    """قفل مالِ سیستم‌عامل است: مرگِ برنامه آزادش می‌کند."""
+    code = f"import sys,time; sys.path.insert(0,{str(ENGINE.parent)!r}); import gpu_turn; t=gpu_turn.Turn('nm'); print(t.take(),flush=True); time.sleep(60)"
+    p = subprocess.Popen([sys.executable, "-c", code], stdout=subprocess.PIPE, text=True, cwd=str(folder))
+    try:
+        assert p.stdout.readline().strip() == "True"
+        assert not gpu_turn.Turn("instai").take(limit_s=0.6)
+    finally:
+        p.kill()
+        p.wait(10)
+    t = gpu_turn.Turn("instai")
+    assert t.take(limit_s=5)
+    t.give()
+
+
+def test_cancelling_ends_the_wait_and_leaves_nothing_behind(folder):
+    """لغو وسطِ انتظار ⇐ همان خطا بالا می‌رود و فایلِ «منتظرم» پاک می‌شود."""
+    a = gpu_turn.Turn("nm")
+    a.take()
+
+    def stop(_who):
+        """جای لغوِ کاربر."""
+        raise KeyboardInterrupt
+
+    with pytest.raises(KeyboardInterrupt):
+        gpu_turn.Turn("instai").take(stop)
+    assert not (folder / "want-instai").exists()
+    a.give()
+
+
+def test_the_arbiter_takes_and_gives_the_turn(monkeypatch):
+    """داورِ InstAI پیش از کار نوبت می‌گیرد و با خطای کار هم پس می‌دهد."""
+    from tests.test_jobs import FakeCtx
+
+    arb = GPUArbiter(probe=lambda: None, unloaders={}, turn=gpu_turn.Turn("instai"))
+    with pytest.raises(ValueError):
+        with arb.hold(FakeCtx(1), "comfy"):
+            assert arb.turn.holder() == "instai"
+            raise ValueError
+    assert arb.turn.holder() == ""

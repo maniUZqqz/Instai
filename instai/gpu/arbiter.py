@@ -18,6 +18,8 @@ import time
 from contextlib import contextmanager
 from typing import Callable
 
+from . import gpu_turn
+
 log = logging.getLogger("instai.gpu")
 
 # VRAM that may stay in use by others (desktop compositor etc.) before we consider the GPU "busy": max(abs, fraction of total)
@@ -73,9 +75,10 @@ class GPUArbiter:
     """داور: یک قفلِ کلی، خروجی‌دادنِ مدل‌های دیگر و انتظار تا آزاد شدنِ کارت."""
 
     def __init__(self, probe: Callable[[], dict | None] | None = None, unloaders: dict[str, Callable[[], None]] | None = None,
-                 poll: float = 5.0, ours: Callable[[], int] | None = None):
-        """تابعِ سنجشِ GPU، تابع‌های خارج‌کننده، مدلِ «مالِ خودمان» و فاصلهٔ سرکشی را می‌گیرد (برای آزمون قابلِ تزریق است)."""
+                 poll: float = 5.0, ours: Callable[[], int] | None = None, turn=None):
+        """تابعِ سنجشِ GPU، تابع‌های خارج‌کننده، مدلِ «مالِ خودمان» و فاصلهٔ سرکشی را می‌گیرد (برای آزمون قابلِ تزریق است). `turn`: نوبتِ کارت با برنامه‌های دیگرِ همین رایانه (`gpu_turn.Turn`)."""
         self._lock = threading.Lock()
+        self.turn = turn
         self._probe = probe
         self._unloaders = unloaders
         self._ours = ours
@@ -208,6 +211,12 @@ class GPUArbiter:
                 raise ProviderError("The GPU stayed busy (used by another program); try again later.", retryable=True, code="gpu_busy")
             ctx.sleep(self.poll)
 
+    @staticmethod
+    def _not_our_turn(ctx, who: str) -> None:
+        """هنگامِ انتظار برای نوبت: دلیل را به کار نشان می‌دهد و اگر کار لغو شده باشد انتظار را می‌شکند."""
+        ctx.waiting("GPU busy: " + ({"nm": "NMarketing"}.get(who, who) or "another program") + " is using the card; ours is the next turn")
+        ctx.check()
+
     @contextmanager
     def hold(self, ctx, occupant: str = "llm", model: str | None = None):
         """کارهای GPU را پشتِ هم می‌چیند؛ یک `Lease` می‌دهد.
@@ -218,6 +227,8 @@ class GPUArbiter:
             ctx.check()
         try:
             # from here the lock is ours: whatever fails (even the first database write) it must be given back
+            if self.turn is not None:
+                self.turn.take(lambda who: self._not_our_turn(ctx, who))
             ctx.waiting("")
             self.holder = ctx.job.pk
             lease = Lease(self, ctx)
@@ -230,7 +241,9 @@ class GPUArbiter:
                 ctx.add_gpu_seconds(secs, lease.peak_mb)
         finally:
             self.holder = None
+            if self.turn is not None:
+                self.turn.give()
             self._lock.release()
 
 
-ARBITER = GPUArbiter()
+ARBITER = GPUArbiter(turn=gpu_turn.Turn("instai"))
