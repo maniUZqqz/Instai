@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import sys
 import threading
 import time
 from pathlib import Path
@@ -22,11 +24,61 @@ KIND_FA = {"text.chat": "نوشتنِ متن", "comfy.workflow": "ساختنِ �
            "voice": "ساختنِ صدا", "music": "ساختنِ موسیقی", "lipsync": "لب‌خوانی", "guard": "سنجشِ ویدیو", "sfx": "ساختنِ افکتِ صدا", "asr": "گوش دادن به صدا"}
 
 
+#: حرف‌های پیشرفتِ اجراکننده‌ها (انگلیسی، برای لاگ) ⇐ جمله‌ای که کنسول نشان می‌دهد؛ ترتیب مهم است
+TEXT_FA = (
+    (r"^starting$", "آماده شدن"), (r"^writing the text", "در حالِ نوشتن"), (r"^speaking with|^speech with", "در حالِ گفتن"), (r"^generating with", "در حالِ ساختن"),
+    (r"^take (\d+) heard (\d+)%", r"گوش دادن به صدای ساخته‌شده؛ بارِ \1، \2 درصد درست"), (r"^ComfyUI (\d+)s", r"در حالِ ساختن، \1 ثانیه"), (r"^queued in ComfyUI", "در صفِ ComfyUI"),
+    (r"^(starting|checking) ComfyUI", "روشن کردنِ ComfyUI"), (r"^checking every frame", "دیدنِ تک‌تکِ قاب‌ها"), (r"^uploading results", "فرستادنِ نتیجه به سایت"),
+    (r"^loading ", "بار کردنِ مدل"), (r"^waiting for another GPU job", "منتظرِ کارِ قبلیِ خودِ InstAI"), (r"NMarketing is using the card", "منتظرِ نوبتِ کارت؛ NMarketing دارد کار می‌کند"),
+    (r"^GPU busy: another program uses ([\d.]+) GB", r"منتظرِ کارت؛ برنامهٔ دیگری \1 گیگ از حافظه‌اش را گرفته است"), (r"^GPU busy", "منتظرِ کارت"),
+)
+
+
+def text_fa(text: str) -> str:
+    """جملهٔ فارسیِ پیشرفت؛ متنِ ناشناخته همان‌طور می‌ماند (فارسی باشد یا نباشد)."""
+    for pattern, fa in TEXT_FA:
+        m = re.search(pattern, text or "")
+        if m:
+            return m.expand(fa)
+    return text or ""
+
+
 def kind_fa(kind: str) -> str:
     """نامِ فارسیِ یک نوعِ کار؛ نوعِ ناشناخته ⇐ «کارِ InstAI»."""
     if kind in KIND_FA:
         return KIND_FA[kind]
     return next((v for k, v in KIND_FA.items() if k in (kind or "")), "کارِ InstAI")
+
+
+class OnlyOne:
+    """قفلِ «فقط یک عامل روی این پوشه»: سیستم‌عامل نگهش می‌دارد، پس با بسته شدن یا خاموشیِ ناگهانی خودش باز می‌شود. دو عامل با یک کلیدِ جفت‌سازی کارِ هم را می‌بردند."""
+
+    def __init__(self, folder: Path):
+        """پوشهٔ دادهٔ کارگر."""
+        self.path, self._fh = Path(folder) / "agent.lock", None
+
+    def take(self) -> bool:
+        """True اگر عاملِ دیگری روی همین پوشه کار نمی‌کند."""
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            fh = open(self.path, "a+b")
+        except OSError:
+            return True                                   # a disk that cannot be written is not a reason to stand still
+        try:
+            if sys.platform.startswith("win"):
+                import msvcrt
+
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            fh.close()
+            return False
+        self._fh = fh
+        return True
 
 
 class Control:
@@ -87,13 +139,13 @@ class Control:
     # ---- حال
     def began(self, task: dict) -> None:
         """کاری شروع شد."""
-        self.task = {"id": task.get("id"), "kind": task.get("kind") or "", "title": kind_fa(task.get("kind") or ""), "started": time.time(), "progress": 0.0, "text": ""}
+        self.task = {"id": task.get("id"), "kind": task.get("kind") or "", "title": kind_fa(task.get("kind") or ""), "started": time.time(), "progress": 0.0, "text": "", "text_fa": ""}
         self.write()
 
     def progress(self, fraction: float, text: str) -> None:
         """پیشرفتِ کارِ جاری."""
         if self.task is not None:
-            self.task.update(progress=round(float(fraction or 0), 3), text=str(text or "")[:160])
+            self.task.update(progress=round(float(fraction or 0), 3), text=str(text or "")[:160], text_fa=text_fa(str(text or "")[:160]))
 
     def ended(self, ok: bool, error: str = "", back: bool = False) -> None:
         """کار تمام شد (back: به صف برگشت)."""

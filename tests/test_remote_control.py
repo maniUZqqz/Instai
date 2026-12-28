@@ -170,3 +170,82 @@ def test_our_own_voice_engine_is_not_another_program(monkeypatch):
     assert a.make_room() is False and not stopped                                      # busy: nothing is taken away
     a._lock.release()
     assert a.make_room() is True and stopped == ["moss"]
+
+
+def test_the_console_reads_persian():
+    """متنِ پیشرفت به فارسیِ ساده می‌رسد؛ متنِ ناشناخته گم نمی‌شود."""
+    assert control.text_fa("writing the text") == "در حالِ نوشتن"
+    assert control.text_fa("ComfyUI 48s") == "در حالِ ساختن، 48 ثانیه"
+    assert control.text_fa("take 2 heard 97%") == "گوش دادن به صدای ساخته‌شده؛ بارِ 2، 97 درصد درست"
+    assert "NMarketing" in control.text_fa("GPU busy: NMarketing is using the card; ours is the next turn")
+    assert "7.9 گیگ" in control.text_fa("GPU busy: another program uses 7.9 GB of VRAM")
+    assert control.text_fa("something new") == "something new" and control.text_fa("") == ""
+
+
+def test_one_agent_per_folder(tmp_path):
+    """عاملِ دوم روی همان پوشه کاری برنمی‌دارد؛ با رفتنِ اولی راه باز می‌شود."""
+    a, b = control.OnlyOne(tmp_path), control.OnlyOne(tmp_path)
+    assert a.take() and not b.take()
+    a._fh.close()
+    assert b.take()
+    b._fh.close()
+
+
+def test_the_agent_closes_for_an_update_and_holds_on_pause(tmp_path, monkeypatch):
+    """quit ⇐ بسته شدن با کدِ ۱۰ (START-WORKER.bat به‌روز می‌کند و دوباره روشنش می‌کند)؛ مکث ⇐ کاری خواسته نمی‌شود ولی سایت رایانه را می‌بیند."""
+    from instai.remote import agent as agent_mod
+
+    calls = []
+
+    class Srv:
+        """سایتِ ساختگی."""
+        base = "https://site.test"
+
+        def call(self, method, path, **kw):
+            """هر درخواست ثبت می‌شود."""
+            calls.append((path, kw.get("json_body") or {}))
+            return SimpleNamespace(status_code=200, json=lambda: {"task": None}, text="")
+
+    a = agent_mod.Agent(Srv(), tmp_path, "pc")
+    (tmp_path / control.CONTROL).write_text(json.dumps({"pause_until": 0, "by": "کنسول"}), encoding="utf-8")
+    t = threading.Thread(target=a.run_forever, daemon=True)
+    t.start()
+    end = time.time() + 25
+    while time.time() < end and not any(p.endswith("/hello") for p, _ in calls):
+        time.sleep(0.2)
+    time.sleep(1.5)
+    assert [b["info"]["paused"]["by"] for p, b in calls if p.endswith("/hello")][:1] == ["کنسول"]
+    assert not any(p.endswith("/claim") for p, _ in calls)
+    assert read(tmp_path)["state"] == "paused"
+    (tmp_path / control.CONTROL).write_text(json.dumps({"quit": True}), encoding="utf-8")
+    t.join(25)
+    a.stop.set()
+    assert not t.is_alive() and a.exit_code == agent_mod.EXIT_UPDATE and not (tmp_path / control.CONTROL).exists()
+
+
+def test_start_worker_knows_the_exit_codes():
+    """فایلِ شروع با کدهای خروجِ عامل هم‌حرف است: ۱۰ ⇐ به‌روزرسانی، ۱۱ ⇐ یکی روشن است."""
+    from pathlib import Path
+
+    bat = (Path(__file__).resolve().parent.parent / "START-WORKER.bat").read_bytes()
+    text = bat.decode("ascii")
+    assert b"\r\n" in bat and "if errorlevel 11 exit /b 0" in text and 'if errorlevel 10 set "INSTAI_NO_UPDATE=" & goto update' in text and "\n:update\r" in text
+    assert "ping -n 11" in text                                    # a hidden window cannot use "timeout"
+
+
+def test_the_model_of_our_last_picture_is_ours(monkeypatch):
+    """ComfyUI ِ تازه مدلش را در عددِ torch نمی‌آورد: عکسِ دوم نباید منتظرِ مدلِ عکسِ اول بماند. مدل که بیرون رفت، حافظهٔ پر دوباره «برنامهٔ دیگر» است."""
+    from instai.gpu.arbiter import GPUArbiter
+
+    card = {"used_mb": 500, "total_mb": 12288}
+    a = GPUArbiter(probe=lambda: dict(card), unloaders={"comfy": lambda: None, "llm": lambda: None}, poll=0.01, ours=lambda: 660)
+    ctx = SimpleNamespace(job=SimpleNamespace(pk=1), waiting=lambda r: None, check=lambda: None, sleep=time.sleep, add_gpu_seconds=lambda *x: None)
+    with a.hold(ctx, "comfy"):
+        card["used_mb"] = 10437
+    assert a.foreign_load_mb() == 0
+    t0 = time.time()
+    with a.hold(ctx, "comfy"):
+        pass
+    assert time.time() - t0 < 2
+    a.unload_others("llm")
+    assert a.foreign_load_mb() > 9000

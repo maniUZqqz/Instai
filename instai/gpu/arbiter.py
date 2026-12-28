@@ -85,6 +85,7 @@ class GPUArbiter:
         self.poll = poll
         self.holder: int | None = None   # job id currently holding the GPU
         self.busy_reason = ""
+        self._left: tuple[str, int] | None = None      # what our last job left on the card: (occupant, MB in use when it ended)
 
     @property
     def busy(self) -> bool:
@@ -139,6 +140,8 @@ class GPUArbiter:
                     fn()
                 except Exception as e:  # noqa: BLE001 - unloading is best effort
                     log.warning("unload %s failed: %s", name, e)
+        if self._left is not None and self._left[0] != occupant:
+            self._left = None                       # those models were just sent away: what is on the card from now on is somebody else's
 
     def unload_other_llms(self, keep: str | None) -> None:
         """مدلِ Ollamaی دیگری که هنوز در حافظه است (از کارِ قبلی مانده یا برنامهٔ دیگری بار کرده) VRAM می‌خورد؛ خالی‌اش می‌کند.
@@ -190,13 +193,16 @@ class GPUArbiter:
         g = self.probe()
         if not g or g.get("used_mb") is None:
             return 0
-        other = max(0, g["used_mb"] - self.our_load_mb())
+        # ComfyUI از ۰٫۲۰ مدل را بیرون از حسابِ torch نگه می‌دارد: ۱۰ گیگ در کارت بود و خودش ۶۴ مگابایت می‌گفت، پس عکسِ دوم منتظرِ مدلِ عکسِ اول می‌ماند. برای همین آنچه در پایانِ
+        # کارِ خودمان در کارت بود هم «مالِ ما» حساب می‌شود، تا وقتی که خودمان بیرونش کنیم.
+        ours = max(self.our_load_mb(), self._left[1] if self._left else 0)
+        other = max(0, g["used_mb"] - ours)
         limit = max(BUSY_ABS_MB, int((g.get("total_mb") or 0) * BUSY_FRACTION))
         return other if other > limit else 0
 
     def wait_until_free(self, ctx, timeout: float = 7200) -> None:
         """تا وقتی برنامهٔ دیگری از کارت استفاده می‌کند منتظر می‌ماند (و دلیل را به کار نشان می‌دهد)؛ بعد از `timeout` خطای قابلِ‌تلاشِ gpu_busy."""
-        t0 = time.time()
+        t0, asked = time.time(), 0.0
         while True:
             used = self.foreign_load_mb()
             if not used:
@@ -208,12 +214,29 @@ class GPUArbiter:
             ctx.waiting(self.busy_reason)
             if self.turn is not None:
                 self.turn.need_room()          # the neighbour may hold a model it does not use right now
+            if time.time() - asked > 60:       # ComfyUI may still hold the model of an earlier job (ours before a restart, or the neighbour's)
+                asked = time.time()
+                self._let_go_of_leftovers()
             ctx.check()
             if time.time() - t0 > timeout:
                 from instai.providers.base import ProviderError
 
                 raise ProviderError("The GPU stayed busy (used by another program); try again later.", retryable=True, code="gpu_busy")
             ctx.sleep(self.poll)
+
+    def _let_go_of_leftovers(self) -> None:
+        """اگر ComfyUI بی‌کار است مدل‌های مانده در حافظه‌اش را رها می‌کند؛ کارِ در حالِ اجرای کسی دست نمی‌خورد."""
+        if self._probe is not None:                    # tests inject their own card
+            return
+        try:
+            from instai.core import runtime
+            from instai.providers.comfy.client import ComfyClient
+
+            c = ComfyClient(runtime.comfyui_url())
+            if c.is_up() and c.queue_busy() is False:
+                c.free()
+        except Exception as e:  # noqa: BLE001 - best effort
+            log.warning("could not free ComfyUI: %s", e)
 
     @staticmethod
     def _not_our_turn(ctx, who: str) -> None:
@@ -259,6 +282,9 @@ class GPUArbiter:
                 yield lease
             finally:
                 secs = lease.stop()
+                g = self.probe()
+                if g and g.get("used_mb") is not None and lease.occupant:
+                    self._left = (lease.occupant, int(g["used_mb"]))
                 ctx.add_gpu_seconds(secs, lease.peak_mb)
         finally:
             self.holder = None

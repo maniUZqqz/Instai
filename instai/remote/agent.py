@@ -29,12 +29,14 @@ import requests
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "instai.settings")
 os.environ.setdefault("INSTAI_WORKER_MODE", "1")           # no database on this PC: settings come from .env only
 
-from instai.remote.control import Control  # noqa: E402 - standard library only
+from instai.remote.control import Control, OnlyOne  # noqa: E402 - standard library only
 from instai.version import read_version  # noqa: E402
 
 log = logging.getLogger("instai.agent")
 VERSION = "1.0"
 HELLO_EVERY = 20.0
+#: کدِ خروج برای START-WORKER.bat: ۱۰ = به‌روز شو و دوباره روشنم کن، ۱۱ = یکی دیگر همین حالا روشن است
+EXIT_UPDATE, EXIT_ALREADY = 10, 11
 
 
 class AuthError(Exception):
@@ -177,6 +179,7 @@ class Agent:
         self.shipper = LogShipper()
         logging.getLogger().addHandler(self.shipper)
         self.control = Control(Path(data_dir), getattr(server, "base", ""), read_version())      # now.json / control.json: the console of this PC sees and holds the worker
+        self.exit_code = 0
         self._let_go = False                                 # this task was dropped because the PC was paused: it goes back to the queue
 
     # ---- reporting
@@ -414,6 +417,7 @@ class Agent:
                     log.info("asked to close (an update is waiting)")
                     self.control.clear()
                     self._wait_for_sending()
+                    self.exit_code = EXIT_UPDATE
                     return
                 if time.time() - self.last_hello > HELLO_EVERY:
                     self.hello()
@@ -515,12 +519,16 @@ def main(argv=None) -> int:
             return 2
     from django.conf import settings
 
+    only = OnlyOne(Path(settings.DATA_DIR))
+    if not only.take():
+        print("\n  [OK] The InstAI worker is already running on this PC.")
+        return EXIT_ALREADY
     agent = Agent(Server(cfg["server"], cfg["token"]), Path(settings.DATA_DIR), cfg.get("name", socket.gethostname()))
     try:
         agent.run_forever()
     except KeyboardInterrupt:
         agent.stop.set()
-    return 0
+    return agent.exit_code
 
 
 if __name__ == "__main__":

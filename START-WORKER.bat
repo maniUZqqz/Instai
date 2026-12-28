@@ -38,6 +38,7 @@ if errorlevel 1 goto fail
 :have_venv
 
 rem ---- update from GitHub (main) first; never blocks start-up; exit code 10 = this file was replaced, start again from the top ----
+:update
 if "%INSTAI_NO_UPDATE%"=="1" goto after_update
 ".venv\Scripts\python.exe" scripts\self_update.py --worker & if errorlevel 10 (goto) 2>nul & set "INSTAI_NO_UPDATE=1" & call "%~dp0START-WORKER.bat" & exit /b
 :after_update
@@ -52,9 +53,15 @@ echo.
 echo  [OK] Starting the worker v%IVER%. Keep this window open (close it to stop the worker).
 :loop
 ".venv\Scripts\python.exe" -m instai.remote.agent
+rem exit code 11 = another worker of this folder is already running; 10 = it was asked to close because an update is waiting (the NMarketing node does that)
+if errorlevel 12 goto again
+if errorlevel 11 exit /b 0
+if errorlevel 10 set "INSTAI_NO_UPDATE=" & goto update
+:again
 echo.
 echo  The worker stopped; restarting in 10 seconds ... (close this window to quit)
-timeout /t 10 >nul
+rem a hidden window has no keyboard: "timeout" refuses to wait there, "ping" does the waiting
+timeout /t 10 >nul 2>nul || ping -n 11 127.0.0.1 >nul
 goto loop
 
 :fail
