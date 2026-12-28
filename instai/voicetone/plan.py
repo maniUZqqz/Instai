@@ -89,13 +89,13 @@ def build_plan(tone: dict) -> TonePlan:
 
 
 def level_tones(*, channel: dict | None = None, character: dict | None = None, line_emotion: str = "", shot: dict | None = None,
-                override: dict | None = None) -> tuple[dict, dict]:
-    """لایه‌های لحن را ادغام می‌کند؛ برمی‌گرداند `(لحنِ نهایی, منبعِ هر کلید)`. ترتیب: کانال < شخصیت < خطِ فیلم‌نامه < نما < نمونهٔ دستی.
+                override: dict | None = None, planned: dict | None = None) -> tuple[dict, dict]:
+    """لایه‌های لحن را ادغام می‌کند؛ برمی‌گرداند `(لحنِ نهایی, منبعِ هر کلید)`. ترتیب: کانال < شخصیت < خطِ فیلم‌نامه < برنامهٔ گویندگیِ تأییدشده < نما < نمونهٔ دستی.
 
-    Merge the tone levels and return (final tone, source of each key). Order: channel < character < script line < shot < manual."""
+    Merge the tone levels and return (final tone, source of each key). Order: channel < character < script line < approved narration plan < shot < manual."""
     levels = [("channel", catalog.normalize_tone(channel, partial=True)), ("character", catalog.normalize_tone(character, partial=True)),
               ("line", {"emotion": catalog.canonical(line_emotion)} if catalog.canonical(line_emotion) else {}),
-              ("shot", catalog.normalize_tone(shot, partial=True)), ("manual", catalog.normalize_tone(override, partial=True))]
+              ("plan", catalog.normalize_tone(planned, partial=True)), ("shot", catalog.normalize_tone(shot, partial=True)), ("manual", catalog.normalize_tone(override, partial=True))]
     final = dict(catalog.DEFAULT_TONE)
     sources = {k: "default" for k in final}
     for name, lv in levels:

@@ -459,7 +459,7 @@ def translate_job(ctx):
                           "emotion": b.get("emotion") or ep.script["blocks"][i].get("emotion", "")} for i, b in enumerate(res.data["blocks"])
                          if i < len(ep.script["blocks"])]}
     tr = dict(ep.translations or {})
-    tr[target] = {"script": script, "shots": shots, "at": timezone.now().isoformat(), "provider": meta2.get("provider"), "model": meta2.get("model"), "from": source_lang[:2]}
+    tr[target] = {"script": script, "shots": shots, "source": {x["id"]: x["text"] for x in lines}, "at": timezone.now().isoformat(), "provider": meta2.get("provider"), "model": meta2.get("model"), "from": source_lang[:2]}
     ep.translations = tr
     ep.save(update_fields=["translations", "updated_at"])
     return {"language": target, "blocks": len(script["blocks"]), "shots": len(shots), "meta": meta2}

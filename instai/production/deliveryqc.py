@@ -26,8 +26,8 @@ def settle_wanted(page, mode: str) -> bool:
     return mode == FINAL and bool(page.profile("audio").get("loudness_settle", True))
 
 
-def after_render(ctx, page, mode: str, out_path: Path, shots, timeline: list[dict], tracks: list[dict], work: Path) -> dict:
-    """بعد از رندر: `{"loudness": {...}, "audio_qc": {...}}` کنترلِ کیفیتِ تحویل.
+def after_render(ctx, page, mode: str, out_path: Path, shots, timeline: list[dict], tracks: list[dict], work: Path, *, target: float | None = None) -> dict:
+    """بعد از رندر: `{"loudness": {...}, "audio_qc": {...}}` کنترلِ کیفیتِ تحویل. `target`: بلندیِ هدفِ همین قسمت (نبود ⇐ هدفِ صفحه).
 
     `{"loudness": {...}, "audio_qc": {...}}` for the asset's provenance."""
     out: dict = {}
@@ -36,7 +36,7 @@ def after_render(ctx, page, mode: str, out_path: Path, shots, timeline: list[dic
             ctx.progress(0.95, "loudness")
         except Exception:  # noqa: BLE001
             pass
-        rep = loudness.settle(out_path, target=float(page.profile("audio")["target_lufs"]))
+        rep = loudness.settle(out_path, target=float(target if target is not None else page.profile("audio")["target_lufs"]))
         out["loudness"] = rep or {"skipped": "no_sound"}
         if rep:
             ctx.log(f"loudness {rep['before']} -> {rep['lufs']} LUFS (target {rep['target']}, true peak {rep['tp']} dBTP, {rep['rounds']} round(s))")

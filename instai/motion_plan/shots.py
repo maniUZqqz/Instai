@@ -118,12 +118,9 @@ def target_seconds(shot, ep) -> float:
     """طولِ کلیپ: قاعدهٔ خودِ مونتاژ (روایت طول را تعیین می‌کند).
 
     The clip's length: the assembly's own rule (narration drives the length)."""
-    from instai.production import pipeline
-    from instai.render import assemble as asm
+    from instai.production import pipeline, studio_plans
 
-    nar = pipeline.current(shot, "narration")
-    spec = asm.ShotSpec(key=str(shot.pk), duration=shot.duration_sec, audio="x" if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0)
-    return round(max(1.0, asm.shot_duration(spec)), 2)
+    return round(max(1.0, studio_plans.length(shot, ep, pipeline.current(shot, "narration"))), 2)
 
 
 def series_context(ep, shot=None) -> dict:

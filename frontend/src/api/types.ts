@@ -270,6 +270,7 @@ export interface Shot {
   index: number
   description: string
   image_prompt: string
+  motion?: string
   negative_prompt: string
   technique: string
   camera: { move?: string; intensity?: number }

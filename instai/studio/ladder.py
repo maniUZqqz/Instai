@@ -288,6 +288,8 @@ def _side_effects(series, ep, key: str) -> None:
     """تأییدهای قدیمیِ مخصوصِ مرحله را هم‌گام نگه می‌دارد (بهترین تلاش؛ رکوردِ نردبان معتبر است).
 
     Keep the older, stage-specific approvals in step (best effort: the ladder record is what counts)."""
+    from instai.production import studio_plans
+
     from . import preprod, services
 
     try:
@@ -301,6 +303,10 @@ def _side_effects(series, ep, key: str) -> None:
             services.approve_bible(series, auto=True)
         elif key in ("animatic", "design") and ep is not None:
             preprod.approve_stage(ep, key)
+        elif key in studio_plans.KEYS and ep is not None:
+            studio_plans.forget(ep)
+            if key == "sound_design":
+                studio_plans.apply_sound(ep)             # the cue sheet becomes the mix; the other three are read when the film is assembled
     except DomainError:
         pass
 
@@ -391,7 +397,8 @@ def payload(series, ep=None) -> dict:
             continue
         d = doc(series, ep, st["key"])
         cur = latest(d)
-        out.append({**r, "fa": st["fa"], "en": st["en"], "term_fa": st["term_fa"], "term_en": st["term_en"], "fields": st["fields"],
+        out.append({**r, "fa": st["fa"], "en": st["en"], "term_fa": st["term_fa"], "term_en": st["term_en"],
+                    "effect_fa": st.get("effect_fa", ""), "effect_en": st.get("effect_en", ""), "fields": st["fields"],
                     "data": cur.data if cur else None, "current": version_dict(cur) if cur else None,
                     "versions": [version_dict(v) for v in (d.versions.all()[:30] if d else [])]})
     counts: dict[str, int] = {}

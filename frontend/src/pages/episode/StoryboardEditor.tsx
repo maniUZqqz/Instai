@@ -16,6 +16,7 @@ interface DShot {
   id?: number
   description: string
   image_prompt: string
+  motion: string
   technique: string
   move: string
   intensity: number
@@ -48,6 +49,7 @@ function fromShot(s: Shot): DShot {
     id: s.id,
     description: s.description,
     image_prompt: s.image_prompt,
+    motion: s.motion ?? '',
     technique: s.technique,
     move: s.camera?.move ?? 'zoom_in',
     intensity: s.camera?.intensity ?? 0.5,
@@ -64,13 +66,14 @@ const fromEp = (ep: Episode): DScene[] =>
   ep.scenes.map((sc) => ({ key: `c${sc.id}`, id: sc.id, title: sc.title, summary: sc.summary, location: sc.location, characters: sc.characters, approved: sc.approved, shots: sc.shots.map(fromShot) }))
 
 /** فیلدهای قابلِ ویرایشِ یک نما. */
-const shotFields = (s: DShot) => [s.description, s.image_prompt, s.technique, s.move, s.intensity, s.duration_sec, s.narration, s.speaker, s.sfx, s.transition, s.tone]
+const shotFields = (s: DShot) => [s.description, s.image_prompt, s.motion, s.technique, s.move, s.intensity, s.duration_sec, s.narration, s.speaker, s.sfx, s.transition, s.tone]
 /** ساختارِ صحنه‌ها و نماها. */
 const structure = (d: DScene[]) => JSON.stringify(d.map((sc) => [sc.id ?? 'new', sc.title, sc.summary, sc.location, sc.shots.map((s) => s.id ?? 'new')]))
 /** پیش‌نویس را به بدنهٔ API تبدیل می‌کند. */
 const toPayload = (s: DShot) => ({
   description: s.description.trim(),
   image_prompt: s.image_prompt.trim(),
+  motion: s.motion.trim(),
   technique: s.technique,
   camera: { move: s.move, intensity: s.intensity },
   duration_sec: s.duration_sec,
@@ -130,7 +133,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
   // یک صحنه را با تغییرِ جزئی به‌روز می‌کند.
   const upScene = (si: number, patch: Partial<DScene>) => setD(d.map((sc, i) => (i === si ? { ...sc, ...patch } : sc)))
   // یک نمای خالیِ تازه (با کلیدِ یکتا) می‌سازد.
-  const newShot = (): DShot => ({ key: nk(), description: '', image_prompt: '', technique: (allowed && allowed[0]) || 'still_kenburns', move: 'zoom_in', intensity: 0.5, duration_sec: 4, narration: '', speaker: '', sfx: '', transition: 'cut', tone: {} })
+  const newShot = (): DShot => ({ key: nk(), description: '', image_prompt: '', motion: '', technique: (allowed && allowed[0]) || 'still_kenburns', move: 'zoom_in', intensity: 0.5, duration_sec: 4, narration: '', speaker: '', sfx: '', transition: 'cut', tone: {} })
   // یک عنصرِ فهرست را یک جا بالا یا پایین می‌برد (جهتِ −۱ یا +۱).
   const moveIn = <T,>(arr: T[], i: number, dir: -1 | 1): T[] => {
     const j = i + dir
@@ -334,6 +337,9 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
         </div>
         <AreaField label={t('sbd.description')} compact value={sh.description} onChange={(v) => onChange({ description: v })} disabled={!editable} />
         <AreaField label={t('sbd.image_prompt')} compact value={sh.image_prompt} onChange={(v) => onChange({ image_prompt: v })} disabled={!editable} hint={t('sbd.prompt_hint')} dir="ltr" />
+        {(sh.technique === 'wan_i2v' || sh.technique === 'wan_flf') && (
+          <AreaField label={t('sbd.motion')} compact value={sh.motion} onChange={(v) => onChange({ motion: v })} disabled={!editable} hint={t('sbd.motion_hint')} dir="ltr" />
+        )}
         <div className="grid-3">
           <SelectField label={t('sbd.technique')} value={sh.technique} onChange={(v) => onChange({ technique: v })} options={techOptions} disabled={!editable} />
           <SelectField label={t('sbd.camera')} value={sh.move} onChange={(v) => onChange({ move: v })} options={CAMERA_MOVES.map((m) => ({ value: m, label: tr('cam.' + m, m) }))} disabled={!editable} />

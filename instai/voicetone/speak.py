@@ -14,7 +14,7 @@ from django.conf import settings
 
 from instai.render import prosody
 
-from . import catalog, plan as plan_mod, resolve, spoken
+from . import catalog, plan as plan_mod, pronounce, resolve, spoken
 
 
 def tone_for_text(text: str, emotion: str) -> str:
@@ -39,11 +39,14 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
 
     speak = speak or pipeline._speak
     # numbers, prices, dates, phones and codes go to the engine as words («۰۹۱۲…» was read as a quantity); captions keep the digits
-    written, text = text, spoken.spoken_text(text, lang)
+    # and hard Persian words get their vowel marks from the shared lexicon (voicetone/pronounce.py)
+    written, text = text, pronounce.engine_text(spoken.spoken_text(text, lang), getattr(tts, "id", ""), lang)
     if not tone_ctx or catalog.is_default(tone_ctx["tone"]):
         res = speak(ctx, tts, text, out, voice, lang, seed)
+        heard = getattr(res, "heard", None)
         if text != written and getattr(res, "words", None):
             res = dataclasses.replace(res, words=[])      # the engine's word times spell the numbers out; captions must show the written text
+        res.heard = heard
         res.tone = {"emotion": catalog.NEUTRAL, "applied": {}, "skipped": {}, "native": {}, "reference": None}
         return res
     tone, plan = tone_ctx["tone"], tone_ctx["plan"]
@@ -58,14 +61,14 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
     try:
         raw = work / "raw.wav"
         res = speak(ctx, tts, tone_for_text(text, plan.emotion), raw, v, lang, seed, tone=params or None)
-        device = getattr(res, "device", "local")
+        device, heard = getattr(res, "device", "local"), getattr(res, "heard", None)
         level = plan_mod.bright_level(tts.id, text)
         info = prosody.process(raw, out, post, bright_level=level) if level else prosody.process(raw, out, post)
         retimed = bool({"tempo", "pause_scale"} & set(info["applied"]))       # the audio was stretched: word times the engine reported would be wrong now (captions then estimate from the real length)
         res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds), words=[] if retimed or text != written else res.words)
     finally:
         shutil.rmtree(work, ignore_errors=True)
-    res.device = device
+    res.device, res.heard = device, heard
     res.tone = {"emotion": plan.emotion, "intensity": round(plan.intensity, 2), "sources": tone_ctx.get("sources"), "engine": tts.id, "native": params,
                 "applied": info["applied"], "skipped": info["skipped"], "reference": {"emotion": emo_key, "id": clip["id"], "exact": exact} if clip else None,
                 "plan": plan.as_dict()}

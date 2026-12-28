@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from instai.core.fa_digits import fa_digits
 
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import path
 from django.utils.dateparse import parse_datetime
@@ -132,7 +133,40 @@ def publication_delivery(request, pk):
     return Response(plan)
 
 
+@api_view(["GET", "PUT", "POST"])
+def episode_carousel(request, pk):
+    """پستِ چندعکسیِ یک قسمت: GET وضع و طرح (نساخته = پیشنهاد)، PUT ذخیرهٔ طرح، POST ذخیره (اگر آمده) و ساختنِ برگ‌ها در صف. `{"reset": true}` طرح را از نو پیشنهاد می‌دهد."""
+    from . import carousel
+
+    ep = get_object_or_404(Episode.objects.select_related("series__page"), pk=pk)
+    if request.method == "GET":
+        return Response(carousel.state(ep))
+    if request.data.get("reset"):
+        row = carousel.save_spec(ep, carousel.default_spec(ep))
+    elif request.data.get("spec") is not None:
+        row = carousel.save_spec(ep, request.data["spec"])
+    else:
+        row = carousel.get(ep) or carousel.save_spec(ep, carousel.default_spec(ep))
+    if request.method == "PUT":
+        return Response(carousel.state(ep))
+    return job_response(queue.enqueue("publish.carousel", {"episode_id": ep.pk}, episode=ep, page=ep.series.page_id, title=f"پستِ چندعکسیِ قسمت {fa_digits(ep.number)}",
+                                      idempotency_key=f"carousel:{ep.pk}:{row.updated_at.timestamp()}"))
+
+
+@api_view(["GET"])
+def episode_carousel_zip(request, pk):
+    """GET /api/episodes/<pk>/carousel.zip ⇐ همهٔ برگ‌ها به‌ترتیب، با متنشان."""
+    from . import carousel
+
+    ep = get_object_or_404(Episode, pk=pk)
+    r = HttpResponse(carousel.zip_of(ep), content_type="application/zip")
+    r["Content-Disposition"] = f'attachment; filename="carousel-episode-{ep.number:02d}.zip"'
+    return r
+
+
 urlpatterns = [
+    path("episodes/<int:pk>/carousel", episode_carousel),
+    path("episodes/<int:pk>/carousel.zip", episode_carousel_zip),
     path("pages/<int:pk>/publications", page_publications),
     path("pages/<int:pk>/targets", page_targets),
     path("publications/<int:pk>", publication_detail),

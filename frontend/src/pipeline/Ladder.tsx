@@ -18,7 +18,7 @@ interface Ver { number: number; author: string; note: string; created_at: string
 interface Stage {
   key: string; scope: string; phase: string; source: 'stored' | 'bridge'; gen: string | null; needs: string[]; status: 'empty' | 'draft' | 'approved' | 'stale'
   stale_reasons: { code: string; stage?: string }[]; blocked_by: string[]; version: number; approved_version: number; auto: boolean; needs_human: boolean; ready: boolean
-  fa: string; en: string; term_fa: string; term_en: string; fields: FieldSpec[]; data: Record<string, any> | null; current: Ver | null; versions: Ver[]
+  fa: string; en: string; term_fa: string; term_en: string; effect_fa?: string; effect_en?: string; fields: FieldSpec[]; data: Record<string, any> | null; current: Ver | null; versions: Ver[]
 }
 interface Payload { phases: { key: string; fa: string; en: string }[]; stages: Stage[]; counts: Record<string, number>; blockers: string[]; level: string }
 type Data = Record<string, any>
@@ -173,6 +173,7 @@ function StageCard({ s, base, id, scope, stages, onChanged, setPayload }: { s: S
         </span>
       </div>
       <div className="small muted">{L(s.term_fa, s.term_en)}</div>
+      {s.effect_fa && <div className="small" data-testid={`effect-${s.key}`}>{L(s.effect_fa, s.effect_en || '')}</div>}
       {s.stale_reasons.length > 0 && <Notice tone="warn">{s.stale_reasons.map((r) => r.code === 'changed' ? L('محتوا بعد از تأیید تغییر کرده است.', 'The content changed after it was approved.') :
         L(`مرحلهٔ «${(() => { const b = stages.find((x) => x.key === r.stage); return b ? b.fa : r.stage })()}» بعد از تأیید این مرحله تغییر کرده است.`, `The stage «${(() => { const b = stages.find((x) => x.key === r.stage); return b ? b.en : r.stage })()}» changed after this one was approved.`)).join(' ')}</Notice>}
       <div className="row">

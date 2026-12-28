@@ -8,6 +8,7 @@
 
 - `arbiter.py`: یک کارِ سنگین در لحظه و بیرون‌کشیدنِ مدلِ قبلی.
 - `compute.py`: `run_task`/`fan_out` و انتخابِ دستگاه؛ `executors.py`: توابعِ کارِ GPU.
+- `guard.py` + `vguard_engine.py`: کارِ `video.guard` (نگهبانِ فریم‌ها، روی CPU؛ توانِ `video:guard` فقط وقتی مدل‌ها و پایتونش هست).
 - `capabilities.py`: توان‌های این رایانه؛ `coexist.py`، `ollama_tune.py`: همزیستی و تنظیمِ Ollama.
 
 ## اگر خواستید عوض کنید

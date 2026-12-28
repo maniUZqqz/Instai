@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from django.conf import settings
+from django.db.models import Q
 
 from instai.assets import storage as asset_storage
 from instai.assets.models import Asset
@@ -30,7 +31,7 @@ from instai.jobs.models import Job
 from instai.pages import formats
 from instai.providers.base import ProviderError
 from instai.render import assemble as asm
-from instai.render import ffmpeg
+from instai.render import enhance, ffmpeg
 from instai.render.placeholders import make_placeholder
 from instai.story import costs, services, states
 from instai.story.models import Episode, Shot
@@ -39,7 +40,7 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, hero
+from . import deliveryqc, depth_shots, hero, second_language, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
@@ -64,9 +65,15 @@ def render_options(ep: Episode, mode: str) -> asm.RenderOptions:
     page = page_of(ep)
     prod, vis, aud = page.profile("production"), page.profile("visual"), page.profile("audio")
     opts = asm.RenderOptions.for_mode(mode, final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"],
-                                      subtitle_style=vis["subtitle"], target_lufs=float(aud["target_lufs"]))
+                                      subtitle_style=vis["subtitle"], target_lufs=target_lufs(ep))
     ep_captions.apply_to_options(opts, ep)
     return opts
+
+
+def target_lufs(ep: Episode) -> float:
+    """بلندیِ هدفِ قسمت: عددی که مالک در طراحیِ صدا نوشته و تأیید کرده، وگرنه تنظیمِ صفحه."""
+    own = studio_plans.loudness(ep)
+    return own if own is not None else float(page_of(ep).profile("audio")["target_lufs"])
 
 
 def look(ep: Episode) -> dict:
@@ -110,6 +117,25 @@ def style_steps(ep: Episode, default: int = 24) -> int:
     return max(12, min(40, n))
 
 
+#: سبک ⇐ گردشِ کارِ مدلِ مخصوصش. خالی است، عمداً: ۱۴۰۵/۱۰/۰۷ «sdxl_anime» (Animagine XL 4.0) کنارِ FLUX سنجیده شد و بدتر بود؛ برای «چای و خرما» یک دختر کشید
+#: و پوششِ خواسته‌شده را رعایت نکرد. مدلِ تازه فقط بعد از دیدنِ خروجیِ کنارِ هم این‌جا بیاید. همتای NM: ``style_models.AUTOMATIC``
+STYLE_WORKFLOWS: dict[str, str] = {}
+
+
+def style_workflow(ep: Episode) -> str:
+    """گردشِ کارِ مدلِ مخصوصِ سبکِ این قسمت، اگر سبک مدلی می‌خواهد و همین حالا رایانه‌ای آن را دارد؛ وگرنه "" (مدلِ عمومی).
+
+    تا ۰٫۳۷ «مدلِ سبک» فقط در کتابخانه نوشته می‌شد و همهٔ کی‌فریم‌ها با FLUX بودند (ایدهٔ ۴ِ فهرستِ جامانده). اگر مالک در تنظیمات مدلِ دیگری
+    برگزیده باشد همان می‌ماند. در `keyframe_hash` نیست: خاموش بودنِ رایانه نباید کی‌فریم‌های آماده را کهنه کند. همتای NM: ``services/comfyui/style_models.py``."""
+    from instai.core import settings_store as store
+    from instai.gpu import compute
+
+    wid = STYLE_WORKFLOWS.get(str((look(ep).get("gen") or {}).get("model") or ""), "")
+    if not wid or store.effective("image_workflow") != store.DEFAULTS["image_workflow"][1]:
+        return ""
+    return wid if compute.workflow_available(wid) else ""
+
+
 def image_engine() -> str:
     """موتورِ تصویر (تنظیم `image_engine`؛ پیش‌فرض auto)."""
     return str(settings_store.effective("image_engine") or "auto")
@@ -120,7 +146,7 @@ def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
     w, h = KF_SIZE[mode]
     return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, style_prompt(ep), style_negative(ep), image_engine(),
               settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if shot.technique == "puppet_2d" else "",
-              _reference_key(shot, ep))
+              _reference_key(shot, ep), *([depth_shots.picture(shot)] if shot.technique in depth_shots.TALK_TECHNIQUES else []))
 
 
 def _reference_key(shot: Shot, ep: Episode) -> str:
@@ -157,9 +183,10 @@ def narration_hash(shot: Shot, ep: Episode) -> str:
     t = tone_resolve.for_shot(shot, ep, legacy_speed=False)
     _, clip, _ = tone_resolve.pick_clip(t["plan"].chain, t["clips"])
     part = tone_plan.hash_part(t["tone"], f"{clip['id']}" if clip else "")
+    said = studio_plans.spoken(shot, ep)                 # the narration itself unless an approved narration plan says a word differently
     if part:
-        return _h("tts", shot.narration, voice, ep.series.page.language, part)
-    return _h("tts", shot.narration, voice, ep.series.page.language)
+        return _h("tts", said, voice, ep.series.page.language, part)
+    return _h("tts", said, voice, ep.series.page.language)
 
 
 def voice_for(shot: Shot, ep: Episode) -> dict:
@@ -187,6 +214,12 @@ def asset_ok(a: Asset | None, want_hash: str | None = None) -> bool:
     return a.approved or want_hash is None or a.input_hash == want_hash
 
 
+def _keyframe_path(shot: Shot, ep: Episode, mode: str) -> Path | None:
+    """مسیرِ کی‌فریمِ معتبرِ یک نما یا None."""
+    kf = current(shot, "keyframe")
+    return Path(asset_storage.storage.path_for(kf.path)) if asset_ok(kf, keyframe_hash(shot, ep, mode)) else None
+
+
 def missing_keyframes(ep: Episode, mode: str) -> list[Shot]:
     """نماهایی که کیفریمِ معتبر ندارند (نمای موشن‌گرافیک کیفریم نمی‌خواهد)."""
     # a motion-graphics shot is DRAWN by Remotion from its narration (instai/motion_plan): it has no keyframe to make
@@ -199,8 +232,9 @@ def missing_narration(ep: Episode) -> list[Shot]:
 
 
 def wan_shots(ep: Episode) -> list[Shot]:
-    """نماهایی که فنِ ویدئوییِ «قهرمان» (Wan) دارند."""
-    return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES]
+    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، «عمق» و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
+    return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES + depth_shots.DEPTH_TECHNIQUES
+            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip())]
 
 
 def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
@@ -216,10 +250,16 @@ def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
 
 def clip_hash(shot: Shot, kf: Asset, ep: Episode | None = None) -> str:
     """هشِ ورودی‌های کلیپِ ویدئوییِ یک نما (کیفریم، پرامپت، مدت، مدلِ انیمه، فریمِ پایان)."""
+    if shot.technique in depth_shots.CLIP_TECHNIQUES:
+        nar = current(shot, "narration")
+        said = nar.sha256 if (nar and shot.technique in depth_shots.TALK_TECHNIQUES) else ""
+        return _h(shot.technique, kf.sha256, round(studio_plans.length(shot, ep, nar), 2) if ep is not None else shot.duration_sec, said,
+                  shot.camera if shot.technique in depth_shots.DEPTH_TECHNIQUES else shot.seed)
     end = next_keyframe(shot, ep) if (ep is not None and shot.technique == "wan_flf") else None
     model = hero.anime_model(ep.series.page) if ep is not None else ""
     motion = style_video(ep) if ep is not None else ("", "")
-    return _h("wan", kf.sha256, shot.image_prompt, shot.description, shot.duration_sec, shot.seed, shot.technique, end.sha256 if end else "", model, motion)
+    return _h("wan", kf.sha256, shot.image_prompt, shot.description, shot.duration_sec, shot.seed, shot.technique, end.sha256 if end else "", model, motion,
+              *([shot.motion] if shot.motion else []))          # added only when set, so the clips made before this field stay current
 
 
 def missing_clips(ep: Episode) -> list[Shot]:
@@ -269,6 +309,7 @@ def advance(ep: Episode, mode: str) -> list[Job]:
 
     Enqueue what is missing or move the state forward. Returns the jobs enqueued/awaited."""
     ep.refresh_from_db()
+    studio_plans.forget(ep)
     jobs: list[Job] = []
     if ep.state == states.ASSET_GENERATION:
         kf, tts = missing_keyframes(ep, mode), missing_narration(ep)
@@ -278,9 +319,11 @@ def advance(ep: Episode, mode: str) -> list[Job]:
                                       f"تصاویر کلیدی ({len(kf)} شات)", sec))
         if tts:
             jobs.append(_enqueue_step(ep, "prod.tts", mode, _h([(s.pk, narration_hash(s, ep)) for s in tts]), f"گفتار ({len(tts)} شات)"))
+        jobs += _planned_sound(ep, mode)
         if jobs:
             return jobs
-        pending = Job.objects.filter(episode=ep, kind__in=("prod.keyframes", "prod.tts", "remotion.render"), status__in=(Job.QUEUED, Job.RUNNING))
+        pending = Job.objects.filter(episode=ep, status__in=(Job.QUEUED, Job.RUNNING)).filter(
+            Q(kind__in=("prod.keyframes", "prod.tts", "remotion.render")) | Q(kind="audio.generate", payload__mode=mode))
         if pending.exists():
             return list(pending)
         from instai.motion_plan import shots as motion
@@ -291,8 +334,9 @@ def advance(ep: Episode, mode: str) -> list[Job]:
         try:
             if mode == FINAL and wan_shots(ep) and missing_clips(ep):
                 services.transition(ep, states.ANIMATION, reason="video shots", actor="system")
-                return [_enqueue_step(ep, "prod.clips", mode, _h([s.pk for s in missing_clips(ep)]), "ویدئوی شات‌ها (Wan)",
-                                      len(missing_clips(ep)) * costs.table()[0]["video_5s"])]
+                todo = missing_clips(ep)
+                return [_enqueue_step(ep, "prod.clips", mode, _h([s.pk for s in todo]), "ویدئوی شات‌ها",
+                                      sum(costs.table()[0]["video_5s"] for s in todo if s.technique not in depth_shots.DEPTH_TECHNIQUES))]
             services.transition(ep, states.ASSEMBLY, reason="assets ready", actor="system")
         except DomainError:
             return []  # another worker moved it first
@@ -311,9 +355,27 @@ def advance(ep: Episode, mode: str) -> list[Job]:
     return []
 
 
+def _planned_sound(ep: Episode, mode: str) -> list[Job]:
+    """ردیف‌های صدایی که از طراحیِ صدای تأییدشده آمده و هنوز ساخته نشده‌اند یک بار، همراهِ ساختِ نسخهٔ نهایی، در صف می‌روند.
+    ردیفی که ساخته نشد فیلم را نگه نمی‌دارد: فیلم بی آن مونتاژ می‌شود و گزارش می‌گوید (`jobs/handlers/phase3.audio_generate`).
+
+    The mix tracks of an approved sound design that have no audio yet: one job per set, only for the final cut. A track that fails never holds the episode."""
+    from .models import MixTrack
+
+    if mode != FINAL:
+        return []
+    rows = list(ep.mix_tracks.filter(origin__in=MixTrack.PLANNED_TIME, status="planned").values_list("pk", "prompt"))
+    if not rows:
+        return []
+    job = queue.enqueue("audio.generate", {"track_ids": [pk for pk, _ in rows], "mode": mode}, episode=ep, page=page_of(ep), idempotency_key=f"ep{ep.pk}:planned-sound:{_h(rows)}",
+                        title=f"صداهای طراحی‌شده ({len(rows)} ردیف)")
+    return [queue.requeue(job, reset_attempts=True) if job.status == Job.SUCCEEDED else job]
+
+
 def timeline_hash(ep: Episode, mode: str) -> str:
     """هشِ کلِ خطِ زمانیِ قسمت (نماها، زیرنویس، بلندی، میکس) برای تصمیمِ «مونتاژ دوباره»."""
     parts = []
+    studio_plans.forget(ep)
     for s in services.all_shots(ep):
         kf, nar, clip = current(s, "keyframe"), current(s, "narration"), current(s, "shot_clip")
         parts.append([s.pk, kf.sha256 if kf else "", nar.sha256 if nar else "", clip.sha256 if clip else "", s.camera, s.duration_sec,
@@ -324,7 +386,16 @@ def timeline_hash(ep: Episode, mode: str) -> str:
     extra = [] if aud.get("loudness_settle", True) else ["no-settle"]       # only a NON-default switch enters the hash: renders made before 0.16 stay current
     if not captions_default(ep):
         extra.append(ep_captions.hash_part(ep))                              # a page that never picked a caption style keeps the hashes (and the renders) it had
-    return _h(mode, parts, page_of(ep).profile("visual")["subtitle"], aud["target_lufs"], mixing.mix_hash_parts(ep), *extra)
+    return _h(mode, parts, page_of(ep).profile("visual")["subtitle"], aud["target_lufs"], mixing.mix_hash_parts(ep), *extra, *studio_plans.hash_part(ep))
+
+
+def film_hash(ep: Episode, mode: str, lang: str = "") -> str:
+    """هشِ ورودی‌های فیلم؛ برای زبانِ دوم گفتارهای همان زبان هم در آن است."""
+    base = timeline_hash(ep, mode)
+    if not lang:
+        return base
+    said = [current(s, f"narration_{lang}") for s in services.all_shots(ep)]
+    return _h(base, lang, [a.sha256 if a else "" for a in said], [second_language.text_of(s, ep, lang) for s in services.all_shots(ep)])
 
 
 def captions_default(ep: Episode) -> bool:
@@ -370,6 +441,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         shots = [s for s in shots if s not in stick]
         if not shots:
             return {"generated": len(stick), "stick": len(stick)}
+    own_model = style_workflow(ep) if engine != "placeholder" else ""
     if engine != "placeholder":
         from instai.gpu import compute
         from instai.providers.comfy.workflows import get_workflow
@@ -382,20 +454,27 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         hsh = keyframe_hash(shot, ep, mode)
         rel = f"episodes/{ep.pk}/keyframes/shot{shot.pk}-{hsh[:8]}.png"
         tmp = Path(tempfile.mkdtemp(prefix="kf-", dir=settings.MEDIA_ROOT)) / "kf.png"
-        if engine == "placeholder":
+        known = None
+        if shot.technique in depth_shots.TALK_TECHNIQUES and engine != "placeholder":
+            known = depth_shots.same_presenter(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode), tmp)
+        if known is not None:
+            prov = {"provider": "reuse", "engine": "same presenter", "prompt": depth_shots.picture(shot), "seed": shot.seed, "job_id": ctx.job.pk,
+                    "note": "the presenter of an earlier shot, a little closer"}
+        elif engine == "placeholder":
             make_placeholder(tmp, w, h, f"shot {shot.scene.index}.{shot.index}", seed=f"{ep.pk}-{shot.pk}")
             prov = {"provider": "placeholder", "engine": "placeholder", "prompt": shot.image_prompt, "seed": shot.seed, "job_id": ctx.job.pk,
                     "note": "demo mode: generated placeholder, not an AI image"}
         else:
             plate = shot.technique == "puppet_2d"      # the puppet is drawn on top: the keyframe is only the background
-            prompt = ", ".join(x for x in (shot.image_prompt, style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
+            talk = shot.technique in depth_shots.TALK_TECHNIQUES      # مجری: کادرِ نزدیکِ رو به دوربین، نه حالتِ بدنِ نوشته‌شده
+            prompt = ", ".join(x for x in (depth_shots.picture(shot) if talk else shot.image_prompt, "" if shot.technique == "three_d" else style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
             neg = ", ".join(x for x in (shot.negative_prompt, style_negative(ep), PLATE_NEGATIVE if plate else "") if x)
             left: list[str] = []
             for n in range(2 if modest_check.risky(prompt) else 1):          # بارِ دوم فقط اگر مدلِ بینا آدمِ بی‌لباس دید / the second try only for a refused picture
                 base = {"prompt": modest_check.stricter(prompt) if n else modest_people(prompt), "negative_prompt": modest_negative(neg), "width": w, "height": h,
                         "seed": shot.seed + n, "steps": 12 if mode == PREVIEW else style_steps(ep)}
                 use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {})
-                use_wid = use_wid or wid
+                use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه
                 spec = get_workflow(use_wid)
                 res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
                 pic = tmp.with_name(f"try{n}.png")
@@ -478,21 +557,31 @@ def step_tts(ctx, ep: Episode, mode: str) -> dict:
             raise ProviderError("The cloned voice of this character has no recorded consent; it will not be used.", retryable=False, code="consent_missing")
         tts = get_tts(voice["engine"] if voice["engine"] != "auto" else None)
         hsh = narration_hash(shot, ep)
-        tmp = Path(tempfile.mkdtemp(prefix="tts-", dir=settings.MEDIA_ROOT)) / "n.wav"
         from instai.voicetone import resolve as tone_resolve
-        from instai.voicetone import speak as tone_speak
 
-        res = tone_speak.speak_line(ctx, tts, shot.narration, tmp, voice, lang, shot.seed, tone_resolve.for_shot(shot, ep))
-        rel = f"episodes/{ep.pk}/audio/shot{shot.pk}-{hsh[:8]}.wav"
-        asset_storage.register(tmp, rel, kind="audio", role="narration", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh,
-                               provenance={"engine": res.engine, "voice": res.voice, "provider": res.engine, "job_id": ctx.job.pk, "language": lang,
-                                           "speaker": shot.speaker, "render_seconds": round(res.render_seconds, 2), "text": shot.narration[:200],
-                                           "licence": res.licence, "device": getattr(res, "device", "local"),
-                                           **({"tone": res.tone} if (getattr(res, "tone", None) or {}).get("applied") or (getattr(res, "tone", None) or {}).get("reference") else {}),
-                                           **({"words": res.words} if getattr(res, "words", None) else {})})
-        _cleanup(tmp.parent)
+        narrate(ctx, ep, shot, text=studio_plans.spoken(shot, ep), voice=voice, lang=lang, tts=tts, tone=tone_resolve.for_shot(shot, ep), digest=hsh, number=i + 1)
         done += 1
     return {"generated": done}
+
+
+def narrate(ctx, ep: Episode, shot: Shot, *, text: str, voice: dict, lang: str, tts, tone: dict, digest: str, role: str = "narration", number: int = 0) -> Asset:
+    """یک جمله را می‌گوید و دارایی‌اش را ثبت می‌کند (`role` برای زبانِ دوم `narration_en` است). واژه‌ای که گوشِ برنامه غلط شنیده در گزارشِ کار می‌آید."""
+    from instai.voicetone import speak as tone_speak
+
+    tmp = Path(tempfile.mkdtemp(prefix="tts-", dir=settings.MEDIA_ROOT)) / "n.wav"
+    res = tone_speak.speak_line(ctx, tts, text, tmp, voice, lang, shot.seed, tone)
+    rel = f"episodes/{ep.pk}/audio/shot{shot.pk}-{digest[:8]}.wav"
+    asset = asset_storage.register(tmp, rel, kind="audio", role=role, page=page_of(ep), episode=ep, shot=shot, input_hash=digest,
+                                   provenance={"engine": res.engine, "voice": res.voice, "provider": res.engine, "job_id": ctx.job.pk, "language": lang,
+                                               "speaker": shot.speaker, "render_seconds": round(res.render_seconds, 2), "text": (shot.narration if role == "narration" else text)[:200],
+                                               "licence": res.licence, "device": getattr(res, "device", "local"),
+                                               **({"tone": res.tone} if (getattr(res, "tone", None) or {}).get("applied") or (getattr(res, "tone", None) or {}).get("reference") else {}),
+                                               **({"heard": res.heard} if getattr(res, "heard", None) else {}),
+                                               **({"words": res.words} if getattr(res, "words", None) else {})})
+    if (getattr(res, "heard", None) or {}).get("wrong"):
+        ctx.log_t("narration_misheard", "warning", shot=number or shot.index, words="، ".join(res.heard["wrong"][:5]))
+    _cleanup(tmp.parent)
+    return asset
 
 
 def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: dict | None = None):
@@ -507,10 +596,14 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: d
     if tts.resource == "gpu" and tts.id == "moss":
         from instai.gpu import compute
         from instai.providers.tts import TTSResult
+        from instai.voicetone import ear
 
         payload = {"engine": "moss", "text": text, "voice": kw["voice"] or "", "language": lang, "seed": seed}
         if kw.get("tone"):
             payload["tone"] = kw["tone"]            # a node with older code ignores the key; the post-processing here does not depend on it
+        check = ear.check_for(text, lang)
+        if check:
+            payload["check"] = check                # speak, listen, speak again when a word is wrong; a node with older code ignores the key
         files = {}
         if kw["reference"]:
             files["ref.wav"] = Path(kw["reference"])
@@ -527,6 +620,7 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: d
         r = TTSResult(out, float(res.result.get("seconds") or 0.0), "moss", str(res.result.get("voice") or ""), int(res.result.get("sample_rate") or 24000),
                       float(res.result.get("render_seconds") or res.seconds))
         r.device = res.device
+        r.heard = ear.heard_of(res.result)
         return r
     if tts.resource == "gpu":
         from instai.gpu.arbiter import ARBITER
@@ -550,10 +644,23 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
     if not shots:
         return {"generated": 0}
     wid, _ = hero.i2v_workflow(page_of(ep))
-    if not compute.workflow_available(wid):
-        reason = f"no PC can run the video workflow {wid} (ComfyUI down or model files missing)"
+    wan_ok, reasons = compute.workflow_available(wid), []
+    still = [s for s in shots if s.technique in depth_shots.DEPTH_TECHNIQUES]
+    talk = [s for s in shots if s.technique in depth_shots.TALK_TECHNIQUES]
+    if still and not depth_shots.available("parallax_25d"):
+        reasons.append("no PC has the depth camera (depth model not installed)")
+        shots = [s for s in shots if s not in still]
+    if talk and wan_ok and not depth_shots.available("talking_video"):
+        reasons.append("no PC has lip-sync (LatentSync not installed)")
+        shots = [s for s in shots if s not in talk]
+    if not wan_ok and any(s not in still for s in shots):
+        reasons.append(f"no PC can run the video workflow {wid} (ComfyUI down or model files missing)")
+        shots = [s for s in shots if s in still]
+    skipped = len(missing_clips(ep)) - len(shots) if reasons else 0
+    for reason in reasons:
         ctx.log_t("clips_skipped", "warning", reason=reason)
-        return {"generated": 0, "skipped": len(shots), "reason": reason}
+    if not shots:
+        return {"generated": 0, "skipped": skipped, "reason": "; ".join(reasons)}
     counter = {"n": 0}
 
     def one(shot: Shot) -> int:
@@ -563,16 +670,26 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         rec = ShotRender.objects.create(shot=shot, technique=shot.technique, status="running", params={"workflow": wid, "duration": shot.duration_sec})
         try:
             v_pos, v_neg = style_video(ep)
-            r = hero.make_clip(ctx, shot, ep, kf, next_keyframe(shot, ep) if shot.technique == "wan_flf" else None,
-                               prompt=modest_people(", ".join(x for x in (shot.image_prompt or shot.description, v_pos) if x)),
-                               seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=modest_negative(v_neg))
+            nar = current(shot, "narration")
+            if shot.technique in depth_shots.DEPTH_TECHNIQUES:
+                r = depth_shots.depth_clip(ctx, shot, kf, studio_plans.length(shot, ep, nar))
+            elif shot.technique in depth_shots.TALK_TECHNIQUES:
+                r = depth_shots.talking_clip(ctx, shot, ep, kf, nar, studio_plans.length(shot, ep, nar), prompt=modest_people(depth_shots.TALKING),
+                                             seed=shot.seed or 1, negative_extra=modest_negative(v_neg))
+            else:
+                r = hero.make_clip(ctx, shot, ep, kf, next_keyframe(shot, ep) if shot.technique == "wan_flf" else None,
+                                   prompt=modest_people(hero.video_prompt(shot, v_pos)),
+                                   seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=modest_negative(v_neg))
         except BaseException as e:
             ShotRender.objects.filter(pk=rec.pk).update(status="failed", error=str(e)[:500])
+            if shot.technique in depth_shots.CLIP_TECHNIQUES and isinstance(e, ProviderError) and not e.retryable:
+                ctx.log_t("clips_skipped", "warning", reason=str(e)[:200])      # این نما عکسِ ثابت می‌ماند؛ بقیهٔ فیلم ساخته می‌شود
+                return 0
             raise
         chash = clip_hash(shot, kf, ep)
         rel = f"episodes/{ep.pk}/clips/shot{shot.pk}-{chash[:8]}.mp4"
         asset = asset_storage.register(r["path"], rel, kind="video", role="shot_clip", page=page_of(ep), episode=ep, shot=shot, input_hash=chash,
-                                       provenance={"workflow": r["workflow"], "provider": "comfyui", "job_id": ctx.job.pk, "device": r["device"], "segments": r["segments"],
+                                       provenance={"workflow": r["workflow"], "provider": "depth" if r["workflow"] == "depth_camera" else "comfyui", "job_id": ctx.job.pk, "device": r["device"], "segments": r["segments"],
                                                    "colour_match": r["colour"], "consistency": r["qc"], "first_last_frame": r["flf"], "notes": r["notes"]})
         _cleanup(r["path"].parent)
         ShotRender.objects.filter(pk=rec.pk).update(status="done", asset=asset, device=r["device"], seconds=r["seconds"], qc=r["qc"],
@@ -580,8 +697,18 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         counter["n"] += 1
         ctx.progress(counter["n"] / len(shots), f"video {counter['n']}/{len(shots)}")
         return 1
-    done = sum(compute.fan_out(ctx, shots, one, kind="comfy.graph", payload={"workflow": wid}))
-    return {"generated": done}
+    done = 0
+    for group, kind, payload in (([s for s in shots if s in still], "image.move", {}), ([s for s in shots if s not in still], "comfy.graph", {"workflow": wid})):
+        done += sum(compute.fan_out(ctx, group, one, kind=kind, payload=payload)) if group else 0
+    return {"generated": done, **({"skipped": skipped, "reason": "; ".join(reasons)} if reasons else {})}
+
+
+def smooth_motion(ep: Episode) -> bool:
+    """آیا سبکِ این قسمت فریمِ میانی می‌پذیرد؟ سبک‌های کم‌فریم (استاپ‌موشن، انیمهٔ ۱۲ فریمی) نه: نرم شدن حالشان را می‌برد.
+
+    May generated clips get in-between frames? Not in styles that are animated on purpose with few frames."""
+    style = style_library.get_style(style_library.look_of(page_of(ep), ep.series).get("style_key") or "") or {}
+    return float(style.get("fps_feel") or 24) >= 20
 
 
 def shot_specs(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[str]]:
@@ -592,17 +719,19 @@ def shot_specs(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[str]]:
     return specs, notes
 
 
-def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[str], list[dict]]:
-    """`ShotSpec`ها، یادداشت‌ها و فهرستِ ساختاریِ شات‌هایی که به تصویرِ ثابت با دوربین تنزل می‌کنند.
+def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.ShotSpec], list[str], list[dict]]:
+    """`ShotSpec`ها، یادداشت‌ها و فهرستِ ساختاریِ شات‌هایی که به تصویرِ ثابت با دوربین تنزل می‌کنند. `lang`: فیلمِ زبانِ دوم (گفتار و زیرنویسِ `second_language`).
 
     ShotSpecs from current assets, notes, and the STRUCTURED list of shots that fall back to a still with a camera move
     (`production.fallbacks`): the job log, the video's provenance and the quality check all read that list."""
     from . import fallbacks as fb_mod
 
     specs, notes, fallbacks = [], [], []
+    studio_plans.forget(ep)
     shots = services.all_shots(ep)
+    smooth = smooth_motion(ep)
     for i, s in enumerate(shots):
-        kf, nar, clip = current(s, "keyframe"), current(s, "narration"), current(s, "shot_clip")
+        kf, nar, clip = current(s, "keyframe"), current(s, second_language.role("narration", lang)), current(s, "shot_clip")
         if s.technique == "motion_graphics":
             from instai.motion_plan import shots as motion
 
@@ -613,29 +742,33 @@ def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[st
             from . import puppet as puppet_mod
 
             puppet_scene, pnotes = puppet_mod.build_scene(
-                s, ep, narration=nar, keyframe=kf, duration=asm.shot_duration(asm.ShotSpec(key=str(s.pk), duration=s.duration_sec,
-                                                                                            audio="x" if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0)),
-                language=page_of(ep).language, demo_mode=image_engine() == "placeholder")
+                s, ep, narration=nar, keyframe=kf, duration=studio_plans.length(s, ep, nar),
+                language=lang or page_of(ep).language, demo_mode=image_engine() == "placeholder")
             notes += pnotes
         fb = fb_mod.shot_fallback(s, ep, mode, have_clip=bool(clip))
         if fb:
             fallbacks.append(fb)
             notes.append(fb["en"])
         last = i == len(shots) - 1
+        seconds = studio_plans.seconds(s, ep)
+        if mode == FINAL and clip and s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
+            notes.append(f"shot {i + 1}: the edit plan asks for {seconds:.1f} s but its video clip is {clip.duration_sec:.1f} s long; it was not stretched into a still")
+            seconds = max(float(s.duration_sec), round(clip.duration_sec + 0.3, 2))
         specs.append(asm.ShotSpec(
-            key=str(s.pk), duration=s.duration_sec, image=str(asset_storage.storage.path_for(kf.path)) if kf else None,
+            key=str(s.pk), duration=seconds, pause=studio_plans.pause(s, ep), grade=studio_plans.grade(s, ep), image=str(asset_storage.storage.path_for(kf.path)) if kf else None,
             video=str(asset_storage.storage.path_for(clip.path)) if (clip and (mode == FINAL or s.technique == "motion_graphics")) else None, layers=layers, camera=s.camera or {},
-            technique=s.technique, transition="cut" if last else (s.transition or "cut"),
-            audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
-            subtitle=s.narration, puppet=puppet_scene, words=(nar.provenance or {}).get("words") if nar else None))
+            technique=s.technique, transition="cut" if last else studio_plans.transition(s, ep),
+            smooth=smooth, audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
+            subtitle=second_language.text_of(s, ep, lang) if lang else s.narration, puppet=puppet_scene, words=(nar.provenance or {}).get("words") if nar else None))
     return specs, notes, fallbacks
 
 
-def step_assemble(ctx, ep: Episode, mode: str) -> dict:
+def step_assemble(ctx, ep: Episode, mode: str, lang: str = "") -> dict:
     """گامِ «مونتاژ»: همهٔ نماها (حرکتِ دوربین، عروسک، موشن‌گرافیک، ویدئو) + روایت + موسیقی + زیرنویس را به یک ویدئو تبدیل و دارایی را ثبت می‌کند؛
-    قسمتِ بی‌نما ⇐ not_ready.
+    قسمتِ بی‌نما ⇐ not_ready. `lang`: فیلمِ زبانِ دوم؛ دارایی‌هایش نقشِ جدا دارند و کاورِ قسمت دست نمی‌خورد.
     """
-    specs, notes, fallbacks = shot_specs_full(ep, mode)
+    specs, notes, fallbacks = shot_specs_full(ep, mode, lang)
+    named = lambda base: second_language.role(base, lang)  # noqa: E731
     if not specs:
         raise DomainError("not_ready", "قسمت هیچ شاتی ندارد.")
     shown = {f["en"] for f in fallbacks}
@@ -644,9 +777,13 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
     for n in notes:
         if n not in shown:
             ctx.log_note(n, "warning")
+    for fa, en, level in studio_plans.report(ep):
+        ctx.log_bi(fa, en, level)
     if any(s.image is None and s.video is None and not s.puppet for s in specs):
         raise ProviderError("some shots have no image yet; run the production step again", retryable=False, code="not_ready")
     opts = render_options(ep, mode)
+    if lang:
+        opts.language = lang
     from . import mixing
 
     opts.tracks = mixing.resolve(ep, specs, asm.plan_timeline(specs))
@@ -663,8 +800,9 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
             from . import puppet as puppet_mod
 
             chash = _h("clip", spec.image and Path(spec.image).name, spec.video and Path(spec.video).name, spec.camera, round(dur, 3),
-                       opts.width, opts.height, opts.fps, mode, puppet_mod.spec_hash_parts(spec.puppet))
-            cached = Asset.objects.filter(shot=shot, role="render_clip", is_current=True, input_hash=chash).first()
+                       opts.width, opts.height, opts.fps, mode, puppet_mod.spec_hash_parts(spec.puppet),
+                       *([enhance.VERSION, spec.smooth] if mode == FINAL and spec.video else []))      # only clips the finishing pass can touch are made again
+            cached = Asset.objects.filter(shot=shot, role__in=("render_clip", named("clip")), is_current=True, input_hash=chash).first()
             if cached and asset_storage.storage.exists(cached.path):
                 clips.append(asset_storage.storage.path_for(cached.path))
                 continue
@@ -677,33 +815,36 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
                 ShotRender.objects.create(shot=shot, technique="puppet_2d", status="done", device="local", seconds=round(time.time() - t_clip, 2),
                                           params={"mode": mode, "lipsync": spec.puppet.get("lipsync"), "rig": spec.puppet.get("rig"), "duration": round(dur, 2)})
             rel = f"episodes/{ep.pk}/clips/render-shot{shot.pk}-{chash[:8]}.mp4"
-            a = asset_storage.register(out, rel, kind="video", role="render_clip", page=page_of(ep), episode=ep, shot=shot, input_hash=chash,
+            a = asset_storage.register(out, rel, kind="video", role=named("clip") if lang else "render_clip", page=page_of(ep), episode=ep, shot=shot, input_hash=chash,
                                        provenance={"mode": mode, "technique": spec.technique, "camera": spec.camera, "job_id": ctx.job.pk})
             clips.append(asset_storage.storage.path_for(a.path))
         ctx.progress(0.6, "joining, mixing, subtitles")
         out = work / "episode.mp4"
         info = asm.assemble(specs, clips, opts, out, work / "work", ctx=ctx, on_progress=lambda f: ctx.progress(0.6 + 0.35 * f, "encoding"))
-        delivery_audio = deliveryqc.after_render(ctx, page_of(ep), mode, out, specs, info["timeline"], opts.tracks, work)   # loudness settled to the target + the sound check (never fails a render)
+        delivery_audio = deliveryqc.after_render(ctx, page_of(ep), mode, out, specs, info["timeline"], opts.tracks, work, target=opts.target_lufs)   # loudness settled to the target + the sound check (never fails a render)
         stamp = _h(ctx.job.pk, mode)[:6]
-        rel = f"episodes/{ep.pk}/renders/{mode}-{stamp}.mp4"
-        thash = timeline_hash(ep, mode)
-        video = asset_storage.register(out, rel, kind="video", role=mode, page=page_of(ep), episode=ep, input_hash=thash, loudness=True,
-                                       provenance={"mode": mode, "width": opts.width, "height": opts.height, "fps": opts.fps, "job_id": ctx.job.pk,
+        name = f"{mode}-{lang}-{stamp}" if lang else f"{mode}-{stamp}"
+        rel = f"episodes/{ep.pk}/renders/{name}.mp4"
+        thash = film_hash(ep, mode, lang)
+        video = asset_storage.register(out, rel, kind="video", role=named(mode), page=page_of(ep), episode=ep, input_hash=thash, loudness=True,
+                                       provenance={"mode": mode, **({"language": lang} if lang else {}), "width": opts.width, "height": opts.height, "fps": opts.fps, "job_id": ctx.job.pk,
                                                    "shots": len(specs), "techniques": sorted({s.technique for s in specs}), "notes": notes,
                                                    "fallbacks": fallbacks,
                                                    "subtitle_cues": info["cues"], "captions": info.get("captions") or {}, "workflow": "ffmpeg-assembly@1",
-                                                   "expected_duration": info["duration"], "target_lufs": float(opts.target_lufs), **delivery_audio})
-        cover_tmp = work / "cover.png"
-        asm.extract_cover(asset_storage.storage.path_for(video.path), cover_tmp, at=min(1.0, info["duration"] / 2))
-        asset_storage.register(cover_tmp, f"episodes/{ep.pk}/renders/{mode}-{stamp}-cover.png", kind="image", role="cover", page=page_of(ep), episode=ep,
-                               provenance={"from": video.pk})
+                                                   "expected_duration": info["duration"], "target_lufs": float(opts.target_lufs),
+                                                   **({"studio_plans": used} if (used := {k: n for k, n in studio_plans.load(ep)["used"].items() if n}) else {}), **delivery_audio})
+        if not lang:
+            cover_tmp = work / "cover.png"
+            asm.extract_cover(asset_storage.storage.path_for(video.path), cover_tmp, at=min(1.0, info["duration"] / 2))
+            asset_storage.register(cover_tmp, f"episodes/{ep.pk}/renders/{mode}-{stamp}-cover.png", kind="image", role="cover", page=page_of(ep), episode=ep,
+                                   provenance={"from": video.pk})
         ass = work / "work" / "sub.ass"
         if ass.exists():
-            asset_storage.register(ass, f"episodes/{ep.pk}/renders/{mode}-{stamp}.ass", kind="subtitle", role="subtitles", page=page_of(ep),
+            asset_storage.register(ass, f"episodes/{ep.pk}/renders/{name}.ass", kind="subtitle", role=named("subs") if lang else "subtitles", page=page_of(ep),
                                    episode=ep, probe=False, provenance={"from": video.pk})
         srt = work / "work" / "episode.srt"
         if srt.exists():                                       # the soft copy of the captions: YouTube / Aparat take it, and the publishing package ships it
-            asset_storage.register(srt, f"episodes/{ep.pk}/renders/{mode}-{stamp}.srt", kind="subtitle", role="subtitles", page=page_of(ep), episode=ep,
+            asset_storage.register(srt, f"episodes/{ep.pk}/renders/{name}.srt", kind="subtitle", role=named("subs") if lang else "subtitles", page=page_of(ep), episode=ep,
                                    probe=False, provenance={"from": video.pk, "format": "srt", "captions": info.get("captions") or {}})
     finally:
         _cleanup(work)
@@ -719,7 +860,7 @@ def run_qc(ep: Episode, video: Asset) -> dict:
     page = page_of(ep)
     path = asset_storage.storage.path_for(video.path)
     report = qc.technical(path, expected_duration=_expected_duration(ep, video), width=video.width, height=video.height,
-                          target_lufs=float(page.profile("audio")["target_lufs"]), loudness=video.loudness_lufs, settled=deliveryqc.settled_of(video))
+                          target_lufs=target_lufs(ep), loudness=video.loudness_lufs, settled=deliveryqc.settled_of(video))
     checks = report["checks"]
     checks += deliveryqc.audio_rows(video, path)        # doubled voice, music over the voice, phase: each names the shot and the track
     sc = ep.script_checks or {}
@@ -739,6 +880,9 @@ def run_qc(ep: Episode, video: Asset) -> dict:
 
     recorded = (video.provenance or {}).get("fallbacks")             # what the assembly really did (older videos: ask the shots now)
     checks.append(fb_mod.qc_check(recorded if recorded is not None else fb_mod.episode_fallbacks(ep, video.role or "preview")))
+    row = _autofix_row(ep) if video.role == FINAL else None       # «تعمیرِ خودکار»: only the final video uses the generated clips
+    if row:
+        checks.append(row)
     from instai.chanid import guard as identity_guard
 
     try:
@@ -764,6 +908,20 @@ def run_qc(ep: Episode, video: Asset) -> dict:
     report["ok"] = not any(c["level"] == "fail" for c in checks)
     report["warnings"] = sum(1 for c in checks if c["level"] == "warn")
     return report
+
+
+def _autofix_row(ep: Episode) -> dict | None:
+    """آنچه نگهبانِ ویدیو دربارهٔ کلیپ‌های جاریِ قسمت گفته (`autofix.qc_check`)، یا None."""
+    from . import autofix
+    from . import fallbacks as fb_mod
+
+    rows = []
+    for shot in services.all_shots(ep):
+        clip = current(shot, "shot_clip")
+        record = (((clip.provenance if clip else None) or {}).get("consistency") or {}).get("autofix")
+        if record:
+            rows.append((*fb_mod.shot_label(shot), record))
+    return autofix.qc_check(rows)
 
 
 def _voice_engines_used(ep: Episode) -> list[dict]:

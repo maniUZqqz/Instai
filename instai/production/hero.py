@@ -6,6 +6,7 @@ router (`gpu.compute`), so shots of one episode - or of two episodes - run on th
 from __future__ import annotations
 
 import math
+import re
 import shutil
 import subprocess
 import tempfile
@@ -19,7 +20,7 @@ from instai.providers.base import ProviderError
 from instai.providers.comfy.workflows import get_workflow
 from instai.render import colormatch, ffmpeg
 
-from . import consistency
+from . import autofix, consistency
 
 HERO_TECHNIQUES = ("wan_i2v", "wan_flf")
 FPS = 16
@@ -115,7 +116,7 @@ def move_guide_inputs(shot, base_inputs: dict) -> tuple[str, dict, dict, str] | 
     A checked body movement is drawn from its own body guide (img2img): from words alone the image model gets the limbs wrong."""
     from instai.agents import moves
 
-    guide = moves.guide_for(shot.image_prompt or "")
+    guide = None if getattr(shot, "technique", "") in ("talking_video", "three_d") else moves.guide_for(shot.image_prompt or "")      # مجری نمای نزدیکِ خودش را دارد
     if guide is None or not compute.workflow_available("flux_dev_fp8_img2img"):
         return None
     w, h = int(base_inputs["width"]), int(base_inputs["height"])
@@ -233,6 +234,49 @@ def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, durati
 
 # ------------------------------------------------------------------ one hero shot
 
+#: مدلِ ویدیو عکسِ نما را می‌بیند؛ دستور باید بگوید چه چیزی تکان می‌خورد. تا ۰٫۳۶٫۴ فقط پرامپتِ تصویر می‌رفت و آدم‌ها خشک می‌ماندند.
+VIDEO_SCENE_WORDS = 28
+_PERSON = re.compile(r"\b(?:wom[ae]n|m[ae]n|girls?|boys?|persons?|people|athletes?|coach(?:es)?|trainers?|child(?:ren)?|he|she)\b", re.I)
+_CAMERA = {"zoom_in": "the camera pushes in very slowly", "zoom_out": "the camera pulls back very slowly", "pan_left": "the camera pans slowly to the left",
+           "pan_right": "the camera pans slowly to the right", "pan_up": "the camera tilts up slowly", "pan_down": "the camera tilts down slowly"}
+
+
+def motion_of(shot) -> str:
+    """چه چیزی در این نما حرکت می‌کند: «حرکت» ِ خودِ نما (کاربر یا استوری‌بورد)، بعد حرکتِ ورزشیِ فهرست، وگرنه حرکتِ طبیعیِ آدم/صحنه و دوربینِ نما. خروجی: انگلیسی.
+
+    What moves in this shot: the shot's own `motion`, else a checked body movement's own steps, else calm natural movement plus the shot's camera move."""
+    from instai.agents import moves
+
+    said = (shot.motion or "").strip().rstrip(".") or moves.motion_in(shot.image_prompt or "")
+    if said:
+        return said
+    camera = _CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly")
+    if _PERSON.search(shot.image_prompt or shot.description or ""):
+        return f"the person continues this action naturally, breathes, blinks and shifts their weight, hair and clothes move slightly, {camera}"
+    return f"small natural movement in the scene (light, air, leaves, water), {camera}"
+
+
+def video_prompt(shot, look: str = "") -> str:
+    """دستورِ مدلِ ویدیو: اول حرکت، بعد صحنه (کوتاه؛ عکس خودش نشانش می‌دهد)، بعد ظاهرِ حرکتیِ سبک. ورودی: نما، قطعهٔ ویدیوییِ سبک؛ خروجی: str.
+
+    Motion first, then a short scene (the start picture already shows it), then the look's motion fragment. Twin: NMarketing scene_state.compile_prompt."""
+    move = motion_of(shot)
+    scene = " ".join((shot.image_prompt or shot.description or "").split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
+    return ". ".join(x for x in (move[:1].upper() + move[1:], scene, (look or "").strip().rstrip(".")) if x) + "."
+
+
+def _needed_seconds(shot, ep) -> float:
+    """کوتاه‌ترین مدتی که کلیپ باید بماند تا مونتاژ فریمِ آخر را یخ نزند: همان مدتِ نما در مونتاژ (روایت بلندتر باشد، روایت).
+
+    The length assembly gives this shot (`studio_plans.length`); a shorter clip would freeze on its last frame."""
+    from instai.assets.models import Asset
+
+    from . import studio_plans
+
+    nar = Asset.objects.filter(shot=shot, role="narration", is_current=True).order_by("-version").first()
+    return studio_plans.length(shot, ep, nar)
+
+
 def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, flf: bool, on_note=None, negative_extra: str = "") -> dict:
     """کلیپِ یک شات را تولید می‌کند.
 
@@ -243,15 +287,28 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
     extra = ["first/last-frame shot without a following keyframe: image-to-video used"] if (flf and end_path is None) else []
     work = Path(tempfile.mkdtemp(prefix="hero-", dir=settings.MEDIA_ROOT))
     try:
-        g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end_path, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=seed, work=work,
-                           negative_extra=negative_extra)
-        matched = work / "matched.mp4"
-        colour = colormatch.match_clip(g["video"], kf_path, matched, ctx=ctx)
+        made: list[dict] = []          # every generation of this shot (the first one and the automatic repair's second attempts)
+
+        def generate(new_seed: int, folder: Path) -> Path:
+            """یک ساختِ کاملِ نما با seed ِ داده‌شده: زنجیرهٔ Wan و هم‌رنگی."""
+            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end_path, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
+                               work=folder, negative_extra=negative_extra)
+            out = folder / "matched.mp4"
+            made.append({**g, "colour": colormatch.match_clip(g["video"], kf_path, out, ctx=ctx), "matched": out})
+            return out
+
+        matched = generate(seed, work)
+        g = made[0]
         sheet, _ = reference_sheet(shot, ep)
         qc = consistency.check_clip(matched, kf_path, sheet)
+        repair_shot = autofix.Shot(page=page, keyframe=kf_path, prompt=prompt, negative=shot.negative_prompt, negative_extra=negative_extra, seed=seed,
+                                   need_seconds=_needed_seconds(shot, ep), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
+                                   character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")))
+        matched, qc = autofix.run(ctx, matched, qc, repair_shot, work / "autofix")
+        colour = next((m["colour"] for m in made if m["matched"] == matched), g["colour"])
         final = Path(tempfile.mkdtemp(prefix="clip-", dir=settings.MEDIA_ROOT)) / "clip.mp4"
         shutil.move(str(matched), final)
-        return {"path": final, "device": "+".join(dict.fromkeys(g["devices"])), "seconds": round(g["seconds"], 2), "segments": g["segments"], "colour": colour, "qc": qc,
+        return {"path": final, "device": "+".join(dict.fromkeys(d for m in made for d in m["devices"])), "seconds": round(sum(m["seconds"] for m in made), 2), "segments": g["segments"], "colour": colour, "qc": qc,
                 "workflow": g["workflow"], "flf": g["flf"], "notes": g["notes"] + extra}
     finally:
         shutil.rmtree(work, ignore_errors=True)

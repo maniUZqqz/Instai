@@ -45,9 +45,11 @@ def retake_run(ctx):
 
 @handler("audio.generate", resource="gpu", timeout=3600)
 def audio_generate(ctx):
-    """یک یا همهٔ ترک‌های برنامه‌ریزی‌شدهٔ میکسِ یک قسمت را می‌سازد.
+    """یک یا همهٔ ترک‌های برنامه‌ریزی‌شدهٔ میکسِ یک قسمت را می‌سازد. پیلودی که `mode` دارد از خطِ تولید آمده (طراحیِ صدای تأییدشده): ردیفی که ساخته نشد
+    ثبت و گزارش می‌شود و بقیه و خودِ فیلم ادامه پیدا می‌کنند.
 
-    Generate one or all planned tracks of an episode's mix."""
+    Generate one or all planned tracks of an episode's mix. A payload with `mode` comes from the production line: a track that fails is reported and the rest go on."""
+    from instai.jobs.context import JobCancelled
     from instai.production import mixing
     from instai.production.models import MixTrack
 
@@ -57,7 +59,14 @@ def audio_generate(ctx):
     for i, t in enumerate(tracks):
         ctx.check()
         ctx.progress(i / max(1, len(tracks)), f"{t.kind}: {t.label[:40]}")
-        out.append(mixing.generate(ctx, t))
+        try:
+            out.append(mixing.generate(ctx, t))
+        except JobCancelled:
+            raise
+        except Exception as e:  # noqa: BLE001
+            if not ctx.payload.get("mode"):
+                raise
+            ctx.log_bi(f"صدای «{t.label[:60]}» ساخته نشد؛ فیلم بدونِ آن ساخته می‌شود.", f"The sound «{t.label[:60]}» could not be made; the film goes on without it. ({str(e)[:160]})", "warning")
     return {"generated": len(out), "tracks": out}
 
 

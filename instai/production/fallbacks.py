@@ -13,6 +13,8 @@ from __future__ import annotations
 
 from instai.story import costs
 
+from . import depth_shots
+
 LAB_RIGS_PATH = "/lab/rigs"          # «آزمایشگاه تولید ← شخصیت‌های پاپت» (frontend/src/lab/registry.ts, key "rigs")
 
 TECH_FA = {
@@ -71,9 +73,17 @@ def shot_fallback(shot, ep, mode: str = "preview", *, have_clip: bool | None = N
             return _entry(shot, "no_rig", f"{sl_fa}: {who_fa}؛ به‌جای عروسکِ متحرک {still_fa}", f"{sl_en}: {who_en}; {still_en}",
                           character=name)
         return None
-    if t == "parallax_25d":
-        return _entry(shot, "no_layers", f"{sl_fa}: لایه‌های جداشده برای پارالاکس ساخته نمی‌شود؛ {still_fa}",
-                      f"{sl_en}: no separated layers are made for parallax; {still_en}")
+    if t in depth_shots.CLIP_TECHNIQUES:
+        if have_clip or (mode == "preview" and depth_shots.available(t)):          # پیش‌نمایش همیشه با عکس است؛ کلیپ در نسخهٔ نهایی ساخته می‌شود
+            return None
+        if have_clip is None and depth_shots.available(t):
+            return None
+        if t in depth_shots.DEPTH_TECHNIQUES:
+            return _entry(shot, "no_layers", f"{sl_fa}: عمق (پارالاکس) ساخته نشد، چون هیچ سیستمی مدلِ عمق را آماده ندارد؛ {still_fa}",
+                          f"{sl_en}: no depth clip was made (no PC has the depth model ready); {still_en}")
+        why_fa, why_en = (("این نما روایتی برای گفتن ندارد", "this shot has no narration to speak") if not (shot.narration or "").strip()
+                          else ("کلیپِ لب‌خوان ساخته نشد", "the lip-synced clip could not be made"))
+        return _entry(shot, "no_presenter", f"{sl_fa}: مجریِ حرف‌زن نیامد، چون {why_fa}؛ {still_fa}", f"{sl_en}: no talking presenter ({why_en}); {still_en}")
     if t == "motion_graphics" and have_clip is False:
         return _entry(shot, "no_motion_clip", f"{sl_fa}: کلیپ گرافیک متحرک ساخته نشد؛ {still_fa}", f"{sl_en}: the motion-graphics clip could not be made; {still_en}")
     if t not in costs.IMPLEMENTED:

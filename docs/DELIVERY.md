@@ -98,11 +98,19 @@ Since 0.36.3: a half space, a dash or a vowel mark inside a tag becomes `_` inst
 
 Since 0.36.4: the music a worker makes travels as m4a when the payload says `format: "m4a"` (`gpu/executors.py::_compact`, opened again by `production/mixing.py::unpack`; NMarketing `processing/agent.py::compact_audio`). `trim_music` cuts the silence at both ends with a threshold taken from the piece itself (`_quiet_db`) and carries a piece that became too short on with a two-second blend (NMarketing `services/audio/studio.py::_music_post`): change both.
 
+Since 0.37.0: every generated clip is looked at frame by frame and repaired by itself (`production/autofix.py`, worker task `video.guard` in `gpu/executors.py` with `gpu/guard.py`): a broken head or tail is cut, a broken middle is made again between two good frames, a mostly broken shot is made again, and after two failed attempts a camera move over the keyframe is used; a clip that drifts from its character gets one more attempt. The outcome is one sentence in the job log and the quality check. NMarketing twins: `backend/services/video/guard_core.py` (byte for byte `production/guard_core.py`), `processing/vguard_engine.py` (byte for byte `gpu/vguard_engine.py`), `backend/services/video/autofix.py` and `processing/vguard_jobs.py`: change both.
+
+Since 0.37.0, character drift (`production/consistency.py::check_clip`) compares each sampled frame with the one before it, not with the keyframe. Measured on ten real clips: with the keyframe a scripted camera push-in scored 0.58 and a frozen clip 0.99, so the check preferred frozen clips; frame to frame, good clips score 0.92 to 1.0 and a recoloured character 0.82 (limit 0.88).
+
 Arithmetic rules only (no model): `broken_number` («۶۰۰٬۰۰»), `repeated` (the same sentence twice - a call to action written twice), `image_prompt` (storyboard / style words in the post),
 `emoji` (> 6), `truncated` (a text of 120+ characters that stops mid-sentence), `glued_hashtag`, `duplicate_hashtag`. Dropped from NMarketing: the shop's «never say» list and the price reminders.
 Approximate limits are NOTES (`level: "note"`): Instagram caption 2200 characters with its hashtags and 30 hashtags; YouTube title 100, description 5000, tags 500 characters.
 The hashtag repair splits a glued tag only when every piece is a known word: a generic everyday-Persian list plus the page's own words (niche, pillars, hashtags, series and episode titles, character names).
 The stored caption and hashtags are never changed; the package carries the repaired tags and says so.
+
+Since 0.37.0, generated clips get a finishing pass (`render/enhance.py`, called from `assemble.render_shot_clip`, final mode only): light denoise, deband, motion-compensated interpolation to the output rate, lanczos upscale, contrast-adaptive sharpening. A failed or slow pass falls back to the plain clip. The clip cache key holds `enhance.VERSION`.
+
+Voice engine decision (2026-12-28): Chatterbox with Persian weights was compared with MOSS on the same 494 real words. Wrong words, one take: MOSS 22, Chatterbox 26; best of three takes: 10 and 13. MOSS stays; saying a sentence again helps more than changing the engine (`voicetone/ear.py`).
 
 ## 6. API and screens
 
@@ -122,3 +130,9 @@ assembly with music and an effect), `test_delivery_migration.py`, `test_delivery
 
 fa: «تحویل حرفه‌ای: بلندیِ صدا بعد از ساخت روی ۱۴- LUFS اندازه‌گیری و اصلاح می‌شود (صفحه‌های قدیمی ۱۶- می‌مانند)، اکو و موسیقیِ هم‌بلندِ گفتار و فازِ برعکس با نامِ شات و ترک پیدا می‌شوند، بسته‌ی انتشار برای هر شبکه‌ای که صفحه هدف گرفته یک فایل با اندازه و بلندیِ همان شبکه دارد و کپشن و هشتگ پیش از انتشار بازبینی می‌شود.»
 en: "Professional delivery: the loudness is measured after the render and corrected to -14 LUFS (old pages keep -16), a doubled voice, music as loud as the voice and a reversed phase are found and named by shot and track, the publishing package holds one file per network the page targets at that network's size and loudness, and the caption and hashtags are checked before posting."
+
+## Carousel posts (`instai/publishing/carousel.py`)
+
+One post of 2 to 10 cards per episode, made in the «پستِ چندعکسی» tab of Publishing. The suggestion takes the title as the cover, one card per narrated shot (neighbouring shots are merged when there are more than ten, so nothing the episode says is lost, and a sentence is never cut in the middle) and a closing card (the channel's own call to action when the channel identity has one). `look: photo` puts the shot's keyframe under the text; a card without a picture, and every card of `look: text`, is drawn on the page's colours. Sizes: 1080x1350, 1080x1080, 1080x1920; every card of one post has the same size because Instagram crops all cards to the first one.
+
+`made_hash` remembers what the cards were made from. When a text, picture, colour or handle changes, the page says the cards are outdated, and outdated cards are never put into the publishing package (`carousel/01.jpg` ...).

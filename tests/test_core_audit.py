@@ -228,7 +228,7 @@ def test_shot_list_names_every_downgrade_in_persian_and_never_says_phase(api, wo
     set_techniques(ep_id, ["puppet_2d", "parallax_25d", "three_d", "still_kenburns"])
     ep = api.get(f"/api/episodes/{ep_id}").json()
     by = {f["code"]: f for f in ep["fallbacks"]}
-    assert {"no_rig", "no_layers", "not_implemented"} <= set(by), ep["fallbacks"]
+    assert {"no_rig", "no_layers", "no_presenter"} <= set(by), ep["fallbacks"]
     for f in ep["fallbacks"]:
         assert f["fa"] and f["en"] and "Phase" not in f["fa"] + f["en"], f
         assert "تصویرِ ثابت با حرکت دوربین" in f["fa"].replace("تصویر ثابت", "تصویرِ ثابت") or "تصویر ثابت با حرکت دوربین" in f["fa"]

@@ -9,12 +9,16 @@ Timeline maths is pure Python (`plan_timeline`) and unit-tested without ffmpeg.
 """
 from __future__ import annotations
 
+import logging
 import math
 import shutil
+import subprocess
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from . import camera, captions, ffmpeg, subtitles
+from . import camera, captions, enhance, ffmpeg, subtitles
+
+log = logging.getLogger("instai.render")
 
 FONT_DIR = Path(__file__).parent / "fonts"
 LEAD_IN = 0.15       # seconds of silence before narration starts in a shot
@@ -40,6 +44,9 @@ class ShotSpec:
     audio_duration: float = 0.0
     subtitle: str = ""
     puppet: dict | None = None            # puppet-2D scene (rig, background layers, camera); see production/puppet.py
+    smooth: bool = True                   # finishing pass may add in-between frames to a generated clip; False = a style with few frames on purpose
+    pause: float = 0.0                    # extra seconds of quiet after the narration (an approved narration plan; negative = a tighter cut)
+    grade: str = ""                       # ffmpeg colour chain of this shot (an approved grade plan)
     words: list | None = None             # [{w, s, e}] real word times in seconds from the start of `audio` (a recogniser / the voice engine gave them); None = estimated
 
 
@@ -80,7 +87,7 @@ def shot_duration(s: ShotSpec) -> float:
 
     Narration drives the length: never cut speech off."""
     if s.audio and s.audio_duration:
-        return round(max(s.duration, LEAD_IN + s.audio_duration + TAIL), 3)
+        return round(max(s.duration, LEAD_IN + s.audio_duration + max(0.05, TAIL + s.pause)), 3)
     return round(s.duration, 3)
 
 
@@ -105,6 +112,18 @@ def total_duration(timeline: list[dict]) -> float:
 
 # ------------------------------------------------------------------ stage 1: shot clips
 
+def finishing(spec: ShotSpec, opts: RenderOptions) -> str:
+    """زنجیرهٔ واضح‌سازیِ کلیپِ ویدیوییِ این نما (`render/enhance.py`)، یا "" در پیش‌نمایش و برای کلیپِ هم‌اندازهٔ خروجی.
+
+    The finishing chain of this shot's video clip; empty in preview mode and for clips that are already big enough."""
+    if opts.mode != "final" or not spec.video:
+        return ""
+    try:
+        return enhance.chain(ffmpeg.probe(spec.video), opts.width, opts.height, opts.fps, smooth=spec.smooth)
+    except (ffmpeg.FFmpegError, OSError, ValueError, KeyError):
+        return ""
+
+
 def render_shot_clip(spec: ShotSpec, opts: RenderOptions, out_path: Path, *, duration: float | None = None, ctx=None) -> Path:
     """یک کلیپِ بی‌صدا؛ تصویرِ ثابت حرکتِ دوربین می‌گیرد (Ken Burns یا پارالاکس وقتی لایه هست).
 
@@ -127,9 +146,16 @@ def render_shot_clip(spec: ShotSpec, opts: RenderOptions, out_path: Path, *, dur
                                                                preset="veryfast" if opts.mode == "final" else "ultrafast")
         return out_path
     if spec.video and Path(spec.video).is_file():
-        vf = (f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},fps={fps},setsar=1,"
-              f"tpad=stop_mode=clone:stop_duration={d:.3f},trim=duration={d:.3f},setpts=PTS-STARTPTS,format=yuv420p")
-        ffmpeg.run(["-i", spec.video, "-vf", vf, *enc, str(out_path)], ctx=ctx)
+        fit = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"
+        end = f"fps={fps},setsar=1,tpad=stop_mode=clone:stop_duration={d:.3f},trim=duration={d:.3f},setpts=PTS-STARTPTS,format=yuv420p"
+        fine = finishing(spec, opts)
+        if fine:
+            try:
+                ffmpeg.run(["-i", spec.video, "-vf", f"{fine},{end}", *enc, str(out_path)], ctx=ctx, timeout=max(600.0, 60.0 * d))
+                return out_path
+            except (ffmpeg.FFmpegError, subprocess.TimeoutExpired):      # نرسید یا فیلتر نبود ⇒ همان کلیپِ ساده؛ واضح‌سازی هرگز فیلم را نمی‌خواباند
+                log.warning("finishing pass failed for shot %s; plain clip used", spec.key, exc_info=True)
+        ffmpeg.run(["-i", spec.video, "-vf", f"{fit},{end}", *enc, str(out_path)], ctx=ctx)
     elif spec.layers and all(Path(p).is_file() for p in spec.layers):
         ffmpeg.run(["-i", spec.layers[0], "-i", spec.layers[1], "-filter_complex", camera.parallax(mv, inten, frames, w, h, fps),
                     "-map", "[out]", "-frames:v", str(frames), *enc, str(out_path)], ctx=ctx)
@@ -182,8 +208,8 @@ def build_filter(shots: list[ShotSpec], timeline: list[dict], opts: RenderOption
     # video: chain clips with cut (concat) or crossfade (xfade). Every stream gets the same fps/timebase first: ffmpeg 7.1's
     # xfade refuses inputs whose timebases differ (a concat output has 1/1000000, an mp4 clip 1/15360).
     norm = f"settb=AVTB,setpts=PTS-STARTPTS,fps={opts.fps},setsar=1,format=yuv420p"
-    for i in range(len(shots)):
-        parts.append(f"[{i}:v]{norm}[c{i}]")
+    for i, s in enumerate(shots):
+        parts.append(f"[{i}:v]{norm}{f',{s.grade},format=yuv420p' if s.grade else ''}[c{i}]")
     acc, acc_len = "[c0]", timeline[0]["duration"]
     for i in range(1, len(shots)):
         ov = timeline[i - 1]["overlap_next"]
@@ -246,7 +272,10 @@ def track_filters(tracks: list[dict], first_input: int, total: float) -> tuple[l
             c += f",afade=t=in:st=0:d={fi:.3f}"
         if fo > 0:
             c += f",afade=t=out:st={max(0.0, span - fo):.3f}:d={fo:.3f}"
-        c += f",volume={float(t.get('gain_db', -18.0)):.1f}dB,adelay={ms}|{ms}[tr{i}]"
+        c += f",volume={float(t.get('gain_db', -18.0)):.1f}dB,adelay={ms}|{ms}"
+        if t.get("gaps"):                                         # deliberate silences: the bed goes down and comes back in a quarter of a second
+            c += ",volume='" + "*".join(f"(1-clip(min(t-{a:.2f},{b:.2f}-t)/0.25,0,1))" for a, b in t["gaps"]) + "':eval=frame"
+        c += f"[tr{i}]"
         chains.append(c)
         (duck if t.get("duck") else plain).append(f"[tr{i}]")
     return chains, duck, plain

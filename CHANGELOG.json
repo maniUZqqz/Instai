@@ -1,5 +1,36 @@
 [
   {
+    "version": "0.38.0",
+    "date": "2026-12-28",
+    "title": {"fa": "مجریِ حرف‌زن و دوربینی که داخلِ عکس حرکت می‌کند", "en": "A talking presenter and a camera that moves inside the picture"},
+    "items": [
+      {"fa": "مجریِ حرف‌زن: برای هر نما می‌توانید یک نفر را از نزدیک و رو به دوربین بیاورید که متنِ همان نما را با دهانِ خودش می‌گوید.", "en": "Talking presenter: any shot can show one person, close and facing the camera, who says the text of that shot with their own mouth."},
+      {"fa": "مجریِ سه‌بعدی: همان مجری با ظاهرِ کارتونیِ سه‌بعدی.", "en": "3D presenter: the same presenter as a stylised 3D character."},
+      {"fa": "عمق در عکس: در روشِ «پارالاکس»، دوربین واقعاً داخلِ عکس حرکت می‌کند و جلو و عقبِ صحنه جدا از هم جابه‌جا می‌شوند. پیش از این همان عکسِ ثابت می‌آمد.", "en": "Depth in a picture: with the parallax technique the camera really moves inside the picture, near and far parts shift separately. Before, a plain still was used."}
+    ]
+  },
+  {
+    "version": "0.37.0",
+    "date": "2026-12-28",
+    "title": {"fa": "صدایی که خودش را گوش می‌دهد و ویدیویی که خودش را درست می‌کند", "en": "Narration that listens to itself, video that repairs itself"},
+    "items": [
+      {"fa": "پستِ چندعکسی: از حرف‌های هر قسمت، جلد و چند برگِ آمادهٔ اینستاگرام با عکسِ همان نماها یا فقط متن ساخته می‌شود؛ متن، عکس و ترتیبِ برگ‌ها را در زبانهٔ «انتشار» عوض و یک‌جا دانلود کنید.", "en": "Carousel posts: a cover and a few ready Instagram cards are made from what each episode says, with its own pictures or text only. Edit the text, pictures and order in the Publishing tab and download them together."},
+      {"fa": "فیلمِ زبانِ دوم: بعد از ترجمهٔ قسمت، با یک دکمه همان فیلم با گفتار و زیرنویسِ انگلیسی (یا فارسی) ساخته می‌شود؛ ترجمهٔ هر جمله را هم می‌شود اصلاح کرد.", "en": "The film in a second language: once an episode is translated, one button makes the same film with English (or Persian) speech and subtitles; every line of the translation can be corrected."},
+      {"fa": "برنامه‌های استودیو (طراحیِ صدا، گویندگی، تدوین و اصلاحِ رنگ) بعد از تأیید واقعاً روی فیلم می‌نشینند؛ زیرِ هر مرحله نوشته شده چه اثری دارد.", "en": "The studio plans (sound design, narration, edit and colour grade) now shape the film once you approve them; every stage says what it changes."},
+      {"fa": "گوینده «آبپاش» و «یکنواخت» را درست می‌گوید؛ این دو پرتکرارترین غلطِ صدای فارسی بودند.", "en": "The narrator now says two common Persian compound words correctly; they were its most frequent mistakes."},
+      {"fa": "هر جملهٔ گوینده بعد از ساخت شنیده می‌شود و اگر واژه‌ای غلط گفته شده باشد، همان جمله دوباره گفته می‌شود.", "en": "Every narrated sentence is listened to after it is made; if a word was said wrong, that sentence is said again."},
+      {"fa": "برنامه تلفظِ واژه‌های خیلی بیشتری را می‌داند و کسرهٔ بینِ واژه‌ها را بهتر می‌گذارد.", "en": "Many more Persian words are pronounced from a dictionary, and the linking vowel between words is placed better."},
+      {"fa": "در ویدیو، شخصیت همان کاری را می‌کند که در سناریو نوشته شده است و دیگر مثلِ مجسمه نمی‌ایستد.", "en": "In a video, the character does what the script says instead of standing still."},
+      {"fa": "اگر وسطِ کلیپ پرشِ ناگهانی، آدمِ اضافه یا جانورِ ناخواسته پیدا شود، برنامه خودش همان تکه را می‌بُرد یا دوباره می‌سازد.", "en": "If a clip has a sudden jump, an extra person or an unwanted animal, the program cuts or remakes that part by itself."},
+      {"fa": "حرکتِ طبیعیِ دوربین دیگر به‌اشتباه «دور شدن از شخصیت» حساب نمی‌شود.", "en": "A natural camera move is no longer mistaken for the character changing."},
+      {"fa": "تصویرِ ویدیوهای ساخته‌شده پیش از خروجی واضح‌تر و حرکتشان نرم‌تر می‌شود. سبک‌هایی که عمداً کم‌فریم‌اند همان‌طور می‌مانند.", "en": "Generated clips become sharper and smoother before the final video. Styles that use few frames on purpose stay as they are."},
+      {"fa": "می‌توانید موسیقیِ خودتان را روی قسمت بگذارید: «میکسِ صدا»، دکمهٔ «انتخابِ فایلِ موسیقی».", "en": "You can put your own music under an episode: Sound mix, “Choose a music file”."},
+      {"fa": "عکسِ شخصیت را از خودِ صفحه می‌دهید تا همه‌جا همان چهره و لباس بماند.", "en": "Give a character's picture from the page itself, so the face and clothes stay the same everywhere."},
+      {"fa": "داستانِ انتخابی: جدولِ ارسالِ پست‌ها و تاریخچه نشان داده می‌شود. برگرداندنِ نسخه حالا ویرایشِ متن را هم درست برمی‌گرداند.", "en": "Choice stories show the posting schedule and the history. Restoring a version now also undoes text edits."},
+      {"fa": "برای قسمت‌های آموزشی، منبع خودکار از ویکی‌پدیا آورده می‌شود (از تنظیمات خاموش می‌شود).", "en": "Explainer episodes get real sources from Wikipedia by default (you can turn it off in Settings)."}
+    ]
+  },
+  {
     "version": "0.36.4",
     "date": "2026-12-27",
     "title": {"fa": "موسیقیِ بی‌سکوت و سبک‌تر، دستِ آزادِ طبیعی‌ترِ آدمک", "en": "Music without gaps, smaller files, and a more natural free arm"},

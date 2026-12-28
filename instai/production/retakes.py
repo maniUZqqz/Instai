@@ -51,6 +51,21 @@ def create(episode, *, start_sec: float, end_sec: float, prompt: str = "", audio
                                  seam={"audio_asset": audio_asset} if audio_asset else {})
 
 
+def make_piece(ctx, *, page, src_path: Path, plan: rk.Plan, prompt: str, negative: str, seed: int, work: Path, negative_extra: str = "", on_fit=None) -> tuple[Path, dict, dict]:
+    """تکهٔ تازهٔ یک بازه را از روی دو فریمِ سالمِ دو طرفش می‌سازد، هم‌رنگ و هم‌اندازه می‌کند ⇒ (تکه، نتیجهٔ ساخت، هم‌رنگی). فراخوان: `run` و `autofix.rebuild`.
+
+    A new piece for one span, between the frame before it and the frame after it, colour matched and fitted."""
+    b, a = rk.extract_frame(src_path, plan.before, plan.fps, work / "before.png"), rk.extract_frame(src_path, plan.after, plan.fps, work / "after.png")
+    g = hero.generate_chain(ctx, page=page, start_path=b, end_path=a, duration=(plan.n + 1) / plan.fps, prompt=prompt, negative=negative, seed=seed, work=work,
+                            negative_extra=negative_extra)
+    if on_fit:
+        on_fit()
+    ref = rk.reference_between(b, a, work / "ref.png")
+    matched = work / "matched.mp4"
+    colour = colormatch.match_clip(g["video"], ref, matched, ctx=ctx)
+    return rk.fit_piece(matched, plan, src_path, work / "fitted.mp4", edge=1, ctx=ctx), g, colour
+
+
 def run(ctx, retake: Retake) -> dict:
     """بازگرفت را اجرا می‌کند: بازه را با مسیریابیِ GPU می‌سازد، می‌چسباند، اندازه می‌گیرد و درستیِ مدتِ نتیجه را می‌سنجد."""
     ep = retake.episode
@@ -66,14 +81,8 @@ def run(ctx, retake: Retake) -> dict:
         piece = None
         if not cut:
             ctx.progress(0.05, "boundary frames")
-            b, a = rk.extract_frame(src_path, plan.before, plan.fps, work / "before.png"), rk.extract_frame(src_path, plan.after, plan.fps, work / "after.png")
-            g = hero.generate_chain(ctx, page=ep.series.page, start_path=b, end_path=a, duration=(plan.n + 1) / plan.fps, prompt=retake.prompt or "continue the motion naturally, keep the same character and style",
-                                    negative="", seed=int(retake.pk) * 7 + 1, work=work)
-            ctx.progress(0.7, "colour match and fit")
-            ref = rk.reference_between(b, a, work / "ref.png")
-            matched = work / "matched.mp4"
-            colour = colormatch.match_clip(g["video"], ref, matched, ctx=ctx)
-            piece = rk.fit_piece(matched, plan, src_path, work / "fitted.mp4", edge=1, ctx=ctx)
+            piece, g, colour = make_piece(ctx, page=ep.series.page, src_path=src_path, plan=plan, prompt=retake.prompt or "continue the motion naturally, keep the same character and style",
+                                          negative="", seed=int(retake.pk) * 7 + 1, work=work, on_fit=lambda: ctx.progress(0.7, "colour match and fit"))
             result.update(device="+".join(dict.fromkeys(g["devices"])), colour=colour, segments=g["segments"], workflow=g["workflow"], gpu_seconds=round(g["seconds"], 1))
         audio_file = None
         aid = (retake.seam or {}).get("audio_asset")

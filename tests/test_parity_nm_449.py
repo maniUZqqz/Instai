@@ -97,7 +97,7 @@ def test_people_are_dressed_and_things_are_left_alone(monkeypatch):
 def test_every_picture_and_clip_request_uses_the_rule():
     """کیفریم، کلیپ و برگهٔ شخصیت هر سه از همین قاعده رد می‌شوند."""
     pipe = (ROOT / "instai/production/pipeline.py").read_text(encoding="utf-8")
-    assert pipe.count("modest_people(") == 2 and pipe.count("modest_negative(") == 2
+    assert pipe.count("modest_people(") == 3 and pipe.count("modest_negative(") == 3          # کی‌فریم، کلیپِ Wan، مجریِ حرف‌زن
     assert "modest_people(prompt)" in (ROOT / "instai/identity/jobs.py").read_text(encoding="utf-8")
 
 

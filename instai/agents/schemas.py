@@ -90,7 +90,7 @@ STORYBOARD = {
                 "shots": _arr({
                     "type": "object", "required": ["description", "image_prompt", "technique", "duration_sec"],
                     "properties": {
-                        "description": _s(), "image_prompt": _s(),
+                        "description": _s(), "image_prompt": _s(), "motion": {"type": "string"},
                         "technique": {"type": "string", "enum": TECHNIQUES},
                         "camera": {"type": "object", "properties": {"move": {"type": "string", "enum": CAMERA_MOVES},
                                                                      "intensity": {"type": "number", "minimum": 0, "maximum": 1}}},

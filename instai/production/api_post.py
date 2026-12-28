@@ -61,7 +61,7 @@ def video_retake_revert(request, pk):
 def track_dict(t: MixTrack) -> dict:
     """یک ترکِ میکس (نوع، برچسب، بلندی، duck، محو) را برای API می‌سازد."""
     return {"id": t.pk, "episode": t.episode_id, "shot": t.shot_id, "kind": t.kind, "label": t.label, "prompt": t.prompt, "start_sec": t.start_sec, "end_sec": t.end_sec,
-            "gain_db": t.gain_db, "duck": t.duck, "fade_in": t.fade_in, "fade_out": t.fade_out, "status": t.status, "error": t.error,
+            "gain_db": t.gain_db, "duck": t.duck, "fade_in": t.fade_in, "fade_out": t.fade_out, "status": t.status, "error": t.error, "origin": t.origin,
             "asset": asset_dict(t.asset) if t.asset_id else None}
 
 
@@ -87,6 +87,15 @@ def episode_mix_plan(request, pk):
     ep = get_object_or_404(Episode, pk=pk)
     mixing.plan(ep)
     return Response({"tracks": [track_dict(t) for t in ep.mix_tracks.select_related("asset")]})
+
+
+@api_view(["POST"])
+def episode_mix_upload(request, pk):
+    """POST /api/episodes/<pk>/mix/upload {data, filename, kind?, replace?} ⇐ موسیقی یا صدای خودِ کاربر را به‌صورتِ ترکِ آماده می‌گذارد."""
+    ep = get_object_or_404(Episode, pk=pk)
+    d = request.data
+    t = mixing.add_own(ep, data_b64=d.get("data") or "", filename=str(d.get("filename") or ""), kind=str(d.get("kind") or "music"), replace=d.get("replace") is not False)
+    return Response(track_dict(t), status=201)
 
 
 @api_view(["POST"])
@@ -119,18 +128,35 @@ def mix_track_detail(request, pk):
             setattr(t, f, None if d[f] in (None, "") and f == "end_sec" else float(d[f]))
     if "duck" in d:
         t.duck = bool(d["duck"])
+    t.origin = {"plan": "edited", "auto": "hand"}.get(t.origin, t.origin)      # the owner's own change: a newly approved sound design leaves it alone
     if regenerate and t.asset_id:
         t.status, t.asset = "planned", None            # a new prompt needs new audio
     t.save()
     return Response(track_dict(t))
 
 
+@api_view(["GET", "POST", "PATCH"])
+def episode_language_film(request, pk):
+    """فیلمِ زبانِ دوم. GET ⇐ زبان‌ها، خط‌ها و ویدیوی هر زبان؛ PATCH {language, lines: {shot: text}} ⇐ اصلاحِ ترجمه؛ POST {language} ⇐ ساختِ فیلم (کار در صف)."""
+    from . import second_language
+
+    ep = get_object_or_404(Episode.objects.select_related("series__page"), pk=pk)
+    lang = str(request.data.get("language") or "")[:2]
+    if request.method == "POST":
+        return job_response(second_language.start(ep, lang))
+    if request.method == "PATCH":
+        second_language.save_lines(ep, lang, request.data.get("lines") or {})
+    return Response({"languages": second_language.status(ep)})
+
+
 urlpatterns = [
+    path("episodes/<int:pk>/language-film", episode_language_film),
     path("episodes/<int:pk>/video-retakes", episode_video_retakes),
     path("video-retakes/<int:pk>", video_retake_detail),
     path("video-retakes/<int:pk>/revert", video_retake_revert),
     path("episodes/<int:pk>/mix", episode_mix),
     path("episodes/<int:pk>/mix/plan", episode_mix_plan),
     path("episodes/<int:pk>/mix/generate", episode_mix_generate),
+    path("episodes/<int:pk>/mix/upload", episode_mix_upload),
     path("mix-tracks/<int:pk>", mix_track_detail),
 ]

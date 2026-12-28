@@ -86,26 +86,26 @@ def line_emotion(shot, ep) -> str:
 
 
 def for_page(page, character=None, language: str = "fa", *, line: str = "", shot_tone: dict | None = None, override: dict | None = None,
-             legacy_speed: bool = True) -> dict:
+             planned: dict | None = None, legacy_speed: bool = True) -> dict:
     """لحنِ نهایی برای یک گوینده: `{tone, sources, plan, clips}`. `legacy_speed`: ببینید `character_tone`.
 
     The final tone for a speaker: {tone, sources, plan (TonePlan), clips (per-emotion reference clips)}."""
     tone, sources = plan_mod.level_tones(channel=channel_tone(page), character=character_tone(character, language, legacy_speed=legacy_speed), line_emotion=line,
-                                         shot=shot_tone, override=override)
+                                         shot=shot_tone, override=override, planned=planned)
     return {"tone": tone, "sources": sources, "plan": plan_mod.build_plan(tone), "clips": emotion_clips(character, language)}
 
 
-def for_shot(shot, ep, *, legacy_speed: bool = True) -> dict:
-    """لحنِ نهایی برای یک نما (کانال < شخصیت < خطِ فیلم‌نامه < جایگزینِ نما). `legacy_speed=False` فقط برای هشِ روایت.
+def for_shot(shot, ep, *, legacy_speed: bool = True, language: str = "") -> dict:
+    """لحنِ نهایی برای یک نما (کانال < شخصیت < خطِ فیلم‌نامه < برنامهٔ گویندگی < جایگزینِ نما). `legacy_speed=False` فقط برای هشِ روایت.
 
-    The final tone of a shot (channel < character < script line < shot override). `legacy_speed=False` only for the narration hash."""
-    from instai.production import pipeline
+    The final tone of a shot (channel < character < script line < approved narration plan < shot override). `legacy_speed=False` only for the narration hash."""
+    from instai.production import pipeline, studio_plans
 
     page = pipeline.page_of(ep)
     char = page.characters.filter(name=shot.speaker).first() if shot.speaker else None
-    lang = (page.language or "fa")[:2]
+    lang = (language or page.language or "fa")[:2]                          # `language`: the film in a second language (production/second_language.py)
     line = line_emotion(shot, ep) if (page.profile("audio") or {}).get("tone_from_script") else ""        # only when the channel asked to follow the script
-    return for_page(page, char, lang, line=line, shot_tone=getattr(shot, "tone", None), legacy_speed=legacy_speed)
+    return for_page(page, char, lang, line=line, shot_tone=getattr(shot, "tone", None), planned=studio_plans.tone(shot, ep), legacy_speed=legacy_speed)
 
 
 def pick_clip(chain: list[str], clips: dict) -> tuple[str | None, dict | None, bool]:

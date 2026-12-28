@@ -9,6 +9,7 @@ import { Async, Badge, Button, Card, CardSkeletons, CheckField, Empty, ExtLink, 
 import { CoverStudio } from '../../covers/CoverStudio'
 import { useAction, useJobRunner, useQuery, useTitle } from '../../hooks'
 import { useI18n } from '../../i18n'
+import { CarouselEditor } from './Carousel'
 import { useWs } from './Workspace'
 
 const ELIGIBLE = ['ready_for_approval', 'approved', 'scheduled', 'published']
@@ -200,7 +201,7 @@ function PublicationCard({ p, onChanged, netTick = 0, onMakeCover }: { p: Public
 /** پنلِ انتشار. */
 export function PublishingPanel({ pageId }: { pageId: number }) {
   const { t } = useI18n()
-  const [tab, setTab] = useState<'items' | 'cover'>('items')
+  const [tab, setTab] = useState<'items' | 'cover' | 'carousel'>('items')
   const [episode, setEpisode] = useState(0)
   return (
     <div className="stack">
@@ -209,6 +210,7 @@ export function PublishingPanel({ pageId }: { pageId: number }) {
         tabs={[
           { key: 'items', label: t('pub.tab_items') },
           { key: 'cover', label: t('pub.tab_cover') },
+          { key: 'carousel', label: t('pub.tab_carousel') },
         ]}
         value={tab}
         onChange={setTab}
@@ -223,32 +225,32 @@ export function PublishingPanel({ pageId }: { pageId: number }) {
           }}
         />
       ) : (
-        <CoverTab pageId={pageId} episode={episode} setEpisode={setEpisode} />
+        <EpisodeTab key={tab} kind={tab} pageId={pageId} episode={episode} setEpisode={setEpisode} />
       )}
     </div>
   )
 }
 
 /**
- * زبانهٔ «کاور»: انتخابِ یک قسمت و ساختنِ کاورش (کاورِ برگزیده خودبه‌خود به بستهٔ انتشار می‌رود).
- * The «Cover» tab: pick an episode and make its cover (the chosen one goes into the publishing package by itself).
+ * زبانه‌های «کاور» و «پستِ چندعکسی»: انتخابِ یک قسمت و ساختنِ کاور یا پستش (هر دو خودبه‌خود به بستهٔ انتشار می‌روند).
+ * The «Cover» and «Carousel» tabs: pick an episode and make its cover or its post (both go into the publishing package by themselves).
  */
-function CoverTab({ pageId, episode, setEpisode }: { pageId: number; episode: number; setEpisode: (id: number) => void }) {
+function EpisodeTab({ kind, pageId, episode, setEpisode }: { kind: 'cover' | 'carousel'; pageId: number; episode: number; setEpisode: (id: number) => void }) {
   const { t } = useI18n()
   const eps = useQuery<EpisodeBrief[]>(`/pages/${pageId}/episodes`)
   const list = eps.data ?? []
   const cur = episode || list[0]?.id || 0
   if (eps.loading && !eps.data) return <Loading />
-  if (list.length === 0) return <Empty icon="film" title={t('pub.tab_cover')} text={t('cv.no_episodes')} />
+  if (list.length === 0) return <Empty icon="film" title={t('pub.tab_' + kind)} text={t('cv.no_episodes')} />
   return (
     <div className="stack">
       <SelectField
-        label={t('pub.cover_pick')}
+        label={t(kind === 'cover' ? 'pub.cover_pick' : 'car.pick')}
         value={String(cur)}
         onChange={(v) => setEpisode(Number(v))}
         options={list.map((e) => ({ value: String(e.id), label: `${e.series_title ?? ''} · ${t('cv.target_episode', { n: e.number, title: e.title })}` }))}
       />
-      <CoverStudio key={cur} target={{ page: pageId, episode: cur, kind: 'episode' }} />
+      {kind === 'cover' ? <CoverStudio key={cur} target={{ page: pageId, episode: cur, kind: 'episode' }} /> : <CarouselEditor key={cur} episode={cur} />}
     </div>
   )
 }

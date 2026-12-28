@@ -11,10 +11,14 @@ Task kinds
   voice.tts     one line of speech. payload: {engine, text, voice, language, seed, reference_input, tone?}  -> speech.wav  (tone = the engine's own tone parameters)
   voice.sfx     one sound effect. payload: {prompt, seconds, seed}  -> sfx.wav
   voice.music   one music bed. payload: {prompt, seconds, seed, bpm, format?}  -> music.wav, or music.m4a when format is "m4a"
+  image.move    camera move INSIDE a still picture from its depth map (CPU). payload: {image, move, amount, duration, fps, timeout}  -> move.mp4
+  video.lipsync redraw the mouth of the speaker to a voice (LatentSync, 3 GB of VRAM). payload: {video, audio, steps, guidance, seed, timeout}  -> lips.mp4
+  video.guard   look at every frame of a clip on the CPU. payload: {video, timeout}  -> observations.json (no verdict: production/guard_core.py)
   bench.node    a short benchmark of this machine (image + speech); result = measured seconds
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 import shutil
 import time
@@ -26,7 +30,8 @@ from typing import Callable
 from instai.core import runtime
 from instai.providers.base import ProviderError
 
-OCCUPANT = {"comfy.graph": "comfy", "voice.tts": "voice", "voice.sfx": "voice", "voice.music": "voice", "bench.node": "comfy", "download.pack": None}   # None: no GPU
+OCCUPANT = {"comfy.graph": "comfy", "voice.tts": "voice", "voice.sfx": "voice", "voice.music": "voice", "bench.node": "comfy", "download.pack": None, "video.guard": None,
+            "image.move": None, "video.lipsync": "lipsync"}   # None: no GPU
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 INPUT_REF = re.compile(r"^@input:(.+)$")
 
@@ -154,6 +159,17 @@ def run_comfy_graph(payload: dict, io: TaskIO) -> dict:
     return {"files": saved, "prompt_id": pid}
 
 
+def _wav_seconds(path) -> float:
+    """مدتِ یک فایلِ WAV به ثانیه (نخواندنی ⇒ ۰). Length of a WAV file."""
+    import wave
+
+    try:
+        with wave.open(str(path), "rb") as w:
+            return round(w.getnframes() / float(w.getframerate() or 1), 3)
+    except (OSError, EOFError, wave.Error):
+        return 0.0
+
+
 def run_voice_tts(payload: dict, io: TaskIO) -> dict:
     """یک جمله را با موتورِ TTS (و صدای مرجعِ اختیاری) می‌سازد؛ نتیجه شاملِ موتور، صدا، مدت و نرخِ نمونه."""
     from instai.providers.tts import get_tts
@@ -163,9 +179,27 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
     io.progress(0.1, f"speaking with {tts.id}")
     _live(phase="speaking", provider=tts.id, model=tts.id, device={"gpu": "gpu", "net": "net"}.get(getattr(tts, "resource", "cpu"), "cpu"), step=None, steps=None)
     kw = {"tone": payload["tone"]} if payload.get("tone") and getattr(tts, "accepts_tone", False) else {}      # the engine's own tone parameters (voicetone)
-    r = tts.synthesize(payload["text"], io.out_dir / "speech.wav", voice=payload.get("voice") or None, language=payload.get("language") or "fa",
-                       seed=payload.get("seed"), reference=ref, **kw)
-    return {"engine": r.engine, "voice": r.voice, "seconds": r.seconds, "sample_rate": r.sample_rate, "render_seconds": r.render_seconds,
+    results: dict[str, object] = {}
+
+    def say(text, seed, path):
+        """یک برداشت. One take."""
+        results[str(path)] = results["last"] = tts.synthesize(text, Path(path), voice=payload.get("voice") or None, language=payload.get("language") or "fa",
+                                                              seed=seed, reference=ref, **kw)
+
+    out, heard, check = str(io.out_dir / "speech.wav"), {}, payload.get("check")
+    from instai.voicetone import ear
+
+    if isinstance(check, dict) and str(check.get("want") or "").strip() and ear.ear().available():
+        # speak, listen, and speak again when a word came out wrong (voicetone/hear.py); the best take is left in speech.wav
+        heard = ear.hear.speak_checked(say, ear.ear().hear, str(check["want"]), out, texts=[payload["text"], *[str(t) for t in (check.get("alts") or [])[:3]]],
+                                       seed=payload.get("seed"), takes=check.get("takes") or 3,
+                                       progress=lambda n, s: io.progress(min(0.9, 0.3 + 0.2 * n), f"take {n} heard {round(100 * s)}%"))
+    else:
+        say(payload["text"], payload.get("seed"), out)
+    r = results["last"]
+    if heard.get("takes", 1) > 1:                      # the take that stayed may not be the last one: measure the file itself
+        r = dataclasses.replace(r, seconds=_wav_seconds(out) or r.seconds)
+    return {**({"heard": {k: heard[k] for k in ("takes", "score", "wrong", "heard")}} if heard.get("score") is not None else {}), "engine": r.engine, "voice": r.voice, "seconds": r.seconds, "sample_rate": r.sample_rate, "render_seconds": r.render_seconds,
             "tone_native": kw.get("tone") or {}, "files": [{"name": "speech.wav", "kind": "audio"}]}
 
 
@@ -211,6 +245,116 @@ def run_voice_sfx(payload: dict, io: TaskIO) -> dict:
 def run_voice_music(payload: dict, io: TaskIO) -> dict:
     """executor موسیقی."""
     return _run_generator("music", payload, io)
+
+
+def run_video_guard(payload: dict, io: TaskIO) -> dict:
+    """نگهبانِ همهٔ فریم‌ها: `vguard_engine.py` را روی کلیپ اجرا می‌کند (CPU) و `observations.json` می‌دهد؛ لغو یا مهلت فرایند را می‌کشد.
+
+    Run the whole-frame guard engine on one clip in its own Python (CPU). It only observes; the site decides."""
+    import subprocess
+
+    from instai.gpu import guard
+
+    found = guard.find()
+    if found is None:
+        raise ProviderError("the whole-frame video guard is not installed on this PC", retryable=False, code="not_ready")
+    python, models = found
+    video, out = io.input(str(payload.get("video") or "")), io.out_dir / "observations.json"
+    log_file = io.out_dir.parent / "vguard.log"
+    deadline = time.time() + float(payload.get("timeout") or 600)
+    _live(phase="rendering", provider="vguard", model="video guard", device="cpu", step=None, steps=None)
+    with open(log_file, "wb") as log_to:           # a file, not a pipe: nothing can fill up and stall the engine
+        proc = subprocess.Popen([python, "-X", "utf8", str(guard.ENGINE), "--video", str(video), "--models", str(models), "--out", str(out), "--provider", "cpu"],
+                                stdout=log_to, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=str(io.out_dir.parent),
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            while proc.poll() is None:
+                time.sleep(0.5)
+                io.check()
+                if time.time() > deadline:
+                    raise ProviderError("the video guard ran out of time", retryable=False, code="guard_timeout")
+                io.progress(0.5, "checking every frame")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=30)
+    if proc.returncode != 0 or not out.is_file():
+        tail = log_file.read_text(encoding="utf-8", errors="replace")[-400:]
+        raise ProviderError("the video guard failed: " + tail, retryable=False, code="guard_failed")
+    return {"files": [{"name": "observations.json", "kind": "file"}]}
+
+
+def _run_engine(cmd: list[str], io: TaskIO, *, label: str, code: str, timeout: float) -> object:
+    """یک موتورِ خطِ فرمان را اجرا می‌کند، پیشرفتش را می‌رساند و جوابِ `NMRESULT` را می‌دهد؛ لغو یا پایانِ مهلت فرایند را می‌بندد.
+
+    Runs one command-line engine (progress lines `NMPROGRESS <0..1> text`, answer `NMRESULT <json>`) and returns its answer."""
+    import json
+    import os
+    import subprocess
+
+    log_file, deadline = io.out_dir.parent / f"{code}.log", time.time() + timeout
+    with open(log_file, "wb") as log_to:           # a file, not a pipe: nothing can fill up and stall the engine
+        proc = subprocess.Popen(cmd, stdout=log_to, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=str(io.out_dir.parent),
+                                env={**os.environ, "PYTHONUTF8": "1", "PYTHONUNBUFFERED": "1", "HF_HUB_OFFLINE": "1"},
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            while proc.poll() is None:
+                time.sleep(0.5)
+                io.check()
+                if time.time() > deadline:
+                    raise ProviderError(f"{label} ran out of time", retryable=False, code=f"{code}_timeout")
+                seen = re.findall(r"NMPROGRESS ([0-9.]+)", log_file.read_text(encoding="utf-8", errors="replace")[-2000:])
+                io.progress(min(1.0, float(seen[-1])) if seen else 0.05, label)
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=30)
+    text = log_file.read_text(encoding="utf-8", errors="replace")
+    answer = re.findall(r"^NMRESULT (.+)$", text, re.M)
+    if proc.returncode != 0 or not answer:
+        raise ProviderError(f"{label} failed: " + text[-400:], retryable=False, code=f"{code}_failed")
+    return json.loads(answer[-1])
+
+
+def run_image_move(payload: dict, io: TaskIO) -> dict:
+    """دوربینِ عمق: از یک عکس کلیپی می‌سازد که جلو و عقبِ صحنه جدا از هم جابه‌جا می‌شوند (پردازنده؛ کارتِ گرافیک نمی‌خواهد)."""
+    from instai.gpu import engines
+    from instai.render import ffmpeg
+
+    found = engines.depth()
+    if found is None:
+        raise ProviderError("the depth camera is not installed on this PC", retryable=False, code="not_ready")
+    _live(phase="rendering", provider="depth", model="depth camera", device="cpu", step=None, steps=None)
+    got = _run_engine([found[0], "-X", "utf8", str(engines.DEPTH_ENGINE), "move", "--input", str(io.input(str(payload.get("image") or ""))), "--out-dir", str(io.out_dir),
+                       "--models", str(found[1]), "--ffmpeg", ffmpeg.binaries()[0], "--provider", "cpu", "--inpaint", "--move", str(payload.get("move") or "push_parallax"),
+                       "--amount", str(float(payload.get("amount") or 0.6)), "--duration", str(float(payload.get("duration") or 4.0)), "--fps", str(float(payload.get("fps") or 30))],
+                      io, label="depth camera", code="depth", timeout=float(payload.get("timeout") or 900))
+    if not (io.out_dir / "move.mp4").is_file():
+        raise ProviderError("the depth camera wrote no video", retryable=False, code="depth_failed")
+    for extra in ("preview.jpg", "depth.png"):
+        (io.out_dir / extra).unlink(missing_ok=True)
+    return {"files": [{"name": "move.mp4", "kind": "video"}], "move": {k: got.get(k) for k in ("width", "height", "frames", "zoom", "seconds") if isinstance(got, dict)}}
+
+
+def run_video_lipsync(payload: dict, io: TaskIO) -> dict:
+    """لب‌خوانی: دهانِ آدمِ ویدیو را با صدای داده‌شده دوباره می‌کشد؛ صورتی نبود ⇒ خطای `no_face` (تصمیم با سایت است)."""
+    from instai.gpu import engines
+    from instai.render import ffmpeg
+
+    found = engines.lips()
+    if found is None:
+        raise ProviderError("lip-sync is not installed on this PC", retryable=False, code="not_ready")
+    _live(phase="rendering", provider="latentsync", model="LatentSync 1.5", device="cuda", step=None, steps=None)
+    rows = _run_engine([found[0], "-X", "utf8", "-u", str(engines.LIPS_ENGINE), "--models", str(found[1]), "--ffmpeg", ffmpeg.binaries()[0],
+                        "--steps", str(int(payload.get("steps") or 20)), "--guidance", str(float(payload.get("guidance") or 2.0)), "--seed", str(int(payload.get("seed") or 1247)),
+                        "--pair", str(io.input(str(payload.get("video") or ""))), str(io.input(str(payload.get("audio") or ""))), str(io.out_dir / "lips.mp4")],
+                       io, label="lip-sync", code="lipsync", timeout=float(payload.get("timeout") or 1800))
+    row = rows[0] if isinstance(rows, list) and rows else {}
+    if row.get("error"):
+        raise ProviderError("lip-sync failed: " + str(row["error"])[:300], retryable="memory" in str(row["error"]).lower(), code="lipsync_failed")
+    if not row.get("faces") or not (io.out_dir / "lips.mp4").is_file():
+        raise ProviderError("no face with a visible mouth in this clip", retryable=False, code="no_face", fa="در این نما صورتی که لبش دیده شود پیدا نشد.")
+    return {"files": [{"name": "lips.mp4", "kind": "video"}], "lips": row}
 
 
 def run_bench_node(payload: dict, io: TaskIO) -> dict:
@@ -314,7 +458,9 @@ def run_download(payload: dict, io: TaskIO) -> dict:
 
 
 EXECUTORS: dict[str, Callable[[dict, TaskIO], dict]] = {"comfy.graph": run_comfy_graph, "voice.tts": run_voice_tts, "voice.sfx": run_voice_sfx,
-                                                         "voice.music": run_voice_music, "bench.node": run_bench_node, "download.pack": run_download}
+                                                         "voice.music": run_voice_music, "bench.node": run_bench_node, "download.pack": run_download,
+                                                         "video.guard": run_video_guard,
+                                                         "image.move": run_image_move, "video.lipsync": run_video_lipsync}
 
 
 def run(kind: str, payload: dict, io: TaskIO) -> dict:

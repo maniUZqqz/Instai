@@ -6,7 +6,7 @@
 
 ## فایل‌های اصلی
 
-- `services.py`، `delivery_package.py`، `adapters.py`، `caption_lint.py`، `hashtags.py`، `notifications.py`.
+- `services.py`، `delivery_package.py`، `adapters.py`، `carousel.py` (پستِ چندعکسی)، `caption_lint.py`، `hashtags.py`، `notifications.py`.
 
 ## اگر خواستید عوض کنید
 

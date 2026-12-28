@@ -182,6 +182,19 @@ Rules (all tested in `tests/test_ladder.py`):
 * Every model-written stage is one validated role call (`instai/agents/pipeline_roles.py`) that never writes to the database; the job `studio.ladder` saves the version. The fake provider
   has a deterministic answer for each, so the whole ladder runs without a model.
 
+### What an approved post-production plan does to the film (0.37, `instai/production/studio_plans.py`)
+
+Until 0.36 stages 17 to 20 were written and approved but never read. Now the APPROVED version is applied when the film is made; with nothing approved every hash and every film is as before.
+
+| Stage | What it changes | What it never does |
+|---|---|---|
+| Sound design | On approval the cues become mix tracks (`MixTrack.origin = plan`), made once with the final cut; `silence` cues mute music and ambience; a loudness the owner typed is the target | replace a hand-made, edited or uploaded track; hold the film when a sound fails |
+| Narration | `pace` (slow / fast / a number) through the tone levels, `pause_after` as extra quiet after the line, `pronunciation` (`word=how to say it; ...`) in the speech only | change the subtitle; choose the voice (that is Voices); apply to a line whose text changed since |
+| Edit | the seconds and transitions the owner changed (`cut`, `crossfade`) | cut speech short; undo a storyboard change made after the plan; apply when the number of shots differs |
+| Colour grade | a gentle ffmpeg chain per scene (`GRADES`) | touch motion graphics |
+
+A plan that was not (fully) applied says why in the assembly job's log, in both languages. Times in a cue sheet are storyboard seconds; `mixing.resolve` maps them onto the finished film.
+
 What each added stage means in practice (general industry practice; the earlier sections' sources J/W cover the rest; searched again 2026-11-13 - pixune.com, blog.cg-wire.com,
 lottiefiles.com, studioliddell.com describe logline / treatment / storyboard / animatic / model sheets / layout the same way; none of them described foley, ADR, grading or delivery
 specs in depth, so those four stages follow common practice and are **unverified against a named source**):

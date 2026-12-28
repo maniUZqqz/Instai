@@ -3,6 +3,8 @@
 Choice-story API: create, plan, edit the graph, review (validation, map, routes), approve, render, package."""
 from __future__ import annotations
 
+import copy
+
 from pathlib import Path
 
 from django.conf import settings
@@ -92,7 +94,7 @@ def story_ops(request, pk):
     One edit of the graph: add_node | remove_node | update_node | set_choice | remove_choice | renumber. Returns the story."""
     s = _story(pk)
     d = request.data if isinstance(request.data, dict) else {}
-    g, op = s.graph, d.get("op")
+    g, op = copy.deepcopy(s.graph), d.get("op")      # a copy: save_graph() keeps the OLD graph as a version, so it must still be unchanged there
     if op == "add_node":
         g, _nid = G.add_node(g, d.get("node") or {})
     elif op == "remove_node":

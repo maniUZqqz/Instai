@@ -1,4 +1,4 @@
-"""کارهای انتشار: `publish.export` (ساختنِ بستهٔ دستیِ هر شبکه) و `publish.send` (فرستادن با آداپتورِ مقصد). انتشارِ خودکار هرگز بی‌اجازه نیست
+"""کارهای انتشار: `publish.export` (ساختنِ بستهٔ دستیِ هر شبکه)، `publish.carousel` (برگ‌های پستِ چندعکسی) و `publish.send` (فرستادن با آداپتورِ مقصد). انتشارِ خودکار هرگز بی‌اجازه نیست
 (publishing/adapters.can_auto_publish).
 """
 from __future__ import annotations
@@ -14,6 +14,15 @@ def export(ctx):
     from instai.publishing import services
 
     return services.export_package(ctx.payload["publication_id"], ctx)
+
+
+@handler("publish.carousel", resource="cpu", timeout=900)
+def carousel(ctx):
+    """برگ‌های پستِ چندعکسیِ یک قسمت را می‌کشد (`publishing/carousel.render`)."""
+    from instai.publishing import carousel as mod
+    from instai.story.models import Episode
+
+    return mod.render(Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"]), ctx)
 
 
 @handler("publish.send", resource="net", timeout=1800)

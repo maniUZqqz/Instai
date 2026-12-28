@@ -50,15 +50,17 @@ def plan(ep) -> list[MixTrack]:
     out: list[MixTrack] = []
     if aud.get("music_enabled") and (cfg is None or cfg.music_enabled):
         out.append(MixTrack.objects.create(episode=ep, kind="music", label="موسیقیِ زمینه", prompt=music_prompt(page), gain_db=float(aud.get("music_volume_db", -22)), duck=True,
-                                           fade_in=1.0, fade_out=2.0))
+                                           fade_in=1.0, fade_out=2.0, origin="auto"))
     for scene in ep.scenes.all():
         shots = list(scene.shots.all())
         if scene.location and shots and aud.get("sfx_enabled"):
             out.append(MixTrack.objects.create(episode=ep, shot=shots[0], kind="ambience", label=f"فضای {scene.location}"[:160],
-                                               prompt=f"ambience of {scene.location}, no music, no speech", gain_db=-26.0, duck=True, fade_in=0.8, fade_out=0.8))
+                                               prompt=f"ambience of {scene.location}, no music, no speech", gain_db=-26.0, duck=True, fade_in=0.8, fade_out=0.8,
+                                               origin="auto"))
         for s in shots:
             if (s.sfx or "").strip() and aud.get("sfx_enabled"):
-                out.append(MixTrack.objects.create(episode=ep, shot=s, kind="sfx", label=s.sfx[:160], prompt=s.sfx.strip(), gain_db=-12.0, duck=False, fade_in=0.02, fade_out=0.15))
+                out.append(MixTrack.objects.create(episode=ep, shot=s, kind="sfx", label=s.sfx[:160], prompt=s.sfx.strip(), gain_db=-12.0, duck=False, fade_in=0.02, fade_out=0.15,
+                                                   origin="auto"))
     return out
 
 
@@ -194,14 +196,75 @@ def generate(ctx, track: MixTrack) -> dict:
         raise
 
 
+OWN_MAX = 11 * 1024 * 1024
+OWN_KINDS = (".mp3", ".wav", ".m4a", ".aac", ".ogg", ".opus", ".flac")
+
+
+def add_own(ep, *, data_b64: str, filename: str, kind: str = "music", replace: bool = True) -> MixTrack:
+    """صدای خودِ کاربر (موسیقی، فضا یا افکت) را روی قسمت می‌گذارد: base64 ⇒ WAVِ ۴۸ کیلوهرتز ⇒ ترکِ آماده.
+
+    ورودی: `filename` فقط برای پسوند و برچسب است. `replace=True` ⇒ موسیقی‌های قبلیِ قسمت از میکس برداشته می‌شوند تا دو موسیقی روی هم نیفتد
+    (فایلشان می‌ماند). فایلِ خراب یا بزرگ ⇒ DomainError با پیامِ فارسی.
+
+    Put the user's own audio on an episode: decode, convert to 48 kHz WAV, register, make a READY track. With `replace` earlier music leaves the mix."""
+    import base64
+    import binascii
+
+    from instai.core.errors import DomainError
+    from instai.core import runtime
+
+    name = Path(str(filename or "audio")).name
+    if kind not in ("music", "ambience", "sfx"):
+        raise DomainError("validation_error", "نوع باید موسیقی، فضا یا افکت باشد.", message_en="Kind must be music, ambience or sfx.", http_status=400)
+    if Path(name).suffix.lower() not in OWN_KINDS:
+        raise DomainError("validation_error", "این نوع فایل پذیرفته نیست؛ mp3، wav، m4a، ogg یا flac بدهید.", message_en="Use an mp3, wav, m4a, ogg or flac file.", http_status=400)
+    raw = str(data_b64 or "")
+    raw = raw.split(",", 1)[1] if "," in raw[:80] else raw
+    try:
+        blob = base64.b64decode(raw, validate=False)
+    except (binascii.Error, ValueError):
+        blob = b""
+    if not blob or len(blob) > OWN_MAX:
+        raise DomainError("validation_error", "فایل خالی است یا از ۱۱ مگابایت بزرگ‌تر است.", message_en="The file is empty or larger than 11 MB.", http_status=400)
+    exe = runtime.ffmpeg_info().get("ffmpeg") or ""
+    tmp = Path(tempfile.mkdtemp(prefix="own-", dir=settings.MEDIA_ROOT))
+    try:
+        src, dst = tmp / ("in" + Path(name).suffix.lower()), tmp / "own.wav"
+        src.write_bytes(blob)
+        try:
+            done = subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-i", str(src), "-vn", "-t", "900", "-ar", "48000", "-ac", "2", "-c:a", "pcm_s16le", str(dst)],
+                                  capture_output=True, timeout=300, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+            ok = done.returncode == 0 and dst.is_file() and dst.stat().st_size > 5000
+        except (OSError, subprocess.SubprocessError):
+            ok = False
+        if not ok:
+            raise DomainError("validation_error", "این فایل باز نشد؛ شاید خراب است یا صدا ندارد.", message_en="The file could not be opened; it may be damaged or have no sound.", http_status=400)
+        aud = ep.series.page.profile("audio")
+        a = asset_storage.register(dst, f"episodes/{ep.pk}/mix/own-{int(time.time() * 1000)}.wav", kind="audio", role="sfx" if kind == "sfx" else "music", page=ep.series.page, episode=ep,
+                                   shot=None, provenance={"purpose": "mix", "kind": kind, "source": "upload", "engine": "upload", "licence": "owner", "filename": name[:160]})
+        if kind == "music" and replace:
+            ep.mix_tracks.filter(kind="music").delete()
+        gain = {"music": float(aud.get("music_volume_db", -22)), "ambience": -26.0, "sfx": -12.0}[kind]
+        return MixTrack.objects.create(episode=ep, kind=kind, label=Path(name).stem[:160] or kind, prompt="", gain_db=gain, duck=kind != "sfx", fade_in=1.0 if kind != "sfx" else 0.02,
+                                       fade_out=2.0 if kind != "sfx" else 0.15, status="ready", asset=a, origin="own")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
 def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
     """ترک‌های آماده به‌صورتِ موقعیتِ مطلق روی خطِ زمانیِ قسمت.
 
-    Ready tracks as absolute positions on the episode timeline: [{file, kind, start, end, gain_db, duck, fade_in, fade_out, loop}]."""
+    ردیف‌های برنامه (`MixTrack.PLANNED_TIME`) زمانشان را از استوری‌بورد دارند و این‌جا به زمانِ واقعیِ فیلم می‌روند؛ موسیقی و فضا در سکوت‌های عمدیِ طراحیِ صدا خاموش می‌شوند (`gaps`).
+
+    Ready tracks as absolute positions on the episode timeline: [{file, kind, start, end, gain_db, duck, fade_in, fade_out, loop, gaps?}]."""
+    from . import studio_plans
+
     by_shot = {s.key: t for s, t in zip(specs, timeline)}
     total = timeline[-1]["end"] if timeline else 0.0
     scenes: dict[int, list[str]] = {}
-    for shot in services.all_shots(ep):
+    shots = services.all_shots(ep)
+    gaps = studio_plans.silences(ep, shots, timeline) if timeline else []
+    for shot in shots:
         scenes.setdefault(shot.scene_id, []).append(str(shot.pk))
     out = []
     for tr in ep.mix_tracks.select_related("asset", "shot").all():
@@ -209,8 +272,11 @@ def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
             continue
         path = str(asset_storage.storage.path_for(tr.asset.path))
         natural = tr.asset.duration_sec or 0.0
-        if tr.kind == "music":
+        if tr.kind == "music" or (tr.kind == "ambience" and not tr.shot_id):
             start, end, loop = tr.start_sec, tr.end_sec if tr.end_sec is not None else total, True
+            if tr.origin in MixTrack.PLANNED_TIME and timeline:
+                start = studio_plans.real_time(start, shots, timeline)
+                end = studio_plans.real_time(tr.end_sec, shots, timeline) if tr.end_sec is not None else total
         elif tr.kind == "ambience" and tr.shot_id:
             keys = scenes.get(tr.shot.scene_id, [])
             tl = [by_shot[k] for k in keys if k in by_shot]
@@ -226,7 +292,7 @@ def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
         if end - start < 0.05:
             continue
         out.append({"file": path, "kind": tr.kind, "start": round(start, 3), "end": round(end, 3), "gain_db": tr.gain_db, "duck": tr.duck, "fade_in": tr.fade_in,
-                    "fade_out": tr.fade_out, "loop": loop, "id": tr.pk, "label": tr.label})
+                    "fade_out": tr.fade_out, "loop": loop, "id": tr.pk, "label": tr.label, **({"gaps": gaps} if gaps and tr.kind != "sfx" else {})})
     return out
 
 
