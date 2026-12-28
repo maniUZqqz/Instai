@@ -42,8 +42,13 @@ CPU_ONLY = frozenset({"video.guard", "image.move", "remotion.run"})
 _CAP_CACHE: dict = {"at": 0.0, "value": None}
 _RESERVED: dict[str, int] = {}          # device name -> tasks that were handed to it and have not finished (set atomically with the choice)
 _RESERVE_LOCK = threading.Lock()
-_WAITING: dict[int, tuple[int, int, frozenset]] = {}      # tasks that wait for a device: token -> (priority, order of arrival, the devices it could use)
+_WAITING: dict[int, tuple[int, frozenset, str | None]] = {}      # tasks that wait for a device: token -> (priority, the devices it could use, what it loads); tokens grow
 _ARRIVALS = itertools.count()
+#: چه مدلی الان در حافظهٔ هر کارت است: نامِ دستگاه -> (ساکن، شروعِ این رشته، پایانِ آخرین کار، اولویتِ آن). عوض کردنِ مدل یک تا دو دقیقه می‌برد؛ یک در میان شدنِ «یک عکس، یک جملهٔ گفتار»
+#: وقتِ کارت را چند برابر می‌کرد، پس کارهای هم‌مدل پشتِ هم می‌آیند، ولی نه بیشتر از STREAK_MAX_S تا کارِ دیگر هم نوبت بگیرد.
+_STREAK: dict[str, tuple[str, float, float, int]] = {}
+STREAK_MAX_S = 900.0
+STREAK_GRACE_S = 4.0            # the next line of the same job is asked for a moment after the last one ended
 
 
 def tasks_root() -> Path:
@@ -231,12 +236,36 @@ def choose(cands: list[Candidate]) -> Candidate | None:
 
 
 def _someone_first(token: int, device: str) -> bool:
-    """آیا کارِ مهم‌تر، یا هم‌ارزشی که زودتر آمده، منتظرِ همین دستگاه است؟ هر رشته خودش هر ثانیه نگاه می‌کند، پس بی این سنجش هر که زودتر بیدار می‌شد نوبت را می‌برد:
-    آزمونِ خودکارِ پس‌زمینه جلوی فیلمِ صاحبِ سایت می‌افتاد. زیرِ `_RESERVE_LOCK` صدا زده می‌شود.
+    """آیا این کار باید برای همین دستگاه صبر کند؟ ترتیب: مهم‌تر، بعد هم‌مدل با آنچه در کارت است، بعد زودتر آمده. هر رشته خودش هر ثانیه نگاه می‌کند، پس بی این سنجش هر که زودتر
+    بیدار می‌شد نوبت را می‌برد: آزمونِ خودکارِ پس‌زمینه جلوی فیلمِ صاحبِ سایت می‌افتاد. زیرِ `_RESERVE_LOCK` صدا زده می‌شود.
 
-    More important work, or equal work that came earlier, goes first."""
+    More important work first, then work for the model that is already loaded, then the order of arrival."""
     mine = _WAITING.get(token)
-    return mine is not None and any((-p, n) < (-mine[0], mine[1]) for t, (p, n, names) in _WAITING.items() if t != token and device in names)
+    if mine is None:
+        return False
+    now, last = time.time(), _STREAK.get(device)
+    in_streak = last is not None and now - last[1] < STREAK_MAX_S
+
+    def swaps(occupant: str | None) -> bool:
+        """آیا این کار مدلِ کارت را وسطِ یک رشته عوض می‌کند؟"""
+        return in_streak and occupant is not None and occupant != last[0]
+
+    def rank(t: int, row: tuple) -> tuple:
+        """جای یک کار در صف."""
+        return (-row[0], swaps(row[2]), t)
+
+    if swaps(mine[2]) and now - last[2] < STREAK_GRACE_S and mine[0] <= last[3]:
+        return True                                       # the job that loaded this model is about to ask for its next piece
+    return any(rank(t, row) < rank(token, mine) for t, row in _WAITING.items() if t != token and device in row[1])
+
+
+def _note_streak(device: str, occupant: str | None, began: float, priority: int) -> None:
+    """پس از هر کار: چه مدلی در کارت ماند و از کِی."""
+    if occupant is None:
+        return
+    with _RESERVE_LOCK:
+        last = _STREAK.get(device)
+        _STREAK[device] = (occupant, last[1] if last and last[0] == occupant else began, time.time(), priority)
 
 
 def paired_can(capability: str) -> bool:
@@ -387,14 +416,17 @@ def run_task(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None = Non
 def _run_task(ctx, token: int, kind: str, payload: dict, inputs, needs: list[str], vram: int, local_ok: bool, remote_ok: bool, timeout: float,
               wait_timeout: float) -> TaskResult:
     """بدنهٔ `run_task`: انتخابِ دستگاه، انتظارِ نوبت، اجرا و دستگاهِ جانشین. `token` جای این کار در صفِ انتظار است."""
+    from instai.gpu import executors
+
     tried: list[str] = []
     last_wait_code = ""
     t_wait = time.time()
+    priority, occupant = int(getattr(ctx.job, "priority", 0) or 0), executors.OCCUPANT.get(kind, "comfy")
     while True:
         ctx.check()
         with _RESERVE_LOCK:               # choose AND reserve in one step: two threads can never both take the same idle GPU
             cands = candidates(kind, payload, needs=needs, vram_mb=vram, local_ok=local_ok, remote_ok=remote_ok, exclude=tuple(tried))
-            _WAITING[token] = (int(getattr(ctx.job, "priority", 0) or 0), token, frozenset(c.name for c in cands))
+            _WAITING[token] = (priority, frozenset(c.name for c in cands), occupant)
             pick = choose(cands) if cands else None
             if pick is not None and _someone_first(token, pick.name):
                 pick = None
@@ -423,6 +455,7 @@ def _run_task(ctx, token: int, kind: str, payload: dict, inputs, needs: list[str
                 raise ProviderError("No GPU became free in time", retryable=True, code="gpu_busy")
             time.sleep(1.0)
             continue
+        began = time.time()
         try:
             try:
                 # everything after the reservation is inside: an error here (database locked, job cancelled) used to leave the GPU "busy" for ever
@@ -433,6 +466,7 @@ def _run_task(ctx, token: int, kind: str, payload: dict, inputs, needs: list[str
                 else:
                     res = _run_remote(ctx, pick, kind, payload, inputs, needs, vram, timeout)
             finally:
+                _note_streak(pick.name, occupant, began, priority)
                 with _RESERVE_LOCK:
                     _RESERVED[pick.name] = max(0, _RESERVED.get(pick.name, 1) - 1)
         except ProviderError as e:

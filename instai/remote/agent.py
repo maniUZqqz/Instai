@@ -383,6 +383,16 @@ class Agent:
                 last = str(e)
         log.warning("could not report task %s: %s", tid, last)
 
+    def _room_loop(self) -> None:
+        """هر دو ثانیه: اگر برنامهٔ همسایه نوبت دارد و جا می‌خواهد، مدلِ صدای بی‌کارِ ما بیرون می‌رود. / Give idle voice models back to the other program."""
+        from instai.gpu.arbiter import ARBITER
+
+        while not self.stop.wait(2.0):
+            try:
+                ARBITER.make_room()
+            except Exception as e:  # noqa: BLE001 - housekeeping only
+                log.debug("make room: %s", e)
+
     def _wait_for_sending(self, limit_s: float = 900) -> None:
         """پیش از بسته شدن منتظر می‌ماند فایل‌های در راه برسند. / Files still on their way arrive before the program closes."""
         end = time.time() + limit_s
@@ -396,6 +406,7 @@ class Agent:
 
         log.info("InstAI worker v%s (%s) ready; waiting for work from %s", read_version(), self.name, self.server.base)
         self.control.clear()
+        threading.Thread(target=self._room_loop, daemon=True).start()
         while not self.stop.is_set():
             try:
                 self.control.write()

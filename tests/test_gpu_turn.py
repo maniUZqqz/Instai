@@ -97,3 +97,15 @@ def test_the_arbiter_takes_and_gives_the_turn(monkeypatch):
             assert arb.turn.holder() == "instai"
             raise ValueError
     assert arb.turn.holder() == ""
+
+
+def test_the_new_holder_asks_for_room(tmp_path):
+    """نوبت که دست‌به‌دست شد، دیگری می‌فهمد باید مدلِ بی‌کارش را بیرون ببرد؛ با پس دادنِ نوبت درخواست هم تمام می‌شود."""
+    nm, ia = gpu_turn.Turn("nm", str(tmp_path)), gpu_turn.Turn("instai", str(tmp_path))
+    assert ia.take() and nm.others_need_room() == ["instai"] and ia.others_need_room() == []
+    ia.give()
+    assert nm.others_need_room() == []
+    assert ia.take() and nm.others_need_room() == []            # the same program again: its models are already there
+    ia.need_room()
+    assert nm.others_need_room() == ["instai"]
+    ia.give()

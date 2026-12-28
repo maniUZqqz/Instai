@@ -179,7 +179,9 @@ class GPUArbiter:
                 mb += int(dev["torch_vram_total"] / 1048576) + 600  # + the CUDA context
         except Exception:  # noqa: BLE001
             pass
-        return mb
+        from instai.providers.audio import services
+
+        return mb + services.our_vram_mb()
 
     def foreign_load_mb(self) -> int:
         """VRAMِ برنامه‌های دیگر.
@@ -204,6 +206,8 @@ class GPUArbiter:
                 return
             self.busy_reason = f"GPU busy: another program uses {used / 1024:.1f} GB of VRAM"
             ctx.waiting(self.busy_reason)
+            if self.turn is not None:
+                self.turn.need_room()          # the neighbour may hold a model it does not use right now
             ctx.check()
             if time.time() - t0 > timeout:
                 from instai.providers.base import ProviderError
@@ -216,6 +220,23 @@ class GPUArbiter:
         """هنگامِ انتظار برای نوبت: دلیل را به کار نشان می‌دهد و اگر کار لغو شده باشد انتظار را می‌شکند."""
         ctx.waiting("GPU busy: " + ({"nm": "NMarketing"}.get(who, who) or "another program") + " is using the card; ours is the next turn")
         ctx.check()
+
+    def make_room(self, idle_s: float = 300.0) -> bool:
+        """برنامهٔ همسایه جا می‌خواهد، یا موتورِ صدا مدتی بی‌کار مانده: اگر خودمان کاری در دست نداریم سرورهای صدا بسته می‌شوند. True اگر چیزی بسته شد.
+
+        Called every few seconds by the worker of a processing PC (remote/agent.py)."""
+        from instai.providers.audio import services
+
+        if not services.our_vram_mb() or not self._lock.acquire(blocking=False):
+            return False
+        try:
+            if self.turn is not None and self.turn.others_need_room():
+                services.unload_voice()
+            else:
+                services.MANAGER.reap_idle(idle_s)
+        finally:
+            self._lock.release()
+        return not services.our_vram_mb()
 
     @contextmanager
     def hold(self, ctx, occupant: str = "llm", model: str | None = None):

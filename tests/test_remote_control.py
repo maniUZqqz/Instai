@@ -118,6 +118,7 @@ def test_more_important_work_goes_first(connected, monkeypatch):  # noqa: F811
         finally:
             connection.close()
 
+    monkeypatch.setattr(compute, "_STREAK", {})
     ts = []
     for name, pr in (("selftest", -10), ("first", 0), ("second", 0), ("urgent", 5)):
         ts.append(threading.Thread(target=go, args=(name, pr)))
@@ -128,3 +129,44 @@ def test_more_important_work_goes_first(connected, monkeypatch):  # noqa: F811
     [t.join(20) for t in ts]
     assert order == ["urgent", "first", "second", "selftest"]
     assert not compute._WAITING and w
+
+
+def test_work_for_the_loaded_model_comes_together(connected, monkeypatch):  # noqa: F811
+    """صدا و تصویرِ یک فیلم یکی‌درمیان نمی‌شوند: هر بار عوض شدنِ مدل یک تا دو دقیقه وقتِ کارت است. رشتهٔ درازِ یک مدل جلوی دیگری را هم تا ابد نمی‌گیرد."""
+    monkeypatch.setattr(compute, "_STREAK", {})
+    monkeypatch.setattr(compute, "_WAITING", {})
+    now = time.time()
+    compute._note_streak("pc", "tts", now - 30, 0)
+    compute._WAITING.update({1: (0, frozenset({"pc"}), "comfy"), 2: (0, frozenset({"pc"}), "tts")})
+    assert compute._someone_first(1, "pc") and not compute._someone_first(2, "pc")
+    del compute._WAITING[2]
+    assert compute._someone_first(1, "pc")                                             # the next line of the narration is about to come
+    monkeypatch.setitem(compute._STREAK, "pc", ("tts", now - 30, now - 10, 0))
+    assert not compute._someone_first(1, "pc")                                         # it did not come: the picture goes
+    monkeypatch.setitem(compute._STREAK, "pc", ("tts", now - 2000, now, 0))
+    compute._WAITING[2] = (0, frozenset({"pc"}), "tts")
+    assert not compute._someone_first(1, "pc") and compute._someone_first(2, "pc")      # a long streak ends: the one that waited longest
+    compute._WAITING[3] = (5, frozenset({"pc"}), "llm")
+    assert not compute._someone_first(3, "pc") and compute._someone_first(1, "pc")      # what the user waits for never stands behind a streak
+
+
+def test_our_own_voice_engine_is_not_another_program(monkeypatch):
+    """موتورِ صدای خودمان «برنامهٔ دیگر» نیست، و وقتی همسایه جا بخواهد و ما بی‌کار باشیم بسته می‌شود."""
+    from instai.gpu import arbiter
+    from instai.providers.audio import services
+
+    monkeypatch.setattr(services.MANAGER, "procs", {"moss": SimpleNamespace(poll=lambda: None)})
+    monkeypatch.setattr("instai.core.hardware._get_json", lambda *a, **k: {})
+    turn = SimpleNamespace(others_need_room=lambda: [])
+    a = arbiter.GPUArbiter(turn=turn)
+    monkeypatch.setattr(a, "probe", lambda: {"used_mb": 9400, "total_mb": 12288})
+    assert services.our_vram_mb() == services.SERVICES["moss"]["vram_mb"] and a.foreign_load_mb() == 0
+    stopped = []
+    monkeypatch.setattr(services.MANAGER, "stop", lambda key: (stopped.append(key), services.MANAGER.procs.pop(key)))
+    monkeypatch.setattr(services.MANAGER, "last_use", {"moss": time.time()})
+    assert a.make_room() is False and not stopped
+    turn.others_need_room = lambda: ["nm"]
+    a._lock.acquire()
+    assert a.make_room() is False and not stopped                                      # busy: nothing is taken away
+    a._lock.release()
+    assert a.make_room() is True and stopped == ["moss"]

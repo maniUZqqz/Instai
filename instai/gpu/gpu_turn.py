@@ -9,6 +9,9 @@
 `want-<نام>` را تازه می‌کند؛ برنامه‌ای که نوبتِ قبلی مالِ خودش بوده و می‌بیند دیگری منتظر است، چند ثانیه عقب می‌ایستد تا نوبت به او برسد. بیشتر از `limit_s`
 هم منتظر نمی‌ماند (کار هرگز برای همیشه گیر نمی‌کند). فقط کتابخانهٔ استاندارد؛ هر خطای فایل ⇒ بی‌نوبت ادامه می‌دهد.
 
+جا باز کردن: نوبت که دست‌به‌دست می‌شود، صاحبِ تازه فایلِ `room-<نام>` را می‌زند. برنامهٔ دیگر آن را می‌بیند (`others_need_room`) و مدلی را که بی‌کار در حافظهٔ کارت
+نگه داشته (موتورِ صدا) بیرون می‌برد؛ وگرنه صاحبِ نوبت تا یک ربع منتظرِ حافظه‌ای می‌ماند که کسی از آن استفاده نمی‌کند.
+
 این فایل در دو برنامه یکی است: NM `processing/gpu_turn.py`، InstAI `instai/gpu/gpu_turn.py`؛ هر تغییر در هر دو.
 
 One heavy GPU job at a time between two programs of one PC, taking turns. An OS file lock (freed by itself when a program dies) plus a fresh `want-<name>` file."""
@@ -22,6 +25,8 @@ POLL_S = 0.5
 FRESH_S = 5.0
 #: how long the program that had the last turn stands back for a waiting one
 YIELD_S = 6.0
+#: a `room` request older than this is over
+ROOM_S = 12.0
 
 
 def folder():
@@ -75,16 +80,28 @@ class Turn:
         except OSError:
             pass
 
-    def others_waiting(self):
-        """نامِ برنامه‌های دیگری که همین حالا منتظرند."""
+    def _others(self, kind, fresh_s):
+        """نامِ برنامه‌های دیگری که فایلِ تازهٔ `<kind>-<نام>` دارند."""
         out = []
         try:
             for n in os.listdir(self.where):
-                if n.startswith("want-") and n != "want-" + self.who and time.time() - os.path.getmtime(self._path(n)) < FRESH_S:
-                    out.append(n[5:])
+                if n.startswith(kind + "-") and n != kind + "-" + self.who and time.time() - os.path.getmtime(self._path(n)) < fresh_s:
+                    out.append(n[len(kind) + 1:])
         except OSError:
             pass
         return sorted(out)
+
+    def others_waiting(self):
+        """نامِ برنامه‌های دیگری که همین حالا منتظرند."""
+        return self._others("want", FRESH_S)
+
+    def need_room(self):
+        """صاحبِ نوبت می‌گوید حافظهٔ کارت را لازم دارد؛ تا چند ثانیه معتبر است و می‌شود دوباره صدایش زد."""
+        self._write("room-" + self.who, str(os.getpid()))
+
+    def others_need_room(self):
+        """نامِ برنامه‌هایی که نوبت دستشان است و حافظهٔ کارت را می‌خواهند: مدل‌های بی‌کارِ خودت را بیرون ببر."""
+        return self._others("room", ROOM_S)
 
     def holder(self):
         """نامِ برنامه‌ای که نوبت دستِ اوست («» = هیچ‌کس)؛ فقط برای نمایش."""
@@ -107,6 +124,8 @@ class Turn:
                     with self._guard:
                         self._fh, fh = fh, None
                     self._write("holder", self.who)
+                    if self._read("last") != self.who:
+                        self.need_room()
                     return True
                 if time.time() - t0 > limit_s:
                     return False
@@ -131,6 +150,10 @@ class Turn:
             return
         self._write("last", self.who)
         self._write("holder", "")
+        try:
+            os.remove(self._path("room-" + self.who))
+        except OSError:
+            pass
         try:
             if sys.platform.startswith("win"):
                 import msvcrt
