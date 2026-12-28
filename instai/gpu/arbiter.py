@@ -244,7 +244,7 @@ class GPUArbiter:
         ctx.waiting("GPU busy: " + ({"nm": "NMarketing"}.get(who, who) or "another program") + " is using the card; ours is the next turn")
         ctx.check()
 
-    def make_room(self, idle_s: float = 300.0) -> bool:
+    def make_room(self, idle_s: float = 90.0) -> bool:
         """برنامهٔ همسایه جا می‌خواهد، یا موتورِ صدا مدتی بی‌کار مانده: اگر خودمان کاری در دست نداریم سرورهای صدا بسته می‌شوند. True اگر چیزی بسته شد.
 
         Called every few seconds by the worker of a processing PC (remote/agent.py)."""
