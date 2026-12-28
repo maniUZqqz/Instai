@@ -6,6 +6,7 @@ router (`gpu.compute`), so shots of one episode - or of two episodes - run on th
 from __future__ import annotations
 
 import math
+import re
 import shutil
 import subprocess
 import tempfile
@@ -232,6 +233,37 @@ def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, durati
 
 
 # ------------------------------------------------------------------ one hero shot
+
+#: مدلِ ویدیو عکسِ نما را می‌بیند؛ دستور باید بگوید چه چیزی تکان می‌خورد. تا ۰٫۳۶٫۴ فقط پرامپتِ تصویر می‌رفت و آدم‌ها خشک می‌ماندند.
+VIDEO_SCENE_WORDS = 28
+_PERSON = re.compile(r"\b(?:wom[ae]n|m[ae]n|girls?|boys?|persons?|people|athletes?|coach(?:es)?|trainers?|child(?:ren)?|he|she)\b", re.I)
+_CAMERA = {"zoom_in": "the camera pushes in very slowly", "zoom_out": "the camera pulls back very slowly", "pan_left": "the camera pans slowly to the left",
+           "pan_right": "the camera pans slowly to the right", "pan_up": "the camera tilts up slowly", "pan_down": "the camera tilts down slowly"}
+
+
+def motion_of(shot) -> str:
+    """چه چیزی در این نما حرکت می‌کند: «حرکت» ِ خودِ نما (کاربر یا استوری‌بورد)، بعد حرکتِ ورزشیِ فهرست، وگرنه حرکتِ طبیعیِ آدم/صحنه و دوربینِ نما. خروجی: انگلیسی.
+
+    What moves in this shot: the shot's own `motion`, else a checked body movement's own steps, else calm natural movement plus the shot's camera move."""
+    from instai.agents import moves
+
+    said = (shot.motion or "").strip().rstrip(".") or moves.motion_in(shot.image_prompt or "")
+    if said:
+        return said
+    camera = _CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly")
+    if _PERSON.search(shot.image_prompt or shot.description or ""):
+        return f"the person continues this action naturally, breathes, blinks and shifts their weight, hair and clothes move slightly, {camera}"
+    return f"small natural movement in the scene (light, air, leaves, water), {camera}"
+
+
+def video_prompt(shot, look: str = "") -> str:
+    """دستورِ مدلِ ویدیو: اول حرکت، بعد صحنه (کوتاه؛ عکس خودش نشانش می‌دهد)، بعد ظاهرِ حرکتیِ سبک. ورودی: نما، قطعهٔ ویدیوییِ سبک؛ خروجی: str.
+
+    Motion first, then a short scene (the start picture already shows it), then the look's motion fragment. Twin: NMarketing scene_state.compile_prompt."""
+    move = motion_of(shot)
+    scene = " ".join((shot.image_prompt or shot.description or "").split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
+    return ". ".join(x for x in (move[:1].upper() + move[1:], scene, (look or "").strip().rstrip(".")) if x) + "."
+
 
 def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, flf: bool, on_note=None, negative_extra: str = "") -> dict:
     """کلیپِ یک شات را تولید می‌کند.

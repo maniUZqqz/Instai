@@ -552,6 +552,8 @@ export const en: Partial<Record<keyof typeof fa, string>> = {
   'sbd.no_keyframe': 'No image yet',
   'sbd.description': 'Shot description',
   'sbd.image_prompt': 'Image prompt',
+  'sbd.motion': 'What moves in this shot (video)',
+  'sbd.motion_hint': 'In English, step by step: the action, a small living detail (breath, wind), then the camera. Empty: a calm natural movement is used.',
   'sbd.technique': 'Technique',
   'sbd.camera': 'Camera move',
   'sbd.intensity': 'Move intensity (0-1)',

@@ -15,6 +15,7 @@ Task kinds
 """
 from __future__ import annotations
 
+import dataclasses
 import re
 import shutil
 import time
@@ -154,6 +155,17 @@ def run_comfy_graph(payload: dict, io: TaskIO) -> dict:
     return {"files": saved, "prompt_id": pid}
 
 
+def _wav_seconds(path) -> float:
+    """مدتِ یک فایلِ WAV به ثانیه (نخواندنی ⇒ ۰). Length of a WAV file."""
+    import wave
+
+    try:
+        with wave.open(str(path), "rb") as w:
+            return round(w.getnframes() / float(w.getframerate() or 1), 3)
+    except (OSError, EOFError, wave.Error):
+        return 0.0
+
+
 def run_voice_tts(payload: dict, io: TaskIO) -> dict:
     """یک جمله را با موتورِ TTS (و صدای مرجعِ اختیاری) می‌سازد؛ نتیجه شاملِ موتور، صدا، مدت و نرخِ نمونه."""
     from instai.providers.tts import get_tts
@@ -163,9 +175,27 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
     io.progress(0.1, f"speaking with {tts.id}")
     _live(phase="speaking", provider=tts.id, model=tts.id, device={"gpu": "gpu", "net": "net"}.get(getattr(tts, "resource", "cpu"), "cpu"), step=None, steps=None)
     kw = {"tone": payload["tone"]} if payload.get("tone") and getattr(tts, "accepts_tone", False) else {}      # the engine's own tone parameters (voicetone)
-    r = tts.synthesize(payload["text"], io.out_dir / "speech.wav", voice=payload.get("voice") or None, language=payload.get("language") or "fa",
-                       seed=payload.get("seed"), reference=ref, **kw)
-    return {"engine": r.engine, "voice": r.voice, "seconds": r.seconds, "sample_rate": r.sample_rate, "render_seconds": r.render_seconds,
+    results: dict[str, object] = {}
+
+    def say(text, seed, path):
+        """یک برداشت. One take."""
+        results[str(path)] = results["last"] = tts.synthesize(text, Path(path), voice=payload.get("voice") or None, language=payload.get("language") or "fa",
+                                                              seed=seed, reference=ref, **kw)
+
+    out, heard, check = str(io.out_dir / "speech.wav"), {}, payload.get("check")
+    from instai.voicetone import ear
+
+    if isinstance(check, dict) and str(check.get("want") or "").strip() and ear.ear().available():
+        # speak, listen, and speak again when a word came out wrong (voicetone/hear.py); the best take is left in speech.wav
+        heard = ear.hear.speak_checked(say, ear.ear().hear, str(check["want"]), out, texts=[payload["text"], *[str(t) for t in (check.get("alts") or [])[:3]]],
+                                       seed=payload.get("seed"), takes=check.get("takes") or 3,
+                                       progress=lambda n, s: io.progress(min(0.9, 0.3 + 0.2 * n), f"take {n} heard {round(100 * s)}%"))
+    else:
+        say(payload["text"], payload.get("seed"), out)
+    r = results["last"]
+    if heard.get("takes", 1) > 1:                      # the take that stayed may not be the last one: measure the file itself
+        r = dataclasses.replace(r, seconds=_wav_seconds(out) or r.seconds)
+    return {**({"heard": {k: heard[k] for k in ("takes", "score", "wrong", "heard")}} if heard.get("score") is not None else {}), "engine": r.engine, "voice": r.voice, "seconds": r.seconds, "sample_rate": r.sample_rate, "render_seconds": r.render_seconds,
             "tone_native": kw.get("tone") or {}, "files": [{"name": "speech.wav", "kind": "audio"}]}
 
 

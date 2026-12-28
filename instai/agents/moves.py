@@ -27,8 +27,42 @@ class Tip(str):
         return tip
 
 
-HOLD = "static camera with a very slow push-in, the man holds the position and breathes calmly"
-REPEAT = "static camera, the man does this movement once, slowly and smoothly"
+#: پایانِ مشترکِ دستورِ حرکت: چیزهایی که تصویرِ زنده را از عکس جدا می‌کند (نفس، پلک، تعادل) و دوربینی که مزاحم نیست
+_ALIVE = "his chest rises and falls as he breathes, he blinks, his body makes small balance corrections"
+#: دستورِ حرکتِ هر حرکت: از همان حالتی که عکس دارد شروع می‌شود و کار را گام‌به‌گام می‌گوید. تا ۱۴۰۵/۱۰/۰۷ برای همه «the man holds the position» یا
+#: «does this movement once» بود؛ مدلِ ویدیو هم همان را می‌ساخت: آدمی خشک مثلِ مجسمه و فقط دوربین حرکت می‌کرد.
+MOTION: dict[str, str] = {
+    "hamstring": "he breathes out and leans a little further over his straight leg, his hands slide slowly toward his foot",
+    "quad": "he slowly pulls his heel closer to his hip while his knee points down and his hips ease forward",
+    "doorchest": "he slowly shifts his weight forward through the doorway, his chest moves ahead of his arm and his shoulder opens",
+    "crossbody": "he gently draws the straight arm closer to his chest with the other forearm, his shoulder sinks down",
+    "calf": "he slowly bends his front knee and leans toward the wall while his back heel stays pressed to the floor",
+    "hipflexor": "he slowly moves his hips forward over the front foot while his torso stays upright",
+    "child": "his back rises and falls with slow deep breaths, his hands slide a little further forward on the mat",
+    "neck": "he slowly tilts his head a little closer to his shoulder, then relaxes it, his shoulders stay low",
+    "triceps": "he gently pulls the raised elbow a little further behind his head, then eases it",
+    "squat": "he lowers his hips back and down until his thighs are level with the floor, pauses, then pushes back up to standing",
+    "plank": "he keeps his body in one straight line, his stomach tightens as he breathes and his shoulders tremble slightly with effort",
+    "kneepushup": "he bends his elbows and lowers his chest close to the mat, then pushes back up until his arms are straight",
+    "bridge": "he lowers his hips slowly toward the mat, then lifts them again until his body is straight from knees to shoulders",
+    "lunge": "he bends both knees and lowers his back knee toward the floor, then pushes back up through the front foot",
+    "birddog": "he stretches the raised arm and leg a little longer, holds them steady, then lowers them slowly",
+    "wallsit": "his back stays flat on the wall, his thighs tremble slightly with effort as he breathes deeply",
+    "march": "he lowers the lifted knee and raises the other one to waist height, his arms swing in rhythm, marching on the spot",
+    "circles": "both straight arms draw small steady circles in the air from the shoulders",
+    "legswing": "he swings the straight leg forward and then back like a pendulum while his torso stays upright",
+    "cat": "he slowly arches his back up toward the ceiling, then lets it sink down and lifts his head",
+    "twist": "he turns his upper body slowly to one side and then to the other while his feet stay planted",
+}
+#: حرکت‌هایی که آدم در آن‌ها می‌ماند: دوربین خیلی آرام جلو می‌رود؛ در بقیه دوربین ثابت است تا خودِ حرکت دیده شود
+_CAMERA_HOLD, _CAMERA_REPEAT = "the camera pushes in very slowly", "the camera stays still"
+
+
+def motion_for(guide: str, hold: bool) -> str:
+    """دستورِ حرکتِ یک حرکتِ کتابخانه برای مدلِ ویدیو. ورودی: نامِ راهنما، آیا حرکتِ ماندنی است؛ خروجی: str."""
+    return f"{MOTION[guide]}, {_ALIVE if hold else 'smooth and controlled, one full repetition'}, {_CAMERA_HOLD if hold else _CAMERA_REPEAT}"
+
+
 _LOOK = "soft daylight, DSLR photo"
 #: همان یک نفر در همهٔ صحنه‌ها: مو، ریش و کفش گفته می‌شود؛ وگرنه هر صحنه آدمِ دیگری است و پا نیمه‌جوراب می‌شود. «Candid photo» اول می‌آید چون بی آن، عکسِ ساخته‌شده از راهنما
 #: گاهی نقاشی می‌شود؛ «training trousers» و «no logos» هم نشانِ یک برندِ خارجی روی شلوار می‌آورد (۱۴۰۵/۱۰/۰۶)
@@ -110,7 +144,7 @@ def for_objective(objective: str, count: int, field: str = "", seed: int = 0) ->
     rows = rows[start:] + rows[:start]
     asked = [m for m in rows if m[1] and re.search(rf"(?<!\w)(?:{m[1]})(?!\w)", text)]            # «برای گردن و شانه» ⇐ اول همان‌ها
     rows = asked + [m for m in rows if m not in asked]
-    return [Tip(t, f"{_MAN} {p}, {_LOOK}", HOLD if " ثانیه" in t and k == "stretch" else REPEAT, True) for k, _parts, t, p, _guide in rows[:max(1, count)]]
+    return [Tip(t, f"{_MAN} {p}, {_LOOK}", _motion_of_row(k, t, guide), True) for k, _parts, t, p, guide in rows[:max(1, count)]]
 
 
 #: عکسِ راهنمای هر حرکت: آدمکِ سه‌بعدیِ خودمان در حالتِ درست. ساخت: `up3d-engine/tools/move_guides/make.py` در مخزنِ NMarketing (روی سیستمِ پردازش)
@@ -130,3 +164,16 @@ def guide_for(prompt: str) -> Path | None:
             found = GUIDES / f"{name}.jpg"
             return found if found.exists() else None
     return None
+
+
+def _motion_of_row(kind: str, text: str, guide: str) -> str:
+    """دستورِ حرکتِ یک ردیفِ فهرست. ورودی: نوع، جمله، نامِ راهنما؛ خروجی: str."""
+    return motion_for(guide, ("ثانیه" in text and kind == "stretch") or guide in ("plank", "wallsit", "birddog"))
+
+
+def motion_in(prompt: str) -> str:
+    """دستورِ حرکتِ همان حرکتی که تصویرِ نما می‌خواهد، یا «». ورودی: پرامپتِ تصویرِ نما؛ خروجی: str.
+
+    The motion prompt of the checked movement the picture asks for, or ""."""
+    said = _plain(prompt).lower()
+    return next((_motion_of_row(kind, text, name) for kind, _parts, text, picture, name in MOVES if picture.lower() in said), "")

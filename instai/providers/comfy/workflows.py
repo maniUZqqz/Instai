@@ -17,6 +17,7 @@ from typing import Any
 
 from instai.agents.jsonschema_lite import repair, validate
 from instai.providers.base import ProviderError
+from instai.providers.comfy import wan_speed
 
 TEMPLATE_DIR = Path(__file__).parent / "templates"
 MODEL_EXT = (".safetensors", ".gguf", ".ckpt", ".pt", ".pth", ".bin", ".sft", ".onnx")
@@ -385,7 +386,8 @@ def adapt_graph(graph: dict, info: dict | None) -> dict:
                     hit = match_model(value, opts)
                     if hit and hit != value:
                         node["inputs"][key] = hit
-    return graph
+    # Wan 2.2 with its own accelerator on a PC that has the files (the same rule as NMarketing's node: wan_speed.py)
+    return wan_speed.upgrade(graph, wan_speed.installed(info))[0]
 
 
 # ------------------------------------------------------------------ character identity: up to three reference sheets in one picture (instai/identity)

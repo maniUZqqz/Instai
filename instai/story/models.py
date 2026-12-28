@@ -150,6 +150,7 @@ class Shot(models.Model):
     index = models.IntegerField(default=1)
     description = models.TextField(blank=True, default="")
     image_prompt = models.TextField(blank=True, default="")
+    motion = models.TextField(blank=True, default="")      # what MOVES in a video shot (wan_i2v / wan_flf), English; "" = production/hero.motion_of decides
     negative_prompt = models.TextField(blank=True, default="")
     technique = models.CharField(max_length=20, choices=TECHNIQUES, default="still_kenburns")
     camera = models.JSONField(default=dict, blank=True)  # {move, intensity}

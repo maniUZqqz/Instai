@@ -292,7 +292,7 @@ def storyboard_dict(ep: Episode) -> dict:
     for sc in ep.scenes.prefetch_related("shots", "characters"):
         scenes.append({"index": sc.index, "title": sc.title, "summary": sc.summary, "location": sc.location,
                        "characters": [c.name for c in sc.characters.all()],
-                       "shots": [{"index": s.index, "description": s.description, "image_prompt": s.image_prompt, "technique": s.technique,
+                       "shots": [{"index": s.index, "description": s.description, "image_prompt": s.image_prompt, **({"motion": s.motion} if s.motion else {}), "technique": s.technique,
                                   "camera": s.camera, "duration_sec": s.duration_sec, "narration": s.narration, "speaker": s.speaker,
                                   "sfx": s.sfx, "transition": s.transition, **({"tone": s.tone} if s.tone else {})} for s in sc.shots.all()]})
     return {"scenes": scenes} if scenes else {}
@@ -315,7 +315,7 @@ def save_storyboard(ep: Episode, sb: dict, *, note: str = "") -> Episode:
         scene.characters.set([names[n] for n in sc.get("characters", []) if n in names])
         for hi, sh in enumerate(sc["shots"], 1):
             est = costs.shot_estimate(sh["technique"], float(sh["duration_sec"]), "final")
-            Shot.objects.create(scene=scene, index=hi, description=sh.get("description", ""), image_prompt=sh.get("image_prompt", ""),
+            Shot.objects.create(scene=scene, index=hi, description=sh.get("description", ""), image_prompt=sh.get("image_prompt", ""), motion=sh.get("motion") or "",
                                 negative_prompt=neg, technique=sh["technique"], camera=sh.get("camera") or {},
                                 duration_sec=float(sh["duration_sec"]), narration=sh.get("narration", ""), speaker=sh.get("speaker", ""),
                                 sfx=sh.get("sfx", ""), transition=sh.get("transition") or "cut", est_gpu_seconds=est["gpu_seconds"],
@@ -340,7 +340,7 @@ def update_shot(shot: Shot, data: dict) -> Shot:
     """یک شات را ویرایش می‌کند؛ فقط همین شات کهنه می‌شود (هشِ دارایی‌اش عوض می‌شود).
 
     Edit one shot. Only this shot becomes stale (its asset hash changes); approval is cleared."""
-    allowed = {"description", "image_prompt", "negative_prompt", "technique", "camera", "duration_sec", "narration", "speaker", "sfx",
+    allowed = {"description", "image_prompt", "motion", "negative_prompt", "technique", "camera", "duration_sec", "narration", "speaker", "sfx",
                "transition", "seed", "tone"}
     from instai.assets.models import Asset
     from instai.voicetone import catalog as tone_catalog
@@ -359,7 +359,7 @@ def update_shot(shot: Shot, data: dict) -> Shot:
             roles += ["keyframe", "shot_clip"]
         if changed & {"narration", "speaker", "tone"}:
             roles += ["narration"]
-        if changed & {"description", "duration_sec", "technique"}:
+        if changed & {"description", "motion", "duration_sec", "technique"}:
             roles += ["shot_clip"]
         if roles:
             Asset.objects.filter(shot=shot, is_current=True, role__in=roles).update(approved=False)

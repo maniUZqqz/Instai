@@ -27,6 +27,8 @@ TEXT: dict[str, tuple[str, str]] = {
     "lease_lost_n": ("برنامهٔ کارگر ایستاد (بارِ {n})؛ کار دوباره در صف گذاشته شد", "lease expired (worker stopped?) for the {n}th time"),
     "lease_lost": ("برنامهٔ کارگر ایستاد؛ کار بدون صرفِ یک تلاش دوباره در صف گذاشته شد", "lease expired (worker stopped?); re-queued without using an attempt"),
     "rescheduled": ("زمان‌بندی تازه: {when}", "rescheduled: {when}"),
+    "narration_misheard": ("نریشنِ نمای {shot}: این واژه‌ها شاید درست گفته نشده باشند؛ گوش بدهید: {words}",
+                          "Narration of shot {shot}: these words may not have been spoken correctly; please listen: {words}"),
     "clips_skipped": ("کلیپ‌های ویدئویی ساخته نشد و به‌جایشان تصویرِ ثابت با حرکتِ دوربین می‌آید: {reason}",
                       "video clips skipped, a still with a camera move is used instead: {reason}"),
     "mixing": ("ترکیبِ {n} ردیفِ صدا", "mixing {n} track(s)"),

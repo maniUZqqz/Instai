@@ -219,7 +219,8 @@ def clip_hash(shot: Shot, kf: Asset, ep: Episode | None = None) -> str:
     end = next_keyframe(shot, ep) if (ep is not None and shot.technique == "wan_flf") else None
     model = hero.anime_model(ep.series.page) if ep is not None else ""
     motion = style_video(ep) if ep is not None else ("", "")
-    return _h("wan", kf.sha256, shot.image_prompt, shot.description, shot.duration_sec, shot.seed, shot.technique, end.sha256 if end else "", model, motion)
+    return _h("wan", kf.sha256, shot.image_prompt, shot.description, shot.duration_sec, shot.seed, shot.technique, end.sha256 if end else "", model, motion,
+              *([shot.motion] if shot.motion else []))          # added only when set, so the clips made before this field stay current
 
 
 def missing_clips(ep: Episode) -> list[Shot]:
@@ -489,7 +490,10 @@ def step_tts(ctx, ep: Episode, mode: str) -> dict:
                                            "speaker": shot.speaker, "render_seconds": round(res.render_seconds, 2), "text": shot.narration[:200],
                                            "licence": res.licence, "device": getattr(res, "device", "local"),
                                            **({"tone": res.tone} if (getattr(res, "tone", None) or {}).get("applied") or (getattr(res, "tone", None) or {}).get("reference") else {}),
+                                           **({"heard": res.heard} if getattr(res, "heard", None) else {}),
                                            **({"words": res.words} if getattr(res, "words", None) else {})})
+        if (getattr(res, "heard", None) or {}).get("wrong"):
+            ctx.log_t("narration_misheard", "warning", shot=i + 1, words="، ".join(res.heard["wrong"][:5]))
         _cleanup(tmp.parent)
         done += 1
     return {"generated": done}
@@ -507,10 +511,14 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: d
     if tts.resource == "gpu" and tts.id == "moss":
         from instai.gpu import compute
         from instai.providers.tts import TTSResult
+        from instai.voicetone import ear
 
         payload = {"engine": "moss", "text": text, "voice": kw["voice"] or "", "language": lang, "seed": seed}
         if kw.get("tone"):
             payload["tone"] = kw["tone"]            # a node with older code ignores the key; the post-processing here does not depend on it
+        check = ear.check_for(text, lang)
+        if check:
+            payload["check"] = check                # speak, listen, speak again when a word is wrong; a node with older code ignores the key
         files = {}
         if kw["reference"]:
             files["ref.wav"] = Path(kw["reference"])
@@ -527,6 +535,7 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: d
         r = TTSResult(out, float(res.result.get("seconds") or 0.0), "moss", str(res.result.get("voice") or ""), int(res.result.get("sample_rate") or 24000),
                       float(res.result.get("render_seconds") or res.seconds))
         r.device = res.device
+        r.heard = ear.heard_of(res.result)
         return r
     if tts.resource == "gpu":
         from instai.gpu.arbiter import ARBITER
@@ -564,7 +573,7 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         try:
             v_pos, v_neg = style_video(ep)
             r = hero.make_clip(ctx, shot, ep, kf, next_keyframe(shot, ep) if shot.technique == "wan_flf" else None,
-                               prompt=modest_people(", ".join(x for x in (shot.image_prompt or shot.description, v_pos) if x)),
+                               prompt=modest_people(hero.video_prompt(shot, v_pos)),
                                seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=modest_negative(v_neg))
         except BaseException as e:
             ShotRender.objects.filter(pk=rec.pk).update(status="failed", error=str(e)[:500])
