@@ -116,7 +116,7 @@ def move_guide_inputs(shot, base_inputs: dict) -> tuple[str, dict, dict, str] | 
     A checked body movement is drawn from its own body guide (img2img): from words alone the image model gets the limbs wrong."""
     from instai.agents import moves
 
-    guide = moves.guide_for(shot.image_prompt or "")
+    guide = None if getattr(shot, "technique", "") in ("talking_video", "three_d") else moves.guide_for(shot.image_prompt or "")      # مجری نمای نزدیکِ خودش را دارد
     if guide is None or not compute.workflow_available("flux_dev_fp8_img2img"):
         return None
     w, h = int(base_inputs["width"]), int(base_inputs["height"])

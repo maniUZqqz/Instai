@@ -40,7 +40,7 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, hero, second_language, studio_plans
+from . import deliveryqc, depth_shots, hero, second_language, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
@@ -117,6 +117,24 @@ def style_steps(ep: Episode, default: int = 24) -> int:
     return max(12, min(40, n))
 
 
+#: مدلِ مخصوصِ سبک ⇐ گردشِ کارش. سبکی که اینجا نیست با مدلِ عمومیِ تنظیمات (`image_workflow`) ساخته می‌شود
+STYLE_WORKFLOWS = {"sdxl_anime": "sdxl_anime_t2i"}
+
+
+def style_workflow(ep: Episode) -> str:
+    """گردشِ کارِ مدلِ مخصوصِ سبکِ این قسمت، اگر سبک مدلی می‌خواهد و همین حالا رایانه‌ای آن را دارد؛ وگرنه "" (مدلِ عمومی).
+
+    تا ۰٫۳۷ «مدلِ سبک» فقط در کتابخانه نوشته می‌شد و همهٔ کی‌فریم‌ها با FLUX بودند (ایدهٔ ۴ِ فهرستِ جامانده). اگر مالک در تنظیمات مدلِ دیگری
+    برگزیده باشد همان می‌ماند. در `keyframe_hash` نیست: خاموش بودنِ رایانه نباید کی‌فریم‌های آماده را کهنه کند. همتای NM: ``services/comfyui/style_models.py``."""
+    from instai.core import settings_store as store
+    from instai.gpu import compute
+
+    wid = STYLE_WORKFLOWS.get(str((look(ep).get("gen") or {}).get("model") or ""), "")
+    if not wid or store.effective("image_workflow") != store.DEFAULTS["image_workflow"][1]:
+        return ""
+    return wid if compute.workflow_available(wid) else ""
+
+
 def image_engine() -> str:
     """موتورِ تصویر (تنظیم `image_engine`؛ پیش‌فرض auto)."""
     return str(settings_store.effective("image_engine") or "auto")
@@ -127,7 +145,7 @@ def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
     w, h = KF_SIZE[mode]
     return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, style_prompt(ep), style_negative(ep), image_engine(),
               settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if shot.technique == "puppet_2d" else "",
-              _reference_key(shot, ep))
+              _reference_key(shot, ep), *([depth_shots.picture(shot)] if shot.technique in depth_shots.TALK_TECHNIQUES else []))
 
 
 def _reference_key(shot: Shot, ep: Episode) -> str:
@@ -195,6 +213,12 @@ def asset_ok(a: Asset | None, want_hash: str | None = None) -> bool:
     return a.approved or want_hash is None or a.input_hash == want_hash
 
 
+def _keyframe_path(shot: Shot, ep: Episode, mode: str) -> Path | None:
+    """مسیرِ کی‌فریمِ معتبرِ یک نما یا None."""
+    kf = current(shot, "keyframe")
+    return Path(asset_storage.storage.path_for(kf.path)) if asset_ok(kf, keyframe_hash(shot, ep, mode)) else None
+
+
 def missing_keyframes(ep: Episode, mode: str) -> list[Shot]:
     """نماهایی که کیفریمِ معتبر ندارند (نمای موشن‌گرافیک کیفریم نمی‌خواهد)."""
     # a motion-graphics shot is DRAWN by Remotion from its narration (instai/motion_plan): it has no keyframe to make
@@ -207,8 +231,9 @@ def missing_narration(ep: Episode) -> list[Shot]:
 
 
 def wan_shots(ep: Episode) -> list[Shot]:
-    """نماهایی که فنِ ویدئوییِ «قهرمان» (Wan) دارند."""
-    return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES]
+    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، «عمق» و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
+    return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES + depth_shots.DEPTH_TECHNIQUES
+            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip())]
 
 
 def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
@@ -224,6 +249,11 @@ def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
 
 def clip_hash(shot: Shot, kf: Asset, ep: Episode | None = None) -> str:
     """هشِ ورودی‌های کلیپِ ویدئوییِ یک نما (کیفریم، پرامپت، مدت، مدلِ انیمه، فریمِ پایان)."""
+    if shot.technique in depth_shots.CLIP_TECHNIQUES:
+        nar = current(shot, "narration")
+        said = nar.sha256 if (nar and shot.technique in depth_shots.TALK_TECHNIQUES) else ""
+        return _h(shot.technique, kf.sha256, round(studio_plans.length(shot, ep, nar), 2) if ep is not None else shot.duration_sec, said,
+                  shot.camera if shot.technique in depth_shots.DEPTH_TECHNIQUES else shot.seed)
     end = next_keyframe(shot, ep) if (ep is not None and shot.technique == "wan_flf") else None
     model = hero.anime_model(ep.series.page) if ep is not None else ""
     motion = style_video(ep) if ep is not None else ("", "")
@@ -303,8 +333,9 @@ def advance(ep: Episode, mode: str) -> list[Job]:
         try:
             if mode == FINAL and wan_shots(ep) and missing_clips(ep):
                 services.transition(ep, states.ANIMATION, reason="video shots", actor="system")
-                return [_enqueue_step(ep, "prod.clips", mode, _h([s.pk for s in missing_clips(ep)]), "ویدئوی شات‌ها (Wan)",
-                                      len(missing_clips(ep)) * costs.table()[0]["video_5s"])]
+                todo = missing_clips(ep)
+                return [_enqueue_step(ep, "prod.clips", mode, _h([s.pk for s in todo]), "ویدئوی شات‌ها",
+                                      sum(costs.table()[0]["video_5s"] for s in todo if s.technique not in depth_shots.DEPTH_TECHNIQUES))]
             services.transition(ep, states.ASSEMBLY, reason="assets ready", actor="system")
         except DomainError:
             return []  # another worker moved it first
@@ -409,6 +440,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         shots = [s for s in shots if s not in stick]
         if not shots:
             return {"generated": len(stick), "stick": len(stick)}
+    own_model = style_workflow(ep) if engine != "placeholder" else ""
     if engine != "placeholder":
         from instai.gpu import compute
         from instai.providers.comfy.workflows import get_workflow
@@ -421,20 +453,27 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         hsh = keyframe_hash(shot, ep, mode)
         rel = f"episodes/{ep.pk}/keyframes/shot{shot.pk}-{hsh[:8]}.png"
         tmp = Path(tempfile.mkdtemp(prefix="kf-", dir=settings.MEDIA_ROOT)) / "kf.png"
-        if engine == "placeholder":
+        known = None
+        if shot.technique in depth_shots.TALK_TECHNIQUES and engine != "placeholder":
+            known = depth_shots.same_presenter(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode), tmp)
+        if known is not None:
+            prov = {"provider": "reuse", "engine": "same presenter", "prompt": depth_shots.picture(shot), "seed": shot.seed, "job_id": ctx.job.pk,
+                    "note": "the presenter of an earlier shot, a little closer"}
+        elif engine == "placeholder":
             make_placeholder(tmp, w, h, f"shot {shot.scene.index}.{shot.index}", seed=f"{ep.pk}-{shot.pk}")
             prov = {"provider": "placeholder", "engine": "placeholder", "prompt": shot.image_prompt, "seed": shot.seed, "job_id": ctx.job.pk,
                     "note": "demo mode: generated placeholder, not an AI image"}
         else:
             plate = shot.technique == "puppet_2d"      # the puppet is drawn on top: the keyframe is only the background
-            prompt = ", ".join(x for x in (shot.image_prompt, style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
+            talk = shot.technique in depth_shots.TALK_TECHNIQUES      # مجری: کادرِ نزدیکِ رو به دوربین، نه حالتِ بدنِ نوشته‌شده
+            prompt = ", ".join(x for x in (depth_shots.picture(shot) if talk else shot.image_prompt, "" if shot.technique == "three_d" else style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
             neg = ", ".join(x for x in (shot.negative_prompt, style_negative(ep), PLATE_NEGATIVE if plate else "") if x)
             left: list[str] = []
             for n in range(2 if modest_check.risky(prompt) else 1):          # بارِ دوم فقط اگر مدلِ بینا آدمِ بی‌لباس دید / the second try only for a refused picture
                 base = {"prompt": modest_check.stricter(prompt) if n else modest_people(prompt), "negative_prompt": modest_negative(neg), "width": w, "height": h,
                         "seed": shot.seed + n, "steps": 12 if mode == PREVIEW else style_steps(ep)}
                 use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {})
-                use_wid = use_wid or wid
+                use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه
                 spec = get_workflow(use_wid)
                 res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
                 pic = tmp.with_name(f"try{n}.png")
@@ -604,10 +643,23 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
     if not shots:
         return {"generated": 0}
     wid, _ = hero.i2v_workflow(page_of(ep))
-    if not compute.workflow_available(wid):
-        reason = f"no PC can run the video workflow {wid} (ComfyUI down or model files missing)"
+    wan_ok, reasons = compute.workflow_available(wid), []
+    still = [s for s in shots if s.technique in depth_shots.DEPTH_TECHNIQUES]
+    talk = [s for s in shots if s.technique in depth_shots.TALK_TECHNIQUES]
+    if still and not depth_shots.available("parallax_25d"):
+        reasons.append("no PC has the depth camera (depth model not installed)")
+        shots = [s for s in shots if s not in still]
+    if talk and wan_ok and not depth_shots.available("talking_video"):
+        reasons.append("no PC has lip-sync (LatentSync not installed)")
+        shots = [s for s in shots if s not in talk]
+    if not wan_ok and any(s not in still for s in shots):
+        reasons.append(f"no PC can run the video workflow {wid} (ComfyUI down or model files missing)")
+        shots = [s for s in shots if s in still]
+    skipped = len(missing_clips(ep)) - len(shots) if reasons else 0
+    for reason in reasons:
         ctx.log_t("clips_skipped", "warning", reason=reason)
-        return {"generated": 0, "skipped": len(shots), "reason": reason}
+    if not shots:
+        return {"generated": 0, "skipped": skipped, "reason": "; ".join(reasons)}
     counter = {"n": 0}
 
     def one(shot: Shot) -> int:
@@ -617,16 +669,26 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         rec = ShotRender.objects.create(shot=shot, technique=shot.technique, status="running", params={"workflow": wid, "duration": shot.duration_sec})
         try:
             v_pos, v_neg = style_video(ep)
-            r = hero.make_clip(ctx, shot, ep, kf, next_keyframe(shot, ep) if shot.technique == "wan_flf" else None,
-                               prompt=modest_people(hero.video_prompt(shot, v_pos)),
-                               seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=modest_negative(v_neg))
+            nar = current(shot, "narration")
+            if shot.technique in depth_shots.DEPTH_TECHNIQUES:
+                r = depth_shots.depth_clip(ctx, shot, kf, studio_plans.length(shot, ep, nar))
+            elif shot.technique in depth_shots.TALK_TECHNIQUES:
+                r = depth_shots.talking_clip(ctx, shot, ep, kf, nar, studio_plans.length(shot, ep, nar), prompt=modest_people(depth_shots.TALKING),
+                                             seed=shot.seed or 1, negative_extra=modest_negative(v_neg))
+            else:
+                r = hero.make_clip(ctx, shot, ep, kf, next_keyframe(shot, ep) if shot.technique == "wan_flf" else None,
+                                   prompt=modest_people(hero.video_prompt(shot, v_pos)),
+                                   seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=modest_negative(v_neg))
         except BaseException as e:
             ShotRender.objects.filter(pk=rec.pk).update(status="failed", error=str(e)[:500])
+            if shot.technique in depth_shots.CLIP_TECHNIQUES and isinstance(e, ProviderError) and not e.retryable:
+                ctx.log_t("clips_skipped", "warning", reason=str(e)[:200])      # این نما عکسِ ثابت می‌ماند؛ بقیهٔ فیلم ساخته می‌شود
+                return 0
             raise
         chash = clip_hash(shot, kf, ep)
         rel = f"episodes/{ep.pk}/clips/shot{shot.pk}-{chash[:8]}.mp4"
         asset = asset_storage.register(r["path"], rel, kind="video", role="shot_clip", page=page_of(ep), episode=ep, shot=shot, input_hash=chash,
-                                       provenance={"workflow": r["workflow"], "provider": "comfyui", "job_id": ctx.job.pk, "device": r["device"], "segments": r["segments"],
+                                       provenance={"workflow": r["workflow"], "provider": "depth" if r["workflow"] == "depth_camera" else "comfyui", "job_id": ctx.job.pk, "device": r["device"], "segments": r["segments"],
                                                    "colour_match": r["colour"], "consistency": r["qc"], "first_last_frame": r["flf"], "notes": r["notes"]})
         _cleanup(r["path"].parent)
         ShotRender.objects.filter(pk=rec.pk).update(status="done", asset=asset, device=r["device"], seconds=r["seconds"], qc=r["qc"],
@@ -634,8 +696,10 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         counter["n"] += 1
         ctx.progress(counter["n"] / len(shots), f"video {counter['n']}/{len(shots)}")
         return 1
-    done = sum(compute.fan_out(ctx, shots, one, kind="comfy.graph", payload={"workflow": wid}))
-    return {"generated": done}
+    done = 0
+    for group, kind, payload in (([s for s in shots if s in still], "image.move", {}), ([s for s in shots if s not in still], "comfy.graph", {"workflow": wid})):
+        done += sum(compute.fan_out(ctx, group, one, kind=kind, payload=payload)) if group else 0
+    return {"generated": done, **({"skipped": skipped, "reason": "; ".join(reasons)} if reasons else {})}
 
 
 def smooth_motion(ep: Episode) -> bool:
@@ -686,7 +750,7 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             notes.append(fb["en"])
         last = i == len(shots) - 1
         seconds = studio_plans.seconds(s, ep)
-        if mode == FINAL and clip and s.technique in hero.HERO_TECHNIQUES and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
+        if mode == FINAL and clip and s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
             notes.append(f"shot {i + 1}: the edit plan asks for {seconds:.1f} s but its video clip is {clip.duration_sec:.1f} s long; it was not stretched into a still")
             seconds = max(float(s.duration_sec), round(clip.duration_sec + 0.3, 2))
         specs.append(asm.ShotSpec(

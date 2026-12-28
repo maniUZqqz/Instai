@@ -309,7 +309,9 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "\nTurn the approved script into scenes and shots. Every spoken word of the script must appear in some shot's 'narration', in order. "
         "For each shot choose the CHEAPEST technique that looks right: still_kenburns (image + camera move), parallax_25d, puppet_2d "
         "(recurring character / cartoon presenter), motion_graphics (diagrams for explainers), wan_i2v (only for a few hero moments), "
-        "wan_flf (transitions), talking_video, three_d. Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
+        "wan_flf (transitions), talking_video (one real person looks into the camera and SPEAKS this shot's narration with their own mouth: for a greeting, a promise or the "
+        "call to action, at most two per episode; image_prompt first says who the person is, then the place), three_d (the same talking presenter as a stylised 3D "
+        "character). Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
         "in English, consistent with the visual style and the character appearance. For every wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
         "English words that say what MOVES, starting from that picture: first the one action step by step, then a small living detail (breath, cloth, "
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")

@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.38.0",
+    "date": "2026-12-28",
+    "title": {"fa": "مجریِ حرف‌زن و دوربینی که داخلِ عکس حرکت می‌کند", "en": "A talking presenter and a camera that moves inside the picture"},
+    "items": [
+      {"fa": "مجریِ حرف‌زن: برای هر نما می‌توانید یک نفر را از نزدیک و رو به دوربین بیاورید که متنِ همان نما را با دهانِ خودش می‌گوید.", "en": "Talking presenter: any shot can show one person, close and facing the camera, who says the text of that shot with their own mouth."},
+      {"fa": "مجریِ سه‌بعدی: همان مجری با ظاهرِ کارتونیِ سه‌بعدی.", "en": "3D presenter: the same presenter as a stylised 3D character."},
+      {"fa": "عمق در عکس: در روشِ «پارالاکس»، دوربین واقعاً داخلِ عکس حرکت می‌کند و جلو و عقبِ صحنه جدا از هم جابه‌جا می‌شوند. پیش از این همان عکسِ ثابت می‌آمد.", "en": "Depth in a picture: with the parallax technique the camera really moves inside the picture, near and far parts shift separately. Before, a plain still was used."}
+    ]
+  },
+  {
     "version": "0.37.0",
     "date": "2026-12-28",
     "title": {"fa": "صدایی که خودش را گوش می‌دهد و ویدیویی که خودش را درست می‌کند", "en": "Narration that listens to itself, video that repairs itself"},

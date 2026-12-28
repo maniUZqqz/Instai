@@ -37,7 +37,7 @@ log = logging.getLogger("instai.compute")
 ONLINE_SECONDS = 45
 LEASE_SECONDS = 120
 LOCAL = "local"
-CPU_ONLY = frozenset({"video.guard"})
+CPU_ONLY = frozenset({"video.guard", "image.move"})
 _CAP_CACHE: dict = {"at": 0.0, "value": None}
 _RESERVED: dict[str, int] = {}          # device name -> tasks that were handed to it and have not finished (set atomically with the choice)
 _RESERVE_LOCK = threading.Lock()
@@ -253,7 +253,7 @@ def _run_local(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None) ->
     t0 = time.time()
     try:
         io = executors.TaskIO(in_dir, out_dir, progress=lambda f, t="": ctx.progress(f, t), cancelled=lambda: queue.is_cancel_requested(ctx.job.pk))
-        # the video guard runs on the CPU: it takes no card, unloads nothing and costs no GPU seconds
+        # the video guard and the depth camera run on the CPU: they take no card, unloads nothing and costs no GPU seconds
         with contextlib.nullcontext() if kind in CPU_ONLY else ARBITER.hold(ctx, executors.OCCUPANT.get(kind, "comfy")):
             res = executors.run(kind, payload, io)
     except executors.TaskCancelled:

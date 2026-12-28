@@ -25,6 +25,12 @@ MODELS: list[dict] = [
      "package": "animagine", "notes": "Optional download offered on the Models page (asks first, 6.9 GB). Workflow sdxl_anime_t2i (core nodes only). "
                                       "Anime keyframes instead of the general FLUX model; also a way around the FLUX dev weights licence question."},
     # ---- video
+    {"id": "latentsync-15", "name": "LatentSync 1.5 (ByteDance)", "role": "lip-sync", "licence": "Apache-2.0 (code); OpenRAIL++-M (weights)", "commercial": "yes",
+     "verified": "repo LICENSE and model card read on 2026-12-27", "vram": "3.1 GB measured on the RTX 3060 (5 s clip in about 100 s)", "package": "lipsync",
+     "notes": "Talking presenter shots. Installed by the processing node of NMarketing (models/latentsync-1.5); nothing is downloaded by InstAI. Uses sd-vae-ft-mse (MIT) and Whisper tiny (MIT)."},
+    {"id": "depth-anything-v2-small", "name": "Depth Anything V2 Small (ONNX)", "role": "depth camera", "licence": "Apache-2.0", "commercial": "yes",
+     "verified": "model card read on 2026-11-14", "vram": "none (CPU, about 30 s for a 4 s shot)", "package": "multiangle",
+     "notes": "Camera moves inside a still (parallax shots). Only the Small model is Apache-2.0; Base and Large are non-commercial and are not used."},
     {"id": "wan22-i2v", "name": "Wan 2.2 I2V A14B (fp8, high/low noise)", "role": "video", "licence": "Apache-2.0", "commercial": "yes", "verified": CHECKED,
      "vram": "12 GB with fp8 + 8-step LoRA", "package": "wan22",
      "notes": "Card: authors claim no rights over generated content; users remain responsible for lawful use. Planning estimate 8-10 GPU min per 5 s 480p shot - NOT measured."},

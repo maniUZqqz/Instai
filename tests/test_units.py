@@ -165,7 +165,7 @@ def test_costs_flag_estimates_and_prefer_measured_values(db):
     e = costs.shot_estimate("wan_i2v", 8, "final")
     assert e["gpu_seconds"] == pytest.approx(60 + 2 * 540), "keyframe + two chained 5-second Wan clips"
     assert costs.shot_estimate("wan_i2v", 8, "preview")["gpu_seconds"] < 30, "preview never runs Wan"
-    assert costs.shot_estimate("three_d", 4)["notes"] == ["falls_back_to_still_kenburns"]
+    assert costs.shot_estimate("no_such_way", 4)["notes"] == ["falls_back_to_still_kenburns"]
     assert costs.shot_estimate("motion_graphics", 4)["gpu_seconds"] == 0
 
     class S:

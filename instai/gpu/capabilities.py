@@ -3,22 +3,22 @@
 What THIS PC can do for the GPU tasks (used for routing and reported by worker PCs).
 
 Capability names: `gpu`; `comfy:<workflow id>` (the ComfyUI on this PC has the nodes and model files); `voice:moss`, `voice:sfx`,
-`voice:music`, `voice:piper`, `voice:pocket`, `video:guard` (whole-frame video guard, CPU). Detected at call time, never hard-coded.
+`voice:music`, `voice:piper`, `voice:pocket`, `video:guard` (whole-frame video guard, CPU), `image:depth_move` (depth camera on a still, CPU), `video:lipsync` (LatentSync). Detected at call time, never hard-coded.
 """
 from __future__ import annotations
 
 TASK_NEEDS = {"voice.tts": lambda p: [f"voice:{p.get('engine')}"] if p.get("engine") in ("moss", "piper", "pocket") else [],
               "voice.sfx": lambda p: ["voice:sfx"], "voice.music": lambda p: ["voice:music"],
               "comfy.graph": lambda p: [f"comfy:{p['workflow']}"] if p.get("workflow") else [], "bench.node": lambda p: [], "download.pack": lambda p: ["downloads"],
-              "video.guard": lambda p: ["video:guard"]}
+              "video.guard": lambda p: ["video:guard"], "image.move": lambda p: ["image:depth_move"], "video.lipsync": lambda p: ["video:lipsync"]}
 # free VRAM a task needs before it may start on a PC (MB); 0 = no GPU needed
-VRAM_NEED = {"comfy": 10500, "moss": 9500, "sfx": 8000, "music": 7000, "piper": 0, "pocket": 0}
+VRAM_NEED = {"comfy": 10500, "moss": 9500, "sfx": 8000, "music": 7000, "lipsync": 4000, "piper": 0, "pocket": 0}
 
 
 def local_capabilities(refresh: bool = False) -> dict:
     """توان‌های همین رایانه (فهرستِ caps، نامِ GPU، VRAM کل/آزاد، مدل‌های موجود) را می‌سازد."""
     from instai.core import hardware, runtime
-    from instai.gpu import guard
+    from instai.gpu import engines, guard
     from instai.providers.audio import services
     from instai.providers.tts import MossTTS, PiperTTS, PocketTTS
 
@@ -56,6 +56,10 @@ def local_capabilities(refresh: bool = False) -> dict:
     try:
         if guard.find():
             caps.append(guard.CAPABILITY)
+        if engines.depth():
+            caps.append(engines.DEPTH)
+        if gpu and engines.lips():
+            caps.append(engines.LIPS)
     except Exception:  # noqa: BLE001 - detection must never break routing
         pass
     return {"caps": sorted(set(caps)), "gpu_name": (gpu or {}).get("name") or "", "vram_total_mb": int((gpu or {}).get("total_mb") or 0),
@@ -75,6 +79,8 @@ def vram_for(kind: str, payload: dict) -> int:
         return VRAM_NEED["comfy"]
     if kind == "voice.tts":
         return VRAM_NEED.get(str(payload.get("engine") or "moss"), VRAM_NEED["moss"])
+    if kind == "video.lipsync":
+        return VRAM_NEED["lipsync"]
     if kind == "voice.sfx":
         return VRAM_NEED["sfx"]
     if kind == "voice.music":
