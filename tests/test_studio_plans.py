@@ -237,6 +237,34 @@ def test_the_studio_screen_says_what_each_plan_does(ep, api):
     assert all(BY_KEY[k].get("effect_fa") and BY_KEY[k].get("effect_en") for k in studio_plans.KEYS)
 
 
+def test_the_lean_assembly_of_the_small_server_gives_the_same_film(tmp_path, ffmpeg_available, settings):
+    """سرورِ کوچک کلیپ‌ها را چهارتا‌چهارتا می‌چسباند (مونتاژِ یک‌باره را سیستم به‌خاطرِ حافظه می‌بست): همان مدت، همان نما در هر لحظه، همان محو و همان رنگِ «بی‌رنگ»."""
+    exe = ffmpeg_available["ffmpeg"]
+    colours = ["C03020", "20C030", "2030C0", "C0C020", "C020C0", "20C0C0", "F0F0F0", "804010", "104080"]
+    opts = asm.RenderOptions(width=90, height=160, fps=10, crf=16, preset="ultrafast", subtitles=False)
+    specs, clips = [], []
+    for n, c in enumerate(colours):
+        pic = tmp_path / f"{n}.png"
+        subprocess.run([exe, "-nostdin", "-y", "-v", "error", "-f", "lavfi", "-i", f"color=c=0x{c}:s=90x160", "-frames:v", "1", str(pic)], check=True)
+        specs.append(asm.ShotSpec(key=str(n), duration=1.0 + 0.1 * (n % 3), image=str(pic), transition="crossfade" if n % 2 else "cut", grade=studio_plans.GRADES["desaturated"] if n == 2 else ""))
+        clips.append(asm.render_shot_clip(specs[-1], opts, tmp_path / f"{n}.mp4"))
+
+    def film(light):
+        """رنگِ میانگینِ هر فریمِ فیلم."""
+        settings.LIGHT_MODE = light
+        out = tmp_path / f"film{light}.mp4"
+        res = asm.assemble(specs, clips, opts, out, tmp_path / f"w{light}")
+        raw = subprocess.run([exe, "-nostdin", "-v", "error", "-i", str(out), "-vf", "scale=1:1,format=rgb24", "-f", "rawvideo", "-"], capture_output=True, check=True).stdout
+        return res["duration"], [tuple(raw[i:i + 3]) for i in range(0, len(raw), 3)]
+
+    (seconds, whole), (seconds2, joined) = film(False), film(True)
+    assert seconds == seconds2 and abs(len(whole) - len(joined)) <= 1
+    assert len(list((tmp_path / "wTrue").glob("join0-*.mp4"))) == 2 and not list((tmp_path / "wFalse").glob("join*"))
+    near = [max(abs(x - y) for x, y in zip(a, b)) <= 12 or any(max(abs(x - y) for x, y in zip(a, whole[j])) <= 12 for j in (max(0, i - 1), min(len(whole) - 1, i + 1)))
+            for i, (a, b) in enumerate(zip(joined, whole))]                                       # یک فریم جابه‌جاییِ گردکردن پذیرفته است
+    assert sum(near) >= len(near) - 2
+
+
 def test_grade_pause_and_silence_in_the_real_render(tmp_path, ffmpeg_available):
     """با ffmpeg واقعی: صحنهٔ «بی‌رنگ» خاکستری‌تر می‌شود، نمای دیگر نه؛ موسیقی در سکوتِ عمدی واقعاً ساکت است و برمی‌گردد."""
     exe = ffmpeg_available["ffmpeg"]

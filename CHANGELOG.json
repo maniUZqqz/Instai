@@ -28,7 +28,8 @@
       {"fa": "ساختِ فیلم تندتر شد: عکس و صدا یکی‌درمیان مدلِ کارت را عوض نمی‌کنند، و عکسِ بعدی دیگر منتظرِ مدلی نمی‌ماند که خودِ برنامه در کارت گذاشته بود.", "en": "Films are made faster: pictures and voice no longer swap the model on the card in turn, and the next picture no longer waits for a model the program itself had left there."},
       {"fa": "روی خودِ سیستمِ پردازش دیده می‌شود InstAI چه می‌کند، و می‌شود آن را مکث کرد.", "en": "The processing PC shows what InstAI is doing and can pause it."},
       {"fa": "نقطه و «!» ِ آخرِ جمله در زیرنویسِ فارسی دیگر اولِ جمله نمی‌افتد.", "en": "The last mark of a Persian subtitle no longer jumps to the front of the sentence."},
-      {"fa": "یک عکس دیگر دو بار به صفِ ساخت نمی‌رود.", "en": "A picture is no longer queued twice."}
+      {"fa": "یک عکس دیگر دو بار به صفِ ساخت نمی‌رود.", "en": "A picture is no longer queued twice."},
+      {"fa": "فیلمِ نهایی روی سرورِ کوچکِ سایت هم کامل مونتاژ می‌شود: کلیپ‌ها چهارتا‌چهارتا به هم می‌چسبند تا حافظه کم نیاید. پیش از این فیلمِ ۸ صحنه‌ای وسطِ کار بسته می‌شد.", "en": "The final film is also assembled on the small site server: clips are joined four at a time so memory never runs out. Before, a film of 8 shots was cut off half way."}
     ]
   },
   {
