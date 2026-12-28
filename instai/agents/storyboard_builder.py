@@ -4,6 +4,8 @@ Deterministic script -> shots builder. Used as the storyboard fallback when the 
 script, and by the fake provider. Plain Python: no model, no GPU."""
 from __future__ import annotations
 
+import re
+
 WORDS_PER_SECOND = {"fa": 2.4, "en": 2.6}
 FORMAT_TECHNIQUES = {
     "anime_whatif": ["still_kenburns", "parallax_25d", "still_kenburns", "wan_i2v"],
@@ -51,6 +53,24 @@ def shots_from_script(script: dict, *, fmt: str, language: str, allowed: list[st
 
 #: حرکت‌هایی که سرِ آدم را از قاب بیرون نمی‌برند (بالا و پایین رفتن در نمای تمام‌قد می‌برد)
 CALM_MOVES = ("zoom_in", "pan_right", "zoom_out", "pan_left")
+
+
+_WRITING = re.compile(r"\b(?:signs?|signboards?|banners?|labels?|posters?|billboards?|captions?|calligraphy|lettering|handwriting|speech bubbles?|(?:text|words?|letters?) (?:reads?|says?|on|in|saying|reading)|"
+                      r"(?:reads|says|reading|saying)(?= *['\"«“‘:]))\b", re.I)
+_QUOTED = re.compile(r"\s*(?:(?:that |which )?(?:reads?|says?|reading|saying|with the (?:text|words?))\s*:?\s*)?(?:«[^»]*»|\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*[\u0600-\u06ff][^']*')")
+
+
+def without_writing(prompt: str) -> str:
+    """نوشته را از وصفِ عکس برمی‌دارد: مدلِ عکس خطِ فارسی و حتی انگلیسی را درهم می‌کشد (تابلویی با حروفِ بی‌معنا). متن کارِ زیرنویس و موشن‌گرافیک است.
+
+    جمله‌ای که دربارهٔ تابلو یا خط است حذف می‌شود؛ اگر جملهٔ اصلیِ نما باشد فقط متنِ داخلِ گیومه می‌رود. ورودی و خروجی: پرامپتِ انگلیسی."""
+    from .cast import MARK
+
+    text = _QUOTED.sub("", prompt or "")
+    parts = [p for p in re.split(r"(?<=[.!?])\s+", text) if p.strip(" .,!?'\"")]
+    main = next((i for i, p in enumerate(parts) if not MARK.match(p)), 0)
+    kept = [p for i, p in enumerate(parts) if i == main or MARK.match(p) or not _WRITING.search(p)]
+    return re.sub(r"\s+([.,])", r"\1", " ".join(kept)).strip()
 
 
 def rhythm(storyboard: dict, language: str = "fa") -> dict:

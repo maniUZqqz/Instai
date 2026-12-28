@@ -12,7 +12,7 @@ from typing import Any
 
 from . import cast, motions, schemas
 from .runner import AgentResult, call_json
-from .storyboard_builder import CHEAPEST_FIRST, shots_from_script, words, rhythm
+from .storyboard_builder import CHEAPEST_FIRST, rhythm, shots_from_script, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -314,7 +314,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "character). Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
         "in English, consistent with the visual style and the character appearance. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
         "over the shoulder, close-up of hands or of the one object the line talks about), and always name a real place with two or three things in it; never a plain or "
-        "simple background. For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
+        "simple background; never signs, labels, posters or any written words in the picture. For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
         "English words that say what MOVES, starting from that picture: first the one action step by step, then a small living detail (breath, cloth, "
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
     if allowed:
@@ -342,6 +342,10 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         info["errors"] = e.errors
     if (meta.get("language") or "fa").startswith("fa"):
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
+    for sc in res.data.get("scenes", []):
+        for sh in sc.get("shots", []):
+            if sh.get("technique") != "motion_graphics":
+                sh["image_prompt"] = without_writing(sh.get("image_prompt") or "")      # تابلو و خط در عکس همیشه درهم درمی‌آید
     info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها
     info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")
     info["motions"] = motions.fill(res.data, meta, provider)      # آنچه در هر نمای ویدیویی تکان می‌خورد

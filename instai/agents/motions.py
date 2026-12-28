@@ -27,7 +27,7 @@ SYSTEM = (
     "what moves, starting from exactly that picture. First the ONE action of the person or animal: small, slow and complete, the next natural moment of what they are already doing (she tips the can a "
     "little further and the water keeps running in a thin stream onto the soil). Then one small living detail (a breath, a blink, cloth, leaves, steam, light).\n"
     "Rules, because the video model breaks bodies otherwise: nobody walks away, turns around, sits down or stands up; hands keep holding what they hold and never pick up or put down anything new; both feet "
-    "stay where they are; nobody talks; nothing appears, disappears or changes shape. A picture without a person: only light, air, water, leaves or steam move. "
+    "stay where they are; nobody talks; nothing appears, disappears or changes shape. Only what a camera can see: no smells, sounds or feelings, and steam only over something hot. A picture without a person: only light, air, water, leaves or steam move. "
     "Say 'the man', 'the woman' or 'the cat', never a name. Do not describe the picture, the clothes or the place again, and never mention the camera.")
 
 

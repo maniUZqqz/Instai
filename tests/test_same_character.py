@@ -231,3 +231,16 @@ def test_the_reference_shows_the_head_and_chest_but_never_the_legs(tmp_path, mon
     assert same_person.near(None, [(CAT, two)]) == ([(CAT, two)], None)
     monkeypatch.setattr(pose_check, "people", lambda ctx, pics: None)
     assert same_person.near(None, [(CAT, two)]) == ([(CAT, two)], None)
+
+
+@pytest.mark.parametrize("prompt, clean", [
+    ("The man gestures in front of colorful flowers, a small can in his hand. A sign reads 'گل‌هاتون پژمرده شدن؟'", "The man gestures in front of colorful flowers, a small can in his hand."),
+    ("Main character: a man in a green shirt. The man stands in a shop. Persian calligraphy hangs on the wall.", "Main character: a man in a green shirt. The man stands in a shop."),
+    ("The man holds a sign that says \"SALE\" in a street.", "The man holds a sign in a street."),
+    ("Close-up of the man's hands in the soil on a windowsill.", "Close-up of the man's hands in the soil on a windowsill."),
+    ("", "")])
+def test_no_written_words_are_asked_of_the_picture_model(prompt, clean):
+    """آزمون: تابلو و خط از وصفِ عکس می‌رود، کارِ اصلیِ نما و آپاستروفِ انگلیسی می‌ماند."""
+    from instai.agents.storyboard_builder import without_writing
+
+    assert without_writing(prompt) == clean
