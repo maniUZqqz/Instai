@@ -2458,3 +2458,20 @@ details.fold[open] > summary {
 .ci-finding.warn { border-inline-start-color: var(--warn, #d97706); }
 .ci-finding.info { border-inline-start-color: var(--primary); }
 .ci-share-row { display: grid; grid-template-columns: 1fr 6rem auto; gap: 0.5rem; align-items: end; }
+
+/* ---- پستِ چندعکسی (pages/workspace/Carousel.tsx) */
+.car-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.75rem; }
+.car-row { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.75rem; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.car-row > .grow { min-width: 0; }
+.car-pic { width: 8.5rem; flex: none; display: grid; gap: 0.4rem; }
+.car-pic img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; border-radius: var(--radius-sm); background: var(--surface-3); }
+.car-tools { display: flex; flex-direction: column; gap: 0.25rem; flex: none; }
+.car-strip { display: flex; gap: 0.6rem; overflow-x: auto; padding-bottom: 0.5rem; }
+.car-strip img { display: block; height: 20rem; width: auto; border-radius: var(--radius-sm); }
+@media (max-width: 640px) {
+  .car-row { flex-wrap: wrap; }
+  .car-pic { width: 6rem; }
+  .car-pic + .grow { flex: 1 1 10rem; }
+  .car-tools { flex-direction: row; width: 100%; justify-content: flex-end; }
+  .car-strip img { height: 15rem; }
+}

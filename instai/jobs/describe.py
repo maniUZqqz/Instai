@@ -50,6 +50,7 @@ KIND_TEXT: dict[str, tuple[str, str]] = {
     "rig.from_sheet": ("ساخت عروسک دوبعدی از برگهٔ طراحی", "Building the 2D puppet from the sheet"),
     "rig.preview": ("پیش‌نمایش عروسک", "Puppet preview"),
     "voice.preview": ("نمونهٔ صدا", "Voice sample"),
+    "publish.carousel": ("ساختِ پستِ چندعکسی", "Making the carousel post"),
     "publish.export": ("آماده‌سازی بستهٔ انتشار", "Preparing the publishing package"),
     "publish.send": ("ارسال برای انتشار", "Sending for publishing"),
     "models.test": ("تست مدل", "Model test"),

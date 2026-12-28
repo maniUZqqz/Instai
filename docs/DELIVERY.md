@@ -130,3 +130,9 @@ assembly with music and an effect), `test_delivery_migration.py`, `test_delivery
 
 fa: «تحویل حرفه‌ای: بلندیِ صدا بعد از ساخت روی ۱۴- LUFS اندازه‌گیری و اصلاح می‌شود (صفحه‌های قدیمی ۱۶- می‌مانند)، اکو و موسیقیِ هم‌بلندِ گفتار و فازِ برعکس با نامِ شات و ترک پیدا می‌شوند، بسته‌ی انتشار برای هر شبکه‌ای که صفحه هدف گرفته یک فایل با اندازه و بلندیِ همان شبکه دارد و کپشن و هشتگ پیش از انتشار بازبینی می‌شود.»
 en: "Professional delivery: the loudness is measured after the render and corrected to -14 LUFS (old pages keep -16), a doubled voice, music as loud as the voice and a reversed phase are found and named by shot and track, the publishing package holds one file per network the page targets at that network's size and loudness, and the caption and hashtags are checked before posting."
+
+## Carousel posts (`instai/publishing/carousel.py`)
+
+One post of 2 to 10 cards per episode, made in the «پستِ چندعکسی» tab of Publishing. The suggestion takes the title as the cover, one card per narrated shot (neighbouring shots are merged when there are more than ten, so nothing the episode says is lost, and a sentence is never cut in the middle) and a closing card (the channel's own call to action when the channel identity has one). `look: photo` puts the shot's keyframe under the text; a card without a picture, and every card of `look: text`, is drawn on the page's colours. Sizes: 1080x1350, 1080x1080, 1080x1920; every card of one post has the same size because Instagram crops all cards to the first one.
+
+`made_hash` remembers what the cards were made from. When a text, picture, colour or handle changes, the page says the cards are outdated, and outdated cards are never put into the publishing package (`carousel/01.jpg` ...).

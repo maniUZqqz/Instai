@@ -1,5 +1,5 @@
 """مدل‌های انتشار: `PublishTarget` (کجا منتشر می‌شود: پلتفرم، حساب، حالت manual/api، تنظیم)، `Publication` (یک انتشارِ قسمت: کپشن، هشتگ، کاور، زمان،
-وضعیت draft/exported/scheduled/published/failed) و `Notification` (اعلانِ رابط).
+وضعیت draft/exported/scheduled/published/failed)، `Carousel` (پستِ چندعکسیِ یک قسمت) و `Notification` (اعلانِ رابط).
 """
 from __future__ import annotations
 
@@ -46,6 +46,17 @@ class Publication(models.Model):
         """تازه‌ترین اول."""
 
         ordering = ["-id"]
+
+
+class Carousel(models.Model):
+    """پستِ چندعکسیِ یک قسمت: طرح (اندازه، نما، متن و عکسِ هر برگ) و برگ‌های ساخته‌شده (`publishing/carousel.py`)."""
+
+    episode = models.OneToOneField("story.Episode", related_name="carousel", on_delete=models.CASCADE)
+    spec = models.JSONField(default=dict, blank=True)                 # {size, look, slides: [{kind, text, shot}]}
+    slides = models.JSONField(default=list, blank=True)               # asset ids of the drawn cards, in order
+    made_hash = models.CharField(max_length=64, blank=True, default="")   # what the drawn cards were made from; different now = outdated
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class Notification(models.Model):

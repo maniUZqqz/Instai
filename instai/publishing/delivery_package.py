@@ -27,7 +27,7 @@ from instai.assets.models import Asset
 from instai.jobs.context import JobCancelled, JobDeferred
 from instai.render import delivery, ffmpeg
 
-from . import caption_lint, hashtags
+from . import caption_lint, carousel, hashtags
 
 log = logging.getLogger("instai.delivery_package")
 
@@ -254,10 +254,16 @@ def build(pub, video: Asset, tmp: Path, ctx=None) -> tuple[list[tuple[str, Path 
     srt_name = f"episode-{ep.number:02d}.srt" if srt else None
     if srt:
         entries.append((srt_name, asset_storage.storage.path_for(srt.path)))
+    cards: list = []
+    try:
+        cards = carousel.entries(ep)                                    # پستِ چندعکسی، اگر ساخته شده و کهنه نیست
+    except Exception as exc:  # noqa: BLE001 - پستِ چندعکسی هرگز بستهٔ ویدیو را نمی‌اندازد
+        log.warning("carousel skipped: %s", exc)
+    entries += cards
     entries.append(("caption.txt", caption.encode("utf-8")))
     entries.append(("hashtags.txt", tags_text(repaired).encode("utf-8")))
     manifest = {"version": 1, "publication": pub.pk, "episode": ep.pk, "source": plan["source"], "networks": [{**p, "result": results.get(p["key"], {})} for p in plan["networks"]],
-                "ignored": plan["ignored"], "lint": plan["lint"], "hashtags": plan["hashtags"], "srt": bool(srt), "approximate_numbers": True}
+                "ignored": plan["ignored"], "lint": plan["lint"], "hashtags": plan["hashtags"], "srt": bool(srt), "carousel": len(cards), "approximate_numbers": True}
     entries.append(("README.txt", _readme(pub, plan, results, srt_name).encode("utf-8")))
     entries.append(("delivery.json", json.dumps(manifest, ensure_ascii=False, indent=1, default=str).encode("utf-8")))
     return entries, manifest
