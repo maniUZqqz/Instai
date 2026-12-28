@@ -40,6 +40,16 @@ def test_every_picture_of_a_character_says_the_same_look_and_never_the_name():
     assert sb["scenes"][0]["characters"] == ["آقا مرتضی"] and sb["scenes"][1]["characters"] == ["آقا مرتضی", "گربه"]
 
 
+@pytest.mark.parametrize("said, wanted", [
+    ("A cheerful Agha Mortaza, a middle-aged man, stands in a garden.", "A cheerful man, a middle-aged man, stands in a garden."),
+    ("Close-up of Agha Mortaza's hand digging into dry soil.", "Close-up of the man's hand digging into dry soil."),
+    ("The garden and Agha Mortaza in the sun.", "The garden and the man in the sun."),
+    ("'Agha Mortaza' waves.", "The man waves.")])
+def test_the_sentence_stays_good_english_without_the_name(said, wanted):
+    """آزمون: بعد از برداشتنِ نام، صفت و مالکیت درست می‌ماند."""
+    assert cast.write_in(said, [(LOOK, ["Agha Mortaza"], "the man")]) == f"Main character: {LOOK}. {wanted}"
+
+
 def test_a_known_look_wins_and_a_useless_look_is_left_out():
     """آزمون: ظاهرِ ثبت‌شدهٔ قسمت‌های قبل بر حرفِ تازهٔ مدل مقدم است (حتی با یک نما)؛ ظاهرِ فارسی، کوتاه یا بی حرفِ تعریف پذیرفته نمی‌شود."""
     sb = board()

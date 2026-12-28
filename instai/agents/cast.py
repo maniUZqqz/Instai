@@ -63,8 +63,9 @@ def write_in(prompt: str, looks: list[tuple[str, list[str], str]]) -> str:
     text = (prompt or "").strip()
     for _look, called, short in looks:
         for name in sorted({c.strip(" '\"") for c in called if len(c.strip(" '\"")) > 1}, key=len, reverse=True):
-            quoted = rf"['\"‘’“”]?(?<!\w){re.escape(name)}(?!\w)['\"’”]?"
+            quoted = rf"['\"‘’“”]?(?<!\w){re.escape(name)}(?!\w)(?:['\"’”](?!s\b))?"                          # «Mortaza's hand» مالکیت است، نه پایانِ نقلِ قول
             text = re.sub(rf",\s*(?:named |called )?{quoted}\s*,", ",", text, flags=re.I)                   # «A cartoon man, 'agha mortaza', with …» ⇐ خودِ مرد گفته شده
+            text = re.sub(rf"\b(an?|the)((?: (?!and\b|with\b|of\b|in\b)[a-z-]+){{1,3}}) {quoted}", lambda m, noun=short.removeprefix("the "): f"{m[1]}{m[2]} {noun}", text, flags=re.I)      # «A cheerful Agha Mortaza» ⇐ «A cheerful man»
             text = re.sub(quoted, short, text, flags=re.I)
     text = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), re.sub(r"\s+", " ", text)).strip()
     return " ".join(f"{MARKS[i]}{look}." for i, (look, _c, _s) in enumerate(looks)) + " " + text

@@ -55,6 +55,7 @@ _نقش‌های عاملِ LLM با خروجیِ JSON اعتبارسنجی‌ش
 
 - `instai/agents/README-fa.md` — سند: instai/agents/ — عامل‌های LLM
 - `instai/agents/__init__.py` — برنامهٔ «agents»: نقش‌های عاملِ LLM (استراتژیست، معمارِ داستان، فیلم‌نامه‌نویس، پژوهشگر، استوری‌بوردر، مدیرِ پیوستگی و نقش‌های استودیو/نردبان). هر نقش «یک فراخوانیِ اعتبارسنجی‌شده» با پرامپت و schemaِ خودش است (`runner.call_json`)؛
+- `instai/agents/cast.py` — ظاهرِ ثابتِ شخصیت‌ها در یک داستان: استوری‌بورد که نوشته شد، یک پرسشِ کوچک از مدلِ متن می‌پرسد «چه کسی در بیش از یک نما هست و دقیقاً چه شکلی است» و همان یک جمله را سرِ پرامپتِ همهٔ نماهای آن شخصیت می‌گذارد.
 - `instai/agents/jsonschema_lite.py` — زیرمجموعهٔ کوچکی از JSON-schema (type، enum، required، properties، additionalProperties=false، items، minItems/maxItems، minLength/maxLength، minimum/maximum): اعتبارسنجی + «تعمیرِ قطعی» بدونِ وابستگیِ بیرونی.
 - `instai/agents/llm.py` — انتخابِ مدلِ متن برای هر صفحه و هر «گروهِ وظیفه» (ایده، پژوهش، بایبل، فیلم‌نامه، ترجمه، استراتژی) با جایگزین: پروفایلِ `production.llm` صفحه می‌گوید هر گروه با کدام ارائه‌دهنده (Ollama، API سازگار با OpenAI، جعلی) و مدل کار کند.
 - `instai/agents/move_guides/birddog.jpg` — (بدونِ توضیح)
@@ -474,6 +475,7 @@ _آداپتورها: متن (Ollama، OpenAI‌سازگار، جعلی)، ComfyU
 - `instai/providers/comfy/launcher.py` — روشن کردنِ ComfyUIِ مالک وقتی کاری لازمش دارد و کسی روشنش نکرده (مثل عاملِ NMarketing با run_nvidia_gpu.bat): فرمانِ راه‌اندازی را از نصبِ کشف‌شده می‌سازد، محیطِ تمیز (بدونِ متغیرهای پنهان‌کنندهٔ GPU) می‌دهد، `--cpu` را هرگز نمی‌پذیرد و …
 - `instai/providers/comfy/templates/animegen_i2v_gguf@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/anisora_v32_i2v_gguf@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
+- `instai/providers/comfy/templates/flux2_klein_refs@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/flux_dev_fp8_beside@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/flux_dev_fp8_img2img@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/flux_dev_fp8_t2i@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
@@ -597,9 +599,9 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 _خروجیِ ساخته‌شدهٔ رابط React (commit می‌شود تا رایانهٔ GPUدار به Node نیاز نداشته باشد)؛ دست نزنید._
 
 - `instai/static/app/.build-hash` — هشِ SHA-256 منبعِ رابط (`frontend/` و `remotion/src`) در لحظهٔ آخرین ساخت؛ `scripts/build_ui.py` با آن می‌فهمد منبع عوض شده یا نه و `tests/test_platform_version.py` تازه‌بودنش را می‌سنجد.
-- `instai/static/app/assets/RemotionPage-DPY74Ib3.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/RemotionPage-aAKuBi8z.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-DeVfLJor.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
 - `instai/static/app/assets/index-DxI1aVmG.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
-- `instai/static/app/assets/index-dMYTywvP.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
 - `instai/static/app/fonts/OFL.txt` — متنِ مجوزِ SIL Open Font License فونتِ Vazirmatn.
 - `instai/static/app/fonts/Vazirmatn-Bold.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ ضخیم (مجوزِ SIL OFL).
 - `instai/static/app/fonts/Vazirmatn-Regular.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ معمولی (مجوزِ SIL OFL).
@@ -1142,6 +1144,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_remote_control.py` — کنترلِ عاملِ کارگر از کنسولِ همان رایانه (remote/control.py) و نوبتِ کارها در سایتِ وصل‌شده (gpu/compute.py).
 - `tests/test_remotion.py` — ویدئو با کد: زنجیرهٔ ابزار، کیت، رندر، API.
 - `tests/test_research_series.py` — جست‌وجوی سریالِ واقعی (AniList، Jikan، ویکی).
+- `tests/test_same_character.py` — آزمونِ «همان شخصیت در همهٔ صحنه‌ها»: جملهٔ ظاهر در پرامپتِ همهٔ نماها (agents/cast.py)، پیدا کردنِ عکسِ آماده و ساختن از روی آن (production/same_person.py)، و گرافِ FLUX.2 klein.
 - `tests/test_second_language.py` — آزمونِ «فیلمِ زبانِ دوم» (production/second_language.py): همان تصویرها، گفتار و زیرنویسِ ترجمه‌شده، بدونِ دست زدن به فیلمِ اصلی.
 - `tests/test_self_update.py` — به‌روزرسانیِ خودکار از GitHub (git و zip).
 - `tests/test_selftest.py` — خودآزمونِ استودیو.

@@ -76,7 +76,9 @@ name in any sub-folder and letter case, plus known aliases (e.g. `FLUX.1 [dev] F
 
 ## Optional downloads (offered on the Models page, downloaded only after the owner confirms - except the automatic ones)
 
-**Exception (0.11.0, `instai/ops/auto_offers.py`): `qwen_edit`** (Qwen-Image-Edit 2509 + Qwen2.5-VL text encoder + VAE + Lightning LoRA, about 31 GB, Apache-2.0) is fetched BY ITSELF: the owner's brief is
+**Exception (0.41.0, `instai/ops/auto_offers.py`): `flux2_klein`** (FLUX.2 klein 4B FP8 + Qwen3 4B text encoder + FLUX.2 VAE, about 10 GB, Apache-2.0) is fetched BY ITSELF, under the same rules as below. It replaced `qwen_edit` (31 GB), which stays a manual choice: klein was measured on the RTX 3060 (28-50 s a picture; the same cartoon character in 5 of 5 new scenes), Qwen-Image-Edit never ran on this card.
+
+**Until 0.40 (0.11.0, `instai/ops/auto_offers.py`): `qwen_edit`** (Qwen-Image-Edit 2509 + Qwen2.5-VL text encoder + VAE + Lightning LoRA, about 31 GB, Apache-2.0) is fetched BY ITSELF: the owner's brief is
 "nothing left for me to do once the GPU PC is on", and consistent AI-drawn characters need it. Guards: only offers listed in `auto_offers.AUTO` (Apache/MIT-type licences; never a non-commercial one), only in the
 night window of the Downloads page (default 02:00-07:00 local), only when the ComfyUI drive keeps 25 GB free after the download, never in demo mode, a cancelled job means "no" for good, a failed one is retried after
 12 hours, `INSTAI_AUTO_OFFERS=0` or the setting `auto_offers` switches it off. The Models page shows the state under the offer (`offer["auto"]`). The two destination paths of this package in `manifests/image.json`
@@ -97,6 +99,7 @@ are NOT measured yet; the anime video candidates are judged in Production lab > 
 
 | Workflow | Models | Licence | State |
 |---|---|---|---|
+| `flux2_klein_refs` (up to three finished pictures -> the same characters in a new scene; also puts the first shot's face on a finished exercise picture) | `flux-2-klein-4b-fp8.safetensors` 4.1 GB, `qwen_3_4b_fp8_mixed.safetensors`, `flux2-vae.safetensors` (package `flux2_klein`, pinned commits and sha256 in `manifests/image.json`) | Apache-2.0 | measured on the RTX 3060: 28-50 s at 768x1344 |
 | `qwen_image_edit_multiref` (up to three character model sheets -> a new picture) | the same four files as `qwen_image_edit_ref` (Qwen-Image-Edit-2509 fp8 20.4 GB, Qwen2.5-VL 7B fp8 9.4 GB, Qwen-Image VAE, Qwen-Image-Edit-2509 Lightning 4-step LoRA bf16): since 0.9.0 they are one offer in `manifests/image.json` (package `qwen_edit`, about 31 GB, pinned commits and sha256 read from the Hugging Face API on 2026-11-13; the old workflows named the text-to-image Lightning LoRA, which is not the editing one - corrected) | Apache-2.0 | graph written from ComfyUI's template documentation, **never run** on a real ComfyUI; needs the model downloads |
 
 ## Fonts of the cover maker (0.17.0)

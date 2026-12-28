@@ -1,5 +1,16 @@
 [
   {
+    "version": "0.41.0",
+    "date": "2026-12-29",
+    "title": {"fa": "همان آدم در همهٔ صحنه‌ها", "en": "The same person in every shot"},
+    "items": [
+      {"fa": "شخصیتِ داستان در همهٔ صحنه‌ها یک نفر می‌ماند: چهره، مو، لباس و کفشش یک بار تعیین می‌شود و هر عکس از روی عکسِ آمادهٔ خودش ساخته می‌شود.", "en": "A story character stays one person in every shot: face, hair, clothes and shoes are fixed once and every picture is made from the character's own finished picture."},
+      {"fa": "شخصیت در صفحه می‌ماند و در قسمت‌های بعد هم همان است. ظاهرش را در «شخصیت‌ها» می‌توانید عوض کنید.", "en": "The character stays on the page and is the same in later episodes; its look can be changed under Characters."},
+      {"fa": "در فیلم‌های ورزشی چهرهٔ مربی هم یکی می‌ماند، بی آن‌که حالتِ بدنش عوض شود.", "en": "In exercise films the coach keeps one face too, without any change of the body position."},
+      {"fa": "مدلِ این کار (FLUX.2 klein، حدودِ ۱۰ گیگابایت، مجوزِ آزاد) خودش روی سیستمِ پردازش دانلود می‌شود و جای مدلِ ۳۱ گیگابایتیِ قبلی را گرفته است.", "en": "The model for this (FLUX.2 klein, about 10 GB, free licence) is fetched by itself on the processing PC and replaces the earlier 31 GB one."}
+    ]
+  },
+  {
     "version": "0.40.0",
     "date": "2026-12-29",
     "title": {"fa": "ساختن از خودِ سایت", "en": "Making things from the website"},
