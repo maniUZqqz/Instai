@@ -9,7 +9,7 @@
 #   bash instai-server.sh status | stop | start
 #
 # What it makes (nothing else on the server is touched):
-#   user instai | /opt/instai-app (code, read-only for instai) | /opt/instai-venv | /var/lib/instai (data) | /etc/instai (env) | /etc/instai-web (tls, htpasswd)
+#   user instai | /opt/instai-app (code, read-only for instai) | /opt/instai-venv | /var/lib/instai (data) | /etc/instai (env) | /etc/instai-web (tls)
 #   systemd: instai-web.service + 2 nm_insight timers (the GeoIP refresh is the server-wide nm-insight-geoip.timer) | nginx: ONE extra vhost file | ufw: ONE rule for the public port
 #   /root/instai-credentials.txt (root only): the login for the page and for the admin.
 set -euo pipefail
@@ -104,8 +104,8 @@ write_env() {
   say "env file created: $ENVF"
 }
 
-# the login: nginx basic auth for the whole site + a Django admin user (two different passwords)
-# فارسی: رمزِ nginx و رمزِ مدیرِ Django را می‌سازد و در /root/instai-credentials.txt می‌نویسد (فقط root).
+# the login: Django users (instai/core/site_login.py): "instai" opens the site, "owner" also opens /admin/, where every password is changed
+# فارسی: کاربرِ سایت و مدیر را می‌سازد و رمزِ اولشان را در /root/instai-credentials.txt می‌نویسد (فقط root)؛ بعد از آن رمزها از /admin/ عوض می‌شوند.
 make_credentials() {
   [ -f "$CRED" ] && { say "credentials kept: $CRED"; return; }
   local bu=instai bp au=owner ap out
@@ -114,16 +114,16 @@ make_credentials() {
   ap=$(echo "$out" | sed -n 's/^ADMIN_PASSWORD=//p')
   [ -n "$ap" ] || die "the admin user '$au' already exists but $CRED is missing: set a new password with  manage changepassword $au  and write the file by hand"
   web_dir
-  printf '%s:%s\n' "$bu" "$(openssl passwd -apr1 "$bp")" > $WEBC/htpasswd
-  web_dir
+  printf '%s:%s\n' "$bu" "$(printf '%s\n' "$bp" | openssl passwd -apr1 -stdin)" | manage instai_site_user --from-htpasswd
   umask 077
   cat > "$CRED" <<EOT
 InstAI (server, light mode) - logins. Keep this file private (root only).
 
 Page address : https://$PUBHOST:$PUBPORT/
   (the browser warns once because the certificate is self-signed: Advanced -> Continue)
-1) Site login (browser pop-up) : user $bu   password $bp
-2) Admin login (marketing section): https://$PUBHOST:$PUBPORT/admin/   user $au   password $ap
+1) Site                     : user $bu   password $bp
+2) Site + management (/admin/): user $au   password $ap
+These are the FIRST passwords; change them in /admin/ -> users. This file is not updated.
 EOT
   chmod 600 "$CRED"
   say "credentials written to $CRED"
@@ -183,6 +183,13 @@ install_nginx() {
   fi
 }
 
+# before 0.39 the site password lived in nginx: its users become Django users with the same password (once; a user that exists is left alone)
+# فارسی: کاربرهای فایلِ رمزِ قدیمیِ nginx را با همان رمز به جنگو می‌برد و فایل را کنار می‌گذارد؛ برگشت: نامش را به htpasswd برگردانید.
+move_site_users() {
+  [ -f $WEBC/htpasswd ] || return 0
+  manage instai_site_user --from-htpasswd < $WEBC/htpasswd || die "the site users could not be moved; nginx still asks for the password"
+}
+
 # فارسی: migrate، ساختِ داده‌های اولیهٔ بخشِ بازدید و collectstatic را اجرا می‌کند.
 # `--clear`: پوشهٔ staticfiles فقط خروجیِ collectstatic است؛ بدونِ آن فایلی که از کد برداشته شده (مثلاً keepalive-fix.js) همچنان سرو می‌شد.
 migrate_and_setup() {
@@ -202,6 +209,14 @@ wait_healthy() {
   die "the service did not become healthy"
 }
 
+# nothing may be readable without a login; checked from outside nginx every time
+# فارسی: بی ورود باید ۴۰۱ بیاید؛ نیامد یعنی سایت باز مانده است: سرویس می‌ایستد.
+check_gate() {
+  local c; c=$(curl -sk -o /dev/null -m 15 -w '%{http_code}' "https://127.0.0.1:$PUBPORT/api/pages")
+  [ "$c" = 401 ] && { say "login gate: on"; return 0; }
+  systemctl stop instai-web.service; die "the site answered $c without a login (expected 401); the service was stopped"
+}
+
 # فارسی: نصبِ کامل: کاربر، کد، محیط، تنظیمات، migrate، رمزها، گواهی، سرویس‌ها، nginx.
 cmd_install() {
   need_root; check_disk; make_user; deploy_code; make_venv; write_env
@@ -214,6 +229,7 @@ cmd_install() {
   [ -s "$SHARED_GEOIP" ] || systemctl enable --now instai-insight-geoip.timer
   wait_healthy
   install_nginx
+  check_gate
   say "done. logins: $CRED"
 }
 
@@ -221,6 +237,7 @@ cmd_install() {
 cmd_update() {
   need_root; check_disk; deploy_code; make_venv
   migrate_and_setup
+  move_site_users
   install_units
   # فارسی: اگر فایلِ GeoIPِ مشترک هست، تایمرِ GeoIPِ خودِ InstAI (که روی پوشهٔ مشترک اجازهٔ نوشتن ندارد) خاموش می‌شود؛ تنها به‌روزرسانی‌کننده nm-insight-geoip.timer است
   if [ -s "$SHARED_GEOIP" ]; then systemctl disable --now instai-insight-geoip.timer >/dev/null 2>&1 || true; fi
@@ -228,6 +245,9 @@ cmd_update() {
   wait_healthy
   web_dir
   install_nginx
+  bash "$APP/deploy/server/instai-domain.sh" --refresh
+  check_gate
+  if [ -f $WEBC/htpasswd ]; then mv $WEBC/htpasswd $WEBC/htpasswd.moved; fi
   say "updated"
 }
 

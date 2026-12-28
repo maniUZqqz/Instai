@@ -30,6 +30,8 @@ DEBUG = _env_bool("INSTAI_DEBUG", False)
 #                         Default: on in light mode, off on the owner's PC (his PC then gets no new tables, no admin, no tracker).
 LIGHT_MODE = _env_bool("INSTAI_LIGHT_MODE", False)
 INSIGHT_ENABLED = _env_bool("INSTAI_INSIGHT", LIGHT_MODE)
+#   INSTAI_SITE_LOGIN=1 : the site itself asks for a Django user (instai/core/site_login.py); needs the insight/admin apps.
+SITE_LOGIN = INSIGHT_ENABLED and _env_bool("INSTAI_SITE_LOGIN", LIGHT_MODE)
 
 # A stable secret key per installation, generated on first run and kept in .env.
 SECRET_KEY = os.environ.get("INSTAI_SECRET_KEY", "").strip()
@@ -116,6 +118,7 @@ if INSIGHT_ENABLED:
     MIDDLEWARE = MIDDLEWARE[:2] + ["django.contrib.sessions.middleware.SessionMiddleware"] + MIDDLEWARE[2:] + [
         "django.contrib.auth.middleware.AuthenticationMiddleware",
         "django.contrib.messages.middleware.MessageMiddleware",
+        "instai.core.site_login.SiteLoginMiddleware",      # nothing is shown without a login (users live in /admin/)
         "instai.core.insight.AdminLanguageMiddleware",     # Persian + RTL for /admin/ only; the API keeps its English fallback texts
         "nm_insight.middleware.InsightMiddleware",         # records page views and API calls without touching the database
         "instai.core.insight.FlowEventsMiddleware",        # the main InstAI actions (page, series, episode, produce, delivery) as events
@@ -132,6 +135,9 @@ if INSIGHT_ENABLED:
     }]
     SESSION_COOKIE_AGE = 14 * 24 * 3600
     SESSION_COOKIE_NAME = "instai_session"
+    # the last one only reads passwords moved from the old nginx file; Django re-hashes them at the first login
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.PBKDF2PasswordHasher", "django.contrib.auth.hashers.PBKDF2SHA1PasswordHasher",
+                        "instai.core.site_login.Apr1Hasher"]
     LOGIN_URL = "/admin/login/"
     X_FRAME_OPTIONS = "SAMEORIGIN"   # the heat-map page shows a site inside the admin
     _https = _env_bool("INSTAI_HTTPS", False)   # nginx terminates TLS in front of waitress

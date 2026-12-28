@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>ورود به InstAI</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5fb;--card:#fff;--ink:#1c1b2e;--soft:#676580;--line:#d9d8e8;--main:#5b4be0;--bad:#b3261e;--badbg:#fdecea}
+@media (prefers-color-scheme:dark){:root{--bg:#12111c;--card:#1c1b2a;--ink:#f1f0fa;--soft:#a5a3bd;--line:#36344b;--main:#8274ff;--bad:#ffb4ab;--badbg:#3a1f1f}}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:16px;background:var(--bg);color:var(--ink);font:16px/1.9 Vazirmatn,Tahoma,Arial,sans-serif}
+main{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:28px 24px}
+h1{margin:0;font-size:26px;letter-spacing:.2px}
+p{margin:0 0 18px;color:var(--soft)}
+label{display:block;margin:14px 0 4px;font-weight:600}
+input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit;font:inherit;direction:ltr;text-align:left}
+input:focus-visible,button:focus-visible{outline:3px solid color-mix(in srgb,var(--main) 45%,transparent);outline-offset:1px}
+button{width:100%;margin-top:22px;padding:12px;border:0;border-radius:10px;background:var(--main);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.bad{margin:0 0 6px;padding:9px 12px;border-radius:10px;background:var(--badbg);color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<h1>InstAI</h1>
+<p>برای ادامه وارد شوید.</p>
+{% if problem %}<div class="bad" role="alert">{{ problem }}</div>{% endif %}
+<form method="post" action="/login/">
+{% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+<label for="u">نامِ کاربری</label>
+<input id="u" name="username" value="{{ name }}" autocomplete="username" autocapitalize="none" spellcheck="false" required {% if not name %}autofocus{% endif %}>
+<label for="p">رمز</label>
+<input id="p" name="password" type="password" autocomplete="current-password" required {% if name %}autofocus{% endif %}>
+<button type="submit">ورود</button>
+</form>
+</main>
+</body>
+</html>

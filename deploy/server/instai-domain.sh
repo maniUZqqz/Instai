@@ -5,9 +5,10 @@
 #   instai-domain.sh instai.example.ir            install (or repair) it
 #   instai-domain.sh instai.example.ir --dry-run  only show the final nginx file, change nothing
 #   instai-domain.sh --rollback                   take the domain off again (the certificate stays)
+#   instai-domain.sh --refresh                    write the vhost again after an update (same domain)
 #
 # Steps: 1 the name must already point here (DNS)  2 a temporary port-80 vhost for Let's Encrypt  3 certbot (webroot, like the other sites)
-#        4 the final vhost: 80 -> https, 443 -> InstAI behind the SAME login as port 8770  5 the host name is allowed in InstAI through
+#        4 the final vhost: 80 -> https, 443 -> InstAI (its own login page)  5 the host name is allowed in InstAI through
 #        /etc/instai/domain.env (its own small file, read after instai.env; no secret is read or written)  6 a real check.
 # If a step fails, everything this run changed is put back. It never touches another site's vhost.
 set -euo pipefail
@@ -38,7 +39,7 @@ V
 }
 
 final_vhost() { cat <<V
-# InstAI on its own domain: http goes to https; https asks for the same login as port $PUBPORT (InstAI itself has no login page).
+# InstAI on its own domain: http goes to https; https goes to InstAI, which asks for the login itself (/login/).
 # Written by deploy/server/instai-domain.sh; zz-instai.conf (IP and port $PUBPORT) is separate and unchanged.
 server {
     listen 80;
@@ -56,25 +57,13 @@ server {
     ssl_certificate_key /etc/letsencrypt/live/$1/privkey.pem;
     ssl_protocols TLSv1.2 TLSv1.3;
 
-    error_page 401 @instai_login;
     client_max_body_size 20m;
     add_header X-Content-Type-Options nosniff always;
     add_header Referrer-Policy strict-origin-when-cross-origin always;
     add_header X-Robots-Tag "noindex, nofollow" always;
 
-    auth_basic           "InstAI";
-    auth_basic_user_file /etc/instai-web/htpasswd;
-
     access_log /www/wwwlogs/instai-domain.log;
     error_log  /www/wwwlogs/instai-domain.error.log;
-
-    # no apostrophes and no dollar signs inside the text (nginx would read them)
-    location @instai_login {
-        auth_basic off;
-        default_type text/html;
-        charset utf-8;
-        return 401 '<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>InstAI - ورود</title></head><body style="font-family:Tahoma,Arial,sans-serif;max-width:36em;margin:2.5em auto;padding:0 1em;line-height:2"><h2>InstAI روشن است - فقط ورود لازم است</h2><p>برنامه کار می‌کند؛ این صفحه فقط برای ورود است. نام کاربری <b>instai</b> و رمزِ خودتان را در پنجرهٔ ورود بنویسید.</p><p>اگر پنجره بسته شد یا رمز اشتباه بود، <a href="/">اینجا را بزنید</a>.</p></body></html>';
-    }
 
     location / {
         proxy_pass http://127.0.0.1:$INTPORT;
@@ -94,7 +83,12 @@ V
 [ "$(id -u)" = 0 ] || { say "run as root"; exit 1; }
 case "${1:-}" in
   --rollback) save; rm -f "$VHOST" "$DENV" "$DROP"; systemctl daemon-reload; systemctl restart instai-web; reload; say "the domain is off; https://$IP:$PUBPORT still works"; exit 0 ;;
-  ""|-*) sed -n 2,9p "$0"; exit 2 ;;
+  --refresh)  # after an update: write the vhost of the domain that is already there again (instai-server.sh update calls it)
+    [ -f "$VHOST" ] || exit 0
+    D=$(sed -n 's/^ *server_name \(.*\);/\1/p' "$VHOST" | head -1); save; final_vhost "$D" > "$VHOST"; chmod 600 "$VHOST"
+    reload || { cp -a "$BK/$(basename "$VHOST")" "$VHOST"; reload; say "nginx refused the new vhost; the old one is back"; exit 1; }
+    say "vhost of $D written again"; exit 0 ;;
+  ""|-*) sed -n 2,10p "$0"; exit 2 ;;
 esac
 D=$(echo "$1" | tr 'A-Z' 'a-z')
 [[ "$D" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || { say "not a domain name: $1"; exit 2; }
@@ -115,7 +109,7 @@ printf '%s\n' "# the addresses InstAI answers to (written by instai-domain.sh; r
 printf '%s\n' "[Service]" "EnvironmentFile=-$DENV" > "$DROP"
 systemctl daemon-reload; systemctl restart instai-web
 final_vhost "$D" > "$VHOST"; chmod 600 "$VHOST"; reload
-ok=0; for _ in $(seq 1 30); do [ "$(curl -s -o /dev/null -m 8 -w '%{http_code}' -H "Host: $D" -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$INTPORT/")" = 200 ] && { ok=1; break; }; sleep 2; done
+ok=0; for _ in $(seq 1 30); do [ "$(curl -s -o /dev/null -m 8 -w '%{http_code}' -H "Host: $D" -H 'X-Forwarded-Proto: https' "http://127.0.0.1:$INTPORT/api/health")" = 200 ] && { ok=1; break; }; sleep 2; done
 [ $ok = 1 ] || { say "InstAI does not answer for $D"; exit 1; }
 c1=$(curl -s -o /dev/null -m 10 -w '%{http_code}' --resolve "$D:443:127.0.0.1" "https://$D/"); c2=$(curl -s -o /dev/null -m 10 -w '%{http_code} %{redirect_url}' --resolve "$D:80:127.0.0.1" "http://$D/x")
 c3=$(curl -sk -o /dev/null -m 10 -w '%{http_code}' "https://127.0.0.1:$PUBPORT/")

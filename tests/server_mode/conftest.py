@@ -22,11 +22,12 @@ CHROME = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, 
 
 
 @pytest.fixture(autouse=True)
-def insight_clean(db, monkeypatch):
+def insight_clean(db, monkeypatch, settings):
     """صفِ nm_insight و کش‌هایش را پاک می‌کند و رشتهٔ فلاشرِ پس‌زمینه را خاموش می‌کند (آزمون‌ها خودشان `flusher.flush()` را صدا می‌زنند)."""
     from django.core.cache import cache
     from nm_insight import experiments, flusher, geoip, runtime, store, views
 
+    settings.SITE_LOGIN = False              # only test_site_login.py turns the login gate on
     monkeypatch.setattr("nm_insight.flusher.maybe_start_thread", lambda: False)
     store.reset_store()
     runtime.reset()
