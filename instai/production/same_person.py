@@ -208,6 +208,12 @@ def cut(picture: Path, width: int, height: int) -> None:
     (half if half.size == (width, height) else half.resize((width, height), Image.LANCZOS)).save(picture)
 
 
+def large(width: int, height: int) -> tuple[int, int]:
+    """اندازهٔ ساختِ عکس با FLUX.2 klein: همان قاب، دست‌کم یک مگاپیکسل، ضریبِ ۱۶. چهرهٔ کوچکِ پیش‌نمایش محو می‌شد؛ عکس بزرگ ساخته و بعد کوچک می‌شود."""
+    k = max(1.0, (1_032_192 / (width * height)) ** 0.5)
+    return tuple(max(256, round(x * k / 16) * 16) for x in (width, height))
+
+
 def same_face(ctx, kept: Path, drawn: Path, seed: int) -> bool:
     """چهرهٔ آدمِ نمای آماده را روی نمای تازه می‌گذارد (روی همان فایلِ ``drawn``). True یعنی انجام شد؛ False یعنی عکس دست نخورد (مدل نیست، سر دیده نشد یا بدن عوض شد)."""
     import shutil
@@ -235,8 +241,8 @@ def same_face(ctx, kept: Path, drawn: Path, seed: int) -> bool:
         picture.crop(box).resize((768, 768), Image.LANCZOS).save(work / "face.png")
         with Image.open(drawn) as im:
             w, h = im.size
-        spec = get_workflow(BY_REFERENCE)
-        graph = spec.build({"prompt": FACE, "seed": seed, "width": w, "height": h, "image": "@input:ref.png", "image2": "@input:ref2.png"})
+        spec, (bw, bh) = get_workflow(BY_REFERENCE), large(w, h)
+        graph = spec.build({"prompt": FACE, "seed": seed, "width": bw, "height": bh, "image": "@input:ref.png", "image2": "@input:ref2.png"})
         res = compute.run_task(ctx, "comfy.graph", {"graph": graph, "workflow": BY_REFERENCE, "timeout": 1800, "expected": spec.expected_seconds}, inputs={"ref.png": drawn, "ref2.png": work / "face.png"})
         try:
             pics = res.of_kind(".png", ".jpg", ".jpeg", ".webp")
