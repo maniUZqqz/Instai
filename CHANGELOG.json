@@ -2,317 +2,125 @@
   {
     "version": "0.39.0",
     "date": "2026-12-29",
-    "title": {
-      "fa": "مدیریتِ کامل و یک ورود",
-      "en": "Full management and one sign-in"
-    },
+    "title": {"fa": "مدیریتِ کامل و یک ورود", "en": "Full management and one sign-in"},
     "items": [
-      {
-        "fa": "مدیریتِ کامل: کاربرها و رمزها، و همهٔ داده‌های برنامه با نامِ فارسی و جست‌وجو در یک جا. رمزِ ساده هم پذیرفته می‌شود.",
-        "en": "Full management: users and passwords, and all the program's data with search, in one place. Simple passwords are accepted."
-      },
-      {
-        "fa": "ورود یکی شد: صفحهٔ ورودِ خودِ برنامه به‌جای پنجرهٔ مرورگر. مدیر دیگر دو بار رمز نمی‌زند.",
-        "en": "One sign-in: the program's own page instead of the browser pop-up. The manager no longer types two passwords."
-      },
-      {
-        "fa": "در فیلم، همان آدم با همان لباس در همهٔ نماها می‌ماند.",
-        "en": "The same person in the same clothes stays through all the shots of a film."
-      },
-      {
-        "fa": "حالتِ بدن در حرکت‌های ورزشی با راهنما سنجیده می‌شود و عکسِ غلط دوباره ساخته می‌شود.",
-        "en": "The body position of an exercise is measured against its guide, and a wrong picture is made again."
-      },
-      {
-        "fa": "وقتی گفته می‌شود «نگه دارید»، شخصیت تا آخرِ کلیپ نگه می‌دارد.",
-        "en": "When the narrator says “hold”, the character holds until the end of the clip."
-      },
-      {
-        "fa": "مجریِ حرف‌زن از ایدهٔ خودِ قسمت می‌آید (باغدار، مربی، آشپز، …)، در همان جای داستان می‌ایستد و زن یا مرد بودنش با صدای راوی یکی است.",
-        "en": "The talking presenter comes from the episode's own idea (farmer, coach, chef, …), stands in the place of the story and matches the narrator's voice."
-      }
+      {"fa": "مدیریتِ کامل: کاربرها و رمزها، و همهٔ داده‌های برنامه با نامِ فارسی و جست‌وجو در یک جا. رمزِ ساده هم پذیرفته می‌شود.", "en": "Full management: users and passwords, and all the program's data with search, in one place. Simple passwords are accepted."},
+      {"fa": "ورود یکی شد: صفحهٔ ورودِ خودِ برنامه به‌جای پنجرهٔ مرورگر. مدیر دیگر دو بار رمز نمی‌زند.", "en": "One sign-in: the program's own page instead of the browser pop-up. The manager no longer types two passwords."},
+      {"fa": "در فیلم، همان آدم با همان لباس در همهٔ نماها می‌ماند.", "en": "The same person in the same clothes stays through all the shots of a film."},
+      {"fa": "حالتِ بدن در حرکت‌های ورزشی با راهنما سنجیده می‌شود و عکسِ غلط دوباره ساخته می‌شود.", "en": "The body position of an exercise is measured against its guide, and a wrong picture is made again."},
+      {"fa": "وقتی گفته می‌شود «نگه دارید»، شخصیت تا آخرِ کلیپ نگه می‌دارد.", "en": "When the narrator says “hold”, the character holds until the end of the clip."},
+      {"fa": "مجریِ حرف‌زن از ایدهٔ خودِ قسمت می‌آید (باغدار، مربی، آشپز، …)، در همان جای داستان می‌ایستد و زن یا مرد بودنش با صدای راوی یکی است.", "en": "The talking presenter comes from the episode's own idea (farmer, coach, chef, …), stands in the place of the story and matches the narrator's voice."}
     ]
   },
   {
     "version": "0.38.0",
     "date": "2026-12-28",
-    "title": {
-      "fa": "مجریِ حرف‌زن و دوربینی که داخلِ عکس حرکت می‌کند",
-      "en": "A talking presenter and a camera that moves inside the picture"
-    },
+    "title": {"fa": "مجریِ حرف‌زن و دوربینی که داخلِ عکس حرکت می‌کند", "en": "A talking presenter and a camera that moves inside the picture"},
     "items": [
-      {
-        "fa": "مجریِ حرف‌زن: برای هر نما می‌توانید یک نفر را از نزدیک و رو به دوربین بیاورید که متنِ همان نما را با دهانِ خودش می‌گوید.",
-        "en": "Talking presenter: any shot can show one person, close and facing the camera, who says the text of that shot with their own mouth."
-      },
-      {
-        "fa": "مجریِ سه‌بعدی: همان مجری با ظاهرِ کارتونیِ سه‌بعدی.",
-        "en": "3D presenter: the same presenter as a stylised 3D character."
-      },
-      {
-        "fa": "عمق در عکس: در روشِ «پارالاکس»، دوربین واقعاً داخلِ عکس حرکت می‌کند و جلو و عقبِ صحنه جدا از هم جابه‌جا می‌شوند. پیش از این همان عکسِ ثابت می‌آمد.",
-        "en": "Depth in a picture: with the parallax technique the camera really moves inside the picture, near and far parts shift separately. Before, a plain still was used."
-      }
+      {"fa": "مجریِ حرف‌زن: برای هر نما می‌توانید یک نفر را از نزدیک و رو به دوربین بیاورید که متنِ همان نما را با دهانِ خودش می‌گوید.", "en": "Talking presenter: any shot can show one person, close and facing the camera, who says the text of that shot with their own mouth."},
+      {"fa": "مجریِ سه‌بعدی: همان مجری با ظاهرِ کارتونیِ سه‌بعدی.", "en": "3D presenter: the same presenter as a stylised 3D character."},
+      {"fa": "عمق در عکس: در روشِ «پارالاکس»، دوربین واقعاً داخلِ عکس حرکت می‌کند و جلو و عقبِ صحنه جدا از هم جابه‌جا می‌شوند. پیش از این همان عکسِ ثابت می‌آمد.", "en": "Depth in a picture: with the parallax technique the camera really moves inside the picture, near and far parts shift separately. Before, a plain still was used."}
     ]
   },
   {
     "version": "0.37.0",
     "date": "2026-12-28",
-    "title": {
-      "fa": "صدایی که خودش را گوش می‌دهد و ویدیویی که خودش را درست می‌کند",
-      "en": "Narration that listens to itself, video that repairs itself"
-    },
+    "title": {"fa": "صدایی که خودش را گوش می‌دهد و ویدیویی که خودش را درست می‌کند", "en": "Narration that listens to itself, video that repairs itself"},
     "items": [
-      {
-        "fa": "پستِ چندعکسی: از حرف‌های هر قسمت، جلد و چند برگِ آمادهٔ اینستاگرام با عکسِ همان نماها یا فقط متن ساخته می‌شود؛ متن، عکس و ترتیبِ برگ‌ها را در زبانهٔ «انتشار» عوض و یک‌جا دانلود کنید.",
-        "en": "Carousel posts: a cover and a few ready Instagram cards are made from what each episode says, with its own pictures or text only. Edit the text, pictures and order in the Publishing tab and download them together."
-      },
-      {
-        "fa": "فیلمِ زبانِ دوم: بعد از ترجمهٔ قسمت، با یک دکمه همان فیلم با گفتار و زیرنویسِ انگلیسی (یا فارسی) ساخته می‌شود؛ ترجمهٔ هر جمله را هم می‌شود اصلاح کرد.",
-        "en": "The film in a second language: once an episode is translated, one button makes the same film with English (or Persian) speech and subtitles; every line of the translation can be corrected."
-      },
-      {
-        "fa": "برنامه‌های استودیو (طراحیِ صدا، گویندگی، تدوین و اصلاحِ رنگ) بعد از تأیید واقعاً روی فیلم می‌نشینند؛ زیرِ هر مرحله نوشته شده چه اثری دارد.",
-        "en": "The studio plans (sound design, narration, edit and colour grade) now shape the film once you approve them; every stage says what it changes."
-      },
-      {
-        "fa": "گوینده «آبپاش» و «یکنواخت» را درست می‌گوید؛ این دو پرتکرارترین غلطِ صدای فارسی بودند.",
-        "en": "The narrator now says two common Persian compound words correctly; they were its most frequent mistakes."
-      },
-      {
-        "fa": "هر جملهٔ گوینده بعد از ساخت شنیده می‌شود و اگر واژه‌ای غلط گفته شده باشد، همان جمله دوباره گفته می‌شود.",
-        "en": "Every narrated sentence is listened to after it is made; if a word was said wrong, that sentence is said again."
-      },
-      {
-        "fa": "برنامه تلفظِ واژه‌های خیلی بیشتری را می‌داند و کسرهٔ بینِ واژه‌ها را بهتر می‌گذارد.",
-        "en": "Many more Persian words are pronounced from a dictionary, and the linking vowel between words is placed better."
-      },
-      {
-        "fa": "در ویدیو، شخصیت همان کاری را می‌کند که در سناریو نوشته شده است و دیگر مثلِ مجسمه نمی‌ایستد.",
-        "en": "In a video, the character does what the script says instead of standing still."
-      },
-      {
-        "fa": "اگر وسطِ کلیپ پرشِ ناگهانی، آدمِ اضافه یا جانورِ ناخواسته پیدا شود، برنامه خودش همان تکه را می‌بُرد یا دوباره می‌سازد.",
-        "en": "If a clip has a sudden jump, an extra person or an unwanted animal, the program cuts or remakes that part by itself."
-      },
-      {
-        "fa": "حرکتِ طبیعیِ دوربین دیگر به‌اشتباه «دور شدن از شخصیت» حساب نمی‌شود.",
-        "en": "A natural camera move is no longer mistaken for the character changing."
-      },
-      {
-        "fa": "تصویرِ ویدیوهای ساخته‌شده پیش از خروجی واضح‌تر و حرکتشان نرم‌تر می‌شود. سبک‌هایی که عمداً کم‌فریم‌اند همان‌طور می‌مانند.",
-        "en": "Generated clips become sharper and smoother before the final video. Styles that use few frames on purpose stay as they are."
-      },
-      {
-        "fa": "می‌توانید موسیقیِ خودتان را روی قسمت بگذارید: «میکسِ صدا»، دکمهٔ «انتخابِ فایلِ موسیقی».",
-        "en": "You can put your own music under an episode: Sound mix, “Choose a music file”."
-      },
-      {
-        "fa": "عکسِ شخصیت را از خودِ صفحه می‌دهید تا همه‌جا همان چهره و لباس بماند.",
-        "en": "Give a character's picture from the page itself, so the face and clothes stay the same everywhere."
-      },
-      {
-        "fa": "داستانِ انتخابی: جدولِ ارسالِ پست‌ها و تاریخچه نشان داده می‌شود. برگرداندنِ نسخه حالا ویرایشِ متن را هم درست برمی‌گرداند.",
-        "en": "Choice stories show the posting schedule and the history. Restoring a version now also undoes text edits."
-      },
-      {
-        "fa": "برای قسمت‌های آموزشی، منبع خودکار از ویکی‌پدیا آورده می‌شود (از تنظیمات خاموش می‌شود).",
-        "en": "Explainer episodes get real sources from Wikipedia by default (you can turn it off in Settings)."
-      }
+      {"fa": "پستِ چندعکسی: از حرف‌های هر قسمت، جلد و چند برگِ آمادهٔ اینستاگرام با عکسِ همان نماها یا فقط متن ساخته می‌شود؛ متن، عکس و ترتیبِ برگ‌ها را در زبانهٔ «انتشار» عوض و یک‌جا دانلود کنید.", "en": "Carousel posts: a cover and a few ready Instagram cards are made from what each episode says, with its own pictures or text only. Edit the text, pictures and order in the Publishing tab and download them together."},
+      {"fa": "فیلمِ زبانِ دوم: بعد از ترجمهٔ قسمت، با یک دکمه همان فیلم با گفتار و زیرنویسِ انگلیسی (یا فارسی) ساخته می‌شود؛ ترجمهٔ هر جمله را هم می‌شود اصلاح کرد.", "en": "The film in a second language: once an episode is translated, one button makes the same film with English (or Persian) speech and subtitles; every line of the translation can be corrected."},
+      {"fa": "برنامه‌های استودیو (طراحیِ صدا، گویندگی، تدوین و اصلاحِ رنگ) بعد از تأیید واقعاً روی فیلم می‌نشینند؛ زیرِ هر مرحله نوشته شده چه اثری دارد.", "en": "The studio plans (sound design, narration, edit and colour grade) now shape the film once you approve them; every stage says what it changes."},
+      {"fa": "گوینده «آبپاش» و «یکنواخت» را درست می‌گوید؛ این دو پرتکرارترین غلطِ صدای فارسی بودند.", "en": "The narrator now says two common Persian compound words correctly; they were its most frequent mistakes."},
+      {"fa": "هر جملهٔ گوینده بعد از ساخت شنیده می‌شود و اگر واژه‌ای غلط گفته شده باشد، همان جمله دوباره گفته می‌شود.", "en": "Every narrated sentence is listened to after it is made; if a word was said wrong, that sentence is said again."},
+      {"fa": "برنامه تلفظِ واژه‌های خیلی بیشتری را می‌داند و کسرهٔ بینِ واژه‌ها را بهتر می‌گذارد.", "en": "Many more Persian words are pronounced from a dictionary, and the linking vowel between words is placed better."},
+      {"fa": "در ویدیو، شخصیت همان کاری را می‌کند که در سناریو نوشته شده است و دیگر مثلِ مجسمه نمی‌ایستد.", "en": "In a video, the character does what the script says instead of standing still."},
+      {"fa": "اگر وسطِ کلیپ پرشِ ناگهانی، آدمِ اضافه یا جانورِ ناخواسته پیدا شود، برنامه خودش همان تکه را می‌بُرد یا دوباره می‌سازد.", "en": "If a clip has a sudden jump, an extra person or an unwanted animal, the program cuts or remakes that part by itself."},
+      {"fa": "حرکتِ طبیعیِ دوربین دیگر به‌اشتباه «دور شدن از شخصیت» حساب نمی‌شود.", "en": "A natural camera move is no longer mistaken for the character changing."},
+      {"fa": "تصویرِ ویدیوهای ساخته‌شده پیش از خروجی واضح‌تر و حرکتشان نرم‌تر می‌شود. سبک‌هایی که عمداً کم‌فریم‌اند همان‌طور می‌مانند.", "en": "Generated clips become sharper and smoother before the final video. Styles that use few frames on purpose stay as they are."},
+      {"fa": "می‌توانید موسیقیِ خودتان را روی قسمت بگذارید: «میکسِ صدا»، دکمهٔ «انتخابِ فایلِ موسیقی».", "en": "You can put your own music under an episode: Sound mix, “Choose a music file”."},
+      {"fa": "عکسِ شخصیت را از خودِ صفحه می‌دهید تا همه‌جا همان چهره و لباس بماند.", "en": "Give a character's picture from the page itself, so the face and clothes stay the same everywhere."},
+      {"fa": "داستانِ انتخابی: جدولِ ارسالِ پست‌ها و تاریخچه نشان داده می‌شود. برگرداندنِ نسخه حالا ویرایشِ متن را هم درست برمی‌گرداند.", "en": "Choice stories show the posting schedule and the history. Restoring a version now also undoes text edits."},
+      {"fa": "برای قسمت‌های آموزشی، منبع خودکار از ویکی‌پدیا آورده می‌شود (از تنظیمات خاموش می‌شود).", "en": "Explainer episodes get real sources from Wikipedia by default (you can turn it off in Settings)."}
     ]
   },
   {
     "version": "0.36.4",
     "date": "2026-12-27",
-    "title": {
-      "fa": "موسیقیِ بی‌سکوت و سبک‌تر، دستِ آزادِ طبیعی‌ترِ آدمک",
-      "en": "Music without gaps, smaller files, and a more natural free arm"
-    },
+    "title": {"fa": "موسیقیِ بی‌سکوت و سبک‌تر، دستِ آزادِ طبیعی‌ترِ آدمک", "en": "Music without gaps, smaller files, and a more natural free arm"},
     "items": [
-      {
-        "fa": "موسیقیِ زمینه از ثانیهٔ اول شنیده می‌شود: سکوتِ اول و آخر بریده و قطعهٔ کوتاه تا طولِ لازم ادامه داده می‌شود.",
-        "en": "Background music starts at the first second: silence at both ends is cut and a short piece is carried on to the needed length."
-      },
-      {
-        "fa": "موسیقی فشرده از رایانهٔ گرافیک می‌رسد (حدودِ یک‌پانزدهمِ حجم) و کارهای دیگر پشتِ ارسالش نمی‌مانند.",
-        "en": "Music arrives compressed from the graphics computer (about a fifteenth of the size), so other work no longer waits for the upload."
-      },
-      {
-        "fa": "در ژستِ فکر و نگه‌داشتن، دستِ آزادِ آدمک کمی از تنه دور است.",
-        "en": "While thinking or holding something, the stick figure's free arm rests slightly away from the body."
-      },
-      {
-        "fa": "کارتِ پایانیِ موشن شناسهٔ خودِ کانال را نشان می‌دهد؛ سایت، شماره یا شناسه‌ای که هوش مصنوعی از خودش ساخته باشد روی صحنه نمی‌آید.",
-        "en": "The end card of a motion shows the channel's own handle; an address, number or handle invented by the model never reaches the screen."
-      },
-      {
-        "fa": "ردیف‌ها و گام‌های موشن با سرعتِ خواندن می‌آیند و نوشتهٔ همهٔ آن‌ها هم‌اندازه است.",
-        "en": "Rows and steps of a motion scene arrive at reading pace, and all of them share one text size."
-      },
-      {
-        "fa": "نیم‌فاصله‌ها در نوشتهٔ روی فیلم و کپشن درست نوشته می‌شود.",
-        "en": "Half-spaces are written correctly in on-screen text and captions."
-      },
-      {
-        "fa": "افکتِ صوتی روی کارتِ ۱۲ گیگ به‌جای ۲۰ دقیقه حدودِ یک دقیقه‌ای آماده می‌شود؛ سکوتِ اضافه‌اش بریده و بلندی‌اش یکدست است.",
-        "en": "Sound effects take about a minute instead of 20 on a 12 GB card; extra silence is cut and the loudness is even."
-      },
-      {
-        "fa": "قسمتی که حرکتِ بدنی یاد می‌دهد (کشش، گرم کردن، تمرینِ خانگی) از فهرستِ حرکت‌های درست گفته می‌شود و هر نما همان حرکت را نشان می‌دهد.",
-        "en": "An episode that teaches body movements (stretches, warm-up, home exercise) takes them from a list of correct movements, and each shot shows that movement."
-      },
-      {
-        "fa": "نمای خبر، رشته یا موضوعِ همان خبر را نشان می‌دهد؛ حرفِ روسی یا چینی وسطِ متنِ فارسی درست می‌شود.",
-        "en": "A news shot shows the sport or subject of that news; foreign letters inside Persian text are corrected."
-      }
+      {"fa": "موسیقیِ زمینه از ثانیهٔ اول شنیده می‌شود: سکوتِ اول و آخر بریده و قطعهٔ کوتاه تا طولِ لازم ادامه داده می‌شود.", "en": "Background music starts at the first second: silence at both ends is cut and a short piece is carried on to the needed length."},
+      {"fa": "موسیقی فشرده از رایانهٔ گرافیک می‌رسد (حدودِ یک‌پانزدهمِ حجم) و کارهای دیگر پشتِ ارسالش نمی‌مانند.", "en": "Music arrives compressed from the graphics computer (about a fifteenth of the size), so other work no longer waits for the upload."},
+      {"fa": "در ژستِ فکر و نگه‌داشتن، دستِ آزادِ آدمک کمی از تنه دور است.", "en": "While thinking or holding something, the stick figure's free arm rests slightly away from the body."},
+      {"fa": "کارتِ پایانیِ موشن شناسهٔ خودِ کانال را نشان می‌دهد؛ سایت، شماره یا شناسه‌ای که هوش مصنوعی از خودش ساخته باشد روی صحنه نمی‌آید.", "en": "The end card of a motion shows the channel's own handle; an address, number or handle invented by the model never reaches the screen."},
+      {"fa": "ردیف‌ها و گام‌های موشن با سرعتِ خواندن می‌آیند و نوشتهٔ همهٔ آن‌ها هم‌اندازه است.", "en": "Rows and steps of a motion scene arrive at reading pace, and all of them share one text size."},
+      {"fa": "نیم‌فاصله‌ها در نوشتهٔ روی فیلم و کپشن درست نوشته می‌شود.", "en": "Half-spaces are written correctly in on-screen text and captions."},
+      {"fa": "افکتِ صوتی روی کارتِ ۱۲ گیگ به‌جای ۲۰ دقیقه حدودِ یک دقیقه‌ای آماده می‌شود؛ سکوتِ اضافه‌اش بریده و بلندی‌اش یکدست است.", "en": "Sound effects take about a minute instead of 20 on a 12 GB card; extra silence is cut and the loudness is even."},
+      {"fa": "قسمتی که حرکتِ بدنی یاد می‌دهد (کشش، گرم کردن، تمرینِ خانگی) از فهرستِ حرکت‌های درست گفته می‌شود و هر نما همان حرکت را نشان می‌دهد.", "en": "An episode that teaches body movements (stretches, warm-up, home exercise) takes them from a list of correct movements, and each shot shows that movement."},
+      {"fa": "نمای خبر، رشته یا موضوعِ همان خبر را نشان می‌دهد؛ حرفِ روسی یا چینی وسطِ متنِ فارسی درست می‌شود.", "en": "A news shot shows the sport or subject of that news; foreign letters inside Persian text are corrected."}
     ]
   },
   {
     "version": "0.36.3",
     "date": "2026-12-26",
-    "title": {
-      "fa": "ژستِ طبیعیِ آدمک، هشتگِ درست و خبرِ به‌دردبخور",
-      "en": "Natural stick-figure poses, whole hashtags, useful news"
-    },
+    "title": {"fa": "ژستِ طبیعیِ آدمک، هشتگِ درست و خبرِ به‌دردبخور", "en": "Natural stick-figure poses, whole hashtags, useful news"},
     "items": [
-      {
-        "fa": "آدمکِ ایستاده روی دو پای جدا می‌ایستد و هنگامِ سلام دستش جلوی صورتش نمی‌آید.",
-        "en": "A standing stick figure rests on two separate legs, and its waving hand no longer covers the face."
-      },
-      {
-        "fa": "هشتگی که نیم‌فاصله یا خط‌تیره دارد دیگر از وسط بریده نمی‌شود.",
-        "en": "A hashtag with a half space or a dash is no longer cut in the middle."
-      },
-      {
-        "fa": "خبرِ یارانه، بیمه و قیمتِ روز فقط وقتی پیشنهاد می‌شود که خبرِ بهتری نباشد.",
-        "en": "News about subsidies, insurance and daily prices is offered only when there is nothing better."
-      },
-      {
-        "fa": "وصفِ بدن از پرامپتِ تصویر برداشته می‌شود تا آدمِ تصویر پوشیده بماند.",
-        "en": "Descriptions of bare skin are removed from picture prompts so that people stay dressed."
-      },
-      {
-        "fa": "کپشن دیگر با «آیا می‌دانید» شروع نمی‌شود، بازهٔ عددی وارونه نوشته نمی‌شود و «مهمه» کنارِ «است» نمی‌آید.",
-        "en": "Captions no longer open with \"did you know\", number ranges go upwards, and spoken verb endings are written out."
-      },
-      {
-        "fa": "آزمونِ «شخصیتِ ثابت» رنگِ دو شخصیت را با هم اشتباه نمی‌گیرد.",
-        "en": "The consistent-character check no longer mistakes one character's colours for the other's."
-      }
+      {"fa": "آدمکِ ایستاده روی دو پای جدا می‌ایستد و هنگامِ سلام دستش جلوی صورتش نمی‌آید.", "en": "A standing stick figure rests on two separate legs, and its waving hand no longer covers the face."},
+      {"fa": "هشتگی که نیم‌فاصله یا خط‌تیره دارد دیگر از وسط بریده نمی‌شود.", "en": "A hashtag with a half space or a dash is no longer cut in the middle."},
+      {"fa": "خبرِ یارانه، بیمه و قیمتِ روز فقط وقتی پیشنهاد می‌شود که خبرِ بهتری نباشد.", "en": "News about subsidies, insurance and daily prices is offered only when there is nothing better."},
+      {"fa": "وصفِ بدن از پرامپتِ تصویر برداشته می‌شود تا آدمِ تصویر پوشیده بماند.", "en": "Descriptions of bare skin are removed from picture prompts so that people stay dressed."},
+      {"fa": "کپشن دیگر با «آیا می‌دانید» شروع نمی‌شود، بازهٔ عددی وارونه نوشته نمی‌شود و «مهمه» کنارِ «است» نمی‌آید.", "en": "Captions no longer open with \"did you know\", number ranges go upwards, and spoken verb endings are written out."},
+      {"fa": "آزمونِ «شخصیتِ ثابت» رنگِ دو شخصیت را با هم اشتباه نمی‌گیرد.", "en": "The consistent-character check no longer mistakes one character's colours for the other's."}
     ]
   },
   {
     "version": "0.36.2",
     "date": "2026-12-26",
-    "title": {
-      "fa": "کپشنِ یک‌لحن و ایده‌ای که حرف دارد",
-      "en": "Captions in one tone, and ideas that say something"
-    },
+    "title": {"fa": "کپشنِ یک‌لحن و ایده‌ای که حرف دارد", "en": "Captions in one tone, and ideas that say something"},
     "items": [
-      {
-        "fa": "در یک کپشن دیگر «می‌کنه» کنارِ «می‌شود» نمی‌آید؛ متن یک‌لحن می‌شود. هشتگ‌های چسبیده هم خودبه‌خود جدا می‌شوند.",
-        "en": "A caption no longer mixes spoken and written Persian, and hashtags that arrive stuck together are split."
-      },
-      {
-        "fa": "پرسش و شعار دیگر نکتهٔ آموزشی حساب نمی‌شود و جای خالیِ «{…}» به شما نمی‌رسد؛ ایدهٔ بی‌حرف ساخته نمی‌شود.",
-        "en": "Questions and slogans no longer count as teaching points, and unfilled «{…}» blanks never reach you."
-      },
-      {
-        "fa": "آدم‌های تصویرِ ساخته‌شده، مربیِ ورزش هم، همیشه لباسِ پوشیده دارند.",
-        "en": "People in generated pictures, fitness instructors included, always wear modest clothes."
-      }
+      {"fa": "در یک کپشن دیگر «می‌کنه» کنارِ «می‌شود» نمی‌آید؛ متن یک‌لحن می‌شود. هشتگ‌های چسبیده هم خودبه‌خود جدا می‌شوند.", "en": "A caption no longer mixes spoken and written Persian, and hashtags that arrive stuck together are split."},
+      {"fa": "پرسش و شعار دیگر نکتهٔ آموزشی حساب نمی‌شود و جای خالیِ «{…}» به شما نمی‌رسد؛ ایدهٔ بی‌حرف ساخته نمی‌شود.", "en": "Questions and slogans no longer count as teaching points, and unfilled «{…}» blanks never reach you."},
+      {"fa": "آدم‌های تصویرِ ساخته‌شده، مربیِ ورزش هم، همیشه لباسِ پوشیده دارند.", "en": "People in generated pictures, fitness instructors included, always wear modest clothes."}
     ]
   },
   {
     "version": "0.36.1",
     "date": "2026-12-26",
-    "title": {
-      "fa": "متنِ دقیق‌تر برای درخواستِ بلند و خبرِ به‌دردبخورتر",
-      "en": "Long requests are read in full, and the news is more useful"
-    },
+    "title": {"fa": "متنِ دقیق‌تر برای درخواستِ بلند و خبرِ به‌دردبخورتر", "en": "Long requests are read in full, and the news is more useful"},
     "items": [
-      {
-        "fa": "درخواستِ بلند دیگر از اول بریده نمی‌شود؛ مدلِ متن همهٔ توضیحِ شما را می‌خواند.",
-        "en": "The start of a long request is no longer cut off; the text model reads all of it."
-      },
-      {
-        "fa": "در ایدهٔ خبری، قیمتِ روز و خبرِ اداری وقتی خبرِ بهتری هست نمی‌آید و حوزهٔ کشاورزی یک منبعِ تازه دارد.",
-        "en": "In news ideas, price lists and office news stay out when there is something better, and farming has one more source."
-      }
+      {"fa": "درخواستِ بلند دیگر از اول بریده نمی‌شود؛ مدلِ متن همهٔ توضیحِ شما را می‌خواند.", "en": "The start of a long request is no longer cut off; the text model reads all of it."},
+      {"fa": "در ایدهٔ خبری، قیمتِ روز و خبرِ اداری وقتی خبرِ بهتری هست نمی‌آید و حوزهٔ کشاورزی یک منبعِ تازه دارد.", "en": "In news ideas, price lists and office news stay out when there is something better, and farming has one more source."}
     ]
   },
   {
     "version": "0.36.0",
     "date": "2026-12-26",
-    "title": {
-      "fa": "ایده با خبرِ واقعی و با خودِ نکته‌ها",
-      "en": "Ideas built on real news, with the points written out"
-    },
+    "title": {"fa": "ایده با خبرِ واقعی و با خودِ نکته‌ها", "en": "Ideas built on real news, with the points written out"},
     "items": [
-      {
-        "fa": "در کادرِ راهنما بنویسید «خبرِ ورزشی» یا «خبرِ فناوری»؛ ایده از تیترهای همان روزِ خبرگزاری‌ها ساخته می‌شود و منبعش زیرِ ایده می‌آید.",
-        "en": "Write «sports news» or «tech news» in the guidance box: ideas are built on that day's agency headlines, with the source."
-      },
-      {
-        "fa": "هر ایدهٔ آموزشی سه نکتهٔ آمادهٔ گفتن دارد، نه فقط یک توضیحِ کلی.",
-        "en": "Every explainer idea carries three points ready to be said, not only a general line."
-      },
-      {
-        "fa": "ایده‌های تازه کمتر شبیهِ عنوان‌های قبلیِ بانک می‌شوند.",
-        "en": "New ideas copy the bank's old titles less often."
-      },
-      {
-        "fa": "در ویدیوی موشن حاشیهٔ کارت‌ها یکدست است، واژهٔ بلند از کادر بیرون نمی‌زند و نشانیِ سایت و نامِ برند تمام‌بزرگ نمی‌شود.",
-        "en": "In motion videos cards keep even margins, a long word stays inside the frame, and web addresses and brand names keep their own letters."
-      },
-      {
-        "fa": "ورزشکارِ داخلِ تصویر حتی با وصفِ عضله و عرق هم لباسِ ورزشی دارد.",
-        "en": "An athlete in a picture wears sports clothes even when the text describes muscles and sweat."
-      }
+      {"fa": "در کادرِ راهنما بنویسید «خبرِ ورزشی» یا «خبرِ فناوری»؛ ایده از تیترهای همان روزِ خبرگزاری‌ها ساخته می‌شود و منبعش زیرِ ایده می‌آید.", "en": "Write «sports news» or «tech news» in the guidance box: ideas are built on that day's agency headlines, with the source."},
+      {"fa": "هر ایدهٔ آموزشی سه نکتهٔ آمادهٔ گفتن دارد، نه فقط یک توضیحِ کلی.", "en": "Every explainer idea carries three points ready to be said, not only a general line."},
+      {"fa": "ایده‌های تازه کمتر شبیهِ عنوان‌های قبلیِ بانک می‌شوند.", "en": "New ideas copy the bank's old titles less often."},
+      {"fa": "در ویدیوی موشن حاشیهٔ کارت‌ها یکدست است، واژهٔ بلند از کادر بیرون نمی‌زند و نشانیِ سایت و نامِ برند تمام‌بزرگ نمی‌شود.", "en": "In motion videos cards keep even margins, a long word stays inside the frame, and web addresses and brand names keep their own letters."},
+      {"fa": "ورزشکارِ داخلِ تصویر حتی با وصفِ عضله و عرق هم لباسِ ورزشی دارد.", "en": "An athlete in a picture wears sports clothes even when the text describes muscles and sweat."}
     ]
   },
   {
     "version": "0.35.0",
     "date": "2026-12-26",
-    "title": {
-      "fa": "ویدیو به قولِ عنوان عمل می‌کند؛ فایل در پس‌زمینه ارسال می‌شود",
-      "en": "The video keeps the promise of its title; files are sent in the background"
-    },
+    "title": {"fa": "ویدیو به قولِ عنوان عمل می‌کند؛ فایل در پس‌زمینه ارسال می‌شود", "en": "The video keeps the promise of its title; files are sent in the background"},
     "items": [
-      {
-        "fa": "اگر عنوان «سه عادت» قول بدهد، هر سه عادت با نامشان در فیلم‌نامه می‌آید.",
-        "en": "When the title promises three habits, the script names all three."
-      },
-      {
-        "fa": "آدم‌های داخلِ تصویر و ویدیوی ساخته‌شده همیشه لباسِ کامل دارند.",
-        "en": "People in generated pictures and videos are always fully clothed."
-      },
-      {
-        "fa": "رایانهٔ دوم فایلِ آماده را در پس‌زمینه می‌فرستد و کارِ بعدی همان لحظه شروع می‌شود.",
-        "en": "The second PC sends a finished file in the background, so its next task starts at once."
-      },
-      {
-        "fa": "حجمِ ویدیوی موشن سقف دارد؛ سبک‌های پُرنقش دیگر ده‌ها مگابایت نمی‌شوند.",
-        "en": "Motion videos have a size limit; busy styles no longer grow to tens of megabytes."
-      }
+      {"fa": "اگر عنوان «سه عادت» قول بدهد، هر سه عادت با نامشان در فیلم‌نامه می‌آید.", "en": "When the title promises three habits, the script names all three."},
+      {"fa": "آدم‌های داخلِ تصویر و ویدیوی ساخته‌شده همیشه لباسِ کامل دارند.", "en": "People in generated pictures and videos are always fully clothed."},
+      {"fa": "رایانهٔ دوم فایلِ آماده را در پس‌زمینه می‌فرستد و کارِ بعدی همان لحظه شروع می‌شود.", "en": "The second PC sends a finished file in the background, so its next task starts at once."},
+      {"fa": "حجمِ ویدیوی موشن سقف دارد؛ سبک‌های پُرنقش دیگر ده‌ها مگابایت نمی‌شوند.", "en": "Motion videos have a size limit; busy styles no longer grow to tens of megabytes."}
     ]
   },
   {
     "version": "0.34.1",
     "date": "2026-12-26",
-    "title": {
-      "fa": "کاورِ تمیزتر: سایهٔ کارت و جای فهرست",
-      "en": "Cleaner covers: card shadow and list position"
-    },
+    "title": {"fa": "کاورِ تمیزتر: سایهٔ کارت و جای فهرست", "en": "Cleaner covers: card shadow and list position"},
     "items": [
-      {
-        "fa": "سایهٔ کارتِ عکس نرم و کامل است؛ دیگر مثلثِ خاکستری در گوشه‌ها دیده نمی‌شود.",
-        "en": "The shadow of a photo card is soft and complete; no grey triangles at the corners."
-      },
-      {
-        "fa": "در کاورِ «فهرست» نمادِ تیک‌ها زیرِ برچسب می‌نشیند و به آن نمی‌چسبد.",
-        "en": "On the list cover the check marks sit below the label instead of touching it."
-      }
+      {"fa": "سایهٔ کارتِ عکس نرم و کامل است؛ دیگر مثلثِ خاکستری در گوشه‌ها دیده نمی‌شود.", "en": "The shadow of a photo card is soft and complete; no grey triangles at the corners."},
+      {"fa": "در کاورِ «فهرست» نمادِ تیک‌ها زیرِ برچسب می‌نشیند و به آن نمی‌چسبد.", "en": "On the list cover the check marks sit below the label instead of touching it."}
     ]
   },
   {
@@ -343,26 +151,11 @@
         "fa": "موسیقی‌ساز از فایل‌های خودِ برنامه استفاده می‌کند و وسطِ کار چیزی دانلود نمی‌کند.",
         "en": "The music generator uses the local model files and downloads nothing while working."
       },
-      {
-        "fa": "اگر وسطِ سپردنِ کار به کارتِ گرافیک خطایی پیش بیاید، کارت دیگر برای همیشه «مشغول» نمی‌ماند.",
-        "en": "An error while handing a job to the graphics card no longer leaves the card marked busy for ever."
-      },
-      {
-        "fa": "زمانی که کار منتظرِ خالی شدنِ کارتِ گرافیک است از مهلتِ آن کم نمی‌شود؛ پس نمونهٔ صدا بی آنکه اجرا شده باشد شکست نمی‌خورد.",
-        "en": "Time spent waiting for a free graphics card no longer counts against a job's time limit."
-      },
-      {
-        "fa": "برچسبِ بالای تصویرِ شاخص در قالب‌های پهن دیگر بریده نمی‌شود.",
-        "en": "The top label of a thumbnail is no longer cut off in wide formats."
-      },
-      {
-        "fa": "موسیقیِ زمینه دیگر چند ثانیهٔ آخرش سکوت نیست و درست به طولِ قسمت تمام می‌شود.",
-        "en": "Background music no longer ends with seconds of silence and fits the length of the episode."
-      },
-      {
-        "fa": "برای نگاه کردن به عکس، مدلی انتخاب می‌شود که واقعاً عکس می‌بیند و روی کارتِ گرافیک جا می‌شود.",
-        "en": "For looking at pictures, a model is chosen that really sees them and fits the graphics card."
-      }
+      {"fa": "اگر وسطِ سپردنِ کار به کارتِ گرافیک خطایی پیش بیاید، کارت دیگر برای همیشه «مشغول» نمی‌ماند.", "en": "An error while handing a job to the graphics card no longer leaves the card marked busy for ever."},
+      {"fa": "زمانی که کار منتظرِ خالی شدنِ کارتِ گرافیک است از مهلتِ آن کم نمی‌شود؛ پس نمونهٔ صدا بی آنکه اجرا شده باشد شکست نمی‌خورد.", "en": "Time spent waiting for a free graphics card no longer counts against a job's time limit."},
+      {"fa": "برچسبِ بالای تصویرِ شاخص در قالب‌های پهن دیگر بریده نمی‌شود.", "en": "The top label of a thumbnail is no longer cut off in wide formats."},
+      {"fa": "موسیقیِ زمینه دیگر چند ثانیهٔ آخرش سکوت نیست و درست به طولِ قسمت تمام می‌شود.", "en": "Background music no longer ends with seconds of silence and fits the length of the episode."},
+      {"fa": "برای نگاه کردن به عکس، مدلی انتخاب می‌شود که واقعاً عکس می‌بیند و روی کارتِ گرافیک جا می‌شود.", "en": "For looking at pictures, a model is chosen that really sees them and fits the graphics card."}
     ]
   },
   {
