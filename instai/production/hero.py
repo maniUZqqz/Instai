@@ -265,15 +265,16 @@ def video_prompt(shot, look: str = "") -> str:
     return ". ".join(x for x in (move[:1].upper() + move[1:], scene, (look or "").strip().rstrip(".")) if x) + "."
 
 
-def _needed_seconds(shot) -> float:
+def _needed_seconds(shot, ep) -> float:
     """کوتاه‌ترین مدتی که کلیپ باید بماند تا مونتاژ فریمِ آخر را یخ نزند: همان مدتِ نما در مونتاژ (روایت بلندتر باشد، روایت).
 
-    The length assembly gives this shot (`render/assemble.shot_duration`); a shorter clip would freeze on its last frame."""
+    The length assembly gives this shot (`studio_plans.length`); a shorter clip would freeze on its last frame."""
     from instai.assets.models import Asset
-    from instai.render import assemble as asm
+
+    from . import studio_plans
 
     nar = Asset.objects.filter(shot=shot, role="narration", is_current=True).order_by("-version").first()
-    return asm.shot_duration(asm.ShotSpec(key=str(shot.pk), duration=shot.duration_sec, audio="x" if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0))
+    return studio_plans.length(shot, ep, nar)
 
 
 def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, flf: bool, on_note=None, negative_extra: str = "") -> dict:
@@ -301,7 +302,7 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
         sheet, _ = reference_sheet(shot, ep)
         qc = consistency.check_clip(matched, kf_path, sheet)
         repair_shot = autofix.Shot(page=page, keyframe=kf_path, prompt=prompt, negative=shot.negative_prompt, negative_extra=negative_extra, seed=seed,
-                                   need_seconds=_needed_seconds(shot), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
+                                   need_seconds=_needed_seconds(shot, ep), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
                                    character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")))
         matched, qc = autofix.run(ctx, matched, qc, repair_shot, work / "autofix")
         colour = next((m["colour"] for m in made if m["matched"] == matched), g["colour"])

@@ -394,6 +394,7 @@ _خطِ تولیدِ قسمت، شات‌های قهرمان، میکس، ریگ
 - `instai/production/migrations/0001_initial.py` — مایگریشنِ Django «0001_initial» برای برنامهٔ «production»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
 - `instai/production/migrations/0002_alter_characterrig_source.py` — مایگریشنِ Django «0002_alter_characterrig_source» برای برنامهٔ «production»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
 - `instai/production/migrations/0003_voicetone.py` — مهاجرتِ «لحن و احساسِ صدا»: `VoiceReference.emotion` و `VoiceReference.base` (نمونهٔ مرجعِ هر احساس) و `VoiceCast.tone` (لحنِ پیش‌فرضِ شخصیت).
+- `instai/production/migrations/0004_mixtrack_origin.py` — مهاجرتِ منبعِ ردیفِ میکس (خودکار، از برنامه، ویرایش‌شده، فایلِ کاربر، دستی).
 - `instai/production/migrations/__init__.py` — بستهٔ مایگریشن‌های دیتابیسِ برنامهٔ «production» (فقط فایل‌های ساخته‌شدهٔ Django؛ با `python manage.py makemigrations` ساخته می‌شوند).
 - `instai/production/mixing.py` — موسیقی، فضا و افکت‌های صوتیِ قسمت: موسیقیِ خودِ کاربر (`add_own`)، طرح‌ریزی (از تنظیمِ صدای صفحه، مکانِ صحنه‌ها و متنِ `sfx` نماها)، ساخت (موسیقی با ACE-Step و فضا/افکت با MOSS-SoundEffect از طریقِ مسیریابیِ GPU) و نشانی‌یابیِ ترک‌ها برای مونتاژ.
 - `instai/production/models.py` — مدل‌های دیتابیسِ فاز ۳/۴ (برنامهٔ production): ریگ، صدای مرجع و انتخابِ صدا، تنظیمِ تولیدِ صفحه، رندرِ نما، LoRA، مقایسهٔ مدل‌های انیمه، ترکِ میکس و بازگرفت. با کلیدِ خارجی به مدل‌های pages/story وصل‌اند و چیزی در آن‌ها عوض نمی‌کنند.
@@ -402,6 +403,7 @@ _خطِ تولیدِ قسمت، شات‌های قهرمان، میکس، ریگ
 - `instai/production/retakes.py` — بازگرفتِ بازهٔ زمانیِ یک قسمتِ ساخته‌شده (دکمهٔ «بازگرفت» در ویرایشگر): ریاضیِ ویدئو در `instai/render/retake.py` است؛ این ماژول کار را انجام می‌دهد: ویدئوی مبدأ را برمی‌گزیند، بازه را با مسیریابیِ GPU می‌سازد، جا می‌اندازد، می‌چسباند و …
 - `instai/production/rigbuild.py` — ساختِ پیش‌نویسِ ریگ از برگهٔ تأییدشدهٔ شخصیت: هر قطعه به‌صورتِ تصویرِ جدا با شرطِ برگه (Qwen-Image-Edit یا FLUX img2img) ساخته، از پس‌زمینه بریده (BiRefNet-lite اگر هست) و در چیدمانِ `layout` گذاشته می‌شود. فراخوان: کارِ `rig.from_sheet`.
 - `instai/production/scheduling.py` — ریاضیِ زمان‌بندی (توابعِ خالص و آزموده): پنجره‌های رندر («فقط شب‌ها») و جایگاه‌های انتشار. همهٔ datetimeها UTCِ آگاه از منطقه‌اند و `offset_min` اختلافِ محلیِ مالک است (تهران +۲۱۰). فراخوان: production/automation.py، production/api_auto.py.
+- `instai/production/studio_plans.py` — چهار برنامهٔ تأییدشدهٔ استودیو (تدوین، گویندگی، رنگ، طراحیِ صدا) روی فیلم: مدت و گذارِ نما، سرعت و مکث و تلفظِ جمله، رنگِ صحنه، ردیف‌های میکس و سکوتِ عمدی. فقط نسخهٔ تأییدشده اثر دارد و هشِ قسمت‌های بی‌برنامه عوض نمی‌شود.
 - `instai/production/voices.py` — انتخابِ صدا: برای هر شخصیت و هر زبان (fa/en) کدام موتور و صدا بگوید، و قاعده‌های رضایت برای صداهای کلون‌شده. ترتیبِ تعیین برای یک نما: `VoiceCast` ⇐ `Character.voice` (قدیمی) ⇐ پیش‌فرضِ موتور.
 
 ## `instai/providers/`
@@ -1039,6 +1041,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_story_flow.py` — جریانِ داستان: سریال، قسمت، ماشینِ وضعیت.
 - `tests/test_story_templates.py` — داستان‌ها و فصل‌های آماده.
 - `tests/test_studio.py` — استودیو: اتاقِ توسعه و پیش‌تولید.
+- `tests/test_studio_plans.py` — آزمونِ برنامه‌های تأییدشدهٔ استودیو روی فیلم.
 - `tests/test_style_library.py` — کتابخانهٔ سبک و تم.
 - `tests/test_styles.py` — سبک‌های داخلی و پرامپت‌ها (بدونِ نامِ استودیو/هنرمند).
 - `tests/test_system.py` — سیستم: سخت‌افزار، تنظیمات، بنچمارک.

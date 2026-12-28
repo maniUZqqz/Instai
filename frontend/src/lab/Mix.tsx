@@ -42,6 +42,7 @@ function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => v
         <span className="row">
           <Badge tone="primary">{s(`mx.kind_${track.kind}` as 'mx.kind_music')}</Badge>
           <span className="strong">{track.label}</span>
+          {(track.origin === 'plan' || track.origin === 'edited') && <Badge tone="info">{s('mx.from_plan')}</Badge>}
         </span>
         <Badge tone={track.status === 'ready' ? 'ok' : track.status === 'failed' ? 'err' : track.status === 'generating' ? 'info' : 'neutral'}>
           <span data-testid={`track-status-${track.id}`}>{s(`mx.st_${track.status}` as 'mx.st_ready')}</span>

@@ -61,7 +61,7 @@ def video_retake_revert(request, pk):
 def track_dict(t: MixTrack) -> dict:
     """یک ترکِ میکس (نوع، برچسب، بلندی، duck، محو) را برای API می‌سازد."""
     return {"id": t.pk, "episode": t.episode_id, "shot": t.shot_id, "kind": t.kind, "label": t.label, "prompt": t.prompt, "start_sec": t.start_sec, "end_sec": t.end_sec,
-            "gain_db": t.gain_db, "duck": t.duck, "fade_in": t.fade_in, "fade_out": t.fade_out, "status": t.status, "error": t.error,
+            "gain_db": t.gain_db, "duck": t.duck, "fade_in": t.fade_in, "fade_out": t.fade_out, "status": t.status, "error": t.error, "origin": t.origin,
             "asset": asset_dict(t.asset) if t.asset_id else None}
 
 
@@ -128,6 +128,7 @@ def mix_track_detail(request, pk):
             setattr(t, f, None if d[f] in (None, "") and f == "end_sec" else float(d[f]))
     if "duck" in d:
         t.duck = bool(d["duck"])
+    t.origin = {"plan": "edited", "auto": "hand"}.get(t.origin, t.origin)      # the owner's own change: a newly approved sound design leaves it alone
     if regenerate and t.asset_id:
         t.status, t.asset = "planned", None            # a new prompt needs new audio
     t.save()

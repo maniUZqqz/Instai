@@ -131,6 +131,8 @@ export interface EpisodeVideo {
 
 // ---------------------------------------------------------------- mix
 export interface MixTrackRow {
+  /** از کجا آمده: auto، plan (طراحیِ صدای تأییدشده)، edited، own، hand. */
+  origin?: string
   id: number
   episode: number
   shot: number | null

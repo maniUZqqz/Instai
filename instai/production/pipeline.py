@@ -20,6 +20,7 @@ import time
 from pathlib import Path
 
 from django.conf import settings
+from django.db.models import Q
 
 from instai.assets import storage as asset_storage
 from instai.assets.models import Asset
@@ -39,7 +40,7 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, hero
+from . import deliveryqc, hero, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
@@ -64,9 +65,15 @@ def render_options(ep: Episode, mode: str) -> asm.RenderOptions:
     page = page_of(ep)
     prod, vis, aud = page.profile("production"), page.profile("visual"), page.profile("audio")
     opts = asm.RenderOptions.for_mode(mode, final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"],
-                                      subtitle_style=vis["subtitle"], target_lufs=float(aud["target_lufs"]))
+                                      subtitle_style=vis["subtitle"], target_lufs=target_lufs(ep))
     ep_captions.apply_to_options(opts, ep)
     return opts
+
+
+def target_lufs(ep: Episode) -> float:
+    """بلندیِ هدفِ قسمت: عددی که مالک در طراحیِ صدا نوشته و تأیید کرده، وگرنه تنظیمِ صفحه."""
+    own = studio_plans.loudness(ep)
+    return own if own is not None else float(page_of(ep).profile("audio")["target_lufs"])
 
 
 def look(ep: Episode) -> dict:
@@ -157,9 +164,10 @@ def narration_hash(shot: Shot, ep: Episode) -> str:
     t = tone_resolve.for_shot(shot, ep, legacy_speed=False)
     _, clip, _ = tone_resolve.pick_clip(t["plan"].chain, t["clips"])
     part = tone_plan.hash_part(t["tone"], f"{clip['id']}" if clip else "")
+    said = studio_plans.spoken(shot, ep)                 # the narration itself unless an approved narration plan says a word differently
     if part:
-        return _h("tts", shot.narration, voice, ep.series.page.language, part)
-    return _h("tts", shot.narration, voice, ep.series.page.language)
+        return _h("tts", said, voice, ep.series.page.language, part)
+    return _h("tts", said, voice, ep.series.page.language)
 
 
 def voice_for(shot: Shot, ep: Episode) -> dict:
@@ -270,6 +278,7 @@ def advance(ep: Episode, mode: str) -> list[Job]:
 
     Enqueue what is missing or move the state forward. Returns the jobs enqueued/awaited."""
     ep.refresh_from_db()
+    studio_plans.forget(ep)
     jobs: list[Job] = []
     if ep.state == states.ASSET_GENERATION:
         kf, tts = missing_keyframes(ep, mode), missing_narration(ep)
@@ -279,9 +288,11 @@ def advance(ep: Episode, mode: str) -> list[Job]:
                                       f"تصاویر کلیدی ({len(kf)} شات)", sec))
         if tts:
             jobs.append(_enqueue_step(ep, "prod.tts", mode, _h([(s.pk, narration_hash(s, ep)) for s in tts]), f"گفتار ({len(tts)} شات)"))
+        jobs += _planned_sound(ep, mode)
         if jobs:
             return jobs
-        pending = Job.objects.filter(episode=ep, kind__in=("prod.keyframes", "prod.tts", "remotion.render"), status__in=(Job.QUEUED, Job.RUNNING))
+        pending = Job.objects.filter(episode=ep, status__in=(Job.QUEUED, Job.RUNNING)).filter(
+            Q(kind__in=("prod.keyframes", "prod.tts", "remotion.render")) | Q(kind="audio.generate", payload__mode=mode))
         if pending.exists():
             return list(pending)
         from instai.motion_plan import shots as motion
@@ -312,9 +323,27 @@ def advance(ep: Episode, mode: str) -> list[Job]:
     return []
 
 
+def _planned_sound(ep: Episode, mode: str) -> list[Job]:
+    """ردیف‌های صدایی که از طراحیِ صدای تأییدشده آمده و هنوز ساخته نشده‌اند یک بار، همراهِ ساختِ نسخهٔ نهایی، در صف می‌روند.
+    ردیفی که ساخته نشد فیلم را نگه نمی‌دارد: فیلم بی آن مونتاژ می‌شود و گزارش می‌گوید (`jobs/handlers/phase3.audio_generate`).
+
+    The mix tracks of an approved sound design that have no audio yet: one job per set, only for the final cut. A track that fails never holds the episode."""
+    from .models import MixTrack
+
+    if mode != FINAL:
+        return []
+    rows = list(ep.mix_tracks.filter(origin__in=MixTrack.PLANNED_TIME, status="planned").values_list("pk", "prompt"))
+    if not rows:
+        return []
+    job = queue.enqueue("audio.generate", {"track_ids": [pk for pk, _ in rows], "mode": mode}, episode=ep, page=page_of(ep), idempotency_key=f"ep{ep.pk}:planned-sound:{_h(rows)}",
+                        title=f"صداهای طراحی‌شده ({len(rows)} ردیف)")
+    return [queue.requeue(job, reset_attempts=True) if job.status == Job.SUCCEEDED else job]
+
+
 def timeline_hash(ep: Episode, mode: str) -> str:
     """هشِ کلِ خطِ زمانیِ قسمت (نماها، زیرنویس، بلندی، میکس) برای تصمیمِ «مونتاژ دوباره»."""
     parts = []
+    studio_plans.forget(ep)
     for s in services.all_shots(ep):
         kf, nar, clip = current(s, "keyframe"), current(s, "narration"), current(s, "shot_clip")
         parts.append([s.pk, kf.sha256 if kf else "", nar.sha256 if nar else "", clip.sha256 if clip else "", s.camera, s.duration_sec,
@@ -325,7 +354,7 @@ def timeline_hash(ep: Episode, mode: str) -> str:
     extra = [] if aud.get("loudness_settle", True) else ["no-settle"]       # only a NON-default switch enters the hash: renders made before 0.16 stay current
     if not captions_default(ep):
         extra.append(ep_captions.hash_part(ep))                              # a page that never picked a caption style keeps the hashes (and the renders) it had
-    return _h(mode, parts, page_of(ep).profile("visual")["subtitle"], aud["target_lufs"], mixing.mix_hash_parts(ep), *extra)
+    return _h(mode, parts, page_of(ep).profile("visual")["subtitle"], aud["target_lufs"], mixing.mix_hash_parts(ep), *extra, *studio_plans.hash_part(ep))
 
 
 def captions_default(ep: Episode) -> bool:
@@ -483,7 +512,7 @@ def step_tts(ctx, ep: Episode, mode: str) -> dict:
         from instai.voicetone import resolve as tone_resolve
         from instai.voicetone import speak as tone_speak
 
-        res = tone_speak.speak_line(ctx, tts, shot.narration, tmp, voice, lang, shot.seed, tone_resolve.for_shot(shot, ep))
+        res = tone_speak.speak_line(ctx, tts, studio_plans.spoken(shot, ep), tmp, voice, lang, shot.seed, tone_resolve.for_shot(shot, ep))
         rel = f"episodes/{ep.pk}/audio/shot{shot.pk}-{hsh[:8]}.wav"
         asset_storage.register(tmp, rel, kind="audio", role="narration", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh,
                                provenance={"engine": res.engine, "voice": res.voice, "provider": res.engine, "job_id": ctx.job.pk, "language": lang,
@@ -617,6 +646,7 @@ def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[st
     from . import fallbacks as fb_mod
 
     specs, notes, fallbacks = [], [], []
+    studio_plans.forget(ep)
     shots = services.all_shots(ep)
     smooth = smooth_motion(ep)
     for i, s in enumerate(shots):
@@ -631,8 +661,7 @@ def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[st
             from . import puppet as puppet_mod
 
             puppet_scene, pnotes = puppet_mod.build_scene(
-                s, ep, narration=nar, keyframe=kf, duration=asm.shot_duration(asm.ShotSpec(key=str(s.pk), duration=s.duration_sec,
-                                                                                            audio="x" if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0)),
+                s, ep, narration=nar, keyframe=kf, duration=studio_plans.length(s, ep, nar),
                 language=page_of(ep).language, demo_mode=image_engine() == "placeholder")
             notes += pnotes
         fb = fb_mod.shot_fallback(s, ep, mode, have_clip=bool(clip))
@@ -640,10 +669,14 @@ def shot_specs_full(ep: Episode, mode: str) -> tuple[list[asm.ShotSpec], list[st
             fallbacks.append(fb)
             notes.append(fb["en"])
         last = i == len(shots) - 1
+        seconds = studio_plans.seconds(s, ep)
+        if mode == FINAL and clip and s.technique in hero.HERO_TECHNIQUES and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
+            notes.append(f"shot {i + 1}: the edit plan asks for {seconds:.1f} s but its video clip is {clip.duration_sec:.1f} s long; it was not stretched into a still")
+            seconds = max(float(s.duration_sec), round(clip.duration_sec + 0.3, 2))
         specs.append(asm.ShotSpec(
-            key=str(s.pk), duration=s.duration_sec, image=str(asset_storage.storage.path_for(kf.path)) if kf else None,
+            key=str(s.pk), duration=seconds, pause=studio_plans.pause(s, ep), grade=studio_plans.grade(s, ep), image=str(asset_storage.storage.path_for(kf.path)) if kf else None,
             video=str(asset_storage.storage.path_for(clip.path)) if (clip and (mode == FINAL or s.technique == "motion_graphics")) else None, layers=layers, camera=s.camera or {},
-            technique=s.technique, transition="cut" if last else (s.transition or "cut"),
+            technique=s.technique, transition="cut" if last else studio_plans.transition(s, ep),
             smooth=smooth, audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
             subtitle=s.narration, puppet=puppet_scene, words=(nar.provenance or {}).get("words") if nar else None))
     return specs, notes, fallbacks
@@ -662,6 +695,8 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
     for n in notes:
         if n not in shown:
             ctx.log_note(n, "warning")
+    for fa, en, level in studio_plans.report(ep):
+        ctx.log_bi(fa, en, level)
     if any(s.image is None and s.video is None and not s.puppet for s in specs):
         raise ProviderError("some shots have no image yet; run the production step again", retryable=False, code="not_ready")
     opts = render_options(ep, mode)
@@ -702,7 +737,7 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
         ctx.progress(0.6, "joining, mixing, subtitles")
         out = work / "episode.mp4"
         info = asm.assemble(specs, clips, opts, out, work / "work", ctx=ctx, on_progress=lambda f: ctx.progress(0.6 + 0.35 * f, "encoding"))
-        delivery_audio = deliveryqc.after_render(ctx, page_of(ep), mode, out, specs, info["timeline"], opts.tracks, work)   # loudness settled to the target + the sound check (never fails a render)
+        delivery_audio = deliveryqc.after_render(ctx, page_of(ep), mode, out, specs, info["timeline"], opts.tracks, work, target=opts.target_lufs)   # loudness settled to the target + the sound check (never fails a render)
         stamp = _h(ctx.job.pk, mode)[:6]
         rel = f"episodes/{ep.pk}/renders/{mode}-{stamp}.mp4"
         thash = timeline_hash(ep, mode)
@@ -711,7 +746,8 @@ def step_assemble(ctx, ep: Episode, mode: str) -> dict:
                                                    "shots": len(specs), "techniques": sorted({s.technique for s in specs}), "notes": notes,
                                                    "fallbacks": fallbacks,
                                                    "subtitle_cues": info["cues"], "captions": info.get("captions") or {}, "workflow": "ffmpeg-assembly@1",
-                                                   "expected_duration": info["duration"], "target_lufs": float(opts.target_lufs), **delivery_audio})
+                                                   "expected_duration": info["duration"], "target_lufs": float(opts.target_lufs),
+                                                   **({"studio_plans": used} if (used := {k: n for k, n in studio_plans.load(ep)["used"].items() if n}) else {}), **delivery_audio})
         cover_tmp = work / "cover.png"
         asm.extract_cover(asset_storage.storage.path_for(video.path), cover_tmp, at=min(1.0, info["duration"] / 2))
         asset_storage.register(cover_tmp, f"episodes/{ep.pk}/renders/{mode}-{stamp}-cover.png", kind="image", role="cover", page=page_of(ep), episode=ep,
@@ -738,7 +774,7 @@ def run_qc(ep: Episode, video: Asset) -> dict:
     page = page_of(ep)
     path = asset_storage.storage.path_for(video.path)
     report = qc.technical(path, expected_duration=_expected_duration(ep, video), width=video.width, height=video.height,
-                          target_lufs=float(page.profile("audio")["target_lufs"]), loudness=video.loudness_lufs, settled=deliveryqc.settled_of(video))
+                          target_lufs=target_lufs(ep), loudness=video.loudness_lufs, settled=deliveryqc.settled_of(video))
     checks = report["checks"]
     checks += deliveryqc.audio_rows(video, path)        # doubled voice, music over the voice, phase: each names the shot and the track
     sc = ep.script_checks or {}

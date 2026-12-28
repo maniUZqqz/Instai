@@ -104,16 +104,26 @@ def _after_success(job: Job) -> None:
 
     A finished production step lets the pipeline decide what comes next. Done AFTER the job is marked succeeded, so two
     steps finishing at the same moment cannot both see the other as 'still running' (which would stall the episode)."""
-    if (job.kind in ("prod.keyframes", "prod.tts", "prod.clips") or (job.kind == "remotion.render" and (job.payload or {}).get("shot_id"))) and job.episode_id:
-        from instai.production import pipeline
-        from instai.story.models import Episode
+    if (job.kind in ("prod.keyframes", "prod.tts", "prod.clips") or (job.kind == "remotion.render" and (job.payload or {}).get("shot_id")) or _planned_sound(job)) and job.episode_id:
+        _advance(job)
 
-        ep = Episode.objects.filter(pk=job.episode_id).first()
-        if ep:
-            try:
-                pipeline.advance(ep, (job.payload or {}).get("mode", "final"))
-            except Exception:  # noqa: BLE001
-                log.exception("advance after job %s failed", job.pk)
+
+def _planned_sound(job: Job) -> bool:
+    """آیا این کار، ساختِ صداهای طراحی‌شده در دلِ تولیدِ قسمت است؟ (کارِ دستیِ «ساختِ صدا» در پیلودش `mode` ندارد و خطِ تولید را جلو نمی‌برد.)"""
+    return job.kind == "audio.generate" and bool((job.payload or {}).get("mode"))
+
+
+def _advance(job: Job) -> None:
+    """از خطِ تولید می‌خواهد گامِ بعدیِ قسمتِ این کار را در صف بگذارد."""
+    from instai.production import pipeline
+    from instai.story.models import Episode
+
+    ep = Episode.objects.filter(pk=job.episode_id).first()
+    if ep:
+        try:
+            pipeline.advance(ep, (job.payload or {}).get("mode", "final"))
+        except Exception:  # noqa: BLE001
+            log.exception("advance after job %s failed", job.pk)
 
 
 def _on_cancel(job: Job) -> None:
@@ -125,7 +135,14 @@ def _on_cancel(job: Job) -> None:
 def _on_final_failure(job: Job) -> None:
     """کارهای تولیدی که برای همیشه شکست می‌خورند قسمتشان را به `failed` می‌برند (تلاشِ دوباره از همان‌جا ادامه می‌دهد).
 
-    Production jobs that fail for good move their episode to `failed` (retry resumes there); story jobs just report."""
+    Production jobs that fail for good move their episode to `failed` (retry resumes there); story jobs just report.
+    The designed sounds are an extra: their failure lets the episode go on without them."""
+    if _planned_sound(job) and job.episode_id:
+        from instai.production.models import MixTrack
+
+        MixTrack.objects.filter(pk__in=(job.payload or {}).get("track_ids") or [], status__in=("planned", "generating")).update(status="failed", error="the sound job failed")
+        _advance(job)
+        return
     if (job.kind.startswith("prod.") or (job.kind == "remotion.render" and (job.payload or {}).get("shot_id"))) and job.episode_id:
         from instai.story import services
         from instai.story.models import Episode

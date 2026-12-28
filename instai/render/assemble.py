@@ -45,6 +45,8 @@ class ShotSpec:
     subtitle: str = ""
     puppet: dict | None = None            # puppet-2D scene (rig, background layers, camera); see production/puppet.py
     smooth: bool = True                   # finishing pass may add in-between frames to a generated clip; False = a style with few frames on purpose
+    pause: float = 0.0                    # extra seconds of quiet after the narration (an approved narration plan; negative = a tighter cut)
+    grade: str = ""                       # ffmpeg colour chain of this shot (an approved grade plan)
     words: list | None = None             # [{w, s, e}] real word times in seconds from the start of `audio` (a recogniser / the voice engine gave them); None = estimated
 
 
@@ -85,7 +87,7 @@ def shot_duration(s: ShotSpec) -> float:
 
     Narration drives the length: never cut speech off."""
     if s.audio and s.audio_duration:
-        return round(max(s.duration, LEAD_IN + s.audio_duration + TAIL), 3)
+        return round(max(s.duration, LEAD_IN + s.audio_duration + max(0.05, TAIL + s.pause)), 3)
     return round(s.duration, 3)
 
 
@@ -206,8 +208,8 @@ def build_filter(shots: list[ShotSpec], timeline: list[dict], opts: RenderOption
     # video: chain clips with cut (concat) or crossfade (xfade). Every stream gets the same fps/timebase first: ffmpeg 7.1's
     # xfade refuses inputs whose timebases differ (a concat output has 1/1000000, an mp4 clip 1/15360).
     norm = f"settb=AVTB,setpts=PTS-STARTPTS,fps={opts.fps},setsar=1,format=yuv420p"
-    for i in range(len(shots)):
-        parts.append(f"[{i}:v]{norm}[c{i}]")
+    for i, s in enumerate(shots):
+        parts.append(f"[{i}:v]{norm}{f',{s.grade},format=yuv420p' if s.grade else ''}[c{i}]")
     acc, acc_len = "[c0]", timeline[0]["duration"]
     for i in range(1, len(shots)):
         ov = timeline[i - 1]["overlap_next"]
@@ -270,7 +272,10 @@ def track_filters(tracks: list[dict], first_input: int, total: float) -> tuple[l
             c += f",afade=t=in:st=0:d={fi:.3f}"
         if fo > 0:
             c += f",afade=t=out:st={max(0.0, span - fo):.3f}:d={fo:.3f}"
-        c += f",volume={float(t.get('gain_db', -18.0)):.1f}dB,adelay={ms}|{ms}[tr{i}]"
+        c += f",volume={float(t.get('gain_db', -18.0)):.1f}dB,adelay={ms}|{ms}"
+        if t.get("gaps"):                                         # deliberate silences: the bed goes down and comes back in a quarter of a second
+            c += ",volume='" + "*".join(f"(1-clip(min(t-{a:.2f},{b:.2f}-t)/0.25,0,1))" for a, b in t["gaps"]) + "':eval=frame"
+        c += f"[tr{i}]"
         chains.append(c)
         (duck if t.get("duck") else plain).append(f"[tr{i}]")
     return chains, duck, plain
