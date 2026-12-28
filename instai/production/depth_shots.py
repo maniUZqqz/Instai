@@ -32,7 +32,9 @@ AMOUNT = {"push_parallax": (0.2, 0.18), "dolly_out": (0.2, 0.18), "truck_left": 
 FPS = 30
 TALK_FPS = 25                                             # مدلِ لب‌خوانی با ۲۵ قاب در ثانیه آموزش دیده است
 
-SHOT = "medium shot from the waist up at eye level, space above the head, the person looks straight into the camera, calm friendly face, mouth closed, arms relaxed at the sides"
+#: «نیم‌تنه» با لباسِ بلند تا زانو باز می‌شد و چهره ۱۰۳ پیکسل می‌ماند (لب‌خوانیِ ضعیف)؛ با این جمله‌ها چهره حدودِ دو برابر است
+SHOT = ("close-up portrait framed from the chest up at eye level, the face is large in the centre, a little space above the head, the person looks straight into the camera, "
+        "calm friendly face, lips together, mouth closed")
 LOOK_3D = "stylised 3D animated film character with a natural human face, soft skin shading, detailed hair, warm studio light, high quality 3D render"
 NOBODY = "a friendly Iranian presenter in modest everyday clothes"
 TALKING = ("the person talks to the viewer in a calm friendly way, small natural nods, the eyebrows and the shoulders move a little, the person blinks and breathes, "

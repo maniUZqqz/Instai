@@ -20,7 +20,7 @@ def shot(technique="talking_video", text=KNEEL, **more):
 
 def test_the_presenter_picture_is_close_and_frontal():
     text = depth_shots.picture(shot())
-    assert "waist up" in text and "gray shirt" in text and "sunny living room" in text
+    assert "from the chest up" in text and "gray shirt" in text and "sunny living room" in text
     assert "kneels" not in text and "3D" not in text
     assert "3D animated film" in depth_shots.picture(shot("three_d"))
     assert "Iranian presenter" in depth_shots.picture(shot(text="A copper pot on a shelf."))
