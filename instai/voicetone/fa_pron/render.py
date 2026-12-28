@@ -20,6 +20,7 @@ Nothing here talks to an engine; the glue lives in ``tts.py`` and on the node.
 """
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from typing import Callable
 from xml.sax.saxutils import escape
@@ -94,6 +95,21 @@ def vocalize_token(tok: Token) -> str:
     return base + KASRA
 
 
+#: واژه‌های مرکبی که MOSS سرِ هم خراب می‌خواند («آبپاش» ⇐ «آپاش»، «آباش»): برای صدا دو تکه نوشته می‌شوند. اندازه‌گیری ۱۲/۲۸ روی ۱۶ جمله و ۲۰۷ واژه:
+#: سرِ هم ۱۶ غلط، با نیم‌فاصله ۱۲، با فاصله ۸ («آبپاش» از ۸ به ۱). «باغ‌ها» و جمع‌های دیگر با فاصله بهتر نشد، پس این‌جا نیستند.
+SPLIT_COMPOUNDS = (("آب", "پاش"), ("سم", "پاش"), ("کود", "پاش"), ("بذر", "پاش"), ("یک", "نواخت"))
+_MARK = "[\u064b-\u0652\u0670]*"
+_LETTER = "\u0621-\u063a\u0641-\u0652\u0670-\u06d3"
+_SPLIT_RE = [re.compile(f"(?<![{_LETTER}\u200c])({_MARK.join(a)}{_MARK})\u200c?(?={_MARK.join(b)})") for a, b in SPLIT_COMPOUNDS]
+
+
+def split_compounds(text: str) -> str:
+    """«آبپاش» ⇒ «آب پاش» فقط در متنی که به موتورِ صدا می‌رود؛ زیرنویس و متنِ نمایش دست نمی‌خورد. فراخوانی‌شده از: render_text (موتورِ moss)."""
+    for rx in _SPLIT_RE:
+        text = rx.sub(r"\1 ", text)
+    return text
+
+
 def _surface_with_ezafe(tok: Token) -> str:
     """ظاهرِ توکن را با نشانهٔ اضافه (ـِ / ـیِ) برمی‌گرداند."""
     text = tok.text
@@ -161,6 +177,8 @@ def render_text(prep: Prepared, *, engine: str = "plain", sukun: bool = False,
         return _surface_with_ezafe(t) if t.ezafe else t.text
 
     text = _joined_text(prep.tokens, word)
+    if engine == "moss":
+        text = split_compounds(text)
     return Rendered(engine=engine, depth=prep.depth, text=text, subs=_subs(prep))
 
 

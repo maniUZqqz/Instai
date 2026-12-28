@@ -56,3 +56,14 @@ def test_captions_keep_the_written_text(monkeypatch, tmp_path):
     res = speak.speak_line(None, None, "صبح بخیر", tmp_path / "a.wav", {}, "fa", 1, None, speak=fake)
     assert got == ["صُبح بخیر"] and res.words == []
 
+
+def test_a_joined_compound_is_said_in_two_parts_only_by_moss():
+    """«آبپاش» برای MOSS «آب پاش» نوشته می‌شود (۱۲/۲۸: از ۸ غلط به ۱)؛ موتورهای دیگر و واژه‌های دیگر دست نمی‌خورند."""
+    from instai.voicetone import fa_pron
+    from instai.voicetone.fa_pron.render import split_compounds
+
+    text = "آبپاشِ ما آب را یکنواخت پخش می‌کند."
+    assert fa_pron.for_engine(text, "moss").text == "آب پاشِ ما آب را یک نواخت پخش می‌کند."
+    assert "آبپاشِ" in fa_pron.for_engine(text, "plain").text
+    assert split_compounds("یِکنَواختی آب‌پاش‌ها") == "یِک نَواختی آب پاش‌ها"
+    assert all(split_compounds(w) == w for w in ("گلاب پاشیدن", "کتابپاش", "باغ‌ها"))
