@@ -39,8 +39,8 @@ MOTION: dict[str, str] = {
     "calf": "he slowly bends his front knee and leans toward the wall while his back heel stays pressed to the floor",
     "hipflexor": "he slowly moves his hips forward over the front foot while his torso stays upright",
     "child": "his back rises and falls with slow deep breaths, his hands slide a little further forward on the mat",
-    "neck": "he slowly tilts his head a little closer to his shoulder, then relaxes it, his shoulders stay low",
-    "triceps": "he gently pulls the raised elbow a little further behind his head, then eases it",
+    "neck": "he slowly tilts his head a little closer to his shoulder and keeps it there, his shoulders stay low",
+    "triceps": "he gently pulls the raised elbow a little further behind his head and keeps it there",
     "squat": "he lowers his hips back and down until his thighs are level with the floor, pauses, then pushes back up to standing",
     "plank": "he keeps his body in one straight line, his stomach tightens as he breathes and his shoulders tremble slightly with effort",
     "kneepushup": "he bends his elbows and lowers his chest close to the mat, then pushes back up until his arms are straight",
@@ -66,7 +66,7 @@ def motion_for(guide: str, hold: bool) -> str:
 _LOOK = "soft daylight, DSLR photo"
 #: همان یک نفر در همهٔ صحنه‌ها: مو، ریش و کفش گفته می‌شود؛ وگرنه هر صحنه آدمِ دیگری است و پا نیمه‌جوراب می‌شود. «Candid photo» اول می‌آید چون بی آن، عکسِ ساخته‌شده از راهنما
 #: گاهی نقاشی می‌شود؛ «training trousers» و «no logos» هم نشانِ یک برندِ خارجی روی شلوار می‌آورد (۱۴۰۵/۱۰/۰۶)
-_MAN = "Candid photo of an Iranian man with black hair and a short beard, gray t-shirt, black trousers, dark blue sports shoes. He"
+_MAN = "Candid photo of an Iranian man with black hair and a short beard, gray crew-neck t-shirt, black trousers, dark blue sneakers. He"
 
 #: (نوع، واژه‌هایی که همین حرکت را می‌خواهند، جمله، تصویر، نامِ راهنمای تن در `move_guides/`). هر جمله در پنج ثانیه گفته می‌شود و تصویرش با `_MAN` و `_LOOK` از ۵۵ واژه نمی‌گذرد
 #: (سقفِ `scene_state.SCENE_WORD_BUDGET` در NM؛ بلندتر، آخرش بریده می‌شود)
@@ -153,6 +153,17 @@ GUIDES = Path(__file__).with_name("move_guides")
 GUIDE_DENOISE = 0.6
 
 
+def _held(kind: str, text: str, guide: str) -> bool:
+    """آیا این حرکت را باید چند ثانیه نگه داشت؟ ورودی: نوع، جملهٔ گفتنی، نامِ راهنما."""
+    return ("ثانیه" in text and kind == "stretch") or guide in ("plank", "wallsit", "birddog")
+
+
+def held(prompt: str) -> bool:
+    """آیا تصویرِ این صحنه یکی از حرکت‌های «نگه دارید» است؟ (نگهبانِ ویدیو: ``guard_core.hold_flags``)."""
+    guide = guide_for(prompt)
+    return guide is not None and any(_held(kind, text, name) for kind, _parts, text, _picture, name in MOVES if name == guide.stem)
+
+
 def guide_for(prompt: str) -> Path | None:
     """راهنمای تنِ همان حرکتی که تصویرِ صحنه می‌خواهد. ورودی: پرامپتِ تصویرِ صحنه؛ خروجی: مسیرِ عکس، یا None (صحنه حرکتِ این فهرست نیست یا کاربر تصویر را عوض کرده).
 
@@ -168,7 +179,7 @@ def guide_for(prompt: str) -> Path | None:
 
 def _motion_of_row(kind: str, text: str, guide: str) -> str:
     """دستورِ حرکتِ یک ردیفِ فهرست. ورودی: نوع، جمله، نامِ راهنما؛ خروجی: str."""
-    return motion_for(guide, ("ثانیه" in text and kind == "stretch") or guide in ("plank", "wallsit", "birddog"))
+    return motion_for(guide, _held(kind, text, guide))
 
 
 def motion_in(prompt: str) -> str:

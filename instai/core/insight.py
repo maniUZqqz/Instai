@@ -140,6 +140,8 @@ def script_tags() -> str:
         parts.append('<script src="/static/light/banner.js" defer></script>')
     if enabled():
         parts.append('<script src="/insight/t.js"%s defer></script>' % (' data-replay="1"' if _replay_on() else ""))
+    if getattr(settings, "SITE_LOGIN", False):
+        parts.append('<script src="/static/light/session.js" defer></script>')
     return "\n".join(parts)
 
 

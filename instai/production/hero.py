@@ -109,24 +109,30 @@ def fit_guide(source: Path, out: Path, width: int, height: int) -> Path:
     return out
 
 
-def move_guide_inputs(shot, base_inputs: dict) -> tuple[str, dict, dict, str] | None:
+def move_guide_inputs(shot, base_inputs: dict, found=None) -> tuple[str, dict, dict, str] | None:
     """کی‌فریمِ یک حرکتِ ورزشیِ فهرست، از روی راهنمای تنِ همان حرکت؛ None اگر نما حرکت نیست یا FLUX img2img آماده نیست.
 
     چرا: مدلِ عکس کشش را از روی واژه درست نمی‌کشد (دستی که باید مچِ پا را بگیرد آزاد می‌ماند). تن از راهنما و آدم و جا از پرامپت می‌آید.
+    found: خروجیِ ``same_person.earlier`` (نمای آمادهٔ همین آدم)؛ اگر باشد، نما کنارِ همان کشیده می‌شود تا یک نفر بماند.
+
     A checked body movement is drawn from its own body guide (img2img): from words alone the image model gets the limbs wrong."""
     from instai.agents import moves
+
+    from . import same_person
 
     guide = None if getattr(shot, "technique", "") in ("talking_video", "three_d") else moves.guide_for(shot.image_prompt or "")      # مجری نمای نزدیکِ خودش را دارد
     if guide is None or not compute.workflow_available("flux_dev_fp8_img2img"):
         return None
     w, h = int(base_inputs["width"]), int(base_inputs["height"])
     placed = fit_guide(guide, Path(settings.MEDIA_ROOT) / "cache" / "move_guides" / f"{guide.stem}-{w}x{h}.png", w, h)
+    if found is not None and compute.workflow_available(same_person.WORKFLOW):
+        return same_person.beside(shot, found, placed, base_inputs)
     inputs = {k: base_inputs[k] for k in ("prompt", "negative_prompt", "seed", "width", "height", "steps") if k in base_inputs}
     return "flux_dev_fp8_img2img", {**inputs, "image": "@input:ref.png", "denoise": moves.GUIDE_DENOISE}, {"ref.png": placed}, f"body movement drawn from its guide «{guide.stem}»"
 
 
-def keyframe_inputs(shot, ep, base_inputs: dict, files: dict) -> tuple[str, dict, dict, str]:
-    """`(شناسهٔ workflow، ورودی‌ها، فایل‌های ورودی، یادداشت)` برای یک کی‌فریم.
+def keyframe_inputs(shot, ep, base_inputs: dict, files: dict, found=None) -> tuple[str, dict, dict, str]:
+    """`(شناسهٔ workflow، ورودی‌ها، فایل‌های ورودی، یادداشت)` برای یک کی‌فریم. found: نمای آمادهٔ همین آدم (``same_person.earlier``).
 
     (workflow id, inputs, input files, note) for a keyframe: from the character sheet when the shot is a hero shot and a sheet exists."""
     from instai.identity import service as identity
@@ -134,7 +140,7 @@ def keyframe_inputs(shot, ep, base_inputs: dict, files: dict) -> tuple[str, dict
     plan = identity.plan_for_shot(shot, ep, base_inputs, reference_workflow)          # a LOCKED character identity wins (any technique, several characters)
     if plan is not None:
         return plan.workflow, plan.inputs, plan.files, plan.note
-    guided = move_guide_inputs(shot, base_inputs)
+    guided = move_guide_inputs(shot, base_inputs, found)
     if guided is not None:
         return guided
     sheet, _ = reference_sheet(shot, ep) if shot.technique in HERO_TECHNIQUES else (None, None)
@@ -301,9 +307,12 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
         g = made[0]
         sheet, _ = reference_sheet(shot, ep)
         qc = consistency.check_clip(matched, kf_path, sheet)
+        from instai.agents import moves
+
         repair_shot = autofix.Shot(page=page, keyframe=kf_path, prompt=prompt, negative=shot.negative_prompt, negative_extra=negative_extra, seed=seed,
                                    need_seconds=_needed_seconds(shot, ep), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
-                                   character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")))
+                                   character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")),
+                                   hold=getattr(shot, "technique", "") != "talking_video" and moves.held(shot.image_prompt or ""))
         matched, qc = autofix.run(ctx, matched, qc, repair_shot, work / "autofix")
         colour = next((m["colour"] for m in made if m["matched"] == matched), g["colour"])
         final = Path(tempfile.mkdtemp(prefix="clip-", dir=settings.MEDIA_ROOT)) / "clip.mp4"

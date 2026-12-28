@@ -21,6 +21,8 @@ from instai.gpu import capabilities, compute, engines
 from instai.providers.base import ProviderError
 from instai.render import ffmpeg
 
+from . import presenter_look
+
 DEPTH_TECHNIQUES = ("parallax_25d",)
 TALK_TECHNIQUES = ("talking_video", "three_d")
 CLIP_TECHNIQUES = DEPTH_TECHNIQUES + TALK_TECHNIQUES
@@ -36,19 +38,47 @@ TALK_FPS = 25                                             # مدلِ لب‌خو
 SHOT = ("close-up portrait framed from the chest up at eye level, the face is large in the centre, a little space above the head, the person looks straight into the camera, "
         "calm friendly face, lips together, mouth closed")
 LOOK_3D = "stylised 3D animated film character with a natural human face, soft skin shading, detailed hair, warm studio light, high quality 3D render"
-NOBODY = "a friendly Iranian presenter in modest everyday clothes"
 TALKING = ("the person talks to the viewer in a calm friendly way, small natural nods, the eyebrows and the shoulders move a little, the person blinks and breathes, "
            "the camera stays still, the person faces the camera, head steady")
 _PERSON = re.compile(r"\b(?:wom[ae]n|m[ae]n|girls?|boys?|persons?|presenter|host|teacher|coach|doctor|chef|narrator|reporter|expert)\b", re.I)
 _ROOM = re.compile(r"\b(?:in|at|on) (?:a|an|the|his|her|their) (?!front\b|floor\b|hand)[^.]*", re.I)
 
 
+def voice_gender(shot) -> str:
+    """جنسِ صدایی که این نما را می‌گوید («female»، «male»، یا خالی وقتی موتور نمی‌گوید)؛ هرگز خطا نمی‌دهد."""
+    from instai.providers import tts as tts_mod
+
+    from . import pipeline, voices
+
+    try:
+        ep = shot.scene.episode
+        language = voices.language_of(ep.series.page)
+        said = pipeline.voice_for(shot, ep)
+        engine = voices.effective_engine(said["engine"], language)
+        name = said["voice"] or voices.default_voice(engine, language)
+        rows = next((p.voices(language) for p in tts_mod.all_engines() if p.id == engine), [])
+        gender = next((r.get("gender") for r in rows if r["id"] == name), "")
+        return gender if gender in ("female", "male") else ""
+    except Exception:  # noqa: BLE001 - نمای نیمه‌کاره یا موتورِ خاموش: مجری از روی ایده ساخته می‌شود
+        return ""
+
+
+def presenter(shot) -> str:
+    """ظاهرِ مجری‌ای که نما شرحش نداده: نقش از عنوان، خلاصه و هدفِ قسمت؛ زن یا مرد از همان‌ها یا از صدای راوی (``presenter_look``)."""
+    ep = getattr(getattr(shot, "scene", None), "episode", None)
+    idea = "؛ ".join(str(x) for x in (getattr(ep, "title", ""), getattr(ep, "goal", ""), getattr(ep, "logline", "")) if x)
+    return re.sub(r"^Candid photo of ", "", presenter_look.look(idea, voice_gender(shot)))
+
+
 def picture(shot) -> str:
-    """پرامپتِ کی‌فریمِ نمای مجری: کادرِ نزدیک، ظاهرِ آدمِ همان نما و جایش؛ حالتِ بدن کنار می‌رود (صورتِ کوچک و نیم‌رخ لب‌خوانی را خراب می‌کند)."""
+    """پرامپتِ کی‌فریمِ نمای مجری: کادرِ نزدیک، ظاهرِ آدمِ همان نما و جایش؛ حالتِ بدن کنار می‌رود (صورتِ کوچک و نیم‌رخ لب‌خوانی را خراب می‌کند).
+
+    نمایی که آدم ندارد مجری‌اش را از ایدهٔ قسمت می‌گیرد (``presenter``)، در جای همان صحنه."""
     lines = [s.strip(" .") for s in re.split(r"(?<=[.!?])\s+", shot.image_prompt or "") if s.strip(" .")]
     look = next((s for s in lines if _PERSON.search(s)), "")
     rooms = [m.group(0).strip(" ,.") for s in lines if s != look for m in [_ROOM.search(s)] if m]
-    return ". ".join(x for x in (LOOK_3D if shot.technique == "three_d" else "", SHOT, look or NOBODY, rooms[-1] if rooms else "") if x)
+    room, place = rooms[-1] if rooms else "", presenter_look.place(getattr(getattr(shot, "scene", None), "location", ""))
+    return ". ".join(x for x in (LOOK_3D if shot.technique == "three_d" else "", SHOT, look or presenter(shot), (room or place) if look else (place or room)) if x)
 
 
 #: نمای بعدیِ همان مجری کمی نزدیک‌تر است (برشِ رایجِ ویدیوهای گفت‌وگو)؛ همتای NM: ``apps/content/same_person.same_speaker``

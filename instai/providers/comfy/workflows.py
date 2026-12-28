@@ -262,6 +262,19 @@ WORKFLOWS.update({
         required_models=[("CheckpointLoaderSimple", "ckpt_name", "FLUX.1 [dev] FP8.safetensors")], vram_gb=12,
         licence="FLUX.1 [dev] Non-Commercial License (weights); output use: see docs/MODELS.md", licence_status="unverified", expected_seconds=70,
         notes="Core nodes only. The sheet is encoded and partly re-noised (denoise ~0.6) so the new keyframe keeps the character's look. Mid-confidence graph (standard img2img)."),
+    "flux_dev_fp8_beside": WorkflowSpec(
+        id="flux_dev_fp8_beside", version=1, kind="image", title="FLUX.1 [dev] FP8 - the same person beside a finished keyframe (half of a double picture)",
+        input_schema={**_REF_SCHEMA, "required": ["prompt", "image", "mask"], "properties": {**_REF_SCHEMA["properties"], "mask": {"type": "string", "minLength": 1}}},
+        defaults={"width": 896, "height": 800, "steps": 24, "seed": None, "negative_prompt": "", "denoise": 0.66, "checkpoint": "FLUX.1 [dev] FP8.safetensors"},
+        bindings={"prompt": [("4", "text")], "negative_prompt": [("3", "text")], "image": [("9", "image")], "mask": [("12", "image")], "width": [("10", "width")],
+                  "height": [("10", "height")], "seed": [("2", "seed")], "steps": [("2", "steps")], "denoise": [("2", "denoise")], "checkpoint": [("1", "ckpt_name")],
+                  "filename_prefix": [("7", "filename_prefix")]},
+        required_nodes=["CheckpointLoaderSimple", "KSampler", "CLIPTextEncode", "FluxGuidance", "LoadImage", "LoadImageMask", "SetLatentNoiseMask", "ImageScale", "VAEEncode",
+                        "VAEDecode", "SaveImage"],
+        required_models=[("CheckpointLoaderSimple", "ckpt_name", "FLUX.1 [dev] FP8.safetensors")], vram_gb=12,
+        licence="FLUX.1 [dev] Non-Commercial License (weights); output use: see docs/MODELS.md", licence_status="unverified", expected_seconds=90,
+        notes="Core nodes only. The mask keeps the finished half; the model paints the other half next to it, so both show the same person. Used by instai/production/same_person.py; "
+              "the same graph runs in NMarketing (flux_beside)."),
     "qwen_image_edit_ref": WorkflowSpec(
         id="qwen_image_edit_ref", version=1, kind="image", title="Qwen-Image-Edit 2509 (4-step Lightning) - keyframe edited from the character sheet",
         input_schema={**_REF_SCHEMA, "required": ["prompt", "image"]},

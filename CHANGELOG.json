@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.39.0",
+    "date": "2026-12-29",
+    "title": {"fa": "مدیریتِ کامل و یک ورود", "en": "Full management and one sign-in"},
+    "items": [
+      {"fa": "مدیریتِ کامل: کاربرها و رمزها، و همهٔ داده‌های برنامه با نامِ فارسی و جست‌وجو در یک جا. رمزِ ساده هم پذیرفته می‌شود.", "en": "Full management: users and passwords, and all the program's data with search, in one place. Simple passwords are accepted."},
+      {"fa": "ورود یکی شد: صفحهٔ ورودِ خودِ برنامه به‌جای پنجرهٔ مرورگر. مدیر دیگر دو بار رمز نمی‌زند.", "en": "One sign-in: the program's own page instead of the browser pop-up. The manager no longer types two passwords."},
+      {"fa": "در فیلم، همان آدم با همان لباس در همهٔ نماها می‌ماند.", "en": "The same person in the same clothes stays through all the shots of a film."},
+      {"fa": "حالتِ بدن در حرکت‌های ورزشی با راهنما سنجیده می‌شود و عکسِ غلط دوباره ساخته می‌شود.", "en": "The body position of an exercise is measured against its guide, and a wrong picture is made again."},
+      {"fa": "وقتی گفته می‌شود «نگه دارید»، شخصیت تا آخرِ کلیپ نگه می‌دارد.", "en": "When the narrator says “hold”, the character holds until the end of the clip."},
+      {"fa": "مجریِ حرف‌زن از ایدهٔ خودِ قسمت می‌آید (باغدار، مربی، آشپز، …)، در همان جای داستان می‌ایستد و زن یا مرد بودنش با صدای راوی یکی است.", "en": "The talking presenter comes from the episode's own idea (farmer, coach, chef, …), stands in the place of the story and matches the narrator's voice."}
+    ]
+  },
+  {
     "version": "0.38.0",
     "date": "2026-12-28",
     "title": {"fa": "مجریِ حرف‌زن و دوربینی که داخلِ عکس حرکت می‌کند", "en": "A talking presenter and a camera that moves inside the picture"},

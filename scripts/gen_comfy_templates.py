@@ -74,6 +74,16 @@ def flux_img2img() -> dict:
     }
 
 
+def flux_beside() -> dict:
+    """گرافِ FLUX برای کشیدنِ یک نیمهٔ عکسِ دوتایی: نیمهٔ آماده (سیاه در ماسک) دست نمی‌خورد (``instai/production/same_person.py``)."""
+    g = flux_img2img()
+    g["9"]["inputs"]["image"] = "@input:pair.png"
+    g["12"] = {"class_type": "LoadImageMask", "inputs": {"image": "@input:mask.png", "channel": "red"}}
+    g["13"] = {"class_type": "SetLatentNoiseMask", "inputs": {"samples": ["11", 0], "mask": ["12", 0]}}
+    g["2"]["inputs"]["latent_image"] = ["13", 0]
+    return g
+
+
 def flux_lora() -> dict:
     """گرافِ FLUX با بارگذاریِ LoRA (از روی الگوی t2i)."""
     g = json.loads((OUT / "flux_dev_fp8_t2i@1.json").read_text(encoding="utf-8"))
@@ -152,6 +162,7 @@ if __name__ == "__main__":
     write("anisora_v32_i2v_gguf", wan_graph(flf=False, gguf=("Index-Anisora-V3.2-High-Q4_0.gguf", "Index-Anisora-V3.2-Low-Q4_0.gguf")))
     write("animegen_i2v_gguf", wan_graph(flf=False, gguf=("I2V_high_noise_Q4_K_M.gguf", "I2V_low_noise_Q4_K_M.gguf")))
     write("flux_dev_fp8_img2img", flux_img2img())
+    write("flux_dev_fp8_beside", flux_beside())
     write("flux_dev_fp8_t2i_lora", flux_lora())
     write("qwen_image_edit_ref", qwen_edit())
     write("train_lora_flux", train_lora())
