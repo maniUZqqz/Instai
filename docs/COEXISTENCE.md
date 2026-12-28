@@ -38,7 +38,19 @@ They share one Ollama, one ComfyUI, the voice servers and one graphics card. Thi
   second button and nothing is loaded (or he insists), restarts Ollama. Never done automatically.
 * torch: ComfyUI's own python is checked by the deep GPU check (`core/gpu_diag.py`: CPU-only torch, `--cpu`, hidden CUDA variables); InstAI itself runs no torch.
 
-## What NMarketing's agent can do to keep the peace (not done here: it is another lane's code)
+## Taking turns (0.40.0; NMarketing's agent 2.62)
+
+Since the website of InstAI can use a processing PC, both programs often have work at the same moment. `instai/gpu/gpu_turn.py` and NMarketing's
+`processing/gpu_turn.py` are the same file (change both):
+
+* **One heavy job at a time.** An OS file lock in `%ProgramData%\nm-gpu-turn` (it frees itself when a program dies). `GPUArbiter.hold` takes it around every GPU job.
+* **Alternating.** A waiting program keeps `want-<name>` fresh; the one that had the last turn stands back for six seconds. No turn after 45 minutes: go on without it.
+* **Making room.** When the turn changes hands the new holder writes `room-<name>`; the other program then closes voice engines it is not using
+  (`GPUArbiter.make_room`, called by the worker agent every two seconds; `card_room_loop` in NMarketing's agent).
+* **What is "another program".** Our own voice servers and whatever our last job left on the card count as ours. ComfyUI 0.20 keeps models outside torch's own numbers
+  (10 GB in use, 64 MB reported), so its report alone made every second picture wait for the model of the first one.
+
+## What NMarketing's agent can do to keep the peace (older idea, replaced by the section above)
 
 The agent already unloads Ollama (`keep_alive 0`) and frees ComfyUI (`/free`) before its own GPU jobs (`ServiceManager.hand_over_vram`) and watches nvidia-smi, so the two
 programs already coexist politely. If a hard guarantee is wanted later, a shared lease file is the smallest protocol that both sides can adopt:

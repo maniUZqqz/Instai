@@ -249,3 +249,21 @@ def test_the_model_of_our_last_picture_is_ours(monkeypatch):
     assert time.time() - t0 < 2
     a.unload_others("llm")
     assert a.foreign_load_mb() > 9000
+
+
+def test_a_restarted_worker_gives_its_old_task_back_at_once(connected):  # noqa: F811
+    """کارگر که از نو روشن شد کارِ نیمهٔ قبلی همان لحظه به صف برمی‌گردد؛ معرفیِ عادی کاری به کارِ جاری ندارد."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from instai.jobs import workers
+
+    w = pc()
+    t = RemoteTask.objects.create(kind="text.chat", status=RemoteTask.RUNNING, worker=w, target_worker=w, lease_expires=timezone.now() + timedelta(seconds=100))
+    workers.hello(w, {"caps": ["text:ollama"]}, "127.0.0.1")
+    assert workers.reap_expired() == 0
+    workers.hello(w, {"caps": ["text:ollama"], "fresh": True}, "127.0.0.1")
+    assert workers.reap_expired() == 1
+    t.refresh_from_db()
+    assert t.status == RemoteTask.FAILED and t.error_code == "worker_lost" and t.retryable

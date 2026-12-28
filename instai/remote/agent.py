@@ -215,7 +215,7 @@ class Agent:
         cap = capabilities.local_capabilities(refresh=True)
         gpu = {"name": cap["gpu_name"], "total_mb": cap["vram_total_mb"], "free_mb": cap["vram_free_mb"]}
         lines = self.shipper.take()
-        body = {"gpu": gpu, "caps": cap["caps"], "models": cap["models"], "stats": hardware.node_stats(), "log": lines,
+        body = {"fresh": not self.last_hello, "gpu": gpu, "caps": cap["caps"], "models": cap["models"], "stats": hardware.node_stats(), "log": lines,
                 "info": {"agent": VERSION, "instai": read_version(), "os": platform.platform(), "python": platform.python_version(),
                          "host": socket.gethostname(), "gpu_name": cap["gpu_name"], "paused": self.control.paused()}}
         try:

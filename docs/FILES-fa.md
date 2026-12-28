@@ -188,6 +188,7 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/management/commands/__init__.py` — فهرستِ فرمان‌های `python manage.py <نام>` ِ برنامهٔ core: `benchmark`، `run_worker` و `instai_insight_setup` (آماده‌سازیِ بخشِ «کنترل بازدید» روی سرور).
 - `instai/core/management/commands/benchmark.py` — فرمانِ `python manage.py benchmark [--enqueue] [--quick]`: بنچمارکِ فاز ۰ را در صفِ کارها می‌گذارد (همان کاری که START.bat و دکمهٔ رابط می‌کنند). `--quick` مرحلهٔ کندِ ویدئو را رد می‌کند.
 - `instai/core/management/commands/instai_insight_setup.py` — فرمانِ `python manage.py instai_insight_setup`: بخشِ «کنترل بازدید و بازخورد مارکتینگ» را برای اولین بار آماده می‌کند (هر بار بی‌خطر قابلِ تکرار است).
+- `instai/core/management/commands/instai_pair.py` — فرمانِ `python manage.py instai_pair`: یک کدِ یک‌بارمصرف (۱۵ دقیقه) برای وصل کردنِ یک سیستمِ پردازش چاپ می‌کند.
 - `instai/core/management/commands/instai_site_user.py` — فرمانِ `manage.py instai_site_user --from-htpasswd`: کاربرهای فایلِ رمزِ قبلیِ nginx را (از ورودیِ استاندارد) به کاربرِ جنگو تبدیل می‌کند.
 - `instai/core/management/commands/run_worker.py` — فرمانِ `python manage.py run_worker`: کارگرِ صفِ کارها (یک خطِ GPU و چند خطِ CPU). START.bat آن را اجرا می‌کند؛ با `--once` کارهای آماده را انجام می‌دهد و می‌ایستد. پیش از شروع صبر می‌کند تا migrationهای سرور تمام شود.
 - `instai/core/migrations/0001_initial.py` — مایگریشنِ Django «0001_initial» برای برنامهٔ «core»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
@@ -257,6 +258,7 @@ _داورِ GPU، مسیردهیِ کار به این رایانه/رایانه�
 - `instai/gpu/compute.py` — مسیردهیِ کارهای GPU به یک دستگاه: همین رایانه یا رایانهٔ دومِ جفت‌شده. `run_task` نامزدها را (توان، VRAM، مشغول بودن، سرعتِ اندازه‌گیری‌شده) می‌سنجد و یکی را انتخاب می‌کند؛ `fan_out` چند کار را موازی روی چند دستگاه پخش می‌کند.
 - `instai/gpu/engines.py` — دو موتورِ جدا از ComfyUI روی سیستمِ پردازش: «دوربینِ عمق» (`image.move`) و «لب‌خوانی» (`video.lipsync`)؛ پیدا کردنِ پایتون و مدل، هیچ‌چیز دانلود نمی‌شود.
 - `instai/gpu/executors.py` — کارهای GPU به‌صورت توابعِ خالص `(payload, فایل‌های ورودی) -> (نتیجه، فایل‌های خروجی)`: گرافِ ComfyUI، گفتار (TTS)، افکتِ صوتی، موسیقی، دانلود و بنچمارکِ نود.
+- `instai/gpu/gpu_turn.py` — نوبتِ کارتِ گرافیک بینِ دو برنامه روی یک رایانه (عاملِ NMarketing و کارگرِ InstAI): هر لحظه فقط یکی کارِ سنگین می‌کند و نوبت‌ها یکی‌درمیان است.
 - `instai/gpu/guard.py` — «آیا این رایانه می‌تواند همهٔ فریم‌های یک کلیپ را وارسی کند؟»: پیدا کردنِ پایتون و مدل‌های نگهبانِ ویدیو؛ هیچ‌چیز دانلود نمی‌شود.
 - `instai/gpu/lipsync_engine.py` — موتورِ لب‌خوانی: دهانِ آدمِ داخلِ ویدیو را با صدای گوینده هماهنگ می‌کند (LatentSync 1.5 روی کارتِ ۱۲ گیگ).
 - `instai/gpu/lipsync_net/latentsync/__init__.py` — شبکهٔ لب‌خوانیِ LatentSync (ByteDance، مجوزِ Apache-2.0، https://github.com/bytedance/LatentSync).
@@ -448,6 +450,7 @@ _خطِ تولیدِ قسمت، شات‌های قهرمان، میکس، ریگ
 - `instai/production/pipeline.py` — خطِ تولیدِ قسمت: «چه کم است ⇐ کدام کار بعدی اجرا شود». ایدمپوتنت و قابلِ ادامه: حالت از روی دارایی‌ها استخراج می‌شود و هر دارایی هشِ ورودی‌هایش را دارد، پس ویرایشِ یک نما فقط همان نما را از نو می‌سازد.
 - `instai/production/pose_check.py` — کی‌فریمِ هر حرکتِ ورزشی پیش از ساختِ ویدیو با راهنمایش سنجیده می‌شود؛ حالتِ غلط دوباره کشیده می‌شود.
 - `instai/production/pose_match.py` — آیا آدمِ عکس همان حالتی را دارد که راهنمای حرکت نشان می‌دهد؟
+- `instai/production/presenter_look.py` — گویندهٔ رو به دوربین کیست، چه می‌پوشد و کجا ایستاده است؟
 - `instai/production/puppet.py` — نماهای عروسکِ دوبعدی در خطِ تولید: کدام ریگ نقشِ کدام شخصیت را بازی می‌کند، برنامهٔ حرکتِ هر نما، نشانه‌های همگام‌سازیِ لب و توصیفِ صحنه‌ای که به رندرر (`instai/render/puppet`) داده می‌شود. فنِ پیش‌فرضِ شخصیت‌های تکرارشونده.
 - `instai/production/retakes.py` — بازگرفتِ بازهٔ زمانیِ یک قسمتِ ساخته‌شده (دکمهٔ «بازگرفت» در ویرایشگر): ریاضیِ ویدئو در `instai/render/retake.py` است؛ این ماژول کار را انجام می‌دهد: ویدئوی مبدأ را برمی‌گزیند، بازه را با مسیریابیِ GPU می‌سازد، جا می‌اندازد، می‌چسباند و …
 - `instai/production/rigbuild.py` — ساختِ پیش‌نویسِ ریگ از برگهٔ تأییدشدهٔ شخصیت: هر قطعه به‌صورتِ تصویرِ جدا با شرطِ برگه (Qwen-Image-Edit یا FLUX img2img) ساخته، از پس‌زمینه بریده (BiRefNet-lite اگر هست) و در چیدمانِ `layout` گذاشته می‌شود. فراخوان: کارِ `rig.from_sheet`.
@@ -489,6 +492,7 @@ _آداپتورها: متن (Ollama، OpenAI‌سازگار، جعلی)، ComfyU
 - `instai/providers/ollama_fit.py` — «کدام مدلِ Ollama در کارتِ گرافیکِ این رایانه جا می‌شود» و «مدلِ بارشده واقعاً روی GPU است یا CPU»: برآوردِ حجمِ مدل و کشِ KV، انتخابِ مدلِ پیش‌فرض به‌اندازهٔ VRAM (هرگز `names[0]`)، شناختنِ مدل‌های embedding/vision/استدلال‌گر.
 - `instai/providers/openai_compat.py` — ارائه‌دهندهٔ متنِ سازگار با OpenAI (مثل MetisAI). آدرس و مدل و حالتِ JSON از تنظیمات می‌آید و کلید فقط از `.env` (`INSTAI_OPENAI_API_KEY`).
 - `instai/providers/registry.py` — کدام ارائه‌دهندهٔ متن وجود دارد و کدام فعال است؛ در زمانِ فراخوانی تشخیص داده می‌شود نه سخت‌کد. `get_text_provider()` را برای گرفتنِ مدلِ متنِ فعال صدا بزنید. فراخوان: agents/llm.py و core/api.py.
+- `instai/providers/remote_text.py` — مدلِ متن روی سیستمِ پردازش: سایتِ بی‌کارتِ گرافیک، متن را به‌جای Ollamaِ خودش از رایانهٔ جفت‌شده می‌خواهد.
 - `instai/providers/tts/__init__.py` — آداپتورهای گفتار (TTS): سرورِ MOSS-TTS (GPU)، Piper (CPU و آفلاین)، Pocket-TTS (دروازهٔ جعبه‌ابزارِ صدا) و Edge TTS (آنلاین) و `FakeTTS` برای آزمون. همه از رابطِ `TTSProvider.synthesize(text, out_path, ...)` پیروی می‌کنند؛
 
 ## `instai/publishing/`
@@ -521,6 +525,7 @@ _عاملِ رایانهٔ دوم._
 - `instai/remote/README-fa.md` — سند: instai/remote/ — رایانهٔ دوم
 - `instai/remote/__init__.py` — پشتیبانیِ رایانهٔ کارگر (PC B): عاملی که با رایانهٔ اصلی جفت می‌شود و کارهای GPU را برایش اجرا می‌کند (`agent.py`). سمتِ سرور در `instai/jobs/workers.py` و `worker_api.py` است.
 - `instai/remote/agent.py` — عاملِ کارگر (PC B) که `START-WORKER.bat` اجرا می‌کند: `python -m instai.remote.agent`. یک‌بار با آدرسِ رایانهٔ اصلی و کدِ یک‌بارمصرف جفت می‌شود، سپس در حلقه: توان‌های این رایانه را گزارش می‌دهد، کار برمی‌دارد، فایل‌های ورودی را می‌گیرد، …
+- `instai/remote/control.py` — پنجرهٔ کوچکی به کارِ عاملِ کارگر برای برنامهٔ همسایه و کنسولِ همان رایانه: `now.json` می‌گوید الان چه می‌شود و `control.json` فرمان می‌آورد.
 
 ## `instai/remotion/`
 
@@ -592,8 +597,8 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 _خروجیِ ساخته‌شدهٔ رابط React (commit می‌شود تا رایانهٔ GPUدار به Node نیاز نداشته باشد)؛ دست نزنید._
 
 - `instai/static/app/.build-hash` — هشِ SHA-256 منبعِ رابط (`frontend/` و `remotion/src`) در لحظهٔ آخرین ساخت؛ `scripts/build_ui.py` با آن می‌فهمد منبع عوض شده یا نه و `tests/test_platform_version.py` تازه‌بودنش را می‌سنجد.
-- `instai/static/app/assets/RemotionPage-BVx8qD3n.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
-- `instai/static/app/assets/index-D2RSWS_4.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
+- `instai/static/app/assets/RemotionPage-BOscceLx.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-8lAbvyLB.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
 - `instai/static/app/assets/index-DxI1aVmG.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
 - `instai/static/app/fonts/OFL.txt` — متنِ مجوزِ SIL Open Font License فونتِ Vazirmatn.
 - `instai/static/app/fonts/Vazirmatn-Bold.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ ضخیم (مجوزِ SIL OFL).
@@ -1046,6 +1051,7 @@ _استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ
 - `deploy/server/instai-insight-nightly.timer` — تایمرِ systemd: هر شب ساعت ۰۳:۲۰.
 - `deploy/server/instai-server.sh` — نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).
 - `deploy/server/instai-web.service` — واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.
+- `deploy/server/instai-worker.service` — (بدونِ توضیح)
 - `deploy/server/instai.env.example` — الگوی `/etc/instai/instai.env` (متغیرهای محیطیِ سرور؛ راز در آن نیست، اسکریپتِ نصب کلیدِ تازه می‌سازد).
 - `deploy/server/nginx-instai.conf` — الگوی vhostِ nginx برای InstAI: https روی پورتِ جدا با ورودِ رمزدار؛ فقط همین یک بلوک اضافه می‌شود.
 
@@ -1070,6 +1076,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_channel.py` — حالتِ کانالِ مینی‌سریال: برنامه‌ریزِ فصل، اعتبارسنجی و قالب‌ها.
 - `tests/test_choice_stories.py` — داستان‌های انتخابی: گراف، اعتبارسنجی، رندر و بسته.
 - `tests/test_coexist_voice.py` — همزیستی با NMarketing و سرورهای صدا.
+- `tests/test_connected_site.py` — «سایتِ وصل‌شده» (`INSTAI_REMOTE_GPU=1`): سرورِ بی‌کارت، با سیستمِ پردازشِ جفت‌شده. متن، عکس، موشن‌گرافیک و صدا به آن رایانه می‌رود، هیچ‌چیز روی خودِ سرور ساخته یا دانلود نمی‌شود، و خاموش بودنِ آن رایانه یعنی «صبر»، نه خطا.
 - `tests/test_core_audit.py` — بازرسیِ هستهٔ برنامه (دورِ ۱): خطاها، کشف، تنظیمات.
 - `tests/test_core_audit_catalog.py` — بازرسیِ کاتالوگ‌ها: متنِ فارسی/انگلیسیِ مدل‌ها، بسته‌ها و مجوزها.
 - `tests/test_core_audit_logs_update.py` — بازرسیِ لاگ‌ها و به‌روزرسانی.
@@ -1095,6 +1102,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_ghost_script.py` — آزمونِ اسکریپتِ پاک‌سازیِ «بازدیدکنندهٔ شبح» (`deploy/server/instai-ghosts.sh`) و ابزارِ اسکنِ توضیحِ فارسیِ TypeScript.
 - `tests/test_gpu_share.py` — اشتراکِ GPU با برنامه‌های دیگر (داور، آزادسازی).
 - `tests/test_gpu_smoke.py` — دودِ GPU: آزمون روی رایانهٔ واقعی (علامتِ gpu).
+- `tests/test_gpu_turn.py` — نوبتِ کارت بینِ NM و InstAI (`instai/gpu/gpu_turn.py`): یکی در هر لحظه، یکی‌درمیان، و هیچ‌وقت گیر نمی‌کند.
 - `tests/test_gpu_use.py` — استفادهٔ واقعی از GPU: Ollama، ComfyUI و حکمِ تشخیص.
 - `tests/test_gpu_waiting_leaks.py` — دو ایرادِ دیده‌شده روی رایانهٔ پردازش: رزروِ کارتِ گرافیک که آزاد نمی‌شد، و مهلتی که وقتِ «منتظرم» را هم می‌شمرد.
 - `tests/test_half_spaces.py` — نیم‌فاصلهٔ جاافتادهٔ مدل در متنِ نمایشی (همان قاعدهٔ NM).
@@ -1127,9 +1135,11 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_platform_stress.py` — فشارِ هم‌زمان روی صف و دیتابیس.
 - `tests/test_platform_version.py` — نسخه و فهرستِ تغییرات؛ ساختِ UI همگام با منبع.
 - `tests/test_post.py` — پس‌تولید: بازگرفتِ ویدئو و میکسِ صدا.
+- `tests/test_presenter_look.py` — آزمونِ «مجری کیست و کجاست»: نقش از ایدهٔ قسمت، جا از صحنه، زن یا مرد هماهنگ با صدای راوی.
 - `tests/test_pronounce.py` — تلفظِ فارسی در InstAI: همان لایه و واژه‌نامهٔ NM. Persian pronunciation: NMarketing's layer and lexicon.
 - `tests/test_puppet.py` — عروسکِ دوبعدی: ریگ، حرکت، همگام‌سازیِ لب، رندر.
 - `tests/test_queue_status.py` — وضعیتِ ساده‌شدهٔ صف (در حال اجرا، منتظر، زمان‌بندی).
+- `tests/test_remote_control.py` — کنترلِ عاملِ کارگر از کنسولِ همان رایانه (remote/control.py) و نوبتِ کارها در سایتِ وصل‌شده (gpu/compute.py).
 - `tests/test_remotion.py` — ویدئو با کد: زنجیرهٔ ابزار، کیت، رندر، API.
 - `tests/test_research_series.py` — جست‌وجوی سریالِ واقعی (AniList، Jikan، ویکی).
 - `tests/test_second_language.py` — آزمونِ «فیلمِ زبانِ دوم» (production/second_language.py): همان تصویرها، گفتار و زیرنویسِ ترجمه‌شده، بدونِ دست زدن به فیلمِ اصلی.

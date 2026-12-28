@@ -1,5 +1,17 @@
 [
   {
+    "version": "0.40.0",
+    "date": "2026-12-29",
+    "title": {"fa": "ساختن از خودِ سایت", "en": "Making things from the website"},
+    "items": [
+      {"fa": "سایت به سیستمِ پردازش وصل می‌شود: متن، عکس، صدا، کلیپ، لب‌خوانی و موشن‌گرافیک از خودِ سایت ساخته می‌شود و پیامِ «کارت گرافیک پیدا نشد» دیگر نمی‌آید.", "en": "The website connects to a processing PC: text, pictures, sound, clips, lip sync and motion graphics are made from the site, and \"no graphics card\" is gone."},
+      {"fa": "اگر آن سیستم خاموش یا مکث باشد، کار با دلیلِ روشن منتظر می‌ماند و خودش ادامه پیدا می‌کند.", "en": "When that PC is off or paused, the work waits with a clear reason and continues by itself."},
+      {"fa": "InstAI و NMarketing روی یک کارت نوبتی کار می‌کنند و مدلِ بی‌کارشان را برای هم خالی می‌کنند.", "en": "InstAI and NMarketing take turns on one graphics card and make room for each other."},
+      {"fa": "ساختِ فیلم تندتر شد: عکس و صدا یکی‌درمیان مدلِ کارت را عوض نمی‌کنند، و عکسِ بعدی دیگر منتظرِ مدلی نمی‌ماند که خودِ برنامه در کارت گذاشته بود.", "en": "Films are made faster: pictures and voice no longer swap the model on the card in turn, and the next picture no longer waits for a model the program itself had left there."},
+      {"fa": "روی خودِ سیستمِ پردازش دیده می‌شود InstAI چه می‌کند، و می‌شود آن را مکث کرد.", "en": "The processing PC shows what InstAI is doing and can pause it."}
+    ]
+  },
+  {
     "version": "0.39.0",
     "date": "2026-12-29",
     "title": {"fa": "مدیریتِ کامل و یک ورود", "en": "Full management and one sign-in"},

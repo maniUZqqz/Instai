@@ -104,6 +104,10 @@ def authenticate(token: str) -> WorkerNode | None:
 
 def hello(w: WorkerNode, data: dict, address: str) -> None:
     """اطلاعاتِ معرفی‌شدهٔ کارگر (GPU، VRAM، توان‌ها، مدل‌ها، آخرین دیدار) را روی ردیفش می‌نویسد."""
+    if data.get("fresh"):
+        # برنامهٔ کارگر تازه روشن شده: کاری که پیش از خاموشی دستش بود دیگر جایی اجرا نمی‌شود؛ مهلتش همین حالا تمام می‌شود تا دو دقیقه بی‌دلیل منتظر نماند
+        # a worker that has just started has no task in hand: what it was doing before is given back now, not after the lease
+        RemoteTask.objects.filter(worker=w, status=RemoteTask.RUNNING).update(lease_expires=timezone.now() - timedelta(seconds=1))
     gpu = data.get("gpu") or {}
     WorkerNode.objects.filter(pk=w.pk).update(
         last_seen=timezone.now(), address=address[:80], gpu_name=str(gpu.get("name") or data.get("gpu_name") or "")[:120],
