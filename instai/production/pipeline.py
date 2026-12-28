@@ -40,7 +40,7 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, depth_shots, hero, same_person, second_language, studio_plans
+from . import deliveryqc, depth_shots, hero, pose_check, same_person, second_language, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
@@ -477,23 +477,35 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                 use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {}, **({"found": before} if before else {}))
                 use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه
                 spec = get_workflow(use_wid)
-                res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
                 pic = tmp.with_name(f"try{n}.png")
-                try:
-                    pics = res.of_kind(*hero.IMAGE_SUFFIX)
-                    if not pics:
-                        raise ProviderError("ComfyUI returned no image", retryable=True)
-                    shutil.move(str(pics[0]), pic)
-                finally:
-                    res.cleanup()
-                if use_wid == same_person.WORKFLOW:
-                    same_person.cut(pic, w, h)
+                guide = pose_check.guide_of(shot) if use_wid in pose_check.GUIDED else None
+                off = None
+                for turn, less in enumerate(pose_check.LESS if guide else (0.0,)):      # حرکتِ ورزشی با حالتِ غلط پذیرفته نمی‌شود: دوباره، نزدیک‌تر به راهنما
+                    ask = {**inputs, "seed": inputs["seed"] + 100 * turn, "denoise": round(inputs["denoise"] - less, 2)} if turn else inputs
+                    res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(ask), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
+                    drawn = tmp.with_name(f"try{n}-{turn}.png")
+                    try:
+                        pics = res.of_kind(*hero.IMAGE_SUFFIX)
+                        if not pics:
+                            raise ProviderError("ComfyUI returned no image", retryable=True)
+                        shutil.move(str(pics[0]), drawn)
+                    finally:
+                        res.cleanup()
+                    if use_wid == same_person.WORKFLOW:
+                        same_person.cut(drawn, w, h)
+                    found = pose_check.measure(ctx, guide, drawn) if guide else None
+                    if off is None or (found and found["worst"] < off):
+                        shutil.move(str(drawn), pic)
+                        off, made_with = (found or {}).get("worst"), ask
+                    if found is None or found["worst"] <= pose_check.LIMIT:
+                        break
+                inputs = made_with
                 now = modest_check.check(pic, prompt) or []
                 if not n or len(now) < len(left):
                     shutil.move(str(pic), tmp)
                     left = now
                     prov = {**spec.provenance(inputs), "provider": "comfyui", "job_id": ctx.job.pk, "engine": "comfyui", "device": res.device, "reference": bool(files),
-                            "note": note, **({"cover_check": left} if left else {})}
+                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if off is not None else {})}
                 if not now:
                     break
         asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)

@@ -103,6 +103,24 @@ def test_the_same_man_stays_through_the_movement_shots(monkeypatch, tmp_path, se
     assert hero.move_guide_inputs(b, base, found)[0] == "flux_dev_fp8_img2img"         # گره‌های تازه نیست ⇒ راهِ قبلی
 
 
+def test_a_wrong_pose_is_seen():
+    """آرنجِ پایین‌افتاده با راهنما نمی‌خواند؛ جابه‌جاییِ چپ و راست در نیم‌رخ ایراد نیست / parity with NM `services/tests_pose_check.py`."""
+    from types import SimpleNamespace
+
+    from instai.production import pose_check, pose_match
+
+    spots = {5: (60, 60), 6: (30, 60), 7: (64, 85), 8: (8, 66), 9: (66, 110), 10: (4, 38), 11: (55, 110), 12: (35, 110), 13: (56, 145), 14: (34, 145), 15: (57, 180), 16: (30, 178)}
+    body = lambda **m: [[*{**spots, **{int(k[1:]): v for k, v in m.items()}}.get(i, (45, 30)), 0.9] for i in range(17)]      # noqa: E731
+    assert pose_match.compare(body(), body(p8=(9, 70), p10=(3, 42)))["worst"] < 15
+    assert pose_match.compare(body(), body(p8=(22, 88), p10=(12, 66)))["worst"] > pose_check.LIMIT
+    turned = body()
+    for a in (5, 7, 9, 11, 13, 15):
+        turned[a], turned[a + 1] = turned[a + 1], turned[a]
+    assert pose_match.compare(body(), turned)["worst"] < 5
+    assert pose_check.guide_of(SimpleNamespace(technique="wan_i2v", image_prompt=f"{moves._MAN} {moves.MOVES[2][3]}")).name == "doorchest.jpg"
+    assert pose_check.guide_of(SimpleNamespace(technique="talking_video", image_prompt=f"{moves._MAN} {moves.MOVES[2][3]}")) is None
+
+
 def test_news_pictures_follow_the_sport():
     assert "racing bicycles" in news.picture_of({"title": "قهرمانی سپاهان در لیگ برتر ترای‌اتلون باشگاه‌های کشور"}, "a man")
     assert news.picture_of({"title": "تیم ملی والیبال"}, "a volleyball over the net") == ""
