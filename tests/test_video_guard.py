@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 #: اثرِ انگشتِ فایل‌های مشترک با NM (پایانِ خط یکسان‌شده). تغییر ⇒ اول در NM عوض کنید، کپی کنید، بعد این عدد را
 SHARED = {
     "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "efa12b2404fc33d8aba43bdf4dfffd7273d5df10a543deee4373d6c329402986"),
-    "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "7a69ea5d17a8e0c1fbdfeeb9916648453f971505a09d2a4d37127075a0ff4797"),
+    "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "79f64f36a23aecccf59ae0c9452206d59dd9f2f4c006a23b1697309e1987f65f"),
     "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "65e12a1d2e83e9305bfa06ad08a984576c1b4b0d8852c269ec4153ddb6716e61"),
 }
 

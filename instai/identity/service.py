@@ -299,7 +299,7 @@ def identity_text(ids: list[Identity]) -> str:
 def _usable(strategy: str, ids: list[Identity], wf) -> bool:
     """آیا استراتژی با این هویت‌ها و گردش‌کار قابلِ اجراست؟"""
     if strategy == "multiref_edit":
-        return all(i.refs for i in ids) and strategies._workflow_ok(["qwen_image_edit_multiref"])
+        return all(i.refs for i in ids) and strategies._workflow_ok(strategies.CATALOGUE["multiref_edit"]["workflows"])
     if strategy == "sheet_edit":
         return bool(ids[0].refs) and bool(wf())
     if strategy == "lora":
@@ -348,7 +348,7 @@ def _plan(ids: list[Identity], base_inputs: dict, reference_workflow) -> Plan | 
     files: dict = {}
     wid = ""
     if strategy == "multiref_edit":
-        wid = "qwen_image_edit_multiref"
+        wid = next(w for w in strategies.CATALOGUE["multiref_edit"]["workflows"] if strategies._workflow_ok([w]))      # کلاین سبک‌تر و سنجیده است؛ نبود ⇐ کوئن
         names = ", ".join(f"image {n + 1} is the model sheet of {i.character.name}" for n, i in enumerate(ids))
         inputs["prompt"] = f"{names}. Draw {', '.join(i.character.name for i in ids)} together in this scene, keeping each character's exact design, proportions and colours: {base_inputs['prompt']}"
         inputs["image"] = "@input:ref.png"

@@ -44,6 +44,37 @@ def guide_of(shot) -> Path | None:
     return moves.guide_for(shot.image_prompt or "")
 
 
+def people(ctx, pictures: list[Path]) -> list[list] | None:
+    """آدم‌های هر عکس (هر آدم: ۱۷ نقطهٔ تن) در اندازهٔ عکسِ اول. همهٔ عکس‌ها قاب‌های یک کلیپ می‌شوند، پس یک کارِ چندثانیه‌ای بس است. None یعنی «نشد بسنجیم»."""
+    from PIL import Image
+
+    if not enabled() or not autofix.available():
+        return None
+    work = Path(tempfile.mkdtemp(prefix="pose-"))
+    try:
+        with Image.open(pictures[0]) as im:
+            size = (im.width // 2 * 2, im.height // 2 * 2)
+        for n, path in enumerate(pictures):
+            with Image.open(path) as im:
+                im.convert("RGB").resize(size).save(work / f"f{n}.png")
+        ffmpeg.run(["-framerate", "16", "-i", str(work / "f%d.png"), "-c:v", "libx264", "-crf", "8", "-g", "1", "-pix_fmt", "yuv420p", str(work / "clip.mp4")])
+        res = compute.run_task(ctx, autofix.KIND, {"video": "clip.mp4", "timeout": autofix.SCAN_TIMEOUT_S}, inputs={"clip.mp4": work / "clip.mp4"},
+                               needs=[guard.CAPABILITY], vram_mb=0, timeout=autofix.SCAN_TIMEOUT_S + 120, wait_timeout=autofix.SCAN_WAIT_S)
+        try:
+            frames = json.loads(res.file("observations.json").read_text(encoding="utf-8"))["frames"]
+        finally:
+            res.cleanup()
+        found = [[one["kp"] for one in f.get("people") or []] for f in frames[:len(pictures)]]
+        return found if len(found) == len(pictures) else None
+    except autofix.STOP:
+        raise
+    except Exception as e:  # noqa: BLE001 - سنجش هرگز ساختِ کی‌فریم را نمی‌اندازد
+        log.warning("%s was not looked at (%s): %s", ", ".join(Path(x).name for x in pictures), type(e).__name__, e)
+        return None
+    finally:
+        shutil.rmtree(work, ignore_errors=True)
+
+
 def measure(ctx, guide: Path, picture: Path) -> dict | None:
     """فرقِ حالتِ تنِ عکس با راهنما (``pose_match.compare``)؛ None یعنی «نشد بسنجیم»."""
     from PIL import Image
@@ -52,27 +83,17 @@ def measure(ctx, guide: Path, picture: Path) -> dict | None:
 
     if not enabled() or not autofix.available():
         return None
-    work = Path(tempfile.mkdtemp(prefix="pose-"))
+    work = Path(tempfile.mkdtemp(prefix="guide-"))
     try:
         with Image.open(picture) as im:
             size = (im.width // 2 * 2, im.height // 2 * 2)
-            im.convert("RGB").resize(size).save(work / "f1.png")
-        fit_guide(guide, work / "f0.png", *size)
-        ffmpeg.run(["-framerate", "16", "-i", str(work / "f%d.png"), "-c:v", "libx264", "-crf", "8", "-g", "1", "-pix_fmt", "yuv420p", str(work / "clip.mp4")])
-        res = compute.run_task(ctx, autofix.KIND, {"video": "clip.mp4", "timeout": autofix.SCAN_TIMEOUT_S}, inputs={"clip.mp4": work / "clip.mp4"},
-                               needs=[guard.CAPABILITY], vram_mb=0, timeout=autofix.SCAN_TIMEOUT_S + 120, wait_timeout=autofix.SCAN_WAIT_S)
-        try:
-            frames = json.loads(res.file("observations.json").read_text(encoding="utf-8"))["frames"]
-        finally:
-            res.cleanup()
-        people = [f["people"][0]["kp"] if f.get("people") else None for f in frames[:2]]
-        if len(people) < 2 or people[0] is None:
-            return None
-        return pose_match.compare(people[0], people[1]) if people[1] is not None else {"worst": 180.0, "part": "nobody", "parts": {}}
-    except autofix.STOP:
-        raise
-    except Exception as e:  # noqa: BLE001 - سنجش هرگز ساختِ کی‌فریم را نمی‌اندازد
-        log.warning("pose of %s was not checked (%s): %s", Path(picture).name, type(e).__name__, e)
+        fit_guide(guide, work / "guide.png", *size)
+        seen = people(ctx, [work / "guide.png", picture])
+    except OSError as e:
+        log.warning("pose of %s was not checked: %s", Path(picture).name, e)
         return None
     finally:
         shutil.rmtree(work, ignore_errors=True)
+    if not seen or not seen[0]:
+        return None
+    return pose_match.compare(seen[0][0], seen[1][0]) if seen[1] else {"worst": 180.0, "part": "nobody", "parts": {}}

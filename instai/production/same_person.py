@@ -6,6 +6,12 @@
 که صدا می‌زند: ``hero.move_guide_inputs`` (ورودی‌ها) و ``pipeline.step_keyframes`` (ترتیبِ ساخت و بریدنِ نیمهٔ تازه).
 مجریِ حرف‌زن راهِ خودش را دارد: ``depth_shots.same_presenter``.
 
+«کنارِ هم» لباس و جا را نگه می‌داشت ولی چهره فقط شبیه می‌شد (شباهتِ SFace: ۰٫۲۸ تا ۰٫۴۵). ``same_face`` بعد از آن سرِ آدمِ نمای اول را به FLUX.2 klein نشان می‌دهد و فقط سر عوض می‌شود
+(۰٫۶۸ تا ۰٫۷۵؛ نقطه‌های تن حداکثر ۲ درصدِ تنه تکان خورد). عکسی که بدنش عوض شده باشد پذیرفته نمی‌شود.
+
+شخصیتِ داستان (کارتونی، سه‌بعدی یا واقعی، بی راهنمای تن) راهِ دوم را می‌رود: ``agents/cast.py`` ظاهرِ او را با نشانهٔ «Main character:» سرِ پرامپتِ همهٔ نماهایش می‌گذارد؛ ``references``
+عکسِ آمادهٔ همان شخصیت را پیدا می‌کند (از همین قسمت، وگرنه از قسمت‌های قبل) و ``by_reference`` آن را به FLUX.2 klein نشان می‌دهد تا همان چهره و لباس را در صحنهٔ تازه بکشد.
+
 The same person in every movement shot of an episode: the new shot is painted next to a finished keyframe of the same person, then cut out."""
 from __future__ import annotations
 
@@ -16,10 +22,18 @@ from pathlib import Path
 from django.conf import settings
 
 WORKFLOW = "flux_dev_fp8_beside"
+#: گردشِ کارِ شخصیتِ داستان: مدل تا سه عکسِ آماده را می‌بیند و صحنهٔ تازه می‌کشد
+BY_REFERENCE = "flux2_klein_refs"
+#: برچسبِ عکسی که خودِ برنامه از اولین نمای یک شخصیت برای قسمت‌های بعد نگه می‌دارد
+KEPT = "اولین عکسِ ساخته‌شده"
 #: چه مقدار از راهنما عوض شود (سنجیده در NM): حالتِ بدن می‌ماند، صورت و لباسِ آدمک کامل عوض می‌شود
 DENOISE = 0.58
 #: بزرگیِ هر نیمه؛ عکسِ دوتاییِ بزرگ‌تر از این برای FLUX روی کارتِ ۱۲ گیگ سنگین و پر از تکرار است
 HALF_PIXELS = 800_000
+#: بعد از یکی‌کردنِ چهره، نقطه‌ای از تن بیشتر از این سهمِ تنه جابه‌جا شده باشد عکسِ قبلی می‌ماند (سنجیده: درست‌ها تا ۰٫۰۲۳، حالتِ دیگر از ۰٫۶)
+SAME_BODY = 0.12
+FACE = ("Edit image 1: keep the picture exactly as it is, the same body position, the same arms and legs, the same clothes, the same place, the same camera. "
+        "Change only the head: the person is the person of image 2, with exactly the same face, the same hair or head covering, and the same beard if there is one.")
 
 
 def look_of(shot) -> str:
@@ -38,18 +52,97 @@ def _sentences(text) -> list[str]:
     return [s.strip(" .") for s in re.split(r"(?<=[.!?])\s+", text or "") if s.strip(" .")]
 
 
+def cast_of(shot) -> list[str]:
+    """ظاهرِ شخصیت‌های داستان در یک نما (جمله‌هایی که ``agents/cast.py`` سرِ پرامپت گذاشته)؛ همان متن در دو نما یعنی همان شخصیت."""
+    from instai.agents.cast import MARK
+
+    return [m.group(1).strip(" .") for s in _sentences(shot.image_prompt) for m in [MARK.match(s)] if m]
+
+
+def _who(shot) -> set[str]:
+    """همهٔ آدم‌ها و شخصیت‌های یک نما که باید در نماهای دیگر هم همان بمانند."""
+    return {look_of(shot), *cast_of(shot)} - {""}
+
+
+def references(shot, everyone: list, picture_of, ep=None) -> list[tuple[str, Path]]:
+    """برای هر شخصیتِ این نما یک عکسِ آماده: [(ظاهر، مسیر)]، حداکثر سه. عکسی که فقط همان شخصیت را دارد مقدم است؛ در این قسمت نبود، عکسِ نگه‌داشته‌شدهٔ قسمت‌های قبل."""
+    out: list[tuple[str, Path]] = []
+    for look in cast_of(shot)[:3]:
+        others = sorted((o for o in everyone if o.pk != shot.pk and look in cast_of(o)), key=lambda o: len(cast_of(o)))       # sorted is stable: the first shot of the film stays first
+        path = next((Path(p) for o in others for p in [picture_of(o)] if p and Path(p).is_file()), None) or (_kept(ep, look) if ep is not None else None)
+        if path is not None:
+            out.append((look, path))
+    return out
+
+
+def _characters(ep, look: str) -> list:
+    """شخصیت‌های صفحه که ظاهرِ ثبت‌شده‌شان همین جمله است."""
+    from instai.agents.cast import clean_look
+    from instai.identity.models import CharacterLock
+
+    return [r.character for r in CharacterLock.objects.filter(character__page_id=ep.series.page_id).exclude(anchor="").select_related("character") if clean_look(r.anchor) == look]
+
+
+def _kept(ep, look: str) -> Path | None:
+    """عکسِ این شخصیت از پیش: برگه یا عکسی که صاحبِ صفحه تأیید کرده، وگرنه اولین عکسی که خودِ برنامه نگه داشته."""
+    from instai.assets import storage
+    from instai.pages.models import CharacterReference
+
+    rows = CharacterReference.objects.filter(character__in=_characters(ep, look), kind__in=("sheet", "image")).exclude(asset=None).select_related("asset").order_by("-approved", "id")
+    for r in rows:
+        if (r.approved or r.label == KEPT) and storage.storage.exists(r.asset.path):
+            return Path(storage.storage.path_for(r.asset.path))
+    return None
+
+
+def keep(ep, shot, asset) -> None:
+    """اولین عکسِ یک شخصیت را برای قسمت‌های بعد (و برای ساختِ نهاییِ همین قسمت بعد از پیش‌نمایش) در مرجع‌های همان شخصیت نگه می‌دارد."""
+    from instai.pages.models import CharacterReference
+
+    looks = cast_of(shot)
+    if len(looks) != 1:                                    # a picture of two people does not say who is who
+        return
+    for c in _characters(ep, looks[0]):
+        if not c.references.filter(kind__in=("sheet", "image")).exclude(asset=None).exists():
+            CharacterReference.objects.create(character=c, kind="image", label=KEPT, asset=asset, approved=False)
+
+
+def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict) -> tuple[str, dict, dict, str] | None:
+    """ورودی‌های ساختِ نما از روی عکسِ آمادهٔ شخصیت‌هایش (همان شکلِ ``hero.keyframe_inputs``)؛ None اگر عکسی نیست یا مدلش روی هیچ رایانه‌ای نیست."""
+    from instai.gpu import compute
+
+    if not refs or not compute.workflow_available(BY_REFERENCE):
+        return None
+    paths = list(dict.fromkeys(p for _look, p in refs))
+    text = base_inputs["prompt"]
+    for look, _p in refs:
+        text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
+    if len(refs) == 1:
+        who = f"The same character as in image 1: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}."
+    else:
+        who = " ".join(f"Image {n} shows {' and '.join(look for look, q in refs if q == p)}." for n, p in enumerate(paths, 1)) + " The same characters: the same faces, the same hair, the same clothes in the same colours."
+    inputs = {"prompt": f"{who} Now in a new scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    files = {}
+    for n, p in enumerate(paths, 1):
+        name = "ref.png" if n == 1 else f"ref{n}.png"
+        inputs["image" if n == 1 else f"image{n}"] = f"@input:{name}"
+        files[name] = p
+    return BY_REFERENCE, inputs, files, "the same character as in an earlier picture"
+
+
 def waves(shots: list, everyone: list, picture_of) -> list[list]:
     """ترتیبِ ساخت: اول نمای نخستِ هر آدم و همهٔ نماهای دیگر، بعد نماهای بعدیِ همان آدم‌ها (که به عکسِ آماده نیاز دارند).
 
     shots: نماهایی که باید ساخته شوند؛ everyone: همهٔ نماهای قسمت؛ picture_of(shot) ⇒ مسیرِ کی‌فریمِ جاری یا None. خروجی: فهرستِ دسته‌ها (بی دستهٔ خالی)."""
-    known = {look_of(s) for s in everyone if picture_of(s)} - {""}
-    first, later = [], []
+    known = {k for s in everyone if picture_of(s) for k in _who(s)}
+    first, later, started = [], [], set()
     for s in shots:
-        look = look_of(s)
-        if look and look not in known and any(look_of(o) == look for o in first):
+        who = _who(s) - known
+        if who & started:
             later.append(s)
         else:
             first.append(s)
+            started |= who
     return [w for w in (first, later) if w]
 
 
@@ -113,3 +206,51 @@ def cut(picture: Path, width: int, height: int) -> None:
     box = (0, im.height // 2, im.width, im.height) if width > height else (im.width // 2, 0, im.width, im.height)
     half = im.crop(box)
     (half if half.size == (width, height) else half.resize((width, height), Image.LANCZOS)).save(picture)
+
+
+def same_face(ctx, kept: Path, drawn: Path, seed: int) -> bool:
+    """چهرهٔ آدمِ نمای آماده را روی نمای تازه می‌گذارد (روی همان فایلِ ``drawn``). True یعنی انجام شد؛ False یعنی عکس دست نخورد (مدل نیست، سر دیده نشد یا بدن عوض شد)."""
+    import shutil
+    import tempfile
+
+    from PIL import Image
+
+    from instai.gpu import compute
+    from instai.providers.comfy.workflows import get_workflow
+
+    from . import pose_check, pose_match
+
+    if not compute.workflow_available(BY_REFERENCE):
+        return False
+    before = pose_check.people(ctx, [kept, drawn])
+    if not before or len(before[0]) != 1 or len(before[1]) != 1:              # چهرهٔ چه کسی؟ فقط وقتی هر دو عکس یک نفر دارند
+        return False
+    with Image.open(kept) as raw:
+        picture = raw.convert("RGB")
+    box = pose_match.head_box(before[0][0], *picture.size)
+    if box is None:
+        return False
+    work = Path(tempfile.mkdtemp(prefix="face-"))
+    try:
+        picture.crop(box).resize((768, 768), Image.LANCZOS).save(work / "face.png")
+        with Image.open(drawn) as im:
+            w, h = im.size
+        spec = get_workflow(BY_REFERENCE)
+        graph = spec.build({"prompt": FACE, "seed": seed, "width": w, "height": h, "image": "@input:ref.png", "image2": "@input:ref2.png"})
+        res = compute.run_task(ctx, "comfy.graph", {"graph": graph, "workflow": BY_REFERENCE, "timeout": 1800, "expected": spec.expected_seconds}, inputs={"ref.png": drawn, "ref2.png": work / "face.png"})
+        try:
+            pics = res.of_kind(".png", ".jpg", ".jpeg", ".webp")
+            if not pics:
+                return False
+            with Image.open(pics[0]) as im:
+                im.convert("RGB").resize((w, h), Image.LANCZOS).save(work / "new.png")
+        finally:
+            res.cleanup()
+        after = pose_check.people(ctx, [drawn, work / "new.png"])
+        moved = pose_match.drift(after[0][0], after[1][0]) if after and after[0] and len(after[1]) == 1 else None
+        if moved is None or moved > SAME_BODY:
+            return False
+        shutil.move(str(work / "new.png"), drawn)
+        return True
+    finally:
+        shutil.rmtree(work, ignore_errors=True)

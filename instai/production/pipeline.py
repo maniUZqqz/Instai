@@ -141,11 +141,18 @@ def image_engine() -> str:
     return str(settings_store.effective("image_engine") or "auto")
 
 
+def is_plate(shot: Shot, ep: Episode) -> bool:
+    """آیا عکسِ این نما فقط پس‌زمینه است (عروسک رویش کشیده می‌شود)؟ بی عروسکِ ساخته‌شده خودِ شخصیت باید در عکس باشد: پیش‌تر به مدل گفته می‌شد «بی آدم» و هم‌زمان همان آدم خواسته می‌شد."""
+    from . import puppet
+
+    return shot.technique == "puppet_2d" and puppet.rig_for_shot(shot, ep)[0] is not None
+
+
 def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
     """هشِ ورودی‌های ساختِ کیفریمِ یک نما (پرامپت، seed، اندازه، سبک، موتور...)."""
     w, h = KF_SIZE[mode]
     return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, style_prompt(ep), style_negative(ep), image_engine(),
-              settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if shot.technique == "puppet_2d" else "",
+              settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if is_plate(shot, ep) else "",
               _reference_key(shot, ep), *([depth_shots.picture(shot)] if shot.technique in depth_shots.TALK_TECHNIQUES else []))
 
 
@@ -472,7 +479,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
             prov = {"provider": "placeholder", "engine": "placeholder", "prompt": shot.image_prompt, "seed": shot.seed, "job_id": ctx.job.pk,
                     "note": "demo mode: generated placeholder, not an AI image"}
         else:
-            plate = shot.technique == "puppet_2d"      # the puppet is drawn on top: the keyframe is only the background
+            plate = is_plate(shot, ep)      # the puppet is drawn on top: the keyframe is only the background
             talk = shot.technique in depth_shots.TALK_TECHNIQUES      # مجری: کادرِ نزدیکِ رو به دوربین، نه حالتِ بدنِ نوشته‌شده
             prompt = ", ".join(x for x in (depth_shots.picture(shot) if talk else shot.image_prompt, "" if shot.technique == "three_d" else style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
             neg = ", ".join(x for x in (shot.negative_prompt, style_negative(ep), PLATE_NEGATIVE if plate else "") if x)
@@ -482,6 +489,9 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                         "seed": shot.seed + n, "steps": 12 if mode == PREVIEW else style_steps(ep)}
                 before = same_person.earlier(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode)) if same_person.look_of(shot) else None      # همان آدمِ نمای قبلی
                 use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {}, **({"found": before} if before else {}))
+                again = None if use_wid or plate else same_person.by_reference(shot, same_person.references(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode), ep), base)
+                if again:                                   # شخصیتِ داستان: از روی عکسِ آمادهٔ خودش، تا در همهٔ نماها همان بماند
+                    use_wid, inputs, files, note = again
                 use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه
                 spec = get_workflow(use_wid)
                 pic = tmp.with_name(f"try{n}.png")
@@ -507,15 +517,18 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                     if found is None or found["worst"] <= pose_check.LIMIT:
                         break
                 inputs = made_with
+                face = bool(before and guide) and same_person.same_face(ctx, before[1], pic, inputs["seed"])      # همان چهرهٔ نمای اول، بی تغییرِ حالتِ بدن
                 now = modest_check.check(pic, prompt) or []
                 if not n or len(now) < len(left):
                     shutil.move(str(pic), tmp)
                     left = now
                     prov = {**spec.provenance(inputs), "provider": "comfyui", "job_id": ctx.job.pk, "engine": "comfyui", "device": res.device, "reference": bool(files),
-                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if off is not None else {})}
+                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if off is not None else {}), **({"same_face": True} if face else {})}
                 if not now:
                     break
-        asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)
+        made = asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)
+        if engine != "placeholder" and not is_plate(shot, ep):
+            same_person.keep(ep, shot, made)
         _cleanup(tmp.parent)
         Shot.objects.filter(pk=shot.pk).update(status="done", last_error="")
         return 1
@@ -538,7 +551,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         ctx.progress(counter["n"] / len(shots), f"keyframe {counter['n']}/{len(shots)}")
         return r
     done = 0
-    for wave in same_person.waves(shots, services.all_shots(ep) if any(same_person.look_of(s) for s in shots) else [], lambda s: _keyframe_path(s, ep, mode)):
+    for wave in same_person.waves(shots, services.all_shots(ep) if any(same_person.look_of(s) or same_person.cast_of(s) for s in shots) else [], lambda s: _keyframe_path(s, ep, mode)):
         done += sum(compute.fan_out(ctx, wave, tracked, kind="comfy.graph", payload={"workflow": wid}))
     return {"generated": done, "notes": notes}
 

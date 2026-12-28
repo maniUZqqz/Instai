@@ -1,0 +1,169 @@
+"""آزمونِ «همان شخصیت در همهٔ صحنه‌ها»: جملهٔ ظاهر در پرامپتِ همهٔ نماها (agents/cast.py)، پیدا کردنِ عکسِ آماده و ساختن از روی آن (production/same_person.py)، و گرافِ FLUX.2 klein."""
+from __future__ import annotations
+
+from types import SimpleNamespace as NS
+
+import pytest
+
+from instai.agents import cast
+from instai.production import same_person
+
+LOOK = "a cheerful cartoon man in his forties with swept-back black hair, a neat black moustache, bare head, a pink shirt, a green gardening apron, dark trousers and brown shoes"
+CAT = "a small orange cartoon cat with white paws, a short tail and a blue collar with a bell"
+
+
+def board() -> dict:
+    """استوری‌بوردی مثلِ همانی که مدل نوشت: ظاهر فقط در نمای اول، بعد فقط نام."""
+    prompts = ["A cheerful cartoon man, 'agha mortaza', with a neatly trimmed mustache, waves hello in a garden.",
+               "Agha Mortaza, animated with excitement, points to a row of potted plants. A greenhouse behind.",
+               "Close-up of dry potting soil in a terracotta pot.",
+               "A vibrant flower in a pot, with Agha Mortaza smiling in the background and a cat asleep.",
+               "The cat sits next to the pot."]
+    return {"scenes": [{"title": "a", "shots": [{"image_prompt": p, "technique": "puppet_2d", "speaker": "آقا مرتضی"} for p in prompts[:3]]},
+                       {"title": "b", "shots": [{"image_prompt": p, "technique": "puppet_2d"} for p in prompts[3:]]}]}
+
+
+PEOPLE = [{"name": "آقا مرتضی", "called": ["Agha Mortaza", "agha mortaza"], "short": "the man", "look": LOOK + ".", "shots": [1, 2, 4]},
+          {"name": "گربه", "called": [], "short": "the cat", "look": CAT, "shots": [4, 5, 99]},
+          {"name": "رهگذر", "called": [], "short": "the woman", "look": "a tall woman with a long gray coat and a black headscarf", "shots": [3]}]
+
+
+def test_every_picture_of_a_character_says_the_same_look_and_never_the_name():
+    """آزمون: ظاهر در همهٔ نماهای شخصیت یک جمله است، نام بیرون می‌رود، نمای بی‌آدم دست نمی‌خورد و کسی که یک بار دیده شده شخصیت نمی‌شود."""
+    sb = board()
+    kept = cast.apply(sb, PEOPLE)
+    p = [s["image_prompt"] for sc in sb["scenes"] for s in sc["shots"]]
+    assert [c["name"] for c in kept] == ["آقا مرتضی", "گربه"] and kept[1]["shots"] == [4, 5]
+    assert all(p[i].startswith(f"Main character: {LOOK}. ") for i in (0, 1, 3)) and f"Second character: {CAT}. " in p[3] and p[4].startswith(f"Main character: {CAT}. ")
+    assert not any("ortaza" in x for x in p) and p[2] == "Close-up of dry potting soil in a terracotta pot."
+    assert "The man, animated with excitement, points" in p[1] and "A cheerful cartoon man, with a neatly" in p[0] and "with the man smiling" in p[3]
+    assert sb["scenes"][0]["characters"] == ["آقا مرتضی"] and sb["scenes"][1]["characters"] == ["آقا مرتضی", "گربه"]
+
+
+def test_a_known_look_wins_and_a_useless_look_is_left_out():
+    """آزمون: ظاهرِ ثبت‌شدهٔ قسمت‌های قبل بر حرفِ تازهٔ مدل مقدم است (حتی با یک نما)؛ ظاهرِ فارسی، کوتاه یا بی حرفِ تعریف پذیرفته نمی‌شود."""
+    sb = board()
+    kept = cast.apply(sb, [{"name": "گربه", "look": "a black cat with green eyes and long fur", "shots": [5]}], {"گربه": CAT})
+    assert [c["look"] for c in kept] == [CAT] and CAT in sb["scenes"][1]["shots"][1]["image_prompt"]
+    assert cast.clean_look("a man") == "" and cast.clean_look("مردی با سبیلِ سیاه و پیش‌بندِ سبز و کفش") == "" and cast.clean_look("Agha Mortaza with a black moustache and an apron") == ""
+    assert "." not in cast.clean_look("a man with 1.5 m of hair, a red hat. And a long coat.")
+
+
+def shot(pk, prompt, technique="still_kenburns"):
+    """نمای ساختگی."""
+    return NS(pk=pk, image_prompt=prompt, technique=technique)
+
+
+def test_the_first_picture_of_a_character_is_made_before_the_others_and_shown_to_them(tmp_path, monkeypatch):
+    """آزمون: ترتیبِ ساخت و انتخابِ عکسِ مرجع؛ عکسِ تنهای شخصیت بر عکسِ دونفره مقدم است و مدل همان عکس را می‌گیرد."""
+    a, b = f"Main character: {LOOK}. ", f"Second character: {CAT}. "
+    shots = [shot(1, a + b + "The man holds the cat."), shot(2, a + "The man waters a pot."), shot(3, "Close-up of soil."), shot(4, f"Main character: {CAT}. The cat sleeps.")]
+    waves = same_person.waves(shots, shots, lambda s: None)
+    assert [[s.pk for s in w] for w in waves] == [[1, 3], [2, 4]]
+    pics = {}
+    for pk in (1, 2):
+        pics[pk] = tmp_path / f"{pk}.png"
+        pics[pk].write_bytes(b"x")
+    refs = same_person.references(shot(9, a + b + "The man and the cat dance."), shots, lambda s: pics.get(s.pk))
+    assert refs == [(LOOK, pics[2]), (CAT, pics[1])]
+    from instai.gpu import compute
+
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: False)
+    base = {"prompt": a + b + "The man and the cat dance., soft pastel", "seed": 7, "width": 832, "height": 1472, "steps": 24, "negative_prompt": "x"}
+    assert same_person.by_reference(shots[0], refs, base) is None
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: wid == same_person.BY_REFERENCE)
+    wid, inputs, files, _note = same_person.by_reference(shots[0], refs, base)
+    assert wid == "flux2_klein_refs" and files == {"ref.png": pics[2], "ref2.png": pics[1]} and inputs["image2"] == "@input:ref2.png"
+    assert inputs["prompt"].count(LOOK) == 1 and "Main character" not in inputs["prompt"] and inputs["prompt"].endswith("The man and the cat dance., soft pastel")
+    assert same_person.by_reference(shots[0], [], base) is None
+
+
+@pytest.mark.parametrize("extra", [{}, {"image2": "@input:ref2.png"}, {"image2": "@input:ref2.png", "image3": "@input:ref3.png"}])
+def test_the_graph_only_holds_the_pictures_it_was_given(extra):
+    """آزمون: گرهٔ عکسِ بی‌استفاده در گراف نمی‌ماند، زنجیرهٔ مرجع‌ها به راهنما می‌رسد و اندازه مضربِ ۱۶ است."""
+    from instai.providers.comfy.workflows import get_workflow
+
+    g = get_workflow("flux2_klein_refs").build({"prompt": "p", "image": "@input:ref.png", "seed": 5, "width": 450, "height": 801, **extra})
+    assert sum(1 for n in g.values() if n["class_type"] == "LoadImage") == 1 + len(extra)
+    links = [v[0] for n in g.values() for v in n["inputs"].values() if isinstance(v, list)]
+    assert all(x in g for x in links) and g["8"]["inputs"]["noise_seed"] == 5
+    assert g[g["6"]["inputs"]["positive"][0]]["class_type"] == "ReferenceLatent"
+    assert (g["10"]["inputs"]["width"], g["10"]["inputs"]["height"]) == (g["7"]["inputs"]["width"], g["7"]["inputs"]["height"]) == (448, 800)
+
+
+@pytest.mark.django_db(transaction=True)
+def test_the_character_is_remembered_for_the_next_episode(api, worker, monkeypatch, tmp_path):
+    """آزمون: شخصیت و ظاهرش در صفحه می‌ماند، اولین عکسش مرجعِ قسمتِ بعد می‌شود و ظاهرِ دستیِ صاحبِ صفحه عوض نمی‌شود."""
+    from instai.assets import storage
+    from instai.identity.service import ensure_lock
+    from instai.pages.models import Character
+    from instai.story.models import Episode, Shot
+    from tests.test_pipeline_e2e import build_episode
+
+    page, _sid, ep_id = build_episode(api, worker)
+    ep = Episode.objects.get(pk=ep_id)
+    cast.remember(ep.series.page, [{"name": "آقا مرتضی", "look": LOOK, "shots": [1, 2]}])
+    cast.remember(ep.series.page, [{"name": "آقا مرتضی", "look": CAT, "shots": [1, 2]}])
+    c = Character.objects.get(page_id=page["id"], name="آقا مرتضی")
+    assert ensure_lock(c).anchor == LOOK and ensure_lock(c).status == "draft" and cast.known(ep.series.page) == {"آقا مرتضی": LOOK}
+    s = Shot.objects.filter(scene__episode=ep).first()
+    s.image_prompt = f"Main character: {LOOK}. The man waves."
+    s.save()
+    assert same_person.references(s, [], lambda x: None, ep) == []
+    pic = tmp_path / "k.png"
+    from PIL import Image
+
+    Image.new("RGB", (32, 32)).save(pic)
+    asset = storage.register(pic, "episodes/x/k.png", kind="image", role="keyframe", episode=ep, shot=s)
+    same_person.keep(ep, s, asset)
+    same_person.keep(ep, s, asset)
+    assert c.references.count() == 1 and not c.references.get().approved
+    assert same_person.references(s, [], lambda x: None, ep) == [(LOOK, storage.storage.path_for(asset.path))]
+
+
+def body(dx=0.0, arm=0.0):
+    """هفده نقطهٔ تنِ یک آدمِ ایستاده در عکسِ ۴۸۰×۸۳۲؛ dx جابه‌جایی، arm بالا آوردنِ دست‌ها."""
+    pts = [(207, 117), (216, 101), (189, 116), (247, 107), (180, 142), (318, 206), (159, 216), (330, 300 - arm), (150, 300 - arm), (335, 380 - 2 * arm), (145, 380 - 2 * arm),
+           (290, 400), (190, 400), (290, 560), (190, 560), (290, 720), (190, 720)]
+    return [[x + dx, y, 0.9] for x, y in pts]
+
+
+def test_the_head_is_cut_out_of_the_body_points():
+    """آزمون: کادرِ سر مربع است، چهره را دارد، از عکس بیرون نمی‌زند و سرِ دیده‌نشده کادر ندارد."""
+    from instai.production.pose_match import head_box
+
+    left, top, right, low = head_box(body(), 480, 832)
+    assert abs((right - left) - (low - top)) <= 1 and 200 <= right - left <= 270 and left <= 180 and right >= 247 and top == 0 and low >= 216
+    assert head_box(body(dx=230), 480, 832)[2] <= 480
+    assert head_box([[0, 0, 0.0]] * 17, 480, 832) is None
+
+
+@pytest.mark.parametrize("after, kept_face", [([body(arm=4)], True), ([body(arm=80)], False), ([body(), body(dx=100)], False), ([], False)])
+def test_the_face_of_the_first_shot_is_put_on_the_new_one_only_when_the_body_stays(tmp_path, monkeypatch, after, kept_face):
+    """آزمون: چهره عوض می‌شود و اندازهٔ عکس می‌ماند؛ بدنِ عوض‌شده، آدمِ دوم یا آدمِ گم‌شده پذیرفته نمی‌شود."""
+    from PIL import Image
+
+    from instai.gpu import compute
+    from instai.production import pose_check
+
+    kept, drawn, made = (tmp_path / f"{n}.png" for n in ("kept", "drawn", "made"))
+    Image.new("RGB", (480, 832), "red").save(kept)
+    Image.new("RGB", (480, 832), "blue").save(drawn)
+    Image.new("RGB", (480, 832), "green").save(made)
+    asked = []
+
+    def run(ctx, kind, payload, inputs):
+        """جانشینِ ComfyUI: عکسِ سبز می‌دهد و ورودی‌ها را نگه می‌دارد."""
+        with Image.open(inputs["ref2.png"]) as im:
+            asked.append((payload["workflow"], inputs["ref.png"], im.size))
+        return NS(of_kind=lambda *a: [made], cleanup=lambda: None)
+
+    monkeypatch.setattr(compute, "run_task", run)
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: False)
+    assert not same_person.same_face(None, kept, drawn, 1) and not asked
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: True)
+    monkeypatch.setattr(pose_check, "people", lambda ctx, pics: [[body()], after if pics[0] == drawn else [body()]])
+    assert same_person.same_face(None, kept, drawn, 1) is kept_face
+    assert asked == [("flux2_klein_refs", drawn, (768, 768))]
+    with Image.open(drawn) as im:
+        assert im.size == (480, 832) and im.getpixel((5, 5)) == ((0, 128, 0) if kept_face else (0, 0, 255))

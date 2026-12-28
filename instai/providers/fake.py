@@ -278,6 +278,11 @@ def storyboard(meta: dict) -> dict:
                              allowed=meta.get("allowed_techniques") or [], style=style, characters=meta.get("characters") or [])
 
 
+def cast(meta: dict) -> dict:
+    """شخصیتِ تکراریِ جعلی: هیچ (متن‌های نمونه نامی در پرامپت ندارند)."""
+    return {"people": []}
+
+
 # ------------------------------------------------------------------ research / continuity
 
 def research_queries(meta: dict) -> dict:
@@ -322,6 +327,6 @@ def continuity(meta: dict) -> dict:
 
 
 _TASKS = {
-    "strategy": strategy, "series_plan": series_plan, "script": script, "storyboard": storyboard,
+    "strategy": strategy, "series_plan": series_plan, "script": script, "storyboard": storyboard, "cast": cast,
     "research_queries": research_queries, "research_claims": research_claims, "continuity": continuity,
 }

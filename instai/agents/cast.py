@@ -1,0 +1,133 @@
+"""ظاهرِ ثابتِ شخصیت‌ها در یک داستان: استوری‌بورد که نوشته شد، یک پرسشِ کوچک از مدلِ متن می‌پرسد «چه کسی در بیش از یک نما هست و دقیقاً چه شکلی است» و همان یک جمله را سرِ پرامپتِ همهٔ
+نماهای آن شخصیت می‌گذارد.
+
+چرا: استوری‌بوردنویس ظاهرِ شخصیت را فقط در نمای اول می‌گفت و بعد فقط نامش را («Agha Mortaza points to …»). مدلِ عکس از روی نام یک آدمِ دیگر می‌کشید: در فیلمِ «آبیاریِ درست»
+آقا مرتضی یک بار سبیل و پیش‌بند داشت، یک بار عمامه، یک بار چفیه و یک بار اصلاً آدمِ دیگری بود. نامِ فارسی خودش مدل را به لباسِ عربی می‌کشاند، پس نام از پرامپت بیرون می‌رود.
+چطور: جملهٔ ظاهر با «Main character:» شروع می‌شود؛ `production/same_person.py` از همین نشانه می‌فهمد کدام نماها یک شخصیت دارند و عکسِ آمادهٔ او را به مدل نشان می‌دهد.
+کجا می‌ماند: شخصیتِ تازه در «شخصیت‌ها»ی صفحه ساخته می‌شود و جمله در هویتِ پیش‌نویسش (`CharacterLock.anchor`)، پس قسمتِ بعد هم همان آدم است؛ صاحبِ صفحه می‌تواند عوضش کند.
+که صدا می‌زند: کارِ `story.storyboard`. نشد (مدلِ ضعیف، پاسخِ خراب) ⇐ استوری‌بورد دست‌نخورده می‌ماند.
+
+One look for every recurring character: a small second question after the storyboard, then the same English sentence in every prompt that shows the character."""
+from __future__ import annotations
+
+import logging
+import re
+
+from . import schemas
+from .runner import AgentError, call_json
+
+log = logging.getLogger("instai.cast")
+
+#: شروعِ جملهٔ ظاهر در پرامپت، به ترتیب؛ بیش از سه شخصیت در یک قاب را مدلِ عکس هم درست نمی‌کشد
+MARKS = ("Main character: ", "Second character: ", "Third character: ")
+MARK = re.compile(r"^(?:Main|Second|Third) character: (.+)$", re.S)
+_PERSIAN = re.compile("[\u0600-\u06ff]")
+
+SYSTEM = (
+    "You keep the cast of an animated or filmed story looking the same in every picture. You get the numbered picture descriptions of one episode and the names of its speakers.\n"
+    "List every individual person, animal or creature that is visible in TWO or more of the pictures. For each one give:\n"
+    "- name: the name the story uses for them, spelled as in the speaker list when it is there;\n"
+    "- called: every exact wording the descriptions use for this individual when they use a NAME, copied letter by letter (for example \"Agha Mortaza\", \"agha mortaza\"); [] when no name is used;\n"
+    "- short: a short noun phrase without a name, for example \"the man\", \"the old woman\", \"the cat\";\n"
+    "- look: ONE English phrase that starts with \"a\" or \"an\" and fixes this individual for the whole film: what it is (say \"cartoon man\" when the pictures are drawn), age, face, hair colour and "
+    "length, beard or moustache or clean-shaven, what is on the head (write \"bare head\" when it is a man and nothing is said), then EVERY piece of clothing with its colour, down to the trousers and the "
+    "shoes. Keep everything the descriptions already say about them and decide the rest yourself. No name, no action, no place, no feelings in it;\n"
+    "- shots: the numbers of ALL pictures in which they are visible, also when a description only shows them in the background.\n"
+    "People are Iranians of today in ordinary modern clothes unless the story says otherwise: never a turban, a keffiyeh or a long robe that the story does not ask for; an Iranian woman wears a neat "
+    "headscarf and modest clothes. Do not list crowds, single hands, products, plants, places or anybody who is seen only once. When nobody recurs the list is empty.")
+
+
+def _prompts(storyboard: dict) -> list[dict]:
+    """همهٔ نماهای استوری‌بورد به ترتیب (همان دیکشنری‌ها، نه رونوشت)."""
+    return [sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])]
+
+
+def _own_way(shot: dict) -> bool:
+    """نمایی که ظاهرِ آدمش را جای دیگری می‌گیرد: حرکتِ ورزشیِ فهرست (راهنمای تن) و موشن‌گرافیک (آدم ندارد)."""
+    from . import moves
+
+    return shot.get("technique") == "motion_graphics" or moves.guide_for(shot.get("image_prompt") or "") is not None
+
+
+def clean_look(look: str) -> str:
+    """جملهٔ ظاهر، یک‌دست: بی نقطهٔ پایان و بی نقطهٔ میانی (نقطه مرزِ جملهٔ بعدیِ پرامپت است)، حداکثر ۶۰ واژه؛ ناقابل ⇐ خالی."""
+    text = re.sub(r"\s+", " ", (look or "").replace(".", ",")).strip(" ,;:")
+    words = text.split()
+    if len(words) < 6 or _PERSIAN.search(text) or not re.match(r"(?:an?|two|three) ", text, re.I):
+        return ""
+    return " ".join(words[:60]).strip(" ,;:")
+
+
+def write_in(prompt: str, looks: list[tuple[str, list[str], str]]) -> str:
+    """یک پرامپت با جمله‌های ظاهر سرِ آن و بی نامِ شخصیت‌ها. looks: ‏(ظاهر، نام‌ها، عبارتِ کوتاه) برای هر شخصیتِ همین نما."""
+    text = (prompt or "").strip()
+    for _look, called, short in looks:
+        for name in sorted({c.strip(" '\"") for c in called if len(c.strip(" '\"")) > 1}, key=len, reverse=True):
+            quoted = rf"['\"‘’“”]?(?<!\w){re.escape(name)}(?!\w)['\"’”]?"
+            text = re.sub(rf",\s*(?:named |called )?{quoted}\s*,", ",", text, flags=re.I)                   # «A cartoon man, 'agha mortaza', with …» ⇐ خودِ مرد گفته شده
+            text = re.sub(quoted, short, text, flags=re.I)
+    text = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), re.sub(r"\s+", " ", text)).strip()
+    return " ".join(f"{MARKS[i]}{look}." for i, (look, _c, _s) in enumerate(looks)) + " " + text
+
+
+def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = None) -> list[dict]:
+    """جملهٔ ظاهر را در نماهای هر شخصیت می‌نویسد (درجا). known: نام ⇐ ظاهرِ ثبت‌شدهٔ قسمت‌های قبل، که بر حرفِ تازهٔ مدل مقدم است. خروجی: شخصیت‌هایی که نشستند، [{name, look, shots}]."""
+    shots, known = _prompts(storyboard), known or {}
+    cast = []
+    for p in people:
+        name, short = str(p.get("name") or "").strip()[:120], re.sub(r"[^a-z ]", "", str(p.get("short") or "").lower()).strip() or "the character"
+        look = known.get(name) or clean_look(str(p.get("look") or ""))
+        seen = sorted({int(n) for n in p.get("shots") or [] if isinstance(n, (int, float)) and 1 <= int(n) <= len(shots) and not _own_way(shots[int(n) - 1])})
+        if not name or not look or (len(seen) < 2 and not (seen and name in known)) or any(c["name"] == name or c["look"] == look for c in cast):
+            continue
+        cast.append({"name": name, "look": look, "called": [name, *[str(c) for c in p.get("called") or []]], "short": short if short.startswith("the ") else f"the {short}", "shots": seen})
+    for n, shot in enumerate(shots, 1):
+        here = [(c["look"], c["called"], c["short"]) for c in cast if n in c["shots"]][:len(MARKS)]
+        if here:
+            shot["image_prompt"] = write_in(shot.get("image_prompt") or "", here)
+    for scene in storyboard.get("scenes", []):                       # صفحهٔ استوری‌بورد شخصیت‌های هر صحنه را نشان می‌دهد
+        ids = {id(sh) for sh in scene.get("shots", [])}
+        names = [c["name"] for c in cast if any(id(shots[n - 1]) in ids for n in c["shots"])]
+        scene["characters"] = list(dict.fromkeys([*(scene.get("characters") or []), *names]))
+    return [{k: c[k] for k in ("name", "look", "shots")} for c in cast]
+
+
+def fix(storyboard: dict, meta: dict, provider=None) -> list[dict]:
+    """شخصیت‌های تکراریِ استوری‌بورد را پیدا و ظاهرشان را یکی می‌کند. meta['known_looks']: نام ⇐ ظاهرِ قبلی. هرگز کارِ استوری‌بورد را خراب نمی‌کند."""
+    shots = _prompts(storyboard)
+    if sum(1 for s in shots if not _own_way(s)) < 2:
+        return []
+    known = meta.get("known_looks") or {}
+    speakers = list(dict.fromkeys(str(s.get("speaker") or "").strip() for s in shots if s.get("speaker")))
+    lines = [f"{n}. {s.get('image_prompt') or ''}" + (f" (speaker: {s['speaker']})" if s.get("speaker") else "") for n, s in enumerate(shots, 1)]
+    user = "Speakers: " + (", ".join(speakers) or "none") + ("\nCharacters whose look is already fixed (list them with these names when they are visible): " + "; ".join(f"{k} = {v}" for k, v in known.items())
+                                                             if known else "") + "\nPictures:\n" + "\n".join(lines)
+    try:
+        res = call_json("cast", schemas.CAST, system=SYSTEM, user=user, meta={k: v for k, v in meta.items() if k != "identity_brief"}, provider=provider, max_tokens=1800, max_attempts=2, temperature=0.2)
+        return apply(storyboard, res.data.get("people") or [], known)
+    except AgentError as e:
+        log.warning("the looks of the characters could not be fixed: %s", e)
+        return []
+
+
+# ------------------------------------------------------------------ ماندن برای قسمت‌های بعد
+
+def known(page) -> dict[str, str]:
+    """ظاهرِ ثبت‌شدهٔ شخصیت‌های صفحه: {نام: جملهٔ انگلیسی}؛ لنگرِ فارسی یا خیلی کوتاه به کارِ مدلِ عکس نمی‌آید و نمی‌آید."""
+    from instai.identity.models import CharacterLock
+
+    rows = CharacterLock.objects.filter(character__page=page).exclude(anchor="").exclude(source="stick").select_related("character")
+    return {r.character.name: look for r in rows for look in [clean_look(r.anchor)] if look}
+
+
+def remember(page, cast: list[dict]) -> None:
+    """شخصیت‌های تازه را در صفحه می‌سازد و جملهٔ ظاهر را در هویتِ پیش‌نویسشان می‌گذارد؛ شخصیتِ آماده و هویتِ قفل‌شده دست نمی‌خورد."""
+    from instai.identity.service import ensure_lock
+    from instai.pages.models import Character
+
+    for c in cast:
+        row = Character.objects.filter(page=page, name=c["name"]).first() or Character.objects.create(page=page, name=c["name"], appearance=c["look"], is_original=True)
+        lock = ensure_lock(row)
+        if lock.status != "locked" and lock.source != "stick" and not clean_look(lock.anchor):
+            lock.anchor = c["look"]
+            lock.save(update_fields=["anchor", "updated_at"])

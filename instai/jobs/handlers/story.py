@@ -6,7 +6,7 @@ choice (instai.agents.llm: per page and per task group, with fallback), and pers
 from __future__ import annotations
 
 from instai import research
-from instai.agents import llm, roles
+from instai.agents import cast, llm, roles
 from instai.core.errors import DomainError
 from instai.jobs.registry import handler
 from instai.pages import formats
@@ -183,12 +183,13 @@ def storyboard(ctx):
         raise DomainError("not_ready", "ابتدا فیلم‌نامه را بسازید.")
     page = ep.series.page
     meta = episode_meta(ep)
-    meta.update(script=ep.script, visual_style=_style(page, ep.series), allowed_techniques=page.profile("production")["allowed_techniques"])
+    meta.update(script=ep.script, visual_style=_style(page, ep.series), allowed_techniques=page.profile("production")["allowed_techniques"], known_looks=cast.known(page))
     ctx.progress(0.1, "storyboard")
     with _Llm(ctx, page, "storyboard") as prov:
         res, info = roles.storyboarder(meta, provider=prov)
     for n in res.notes:
         ctx.log(n, "warning" if info["fallback"] else "info")
+    cast.remember(page, info["cast"])                       # پیش از ذخیره: صحنه‌ها به همین شخصیت‌ها وصل می‌شوند
     services.save_storyboard(ep, res.data, note="generated" + (" (fallback)" if info["fallback"] else ""))
     motion = 0
     try:                                    # the motion-graphics shots get a first scene plan from their narration at once (no model; the owner sees it in the storyboard; production writes it again when the speech is known)

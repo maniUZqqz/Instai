@@ -15,6 +15,7 @@ from __future__ import annotations
 
 # ------------------------------------------------------------------ licences (the exact English text -> Persian)
 LICENCE: dict[str, str] = {
+    "Apache-2.0 (FLUX.2 klein 4B, Qwen3 4B text encoder, FLUX.2 VAE)": "Apache-2.0 (مدلِ FLUX.2 klein 4B، رمزگذارِ متنِ Qwen3 4B و VAEِ FLUX.2)",
     "FLUX.1 [dev] Non-Commercial License": "مجوز غیرتجاریِ FLUX.1 [dev]",
     "Apache-2.0 + additional restrictions (repo LICENSE) when retraining / making derivatives": "Apache-2.0 با محدودیت‌های بیشتر (در متن مجوزِ مخزن) برای آموزشِ دوباره یا ساختنِ مدل مشتق",
     "Apache-2.0 (card tag: commercial-use)": "Apache-2.0 (روی صفحهٔ مدل برچسبِ «استفادهٔ تجاری» دارد)",
@@ -135,6 +136,7 @@ VRAM: dict[str, str] = {
 
 # ------------------------------------------------------------------ model names that contain English words (product names stay Latin)
 NAME: dict[str, str] = {
+    "FLUX.2 klein (the same character in every shot)": "FLUX.2 klein (همان شخصیت در همهٔ صحنه\u200cها)",
     "FLUX text encoders + VAE (t5xxl fp8, clip_l, ae)": "رمزگذارهای متن و VAE برای FLUX (t5xxl fp8، clip_l، ae)",
     "Piper (engine) + voice fa_IR-gyro-medium": "موتور Piper + صدای فارسی fa_IR-gyro-medium",
     "Piper voices fa_IR amir / ganji / ganji_adabi / reza_ibrahim": "صداهای فارسیِ Piper (amir، ganji، ganji_adabi، reza_ibrahim)",
@@ -158,6 +160,7 @@ NAME: dict[str, str] = {
 
 # ------------------------------------------------------------------ notes of a model / package
 NOTE: dict[str, str] = {
+    "Core nodes only. Measured on the RTX 3060 (2026-12-28): 28-50 s a picture at 768x1344 when the model is loaded; a cartoon character kept its face, hair and clothes in 5 of 5 new scenes. Used by instai/production/same_person.py and by locked identities (identity/service.py). NOT for drawing a checked body movement from its guide: it drew a third arm or leg in both squats; there it only changes the head of the finished picture.": "فقط گره\u200cهای اصلی. سنجیده روی RTX 3060 (۱۴۰۵/۱۰/۰۷): وقتی مدل بالا آمده باشد هر عکسِ ۷۶۸ در ۱۳۴۴ بین ۲۸ تا ۵۰ ثانیه؛ شخصیتِ کارتونی در هر ۵ صحنهٔ تازه چهره، مو و لباسش را نگه داشت. در فیلم\u200cها و هویت\u200cهای قفل\u200cشده به کار می\u200cرود. برای کشیدنِ حرکتِ ورزشی از روی راهنمای تن مناسب نیست (در هر دو اسکات دست یا پای سوم کشید)؛ آن\u200cجا فقط سرِ عکسِ آماده را عوض می\u200cکند.",
     "Talking presenter shots. Installed by the processing node of NMarketing (models/latentsync-1.5); nothing is downloaded by InstAI. Uses sd-vae-ft-mse (MIT) and Whisper tiny (MIT).": "برای نماهای مجریِ حرف‌زن. همراهِ سیستمِ پردازشِ NMarketing نصب می‌شود و این برنامه خودش چیزی دانلود نمی‌کند. از sd-vae-ft-mse (MIT) و Whisper tiny (MIT) هم استفاده می‌کند.",
     "Camera moves inside a still (parallax shots). Only the Small model is Apache-2.0; Base and Large are non-commercial and are not used.": "حرکتِ دوربین داخلِ یک عکسِ ثابت (نماهای عمق). فقط مدلِ Small مجوزِ آزادِ Apache-2.0 دارد؛ دو مدلِ Base و Large غیرتجاری‌اند و استفاده نمی‌شوند.",
     "Weights are non-commercial. The model card says generated outputs may be used commercially 'as described in the licence'; the full text (gated on Hugging Face) was not readable here. Owner/lawyer must read it. Fallback: Qwen-Image / Z-Image (Apache-2.0), to be benchmarked.":
@@ -242,6 +245,9 @@ NOTE: dict[str, str] = {
 
 # ------------------------------------------------------------------ titles of packages, workflows and installer items
 TITLE: dict[str, str] = {
+    "FLUX.2 klein 4B (FP8): the same character in every picture (~10 GB)": "FLUX.2 klein 4B (نسخهٔ FP8): همان شخصیت در همهٔ عکس\u200cها (حدود ۱۰ گیگابایت)",
+    "FLUX.2 klein 4B FP8 - the same characters in a new scene, from up to three finished pictures (4 steps)": "FLUX.2 klein 4B نسخهٔ FP8: همان شخصیت\u200cها در صحنهٔ تازه، از روی حداکثر سه عکسِ آماده (۴ گام)",
+    "Qwen3 4B FP8 text encoder (Comfy-Org)": "رمزگذارِ متنِ Qwen3 4B نسخهٔ FP8 (Comfy-Org)",
     # packages
     "FLUX.1 [schnell] FP8, all-in-one checkpoint (fast, 4 steps)": "FLUX.1 [schnell] نسخهٔ FP8، یک‌فایلی و سریع (۴ گام)",
     "FLUX text encoders + VAE (t5xxl fp8, clip_l, ae) for the split FLUX loaders": "رمزگذارهای متن و VAE برای FLUX (t5xxl fp8، clip_l، ae) — برای بارگذارهای جدا",
