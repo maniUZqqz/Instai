@@ -597,9 +597,9 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 _خروجیِ ساخته‌شدهٔ رابط React (commit می‌شود تا رایانهٔ GPUدار به Node نیاز نداشته باشد)؛ دست نزنید._
 
 - `instai/static/app/.build-hash` — هشِ SHA-256 منبعِ رابط (`frontend/` و `remotion/src`) در لحظهٔ آخرین ساخت؛ `scripts/build_ui.py` با آن می‌فهمد منبع عوض شده یا نه و `tests/test_platform_version.py` تازه‌بودنش را می‌سنجد.
-- `instai/static/app/assets/RemotionPage-BOscceLx.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
-- `instai/static/app/assets/index-8lAbvyLB.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
+- `instai/static/app/assets/RemotionPage-DPY74Ib3.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
 - `instai/static/app/assets/index-DxI1aVmG.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-dMYTywvP.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
 - `instai/static/app/fonts/OFL.txt` — متنِ مجوزِ SIL Open Font License فونتِ Vazirmatn.
 - `instai/static/app/fonts/Vazirmatn-Bold.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ ضخیم (مجوزِ SIL OFL).
 - `instai/static/app/fonts/Vazirmatn-Regular.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ معمولی (مجوزِ SIL OFL).

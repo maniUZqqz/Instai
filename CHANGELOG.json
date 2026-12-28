@@ -8,7 +8,9 @@
       {"fa": "اگر آن سیستم خاموش یا مکث باشد، کار با دلیلِ روشن منتظر می‌ماند و خودش ادامه پیدا می‌کند.", "en": "When that PC is off or paused, the work waits with a clear reason and continues by itself."},
       {"fa": "InstAI و NMarketing روی یک کارت نوبتی کار می‌کنند و مدلِ بی‌کارشان را برای هم خالی می‌کنند.", "en": "InstAI and NMarketing take turns on one graphics card and make room for each other."},
       {"fa": "ساختِ فیلم تندتر شد: عکس و صدا یکی‌درمیان مدلِ کارت را عوض نمی‌کنند، و عکسِ بعدی دیگر منتظرِ مدلی نمی‌ماند که خودِ برنامه در کارت گذاشته بود.", "en": "Films are made faster: pictures and voice no longer swap the model on the card in turn, and the next picture no longer waits for a model the program itself had left there."},
-      {"fa": "روی خودِ سیستمِ پردازش دیده می‌شود InstAI چه می‌کند، و می‌شود آن را مکث کرد.", "en": "The processing PC shows what InstAI is doing and can pause it."}
+      {"fa": "روی خودِ سیستمِ پردازش دیده می‌شود InstAI چه می‌کند، و می‌شود آن را مکث کرد.", "en": "The processing PC shows what InstAI is doing and can pause it."},
+      {"fa": "نقطه و «!» ِ آخرِ جمله در زیرنویسِ فارسی دیگر اولِ جمله نمی‌افتد.", "en": "The last mark of a Persian subtitle no longer jumps to the front of the sentence."},
+      {"fa": "یک عکس دیگر دو بار به صفِ ساخت نمی‌رود.", "en": "A picture is no longer queued twice."}
     ]
   },
   {
