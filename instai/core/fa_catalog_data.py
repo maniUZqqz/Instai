@@ -226,6 +226,7 @@ NOTE: dict[str, str] = {
         "به گرهٔ ComfyUI-GGUF نیاز دارد. نمونه‌بردار و LoRAِ lightx2v همان Wan ساده است تا مقایسه منصفانه باشد. گرافِ آزموده‌نشده: هرگز روی ComfyUIِ واقعی اجرا نشده.",
     "Needs the ComfyUI-GGUF custom node. The model card recommends an RTX 4090 for the original weights; Q4_K_M is ~9.7 GB per expert. UNVERIFIED graph.":
         "به گرهٔ ComfyUI-GGUF نیاز دارد. صفحهٔ مدل برای وزن‌های اصلی RTX 4090 را پیشنهاد می‌کند؛ Q4_K_M برای هر بخش حدود ۹٫۷ گیگابایت است. گرافِ آزموده‌نشده.",
+    "Core nodes only. The mask keeps the finished half; the model paints the other half next to it, so both show the same person. Used by instai/production/same_person.py; the same graph runs in NMarketing (flux_beside).": "فقط گره‌های اصلی. ماسک نیمهٔ آماده را نگه می‌دارد و مدل نیمهٔ دیگر را کنارش می‌کشد تا هر دو یک نفر را نشان دهند. برای نماهای ورزشیِ یک قسمت است؛ همین گراف در برنامهٔ مارکتینگ هم هست.",
     "Core nodes only. The sheet is encoded and partly re-noised (denoise ~0.6) so the new keyframe keeps the character's look. Mid-confidence graph (standard img2img).":
         "فقط گره‌های اصلی. شیتِ شخصیت رمزگذاری و کمی نویزدار می‌شود تا کلیدفریمِ تازه ظاهرِ شخصیت را نگه دارد. اطمینانِ متوسط (img2imgِ استاندارد).",
     "UNVERIFIED graph written from ComfyUI's template documentation; the owner's ComfyUI has the Qwen-Image-Edit nodes but the model files must be downloaded.":
@@ -276,6 +277,7 @@ TITLE: dict[str, str] = {
     "Wan 2.2 first/last frame (A14B fp8 + lightx2v 8-step): transitions and retakes": "Wan 2.2 فریمِ اول و آخر (A14B fp8 + lightx2v هشت‌گامی): گذار و بازسازیِ شات",
     "Index-AniSora V3.2 (GGUF Q4_0 high/low) - anime I2V candidate": "Index-AniSora V3.2 (GGUF Q4_0، بخشِ بالا و پایین) — نامزدِ ویدئوی انیمه",
     "AnimeGen I2V (AIdeaLab, GGUF Q4_K_M high/low) - anime I2V candidate": "AnimeGen I2V (AIdeaLab، GGUF Q4_K_M، بخشِ بالا و پایین) — نامزدِ ویدئوی انیمه",
+    "FLUX.1 [dev] FP8 - the same person beside a finished keyframe (half of a double picture)": "FLUX.1 [dev] FP8 — همان آدم، کنارِ کلیدفریمِ آماده (نیمهٔ یک عکسِ دوتایی)",
     "FLUX.1 [dev] FP8 - keyframe from the character sheet (img2img, reference conditioning)": "FLUX.1 [dev] FP8 — کلیدفریم از روی شیتِ شخصیت (img2img با تصویرِ نمونه)",
     "Qwen-Image-Edit 2509 (4-step Lightning) - keyframe edited from the character sheet": "Qwen-Image-Edit 2509 (Lightning چهارگامی) — کلیدفریمِ ویرایش‌شده از شیتِ شخصیت",
     "FLUX.1 [dev] FP8 + a character LoRA (text to image)": "FLUX.1 [dev] FP8 + LoRAِ شخصیت (تصویر از متن)",

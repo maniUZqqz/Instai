@@ -40,7 +40,7 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, depth_shots, hero, second_language, studio_plans
+from . import deliveryqc, depth_shots, hero, same_person, second_language, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
@@ -473,7 +473,8 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
             for n in range(2 if modest_check.risky(prompt) else 1):          # بارِ دوم فقط اگر مدلِ بینا آدمِ بی‌لباس دید / the second try only for a refused picture
                 base = {"prompt": modest_check.stricter(prompt) if n else modest_people(prompt), "negative_prompt": modest_negative(neg), "width": w, "height": h,
                         "seed": shot.seed + n, "steps": 12 if mode == PREVIEW else style_steps(ep)}
-                use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {})
+                before = same_person.earlier(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode)) if same_person.look_of(shot) else None      # همان آدمِ نمای قبلی
+                use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {}, **({"found": before} if before else {}))
                 use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه
                 spec = get_workflow(use_wid)
                 res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
@@ -485,6 +486,8 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                     shutil.move(str(pics[0]), pic)
                 finally:
                     res.cleanup()
+                if use_wid == same_person.WORKFLOW:
+                    same_person.cut(pic, w, h)
                 now = modest_check.check(pic, prompt) or []
                 if not n or len(now) < len(left):
                     shutil.move(str(pic), tmp)
@@ -515,7 +518,9 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         counter["n"] += 1
         ctx.progress(counter["n"] / len(shots), f"keyframe {counter['n']}/{len(shots)}")
         return r
-    done = sum(compute.fan_out(ctx, shots, tracked, kind="comfy.graph", payload={"workflow": wid}))
+    done = 0
+    for wave in same_person.waves(shots, services.all_shots(ep) if any(same_person.look_of(s) for s in shots) else [], lambda s: _keyframe_path(s, ep, mode)):
+        done += sum(compute.fan_out(ctx, wave, tracked, kind="comfy.graph", payload={"workflow": wid}))
     return {"generated": done, "notes": notes}
 
 

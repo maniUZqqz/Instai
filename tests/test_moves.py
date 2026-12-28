@@ -59,6 +59,50 @@ def test_a_movement_is_drawn_from_its_own_body_guide(monkeypatch, tmp_path, sett
     assert hero.move_guide_inputs(SimpleNamespace(image_prompt=f"{moves._MAN} {moves.MOVES[8][3]}"), base) is None
 
 
+def test_the_same_man_stays_through_the_movement_shots(monkeypatch, tmp_path, settings):
+    """نمای دومِ همان آدم کنارِ کی‌فریمِ آمادهٔ نمای اول کشیده و بعد جدا می‌شود؛ ترتیبِ ساخت همین را ممکن می‌کند / parity with NM `same_person`."""
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from instai.production import hero, same_person
+    from instai.providers.comfy.workflows import get_workflow
+
+    settings.MEDIA_ROOT = str(tmp_path)
+    a, b, c = (SimpleNamespace(pk=i, technique="wan_i2v", image_prompt=f"{moves._MAN} {moves.MOVES[i][3]}, soft daylight") for i in (1, 2, 3))
+    other = SimpleNamespace(pk=9, technique="wan_i2v", image_prompt="a sunrise over a lake")
+    talk = SimpleNamespace(pk=8, technique="talking_video", image_prompt=a.image_prompt)
+    rows, have = [a, other, b, c, talk], {}
+    picture = lambda s: have.get(s.pk)                                                # noqa: E731
+    assert same_person.look_of(a) == same_person.look_of(b) != "" and same_person.look_of(other) == same_person.look_of(talk) == ""
+    assert same_person.waves(rows, rows, picture) == [[a, other, talk], [b, c]]         # اول یک نفر، بعد بقیه از روی او
+    assert same_person.earlier(b, rows, picture) is None
+    Image.new("RGB", (448, 800), (200, 0, 0)).save(tmp_path / "a.png")
+    have[1] = tmp_path / "a.png"
+    assert same_person.waves([b, c], rows, picture) == [[b, c]]                        # عکسِ آماده هست: هم‌زمان ساخته می‌شوند
+    found = same_person.earlier(b, rows, picture)
+    assert found == (a, have[1])
+    monkeypatch.setattr(hero.compute, "workflow_available", lambda wid: True)
+    base = {"prompt": f"{b.image_prompt}, flat style", "negative_prompt": "", "seed": 1, "width": 448, "height": 800, "steps": 12}
+    wid, inputs, files, _note = hero.move_guide_inputs(b, base, found)
+    assert (wid, inputs["width"], inputs["height"]) == (same_person.WORKFLOW, 896, 800) and inputs["prompt"].count("an Iranian man") == 1 and "flat style" in inputs["prompt"]
+    assert moves.MOVES[1][3] in inputs["prompt"].split("Right picture:")[0] and moves.MOVES[2][3] in inputs["prompt"].split("Right picture:")[1]
+    graph = get_workflow(wid).build(inputs)
+    assert graph["12"]["inputs"]["image"] == "@input:mask.png" and graph["2"]["inputs"]["latent_image"] == ["13", 0]
+    with Image.open(files["pair.png"]) as im, Image.open(files["mask.png"]) as mask:
+        assert im.size == mask.size == (896, 800) and im.getpixel((10, 400)) == (200, 0, 0)
+        assert mask.getpixel((10, 400)) == (0, 0, 0) and mask.getpixel((880, 400)) == (255, 255, 255)
+    double = Image.new("RGB", (896, 800), (200, 0, 0))
+    double.paste((0, 0, 200), (448, 0, 896, 800))
+    double.save(tmp_path / "both.png")
+    same_person.cut(tmp_path / "both.png", 832, 1472)
+    with Image.open(tmp_path / "both.png") as im:
+        assert im.size == (832, 1472) and im.getpixel((5, 5)) == (0, 0, 200)
+    assert same_person.half_size(832, 1472) == (672, 1184) and same_person.half_size(448, 800) == (448, 800)
+    monkeypatch.setattr(hero.compute, "workflow_available", lambda wid: wid == "flux_dev_fp8_img2img")
+    assert hero.move_guide_inputs(b, base, found)[0] == "flux_dev_fp8_img2img"         # گره‌های تازه نیست ⇒ راهِ قبلی
+
+
 def test_news_pictures_follow_the_sport():
     assert "racing bicycles" in news.picture_of({"title": "قهرمانی سپاهان در لیگ برتر ترای‌اتلون باشگاه‌های کشور"}, "a man")
     assert news.picture_of({"title": "تیم ملی والیبال"}, "a volleyball over the net") == ""
