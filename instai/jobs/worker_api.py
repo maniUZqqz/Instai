@@ -254,7 +254,7 @@ def task_finish(request, pk: int):
         if missing:
             ok, d["error"], d["retryable"] = False, "outputs missing on the main PC: " + ", ".join(missing[:3]), True
     done = workers.finish(t, w, ok, str(d.get("error") or ""), bool(d.get("retryable", True)), d.get("result") if isinstance(d.get("result"), dict) else {},
-                          float(d["seconds"]) if d.get("seconds") is not None else None)
+                          float(d["seconds"]) if d.get("seconds") is not None else None, code=str(d.get("code") or ""))
     return JsonResponse({"ok": done})
 
 

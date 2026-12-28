@@ -29,6 +29,9 @@ import requests
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "instai.settings")
 os.environ.setdefault("INSTAI_WORKER_MODE", "1")           # no database on this PC: settings come from .env only
 
+from instai.remote.control import Control  # noqa: E402 - standard library only
+from instai.version import read_version  # noqa: E402
+
 log = logging.getLogger("instai.agent")
 VERSION = "1.0"
 HELLO_EVERY = 20.0
@@ -173,16 +176,23 @@ class Agent:
         self._sending = threading.Semaphore(SEND_SLOTS)      # finished tasks whose files are still on the way (see `_send_later`)
         self.shipper = LogShipper()
         logging.getLogger().addHandler(self.shipper)
+        self.control = Control(Path(data_dir), getattr(server, "base", ""), read_version())      # now.json / control.json: the console of this PC sees and holds the worker
+        self._let_go = False                                 # this task was dropped because the PC was paused: it goes back to the queue
 
     # ---- reporting
     def set_progress(self, fraction: float | None, text: str) -> None:
         """پیشرفتِ فعلی را (برای ضربان) ذخیره می‌کند."""
         f = self._progress[0] if fraction is None else fraction
         self._progress = (f, text)
+        self.control.progress(f, text)
 
     def _heartbeat_loop(self, task_id: int) -> None:
         """تا پایانِ کار هر چند ثانیه پیشرفت را می‌فرستد و می‌پرسد لغو شده یا نه."""
         while self._task_id == task_id and not self.stop.is_set():
+            self.control.write()
+            if self.control.let_go() and not self._let_go:      # the owner wants the PC now: this task goes back to the queue
+                self._let_go = True
+                self.cancel_flag.set()
             try:
                 r = self.server.call("POST", f"/api/worker/tasks/{task_id}/progress", json_body={"progress": self._progress[0], "text": self._progress[1]}, timeout=20)
                 if r.status_code == 200 and r.json().get("cancel"):
@@ -198,14 +208,13 @@ class Agent:
         from instai.gpu import capabilities
 
         from instai.core import hardware
-        from instai.version import read_version
 
         cap = capabilities.local_capabilities(refresh=True)
         gpu = {"name": cap["gpu_name"], "total_mb": cap["vram_total_mb"], "free_mb": cap["vram_free_mb"]}
         lines = self.shipper.take()
         body = {"gpu": gpu, "caps": cap["caps"], "models": cap["models"], "stats": hardware.node_stats(), "log": lines,
                 "info": {"agent": VERSION, "instai": read_version(), "os": platform.platform(), "python": platform.python_version(),
-                         "host": socket.gethostname(), "gpu_name": cap["gpu_name"]}}
+                         "host": socket.gethostname(), "gpu_name": cap["gpu_name"], "paused": self.control.paused()}}
         try:
             r = self.server.call("POST", "/api/worker/hello", json_body=body, timeout=60)
         except ConnectionError:
@@ -282,6 +291,8 @@ class Agent:
         out_dir.mkdir(parents=True, exist_ok=True)
         self._task_id, self._progress = tid, (0.0, "starting")
         self.cancel_flag.clear()
+        self._let_go = False
+        self.control.began(task)
         threading.Thread(target=self._heartbeat_loop, args=(tid,), daemon=True).start()
         ctx = AgentCtx(self, tid)
         t0 = time.time()
@@ -299,12 +310,15 @@ class Agent:
             worked = round(time.time() - t0, 2)
             size_mb = sum(f.stat().st_size for f in out_dir.iterdir() if f.is_file()) / 1e6
             if size_mb > SEND_LATER_MB and self._sending.acquire(blocking=False):
+                self.control.ended(True)
                 threading.Thread(target=self._send_later, args=(task, work, result, worked, size_mb), daemon=True).start()
                 return
             names = self.upload_outputs(tid, out_dir)
             body = {"ok": True, "result": result, "outputs": names, "seconds": worked}
         except executors.TaskCancelled:
             body = {"ok": False, "error": "cancelled", "retryable": False}
+            if self._let_go:
+                body = {"ok": False, "error": "this PC was paused by its owner", "retryable": True, "code": "worker_paused"}
         except ProviderError as e:
             body = {"ok": False, "error": str(e)[:1500], "retryable": e.retryable}
         except Exception as e:  # noqa: BLE001 - a task bug must not kill the agent
@@ -312,6 +326,7 @@ class Agent:
             body = {"ok": False, "error": f"{type(e).__name__}: {e}"[:1500], "retryable": True}
         finally:
             self._task_id = None
+        self.control.ended(body["ok"], body.get("error", ""), back=self._let_go)
         self.report_finish(tid, body)
         shutil.rmtree(work, ignore_errors=True)
         self.done += 1
@@ -368,17 +383,33 @@ class Agent:
                 last = str(e)
         log.warning("could not report task %s: %s", tid, last)
 
+    def _wait_for_sending(self, limit_s: float = 900) -> None:
+        """پیش از بسته شدن منتظر می‌ماند فایل‌های در راه برسند. / Files still on their way arrive before the program closes."""
+        end = time.time() + limit_s
+        for _ in range(SEND_SLOTS):
+            self._sending.acquire(timeout=max(0.1, end - time.time()))
+
     # ---- main loop
     def run_forever(self) -> None:
         """حلقهٔ اصلی: معرفی، برداشتنِ کار، اجرا؛ قطع شدن ⇐ صبرِ فزاینده و تلاشِ دوباره."""
         backoff = 3.0
-        from instai.version import read_version
 
         log.info("InstAI worker v%s (%s) ready; waiting for work from %s", read_version(), self.name, self.server.base)
+        self.control.clear()
         while not self.stop.is_set():
             try:
+                self.control.write()
+                if self.control.should_quit():             # the neighbour program updates the code and starts the worker again
+                    log.info("asked to close (an update is waiting)")
+                    self.control.clear()
+                    self._wait_for_sending()
+                    return
                 if time.time() - self.last_hello > HELLO_EVERY:
                     self.hello()
+                    self.control.online, self.control.note = True, ""
+                if self.control.paused():                  # held on the console of this PC: no new work, the site still sees the PC
+                    self.stop.wait(3)
+                    continue
                 r = self.server.call("POST", "/api/worker/claim", json_body={"caps": getattr(self, "caps", None), "free_mb": getattr(self, "free_mb", None), "wait": 15},
                                      timeout=45)
                 if r.status_code != 200:
@@ -388,9 +419,11 @@ class Agent:
                 if task:
                     self.execute(task)
             except AuthError as e:
+                self.control.online, self.control.note = False, "the site no longer knows this PC; pair it again"
                 log.error("the main PC rejected this worker (%s). It was removed or disabled; pair again (delete data/worker.json).", str(e)[:100])
                 self.stop.wait(30)
             except ConnectionError as e:
+                self.control.online, self.control.note = False, str(e)
                 log.warning("%s; retrying in %.0fs", e, backoff)
                 self.stop.wait(backoff)
                 backoff = min(60.0, backoff * 1.6)

@@ -154,13 +154,13 @@ def progress(t: RemoteTask, w: WorkerNode, fraction: float, text: str) -> bool:
     return RemoteTask.objects.filter(pk=t.pk, cancel_requested=True).exists()
 
 
-def finish(t: RemoteTask, w: WorkerNode, ok: bool, error: str, retryable: bool, result: dict, seconds: float | None) -> bool:
-    """پایانِ یک کارِ راه‌دور را ثبت می‌کند (موفق، لغو یا ناموفق)؛ True اگر ردیف به‌روز شد."""
+def finish(t: RemoteTask, w: WorkerNode, ok: bool, error: str, retryable: bool, result: dict, seconds: float | None, code: str = "") -> bool:
+    """پایانِ یک کارِ راه‌دور را ثبت می‌کند (موفق، لغو یا ناموفق)؛ True اگر ردیف به‌روز شد. code="worker_paused": صاحبِ آن رایانه مکث زد و کار پس داده شد."""
     now = timezone.now()
     cancelled = RemoteTask.objects.filter(pk=t.pk, cancel_requested=True).exists()
     status = RemoteTask.SUCCEEDED if ok else (RemoteTask.CANCELLED if cancelled else RemoteTask.FAILED)
     n = RemoteTask.objects.filter(pk=t.pk, status=RemoteTask.RUNNING, worker=w).update(
-        status=status, error=str(error)[:2000], retryable=bool(retryable), result=result or {}, finished_at=now, lease_expires=None, progress=1.0 if ok else F("progress"),
+        status=status, error=str(error)[:2000], retryable=bool(retryable), error_code=code if code == "worker_paused" else "", result=result or {}, finished_at=now, lease_expires=None, progress=1.0 if ok else F("progress"),
         seconds=seconds if seconds is not None else (now - t.started_at).total_seconds() if t.started_at else None)
     # a worker may already be on its next task while the files of this one were still arriving: clear the mark only when it is about this task
     WorkerNode.objects.filter(pk=w.pk, current_task=t.pk).update(current_task=None)

@@ -13,6 +13,7 @@ Routing of GPU tasks to a device: this PC or a paired worker PC.
 """
 from __future__ import annotations
 
+import itertools
 import contextlib
 import logging
 import shutil
@@ -41,6 +42,8 @@ CPU_ONLY = frozenset({"video.guard", "image.move", "remotion.run"})
 _CAP_CACHE: dict = {"at": 0.0, "value": None}
 _RESERVED: dict[str, int] = {}          # device name -> tasks that were handed to it and have not finished (set atomically with the choice)
 _RESERVE_LOCK = threading.Lock()
+_WAITING: dict[int, tuple[int, int, frozenset]] = {}      # tasks that wait for a device: token -> (priority, order of arrival, the devices it could use)
+_ARRIVALS = itertools.count()
 
 
 def tasks_root() -> Path:
@@ -169,7 +172,12 @@ def waiting_workers(needs: list[str], vram_mb: int) -> list:
         if vram_mb and w.vram_total_mb and w.vram_total_mb < vram_mb:
             continue
         out.append(w)
-    return [w for w in out if not (w.last_seen and (timezone.now() - w.last_seen).total_seconds() < ONLINE_SECONDS)]
+    return [w for w in out if is_paused(w) or not (w.last_seen and (timezone.now() - w.last_seen).total_seconds() < ONLINE_SECONDS)]
+
+
+def is_paused(w) -> bool:
+    """آیا صاحبِ آن رایانه عامل را روی کنسولِ خودش مکث کرده است؟ عامل در معرفی‌اش می‌گوید (`info.paused`، remote/control.py)؛ خاموش که شد دیگر معتبر نیست."""
+    return bool((w.info or {}).get("paused")) and bool(w.last_seen) and (timezone.now() - w.last_seen).total_seconds() < ONLINE_SECONDS
 
 
 def online_workers():
@@ -197,12 +205,16 @@ def candidates(kind: str, payload: dict, *, needs: list[str], vram_mb: int, loca
             out.append(Candidate(LOCAL, True, ARBITER.busy or _RESERVED.get(LOCAL, 0) > 0, lc["vram_free_mb"], lc["vram_total_mb"], local_speed(key)))
     if remote_ok:
         for w in online_workers():
-            if w.name in exclude or not all(n in (w.capabilities or []) for n in needs):
+            if w.name in exclude or is_paused(w) or not all(n in (w.capabilities or []) for n in needs):
                 continue
             if vram_mb and w.vram_total_mb and w.vram_total_mb < vram_mb:
                 continue
             free = w.vram_free_mb or w.vram_total_mb
-            busy = worker_busy(w) or _RESERVED.get(w.name, 0) > 0 or (bool(vram_mb) and bool(w.vram_total_mb) and free < vram_mb * 0.9 and not w.current_task)
+            # کارتِ پر یعنی «مشغول» فقط وقتی رایانهٔ دیگری هم برای انتخاب هست. سایتِ وصل‌شده انتخابِ دیگری ندارد: همان رایانه پیش از کار مدلِ مانده در حافظه را
+            # بیرون می‌کند و نوبتِ برنامهٔ همسایه را هم خودش نگه می‌دارد (arbiter و gpu_turn). پیش از این، هر عکس پس از یک متن ۵ دقیقه بی‌دلیل منتظرِ خالی شدنِ مدلِ متن می‌ماند.
+            # A full card means "busy" only while there is another PC to choose; a connected site lets the PC itself make room and take its turn.
+            full = bool(vram_mb) and bool(w.vram_total_mb) and free < vram_mb * 0.9 and not w.current_task and not lightmode.is_connected()
+            busy = worker_busy(w) or _RESERVED.get(w.name, 0) > 0 or full
             out.append(Candidate(w.name, False, busy, free, w.vram_total_mb, ((w.measured or {}).get("avg") or {}).get(key, {}).get("avg"), w.pk))
     return out
 
@@ -216,6 +228,15 @@ def choose(cands: list[Candidate]) -> Candidate | None:
     if len(known) == len(idle) and len(idle) > 1:
         return sorted(idle, key=lambda c: (c.speed, not c.local))[0]
     return sorted(idle, key=lambda c: (not c.local,))[0]          # unknown speeds: this PC first, the other PC takes the next task
+
+
+def _someone_first(token: int, device: str) -> bool:
+    """آیا کارِ مهم‌تر، یا هم‌ارزشی که زودتر آمده، منتظرِ همین دستگاه است؟ هر رشته خودش هر ثانیه نگاه می‌کند، پس بی این سنجش هر که زودتر بیدار می‌شد نوبت را می‌برد:
+    آزمونِ خودکارِ پس‌زمینه جلوی فیلمِ صاحبِ سایت می‌افتاد. زیرِ `_RESERVE_LOCK` صدا زده می‌شود.
+
+    More important work, or equal work that came earlier, goes first."""
+    mine = _WAITING.get(token)
+    return mine is not None and any((-p, n) < (-mine[0], mine[1]) for t, (p, n, names) in _WAITING.items() if t != token and device in names)
 
 
 def paired_can(capability: str) -> bool:
@@ -305,6 +326,8 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
                     raise JobCancelled()
                 if t.error_code == "worker_lost":      # the worker vanished mid-task (not the task's fault): the job waits, no attempt is used
                     raise ProviderError(f"worker {cand.name} stopped sending heartbeats", retryable=True, code="worker_lost")
+                if t.error_code == "worker_paused":    # its owner pressed pause: the task came back, no attempt is used
+                    raise ProviderError(f"worker {cand.name} was paused by its owner", retryable=True, code="worker_paused")
                 raise ProviderError(t.error or f"worker {cand.name} could not do the task", retryable=t.retryable, code="worker_failed")
             if t.status == RemoteTask.QUEUED and queue.is_cancel_requested(ctx.job.pk):
                 # nobody has taken it (the worker PC is off or busy): cancelling needs no answer from that PC
@@ -353,6 +376,17 @@ def run_task(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None = Non
     Run a GPU task on the best free device. Raises ProviderError when no device can ever do it."""
     needs = capabilities.needs_for(kind, payload) if needs is None else needs
     vram = capabilities.vram_for(kind, payload) if vram_mb is None else vram_mb
+    token = next(_ARRIVALS)
+    try:
+        return _run_task(ctx, token, kind, payload, inputs, needs, vram, local_ok, remote_ok, timeout, wait_timeout)
+    finally:
+        with _RESERVE_LOCK:
+            _WAITING.pop(token, None)
+
+
+def _run_task(ctx, token: int, kind: str, payload: dict, inputs, needs: list[str], vram: int, local_ok: bool, remote_ok: bool, timeout: float,
+              wait_timeout: float) -> TaskResult:
+    """بدنهٔ `run_task`: انتخابِ دستگاه، انتظارِ نوبت، اجرا و دستگاهِ جانشین. `token` جای این کار در صفِ انتظار است."""
     tried: list[str] = []
     last_wait_code = ""
     t_wait = time.time()
@@ -360,11 +394,19 @@ def run_task(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None = Non
         ctx.check()
         with _RESERVE_LOCK:               # choose AND reserve in one step: two threads can never both take the same idle GPU
             cands = candidates(kind, payload, needs=needs, vram_mb=vram, local_ok=local_ok, remote_ok=remote_ok, exclude=tuple(tried))
+            _WAITING[token] = (int(getattr(ctx.job, "priority", 0) or 0), token, frozenset(c.name for c in cands))
             pick = choose(cands) if cands else None
+            if pick is not None and _someone_first(token, pick.name):
+                pick = None
             if pick is not None:
                 _RESERVED[pick.name] = _RESERVED.get(pick.name, 0) + 1
+                _WAITING.pop(token, None)
         if not cands:
             gone = waiting_workers(needs, vram) if remote_ok else []
+            held = [w for w in gone if is_paused(w)]
+            if held:                                  # صاحبِ آن رایانه «مکث» زده: کار می‌ماند تا «ادامه» بزند / held on its own console
+                raise ProviderError(f"worker PC {', '.join(w.name for w in held)} is paused", retryable=True, code="worker_paused",
+                                    fa=f"رایانهٔ «{'، '.join(w.name for w in held)}» را صاحبش موقتاً نگه داشته است (مکث)؛ کار می‌ماند و با «ادامه» خودش انجام می‌شود.")
             if gone:                                  # a paired PC that can do it is off: wait for it, never fail because of that
                 names = "، ".join(w.name for w in gone)
                 raise ProviderError(f"waiting for worker PC {', '.join(w.name for w in gone)} (offline)", retryable=True, code="worker_offline",
@@ -399,7 +441,7 @@ def run_task(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None = Non
             log.warning("worker %s failed (%s); trying another device", pick.name, e)
             ctx.log_t("worker_failed", "warning", worker=pick.name, detail=str(e)[:160])
             tried.append(pick.name)
-            last_wait_code = e.code if e.code in ("worker_offline", "worker_lost") else ""
+            last_wait_code = e.code if e.code in ("worker_offline", "worker_lost", "worker_paused") else ""
             continue
         record_speed(res.device, pick.worker_id, key, res.seconds)
         _note_device(ctx, res.device, res.seconds)

@@ -13,7 +13,7 @@ from instai.jobs.models import Job, WorkerNode
 
 from . import report
 
-WAIT_CODES_NODE = ("worker_offline", "worker_lost")
+WAIT_CODES_NODE = ("worker_offline", "worker_lost", "worker_paused")
 WAIT_CODES_SERVICE = ("ollama_down", "comfy_down")
 
 from instai.jobs.queue import WAIT_TEXT_EN as STATE_EN  # noqa: E402
