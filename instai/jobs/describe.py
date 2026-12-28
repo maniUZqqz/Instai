@@ -46,6 +46,7 @@ KIND_TEXT: dict[str, tuple[str, str]] = {
     "lora.train": ("آموزش LoRA شخصیت", "Training the character LoRA"),
     "retake.run": ("بازسازی بخشی از ویدئو", "Re-making part of the video"),
     "audio.generate": ("ساخت موسیقی یا افکت صوتی", "Making music or sound effects"),
+    "language.film": ("ساختِ فیلم به زبانِ دوم", "Making the film in the second language"),
     "rig.from_sheet": ("ساخت عروسک دوبعدی از برگهٔ طراحی", "Building the 2D puppet from the sheet"),
     "rig.preview": ("پیش‌نمایش عروسک", "Puppet preview"),
     "voice.preview": ("نمونهٔ صدا", "Voice sample"),

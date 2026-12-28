@@ -77,3 +77,12 @@ def assemble(ctx):
         if report["ok"]:
             services.transition(ep, states.READY_FOR_APPROVAL, reason=f"quality checks passed ({report['warnings']} warnings)", actor="system")
     return {**res, "qc_ok": report["ok"], "warnings": report["warnings"]}
+
+
+@handler("language.film", resource=_tts_resource, timeout=3 * 3600)
+def language_film(ctx):
+    """فیلمِ زبانِ دوم از روی ترجمه (`production/second_language.film`). نامش `prod.` ندارد، چون شکستِ آن نباید قسمت را ناموفق کند."""
+    from instai.production import second_language
+
+    ep, _mode = _ep(ctx)
+    return second_language.film(ctx, ep, str(ctx.payload.get("language") or ""))

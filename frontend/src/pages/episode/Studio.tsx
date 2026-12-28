@@ -308,6 +308,48 @@ function RetakeCard({ ep, st, reload }: { ep: Episode; st: StudioPayload; reload
 }
 
 // ---------------------------------------------------------------- translation
+interface LangRow {
+  language: string; ready: boolean; outdated: number[]
+  lines: { shot: number; number: number; source: string; text: string }[]
+  video: { id: number; url: string; duration_sec: number | null; stale: boolean } | null
+}
+/** فیلمِ زبانِ دوم: دیدن و اصلاحِ ترجمهٔ هر نما، دکمهٔ ساخت، و ویدیوی ساخته‌شده با دانلود. داده از `/episodes/<id>/language-film`. */
+function LanguageFilm({ episodeId, lang, at }: { episodeId: number; lang: string; at: string }) {
+  const { t, f } = useI18n()
+  const q = useQuery<{ languages: LangRow[] }>(`/episodes/${episodeId}/language-film?at=${encodeURIComponent(at)}`)
+  const runner = useJobRunner({ onSucceeded: q.reload })
+  const act = useAction()
+  const [edit, setEdit] = useState<Record<string, string>>({})
+  const row = q.data?.languages.find((x) => x.language === lang)
+  if (!row) return null
+  const name = lang === 'fa' ? 'فارسی' : 'English'
+  /** اصلاح‌های ترجمه را ذخیره می‌کند. */
+  const save = () => act.run(async () => { await api.patch(`/episodes/${episodeId}/language-film`, { language: lang, lines: edit }); setEdit({}); q.reload() }, { success: t('trans.saved') })
+  return (
+    <div className="stack-sm" data-testid={`language-film-${lang}`}>
+      <details>
+        <summary>{t('trans.lines', { n: f.num(row.lines.length) })}</summary>
+        <div className="stack-sm">
+          {row.lines.map((x) => (
+            <TextField key={x.shot} label={`${f.num(x.number)} · ${x.source}`} value={edit[x.shot] ?? x.text} ltr={lang !== 'fa'} onChange={(v) => setEdit({ ...edit, [x.shot]: v })} />
+          ))}
+          <Button size="sm" icon="save" busy={act.busy} disabled={Object.keys(edit).length === 0} onClick={save}>{t('trans.save')}</Button>
+        </div>
+      </details>
+      {row.outdated.length > 0 && <Notice tone="warn">{t('trans.outdated', { n: row.outdated.map((i) => f.num(i)).join('، ') })}</Notice>}
+      {!row.ready && <p className="small muted">{t('trans.film_first')}</p>}
+      <div className="row">
+        <Button variant="primary" icon="film" busy={runner.starting || runner.busy} disabled={!row.ready || row.outdated.length > 0 || Object.keys(edit).length > 0}
+          onClick={() => runner.start(() => api.post(`/episodes/${episodeId}/language-film`, { language: lang }))}>{t(row.video ? 'trans.film_again' : 'trans.film', { l: name })}</Button>
+        {row.video && <a className="btn" href={row.video.url} download>{t('trans.download')}</a>}
+      </div>
+      {runner.job && !runner.succeeded && <LocalJob job={runner.job} offline={runner.offline} />}
+      {row.video?.stale && <p className="small muted">{t('trans.film_stale')}</p>}
+      {row.video && <video controls preload="metadata" src={row.video.url} style={{ maxHeight: 420, maxWidth: '100%' }} data-testid={`language-video-${lang}`} />}
+    </div>
+  )
+}
+
 /** کارتِ ترجمه. */
 function TranslateCard({ ep, st, page, reload }: { ep: Episode; st: StudioPayload; page: PageDetail | undefined; reload: () => void }) {
   const { t } = useI18n()
@@ -332,9 +374,9 @@ function TranslateCard({ ep, st, page, reload }: { ep: Episode; st: StudioPayloa
           <div key={l} className="card soft flat stack-sm">
             <div className="row"><Badge tone="ok">{l === 'fa' ? 'فارسی' : 'English'}</Badge><span className="small muted">{t('trans.info', { m: st.translations[l].model || st.translations[l].provider || '—', n: st.translations[l].shots })}</span></div>
             <ol className="small steps-list" dir={l === 'fa' ? 'rtl' : 'ltr'}>{(trs[l]?.script?.blocks ?? []).slice(0, 3).map((b, i) => <li key={i}>{b.text}</li>)}</ol>
+            <LanguageFilm episodeId={ep.id} lang={l} at={st.translations[l].at} />
           </div>
         ))}
-        <p className="small muted">{t('trans.note')}</p>
       </div>
     </Card>
   )

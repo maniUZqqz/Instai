@@ -18,7 +18,9 @@ class Asset(models.Model):
              ("package", "package"), ("other", "other")]
     ROLES = [("keyframe", "keyframe"), ("layer", "layer"), ("narration", "narration"), ("music", "music"), ("sfx", "sfx"),
              ("shot_clip", "shot_clip"), ("render_clip", "render_clip"), ("preview", "preview"), ("final", "final"), ("cover", "cover"), ("subtitles", "subtitles"),
-             ("reference", "reference"), ("export", "export"), ("other", "other")]
+             ("reference", "reference"), ("export", "export"), ("other", "other"),
+             # the film in a second language keeps its own slots (production/second_language.py): the original is never replaced
+             *[(f"{r}_{l}", f"{r}_{l}") for r in ("narration", "clip", "preview", "final", "subs") for l in ("fa", "en")]]
 
     kind = models.CharField(max_length=10, choices=KINDS)
     role = models.CharField(max_length=14, choices=ROLES, default="other")

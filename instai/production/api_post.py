@@ -135,7 +135,22 @@ def mix_track_detail(request, pk):
     return Response(track_dict(t))
 
 
+@api_view(["GET", "POST", "PATCH"])
+def episode_language_film(request, pk):
+    """فیلمِ زبانِ دوم. GET ⇐ زبان‌ها، خط‌ها و ویدیوی هر زبان؛ PATCH {language, lines: {shot: text}} ⇐ اصلاحِ ترجمه؛ POST {language} ⇐ ساختِ فیلم (کار در صف)."""
+    from . import second_language
+
+    ep = get_object_or_404(Episode.objects.select_related("series__page"), pk=pk)
+    lang = str(request.data.get("language") or "")[:2]
+    if request.method == "POST":
+        return job_response(second_language.start(ep, lang))
+    if request.method == "PATCH":
+        second_language.save_lines(ep, lang, request.data.get("lines") or {})
+    return Response({"languages": second_language.status(ep)})
+
+
 urlpatterns = [
+    path("episodes/<int:pk>/language-film", episode_language_film),
     path("episodes/<int:pk>/video-retakes", episode_video_retakes),
     path("video-retakes/<int:pk>", video_retake_detail),
     path("video-retakes/<int:pk>/revert", video_retake_revert),
