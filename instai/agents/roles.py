@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from . import cast, schemas
+from . import cast, motions, schemas
 from .runner import AgentResult, call_json
 from .storyboard_builder import CHEAPEST_FIRST, shots_from_script, words, rhythm
 
@@ -344,6 +344,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
     info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها
     info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")
+    info["motions"] = motions.fill(res.data, meta, provider)      # آنچه در هر نمای ویدیویی تکان می‌خورد
     return res, info
 
 

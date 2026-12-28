@@ -267,10 +267,13 @@ def motion_of(shot) -> str:
     What moves in this shot: the shot's own `motion`, else a checked body movement's own steps, else calm natural movement plus the shot's camera move."""
     from instai.agents import moves
 
-    said = (shot.motion or "").strip().rstrip(".") or moves.motion_in(shot.image_prompt or "")
+    camera = _CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly")
+    own = (shot.motion or "").strip().rstrip(".")
+    if own:
+        return own if "camera" in own.lower() else f"{own}, {camera}"             # `agents/motions.py` فقط حرکتِ آدم و صحنه را می‌نویسد
+    said = moves.motion_in(shot.image_prompt or "")
     if said:
         return said
-    camera = _CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly")
     if _PERSON.search(shot.image_prompt or shot.description or ""):
         return f"the person continues this action naturally, breathes, blinks and shifts their weight, hair and clothes move slightly, {camera}"
     return f"small natural movement in the scene (light, air, leaves, water), {camera}"

@@ -96,3 +96,39 @@ def test_a_stretch_that_was_let_go_is_made_again_with_its_last_frame_fixed(api, 
     monkeypatch.setattr(hero.asset_storage.storage, "path_for", lambda p: pic)
     hero.make_clip(None, s, ep, NS(path="kf.png"), None, prompt="p", seed=1, flf=False)
     assert ends == [None, pic if held else None]
+
+
+def test_every_video_shot_gets_its_own_movement(monkeypatch):
+    """`motion` ِ خالی پر می‌شود؛ نوشتهٔ کاربر، نمای ثابت و حرکتِ ورزشیِ فهرست دست نمی‌خورد؛ جملهٔ دوربین و پاسخِ فارسی یا کوتاه پذیرفته نمی‌شود."""
+    from types import SimpleNamespace as NS
+
+    from instai.agents import motions
+    from instai.agents.runner import AgentError
+
+    def shot(prompt, technique="puppet_2d", motion=""):
+        """نمای خامِ استوری‌بورد."""
+        return {"image_prompt": prompt, "technique": technique, "motion": motion}
+
+    stretch = "Candid photo of an Iranian man. He sits upright on a wooden stool, hands on his thighs, and tilts his head toward one shoulder, in a bright room with large windows"
+    board = {"scenes": [{"shots": [shot("Main character: a man in a green shirt. The man waters a pot."), shot("Close-up of soil.", "still_kenburns"), shot("A cat sleeps.", "wan_i2v", "the cat breathes")]},
+                        {"shots": [shot(stretch), shot("The man looks at a flower."), shot("The man smiles."), shot("The man waits.")]}]}
+    asked = []
+
+    def answer(task, schema, *, user, meta, **kw):
+        """پاسخِ ساختگیِ مدل."""
+        asked.append(user)
+        assert task == "motions" and meta["motion_shots"] == 4
+        return NS(data={"motions": [{"shot": 1, "motion": "The man tips the can a little further and the water keeps running. The camera pushes in."}, {"shot": 2, "motion": "مرد به گل نگاه می‌کند و آرام نفس می‌کشد و پلک می‌زند"},
+                                    {"shot": 3, "motion": "he smiles"}, {"shot": 9, "motion": "nothing here moves at all in this shot"}]})
+
+    monkeypatch.setattr(motions, "call_json", answer)
+    assert motions.fill(board, {}) == 1
+    first, still, cat = board["scenes"][0]["shots"]
+    assert first["motion"] == "The man tips the can a little further and the water keeps running" and still["motion"] == "" and cat["motion"] == "the cat breathes"
+    assert all(s["motion"] == "" for s in board["scenes"][1]["shots"])
+    assert "green shirt" not in asked[0] and "waters a pot" in asked[0]
+    said = hero.motion_of(NS(motion=first["motion"], camera={"move": "pan_left"}, image_prompt="x", description=""))
+    assert said.endswith("the camera pans slowly to the left") and said.startswith("The man tips")
+    assert hero.motion_of(NS(motion="he nods, camera still", camera={}, image_prompt="x", description="")) == "he nods, camera still"
+    monkeypatch.setattr(motions, "call_json", lambda *a, **k: (_ for _ in ()).throw(AgentError("weak")))
+    assert motions.fill({"scenes": [{"shots": [shot("The man waits.")]}]}, {}) == 0
