@@ -146,3 +146,31 @@ def test_no_technique_name_in_a_picture():
     for plain in ("A person lying in bed with a blocked nose.", "Slow morning light over a garden.", "Still water in a glass on the table."):
         assert w(plain) == plain
     assert w("Ken Burns effect") == "Ken Burns effect"
+
+
+def test_the_registered_look_is_the_only_look():
+    """وقتی ظاهرِ شخصیت از پیش ثبت شده، مو و لباسی که وصفِ همین نما تازه ساخته برداشته می‌شود؛ شخصیتِ تازه دست نمی‌خورد."""
+    from instai.agents import cast
+
+    w = cast.without_own_look
+    assert w("A friendly character with bright pink hair and mint green eyes sits at a wooden desk.") == "A friendly character sits at a wooden desk."
+    assert w("The man, wearing a red coat and a hat, points at a pot.") == "The man, points at a pot." or "red coat" not in w("The man, wearing a red coat and a hat, points at a pot.")
+    assert w("The man wearing a grey suit is standing by the window.") == "The man is standing by the window."
+    for plain in ("The character sits at a desk with a cup of tea.", "The man stands with a rake in a garden."):
+        assert w(plain) == plain
+    board = _board("A character with pink hair sits at a desk in a library.", "The character waves at the viewer from the desk.")
+    person = [{"name": "Host", "called": [], "short": "the character", "look": MAIN, "shots": [1, 2]}]
+    cast.apply(board, person, {"Host": MAIN})
+    assert "pink" not in board["scenes"][0]["shots"][0]["image_prompt"]
+    fresh = _board("A character with pink hair sits at a desk in a library.", "The character waves at the viewer from the desk.")
+    cast.apply(fresh, person)
+    assert "pink hair" in fresh["scenes"][0]["shots"][0]["image_prompt"]
+
+
+def test_nothing_is_left_of_a_removed_sign():
+    """بعد از حذفِ تابلو، دنباله‌اش («written on it …») و کارِ خودِ تابلو هم می‌رود."""
+    from instai.agents.storyboard_builder import without_writing as w
+
+    assert w("The character winks at the camera written on it in a playful font.") == "The character winks at the camera."
+    assert w("The character winks, the sign briefly rotates, and the camera gently pans to the right.") == "The character winks, and the camera gently pans to the right."
+    assert w("A gardener waters the leaves in the morning.") == "A gardener waters the leaves in the morning."

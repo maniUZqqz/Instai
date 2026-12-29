@@ -58,6 +58,20 @@ def clean_look(look: str) -> str:
     return " ".join(words[:60]).strip(" ,;:")
 
 
+#: ظاهری که خودِ وصف برای آدم نوشته («with bright pink hair and mint green eyes»، «wearing a red coat»)
+_DOES = r"(?:is|are|sits?|stands?|walks?|holds?|looks?|points?|smiles?|sitting|standing|walking|holding|looking|pointing|smiling|while|as)\b"
+_HAIR = r"(?:hair|beard|moustache|mustache|eyes)\b"
+_OWN_LOOK = re.compile(rf",?\s*\b(?:with|has|having)\s+(?:an?\s+)?(?:[a-z-]+,?\s+){{0,4}}{_HAIR}(?:,?\s*(?:and\s+)?(?:an?\s+)?(?:[a-z-]+\s+){{0,4}}(?:{_HAIR}|(?:skin|face)\b))*,?"
+                       rf"|,?\s*\b(?:wearing|dressed in)\s+(?:(?!{_DOES})[a-z-]+[\s,]+)*(?!{_DOES})[a-z-]+(?=\s+{_DOES}|\s*[.;]|$)", re.I)
+
+
+def without_own_look(prompt: str) -> str:
+    """مو، چشم و لباسی که وصفِ این نما خودش گفته برمی‌دارد: ظاهرِ ثبت‌شدهٔ شخصیت پیشِ آن نوشته می‌شود و دو حرفِ ناهمخوان («no hair» و «pink hair») چهره را در هر نما عوض می‌کند."""
+    text = re.sub(r"\s+", " ", _OWN_LOOK.sub(" ", prompt or "")).strip()
+    text = re.sub(r"\s+([,.])", r"\1", text)
+    return text if len(text.split()) >= 5 else (prompt or "")
+
+
 def write_in(prompt: str, looks: list[tuple[str, list[str], str]]) -> str:
     """یک پرامپت با جمله‌های ظاهر سرِ آن و بی نامِ شخصیت‌ها. looks: ‏(ظاهر، نام‌ها، عبارتِ کوتاه) برای هر شخصیتِ همین نما."""
     text = (prompt or "").strip()
@@ -114,7 +128,7 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
         seen = sorted({int(n) for n in p.get("shots") or [] if isinstance(n, (int, float)) and 1 <= int(n) <= len(shots) and not _own_way(shots[int(n) - 1])})
         if not name or not look or (len(seen) < 2 and not (seen and name in known)) or any(c["name"] == name or c["look"] == look for c in cast):
             continue
-        cast.append({"name": name, "look": look, "called": [name, *[str(c) for c in p.get("called") or []]], "short": short if short.startswith("the ") else f"the {short}", "shots": seen})
+        cast.append({"fixed": name in known, "name": name, "look": look, "called": [name, *[str(c) for c in p.get("called") or []]], "short": short if short.startswith("the ") else f"the {short}", "shots": seen})
     for n, shot in enumerate(shots, 1):
         there = [c for c in cast if n in c["shots"]]
         here = in_picture(shot.get("image_prompt") or "", there)[:len(MARKS)]
@@ -122,6 +136,8 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
             if c not in here:
                 c["shots"].remove(n)
         if here:
+            if len(here) == 1 and here[0]["fixed"]:                         # ظاهرش از پیش معلوم است: حرفِ تازهٔ این نما دربارهٔ مو و لباس می‌رود
+                shot["image_prompt"] = without_own_look(shot.get("image_prompt") or "")
             shot["image_prompt"] = write_in(shot.get("image_prompt") or "", [(c["look"], c["called"], c["short"]) for c in here])
     cast = [c for c in cast if c["shots"]]
     for scene in storyboard.get("scenes", []):                       # صفحهٔ استوری‌بورد شخصیت‌های هر صحنه را نشان می‌دهد

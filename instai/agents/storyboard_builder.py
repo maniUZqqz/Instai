@@ -66,7 +66,7 @@ def without_writing(prompt: str) -> str:
     جمله‌ای که دربارهٔ تابلو یا خط است حذف می‌شود؛ اگر جملهٔ اصلیِ نما باشد فقط متنِ داخلِ گیومه می‌رود. ورودی و خروجی: پرامپتِ انگلیسی."""
     from .cast import MARK
 
-    text = _HELD_WRITING.sub("", _QUOTED.sub("", prompt or ""))
+    text = _LEFT_WRITING.sub("", _HELD_WRITING.sub("", _QUOTED.sub("", prompt or "")))
     parts = [p for p in re.split(r"(?<=[.!?])\s+", text) if p.strip(" .,!?'\"")]
     main = next((i for i, p in enumerate(parts) if not MARK.match(p)), 0)
     kept = [p for i, p in enumerate(parts) if i == main or MARK.match(p) or not _WRITING.search(p)]
@@ -79,6 +79,9 @@ _HELD_WRITING = re.compile(r",?\s*(?:and\s+)?(?:(?:is|are)\s+)?(?:holding(?: up)
 _PUPPET = re.compile(r"\b(?:2d |cartoon |paper )?puppet(?: |-)?(?=(?:character|presenter|figure|man|woman|host)\b)|\b(cartoon |2d )?puppets?\b", re.I)
 
 
+#: آنچه از تابلوی حذف‌شده می‌ماند («written on it in a playful font») و بندی که کارِ خودِ تابلو را می‌گوید (", the sign briefly rotates")
+_LEFT_WRITING = re.compile(r",?\s*\b(?:(?:with\s+)?(?:the\s+)?(?:words?|title|letters?)\s+)?(?:written|printed|inscribed|lettered)\s+(?:on|across|over|in|above|below)\b[^,.]*"
+                           r"|,\s*(?:and\s+)?(?:the|a|an)\s+(?:signs?|banners?|captions?|posters?|placards?|titles?)\s+(?:[a-z]+ly\s+)?[a-z]+s\b[^,.]*(?=[,.])", re.I)
 #: نامِ فن‌های خودِ برنامه و اثرِ تدوین؛ مدلِ عکس «Ken Burns» را نامِ یک آدم یا نوشته می‌فهمد
 _TECHNIQUE = re.compile(r"^\s*(?:(?:still_kenburns|parallax_25d|puppet_2d|wan_i2v|wan_flf|motion_graphics|talking_head|whiteboard)\b\s*(?:shot|scene)?\s*[:\-–—,.]?\s*"
                         r"|(?:a\s+)?(?:still\s+|slow\s+|gentle\s+|subtle\s+)*(?:image\s+with\s+(?:a\s+)?)?ken\s*burns(?:\s+(?:effect|style|shot|pan|zoom|still|image))*\s*(?:on|of|over|across|showing|[:\-–—,])?\s*"

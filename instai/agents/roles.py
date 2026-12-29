@@ -360,6 +360,8 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
     for sc in res.data.get("scenes", []):
         for sh in sc.get("shots", []):
             sh["image_prompt"] = without_technique(sh.get("image_prompt") or "")
+            if sh.get("motion"):
+                sh["motion"] = no_puppets(without_writing(sh["motion"]), script)
             if sh.get("technique") != "motion_graphics":
                 sh["image_prompt"] = no_puppets(without_writing(sh.get("image_prompt") or ""), script)      # تابلو و خط در عکس همیشه درهم درمی‌آید
     info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها
