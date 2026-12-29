@@ -232,12 +232,41 @@ def test_no_made_up_logo_on_a_screen():
 
 
 def test_a_shot_with_an_actor_is_a_picture():
-    """نمای موشن‌گرافیک که شخصیت در آن کاری می‌کند تصویر می‌شود؛ نمودار و نشانه همان می‌ماند."""
+    """نمای موشن‌گرافیک که شخصیت در آن کاری می‌کند تصویر می‌شود؛ نقاشیِ آدم هم تصویر است؛ نشانه و نمودار همان می‌ماند."""
     from instai.agents.storyboard_builder import actors_in_pictures
 
     board = _board("The character sits at a desk.", "The cartoon character looks concerned while pointing to a diagram.", "Three icons: a person sneezing, a mask, a nose.", "A stylized graphic depicting a person with allergies.")
     shots = board["scenes"][0]["shots"]
     for s in shots[1:]:
         s["technique"] = "motion_graphics"
-    assert actors_in_pictures(board) == 1
-    assert [s["technique"] for s in shots] == ["puppet_2d", "puppet_2d", "motion_graphics", "motion_graphics"]
+    assert actors_in_pictures(board) == 2
+    assert [s["technique"] for s in shots] == ["puppet_2d", "puppet_2d", "motion_graphics", "puppet_2d"]
+
+
+def test_same_as_above_is_not_a_picture():
+    """«Same as above» وصفِ نمای پیش را می‌گیرد؛ نمای بی‌گفتارِ تکراری برداشته و نمای بی‌گفتارِ دیگر کوتاه می‌شود."""
+    from instai.agents.storyboard_builder import share_lines, spell_out
+
+    board = _board("A doctor at a desk.", "Same as above.", "Same as before, seen from the window.", "A park.", "A bed.", "A lamp.")
+    shots = board["scenes"][0]["shots"]
+    assert spell_out(board) == 2
+    assert [s["image_prompt"] for s in shots[:3]] == ["A doctor at a desk.", "A doctor at a desk.", "A doctor at a desk. Seen from the window."]
+    for s, line in zip(shots, ("با پزشک مشورت کنید.", "", "سؤالِ خود را بپرسید.", "بعد قدم بزنید.", "", "شب خوب بخوابید.")):
+        s.update(narration=line, duration_sec=7.0)
+    assert share_lines(board) == {"shared": 0, "dropped": 1}
+    left = board["scenes"][0]["shots"]
+    assert len(left) == 5 and left[3]["narration"] == "" and left[3]["duration_sec"] == 2.0
+
+
+def test_a_drawing_of_people_is_not_motion_graphics():
+    """زنی که پشتِ میز نشسته و نقاشیِ کسی که خوابیده تصویرند؛ نمودار، نشانه و فهرست موشن‌گرافیک می‌ماند."""
+    from instai.agents.storyboard_builder import actors_in_pictures
+
+    board = _board("A friendly, young woman with bright pink hair and large, expressive eyes sits at a cozy desk. She holds a mug and smiles.", "A stylized illustration of a sleeping person in a calm bedroom.",
+                   "Three separate icons in a row on a white background.", "A bar chart that grows.", "A bench in a park.")
+    shots = board["scenes"][0]["shots"]
+    for s in shots[:4]:
+        s["technique"] = "motion_graphics"
+    shots[4]["technique"] = "still_kenburns"
+    assert actors_in_pictures(board, ["motion_graphics", "still_kenburns", "puppet_2d"]) == 2
+    assert [s["technique"] for s in shots] == ["puppet_2d", "still_kenburns", "motion_graphics", "motion_graphics", "still_kenburns"]

@@ -139,24 +139,51 @@ def vary_framing(storyboard: dict) -> int:
     return done
 
 
-_ACTOR = re.compile(r"\b(?:the|a|an)\s+(?:[a-z-]+\s+){0,2}(?:character|man|woman|boy|girl|presenter|host|narrator|doctor|pharmacist)\s+(?:is\s+|then\s+|slowly\s+|gently\s+)?"
-                    r"(?:point|look|sit|stand|hold|smil|observ|walk|gestur|wink|demonstrat|lean|wav|nod|explain|show|talk|turn|hand|open|tak|giv)[a-z]*\b", re.I)
+_WHO = r"(?:character|man|woman|boy|girl|presenter|host|narrator|doctor|pharmacist|person|child|couple|family|farmer|gardener|teacher|student|customer)"
+_DOING = (r"(?:point|look|sit|stand|hold|smil|observ|walk|gestur|wink|demonstrat|lean|wav|nod|explain|talk|turn|tak|giv|reappear|drink|read|writ|sleep|lie|lying|breath|work|cook|eat|run)[a-z]*")
+#: آدمی که در وصف کاری می‌کند: «the character points …» یا «… woman with … She holds …»
+_ACTOR = re.compile(rf"\b{_WHO}\s+(?:is\s+|then\s+|[a-z]+ly\s+)?{_DOING}\b|\b{_WHO}\b[^.]*\b{_DOING}\b[^.]*\.\s*(?:she|he|they)\b|(?:^|[.]\s*)(?:she|he)\s+(?:is\s+|[a-z]+ly\s+)?{_DOING}\b", re.I)
+#: چیزی که موتورِ موشن‌گرافیک واقعاً می‌کشد: نشانه، نمودار، فهرست، عدد، نوشته
+_GRAPHIC = re.compile(r"\b(?:icons?|charts?|graphs?|diagrams?|infographics?|steps?|lists?|checklists?|bullet|timelines?|percent(?:age)?s?|numbers?|figures|counters?|arrows?|compar\w+|side[- ]by[- ]side|split[- ]screen|before and after|table of|"
+                      r"formula|equation|flow ?chart|cycle|text|words?|titles?|typograph\w*|headline|quote|keywords?|bars?|pie|shapes?)\b", re.I)
 
 
 def actors_in_pictures(storyboard: dict, allowed: list[str] | None = None) -> int:
-    """نمای «موشن‌گرافیک» که در وصفش شخصیت کاری می‌کند تصویر می‌شود (درجا). خروجی: چند نما.
+    """نمای «موشن‌گرافیک» که در آن آدمی کاری می‌کند، یا اصلاً نمودار و نشانه‌ای ندارد، تصویر می‌شود (درجا). خروجی: چند نما.
 
-    چرا: موتورِ موشن‌گرافیک نوشته، نشانه و نمودار می‌کشد، نه آدم؛ مدل نوشته بود «شخصیت به نمودار اشاره می‌کند» و شخصیت از نیمِ فیلم گم می‌شد (۱۴۰۵/۱۰/۰۸)."""
+    چرا: موتورِ موشن‌گرافیک نوشته، نشانه و نمودار می‌کشد، نه آدم؛ مدل نوشته بود «زن پشتِ میز نشسته» یا «نقاشیِ کسی که خوابیده» و به‌جای آن فقط یک جمله روی صفحه می‌آمد (۱۴۰۵/۱۰/۰۸)."""
     shots = [sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])]
     used = [s.get("technique") for s in shots if s.get("technique") and s.get("technique") != "motion_graphics"]
-    picture = max(set(used), key=used.count) if used else next((x for x in allowed or [] if x != "motion_graphics"), "")
-    if not picture:
+    can = list(dict.fromkeys([*sorted(set(used), key=used.count, reverse=True), *(x for x in allowed or [] if x != "motion_graphics")]))
+    if not can:
         return 0
+    moving = next((x for x in can if x in ("wan_i2v", "puppet_2d", "wan_flf")), can[0])
     done = 0
     for s in shots:
-        if s.get("technique") == "motion_graphics" and _ACTOR.search(s.get("image_prompt") or ""):
-            s["technique"] = picture
+        text = s.get("image_prompt") or ""
+        if s.get("technique") != "motion_graphics" or not text.strip():
+            continue
+        actor = bool(_ACTOR.search(text))
+        if actor or not _GRAPHIC.search(text):
+            s["technique"] = moving if actor else can[0]
             done += 1
+    return done
+
+
+_SAME = re.compile(r"^\s*(?:the\s+|exactly\s+)?same\s+(?:as\s+(?:above|before|(?:in\s+)?(?:the\s+)?(?:previous|last|first)\b[^.]*)|(?:scene|picture|shot|image|setting)(?:\s+as\s+(?:above|before|(?:the\s+)?previous\b[^.]*))?)\s*[.,;:]?\s*", re.I)
+
+
+def spell_out(storyboard: dict) -> int:
+    """«Same as above.» به‌جای وصفِ عکس: وصفِ نمای پیش سرِ آن نوشته می‌شود (درجا)، چون هر عکس جدا کشیده می‌شود و مدل نمای پیش را نمی‌بیند. خروجی: چند نما."""
+    before, done = "", 0
+    for s in (sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])):
+        text = s.get("image_prompt") or ""
+        if before and _SAME.match(text):
+            rest = _SAME.sub("", text, count=1).strip()
+            s["image_prompt"] = f"{before} {rest[0].upper() + rest[1:]}" if rest else before
+            s["same_as_before"] = not rest
+            done += 1
+        before = s.get("image_prompt") or before
     return done
 
 
@@ -215,26 +242,37 @@ def share_lines(storyboard: dict, language: str = "fa") -> dict:
     if sum(1 for s in shots if (s.get("narration") or "").strip()) < 4:
         return done
     wps = WORDS_PER_SECOND.get((language or "fa")[:2], 2.5)
+    quiet: list[dict] = []                                  # نمای بی‌گفتاری که جمله‌ای برایش نبود
     for before, shot in zip(shots, shots[1:]):
         if (shot.get("narration") or "").strip() or moves.guide_for(shot.get("image_prompt") or "") or moves.guide_for(before.get("image_prompt") or ""):
             continue
         lines = [x for x in re.split(r"(?<=[.!?؟…])\s+", (before.get("narration") or "").strip()) if words(x)]
         if len(lines) < 2 or words(before["narration"]) < 12:
+            quiet.append(shot)
             continue
         cut = min(range(1, len(lines)), key=lambda n: abs(words(" ".join(lines[:n])) - words(" ".join(lines[n:]))))
         if words(" ".join(lines[cut:])) < 3:
+            quiet.append(shot)
             continue
         before["narration"], shot["narration"] = " ".join(lines[:cut]), " ".join(lines[cut:])
         shot["speaker"] = before.get("speaker") or shot.get("speaker") or ""
         for s in (before, shot):
             s["duration_sec"] = round(max(2.5, words(s["narration"]) / wps + 0.8), 1)
         done["shared"] += 1
+    for shot in quiet:                                          # همان تصویرِ پیش بی گفتار: برداشته می‌شود؛ تصویرِ دیگر: یک نفسِ کوتاه
+        if shot.get("same_as_before") and len(shots) > 4:
+            shots = [s for s in shots if s is not shot]
+            for sc in storyboard["scenes"]:
+                sc["shots"] = [s for s in sc.get("shots", []) if s is not shot]
+            done["dropped"] += 1
+        else:
+            shot["duration_sec"] = min(float(shot.get("duration_sec") or 2.0), 2.0)
     while len(shots) > 4 and not (shots[-1].get("narration") or "").strip() and moves.guide_for(shots[-1].get("image_prompt") or "") is None:
         last = shots.pop()
         for sc in storyboard["scenes"]:
             sc["shots"] = [s for s in sc.get("shots", []) if s is not last]
-        storyboard["scenes"] = [sc for sc in storyboard["scenes"] if sc["shots"]]
         done["dropped"] += 1
+    storyboard["scenes"] = [sc for sc in storyboard["scenes"] if sc.get("shots")]
     return done
 
 
