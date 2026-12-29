@@ -12,6 +12,8 @@ import type { EpisodeBrief, LoraRow, ShotRenderRow } from './api2'
 import { EpisodeForPage } from './pickers'
 import { PageCharacterPicker } from './shared'
 import { useL } from './useL'
+import { useConnected } from '../hooks'
+import { OnThePc } from '../components/ProcessingPc'
 import './lab.css'
 
 /** کارتِ یک LoRA. */
@@ -55,6 +57,7 @@ function LoraCard({ lora, onChanged }: { lora: LoraRow; onChanged: () => void })
 /** پنلِ LoRAهای یک شخصیت. */
 function LoraPanel({ characterId }: { characterId: number }) {
   const { s } = useL()
+  const site = useConnected()
   const confirm = useConfirm()
   /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const list = useQuery<LoraRow[]>(`/characters/${characterId}/loras`, { interval: (d) => (d && d.some((l) => l.status === 'queued' || l.status === 'training') ? 4000 : false) })
@@ -73,11 +76,13 @@ function LoraPanel({ characterId }: { characterId: number }) {
       <div className="stack-sm" data-testid="lora-panel">
         <Notice tone="warn" icon="alert">{s('cs.lora_warning')}</Notice>
         <p className="small muted">{s('cs.lora_how')}</p>
+        {site ? <OnThePc /> : <>
         <div className="grid-2">
           <NumberField label={s('cs.steps')} value={steps} onChange={setSteps} min={10} max={4000} step={10} data-testid="lora-steps" />
           <NumberField label={s('cs.rank')} value={rank} onChange={setRank} min={1} max={128} step={1} data-testid="lora-rank" />
         </div>
         <div className="row"><Button variant="primary" icon="play" busy={runner.busy} onClick={start} data-testid="lora-train">{s('cs.train')}</Button></div>
+        </>}
         {runner.job && <JobView job={runner.job} offline={runner.offline} />}
         <Async q={list} skeleton={<CardSkeletons n={1} />}>
           {(rows) => (rows.length === 0 ? <p className="muted" data-testid="lora-empty">{s('cs.lora_none')}</p> : <ul className="stack-sm" style={{ listStyle: 'none', margin: 0, padding: 0 }}>{rows.map((l) => <LoraCard key={l.id + l.status} lora={l} onChanged={list.reload} />)}</ul>)}

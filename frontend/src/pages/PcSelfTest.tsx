@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom'
 import { api } from '../api/client'
 import { Badge, Button, Loading, Notice, type Tone } from '../components/ui'
-import { useJobRunner, useLightMode, useQuery } from '../hooks'
+import { useConnected, useJobRunner, useLightMode, useQuery } from '../hooks'
 import { JobLine, usePL } from '../pipeline/kit'
 
 type Verdict = 'ok' | 'warn' | 'fail' | 'skip' | 'pending'
@@ -28,24 +28,25 @@ export function PcSelfTestCard() {
   /** وقتی کارِ پس‌زمینه تمام شد (موفق یا ناموفق) نمایش را تازه می‌کند. */
   const runner = useJobRunner({ onFinished: () => q.reload() })
   const light = useLightMode()
+  const site = useConnected()
   const rep = q.data?.report
   const text: Record<Verdict, string> = { ok: L('درست', 'Passed'), warn: L('هشدار', 'Warning'), fail: L('خطا', 'Failed'), skip: L('اجرا نمی‌شود', 'Not applicable'), pending: L('منتظر', 'Waiting') }
   const groups: { key: Row['group']; fa: string; en: string; hint_fa: string; hint_en: string }[] = [
-    { key: 'pc', fa: 'پایه', en: 'Basics', hint_fa: 'روی هر رایانه‌ای اجرا می‌شود.', hint_en: 'Runs on any PC.' },
+    { key: 'pc', fa: 'پایه', en: 'Basics', hint_fa: site ? '' : 'روی هر رایانه‌ای اجرا می‌شود.', hint_en: site ? '' : 'Runs on any PC.' },
     { key: 'tools', fa: 'ابزار ویدئو با کد', en: 'Code-to-video tools', hint_fa: 'بعد از نصب خودکار Node.js و مرورگر.', hint_en: 'After Node.js and the browser are installed by themselves.' },
     { key: 'gpu', fa: 'کارت گرافیک و مدل‌ها', en: 'Graphics card and models', hint_fa: 'وقتی رایانهٔ GPUدار روشن، Ollama / ComfyUI آماده و کارت بی‌کار باشد.', hint_en: 'When the GPU PC is on, Ollama / ComfyUI are ready and the card is quiet.' },
   ]
   return (
-    <section className="card stack-sm" aria-label={L('آزمون خودکار این رایانه', 'Automatic self-test of this PC')} data-testid="pc-selftest">
+    <section className="card stack-sm" aria-label={site ? L('آزمون خودکار سایت', 'Automatic self-test of the site') : L('آزمون خودکار این رایانه', 'Automatic self-test of this PC')} data-testid="pc-selftest">
       <div className="row between">
-        <h2>{L('آزمون خودکار این رایانه', 'Automatic self-test of this PC')}</h2>
+        <h2>{site ? L('آزمون خودکار سایت', 'Automatic self-test of the site') : L('آزمون خودکار این رایانه', 'Automatic self-test of this PC')}</h2>
         <span className="row">
           <StateBadge state={rep?.summary.state ?? null} summary={rep?.summary} />
           {q.data?.running && <Badge tone="info">{L('در حال اجرا…', 'Running…')}</Badge>}
         </span>
       </div>
-      <p className="small muted">{L('برنامه خودش، با کارهای واقعیِ کوچک، می‌سنجد که روی همین رایانه کار می‌کند: رمزگذاری ویدئو، متن فارسی، به‌روزرسانی خودکار، ابزار Remotion و ـ وقتی رایانهٔ GPUدار روشن شود ـ کارت گرافیک، مدل Ollama و ComfyUI. هر بررسی‌ای که منتظر چیزی است، همین که آماده شد خودکار اجرا می‌شود؛ چیزی را لازم نیست بزنید.',
-        'The app tries small real jobs on this PC by itself: video encoding, Persian text, the automatic update, the Remotion tools and - once the GPU PC is on - the graphics card, the Ollama model and ComfyUI. A check that waits for something runs by itself as soon as it can; you do not need to press anything.')}</p>
+      {site ? <p className="small muted">{L('سایت خودش می‌سنجد که پایگاه‌داده، جای خالی، ساختِ ویدیو و اتصالِ سیستمِ پردازش درست است.', 'The site checks by itself that the database, free space, video encoding and the link to the processing PC are fine.')}</p> : <p className="small muted">{L('برنامه خودش، با کارهای واقعیِ کوچک، می‌سنجد که روی همین رایانه کار می‌کند: رمزگذاری ویدئو، متن فارسی، به‌روزرسانی خودکار، ابزار Remotion و ـ وقتی رایانهٔ GPUدار روشن شود ـ کارت گرافیک، مدل Ollama و ComfyUI. هر بررسی‌ای که منتظر چیزی است، همین که آماده شد خودکار اجرا می‌شود؛ چیزی را لازم نیست بزنید.',
+        'The app tries small real jobs on this PC by itself: video encoding, Persian text, the automatic update, the Remotion tools and - once the GPU PC is on - the graphics card, the Ollama model and ComfyUI. A check that waits for something runs by itself as soon as it can; you do not need to press anything.')}</p>}
       {!q.data ? <Loading /> : !rep ? <Notice tone="info">{light ? L('این بخش روی کامپیوترِ گرافیکی اجرا می‌شود؛ روی این سرورِ سبک خودآزمون اجرا نمی‌شود.', 'The self-test runs on the graphics computer; it does not run on this light server.') : L('هنوز اجرا نشده؛ تا چند دقیقهٔ دیگر خودکار اجرا می‌شود.', 'Not run yet; it starts by itself within a few minutes.')}</Notice> : (
         <div className="stack-sm">
           {rep.summary.state === 'waiting' && <Notice tone="info">{L(`تا اینجا چیزی خراب نیست؛ ${n(rep.summary.pending)} بررسی منتظر است و آماده که شد خودکار اجرا می‌شود.`, `Nothing is broken so far; ${rep.summary.pending} check${rep.summary.pending === 1 ? ' is' : 's are'} waiting and run${rep.summary.pending === 1 ? 's' : ''} by itself when ready.`)}</Notice>}
@@ -92,10 +93,11 @@ export function PcSelfTestStrip() {
   const { L } = usePL()
   /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
   const q = useQuery<Payload>('/system/selftest', { interval: (d) => (d?.running ? 5000 : false) })
+  const site = useConnected()
   const rep = q.data?.report
   return (
     <div className="card flat row between" data-testid="pc-selftest-strip">
-      <span className="row"><b>{L('آزمون خودکار این رایانه', 'Automatic self-test of this PC')}</b>
+      <span className="row"><b>{site ? L('آزمون خودکار سایت', 'Automatic self-test of the site') : L('آزمون خودکار این رایانه', 'Automatic self-test of this PC')}</b>
         {rep ? <StateBadge state={rep.summary.state} summary={rep.summary} /> : <Badge tone="info">{q.data ? L('هنوز اجرا نشده', 'Not run yet') : '…'}</Badge>}
       </span>
       <Link to="/system" className="small">{L('جزئیات', 'Details')}</Link>

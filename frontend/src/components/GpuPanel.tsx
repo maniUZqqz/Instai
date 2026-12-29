@@ -5,6 +5,8 @@ import type { GpuCheck, GpuCheckItem, GpuLevel, GpuLive, GpuVerdict, LoadedModel
 import { useAction, useQuery } from '../hooks'
 import { useI18n } from '../i18n'
 import { Badge, Button, Card, Notice, Skeleton, type Tone } from './ui'
+import { useConnected } from '../hooks'
+import { ProcessingPc } from './ProcessingPc'
 
 /** مقدارِ چهارتایی (برچسب/عدد) برای نمایش در خانه‌های پنل. */
 type Four = 'ok' | 'warn' | 'err' | 'info'
@@ -43,7 +45,13 @@ function VerdictBanner({ v, big }: { v: GpuVerdict; big?: boolean }) {
  * نمای زندهٔ کارت گرافیک و آنچه روی آن اجرا می‌شود (تا وقتی نمایش داده می‌شود هر ۲٫۵ ثانیه تازه می‌شود).
  * Live view of the graphics card and of what runs on it (polled every 2.5 s while mounted).
  */
-export function GpuPanel({ compact, extra }: { compact?: boolean; extra?: ReactNode }) {
+export function GpuPanel(props: { compact?: boolean; extra?: ReactNode }) {
+  // روی سایتِ وصل‌شده کارت و مدلِ خودِ سرور معنا ندارد: وضعیتِ سیستمِ پردازش
+  return useConnected() ? <><ProcessingPc />{props.extra}</> : <LocalGpuPanel {...props} />
+}
+
+/** نمای کارتِ همین رایانه. */
+function LocalGpuPanel({ compact, extra }: { compact?: boolean; extra?: ReactNode }) {
   const { t, f } = useI18n()
   const q = useQuery<GpuLive>('/gpu/live', { interval: 2500 })
   const d = q.data

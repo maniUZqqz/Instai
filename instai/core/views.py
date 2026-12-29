@@ -123,3 +123,11 @@ def mode_view(request):
     from . import lightmode
 
     return Response(lightmode.mode_payload())
+
+
+@api_view(["GET"])
+def processing_pc_view(request):
+    """GET /api/system/processing-pc ⇐ رایانه‌های پردازشِ جفت‌شده و توانشان (برای سایتِ وصل‌شده)."""
+    from . import processing_pc
+
+    return Response(processing_pc.snapshot())

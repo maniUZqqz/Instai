@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import { Outlet, useLocation } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Job, SettingsPayload } from '../api/types'
-import { useQuery } from '../hooks'
+import { useConnected, useQuery } from '../hooks'
 import { useI18n } from '../i18n'
 import { activityText, useJobTitle } from './domain'
 import { Icon, type IconName } from './Icon'
@@ -141,6 +141,7 @@ export function Shell() {
   const theme = useTheme()
   const [open, setOpen] = useState(false)
   const loc = useLocation()
+  const connected = useConnected()      // دانلودِ مدل روی سایتِ وصل‌شده معنا ندارد
   const settings = useQuery<SettingsPayload>('/settings')
   const [demoOverride, setDemoOverride] = useState<boolean | undefined>()
   // وضعیتِ «حالتِ نمایشی» را از سرور می‌خواند، یا اگر مقدار از پیش معلوم است همان را می‌نشاند.
@@ -182,7 +183,7 @@ export function Shell() {
             InstAI
           </Link>
           <nav className="nav">
-            {NAV.map((n) => (
+            {NAV.filter((n) => !(connected && n.to === '/downloads')).map((n) => (
               <NavLink key={n.to} to={n.to} end={n.end} className={({ isActive }) => (isActive ? 'active' : '')}>
                 <Icon name={n.icon} />
                 {t(n.key)}

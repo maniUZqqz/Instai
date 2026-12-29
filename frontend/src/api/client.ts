@@ -7,6 +7,9 @@ import { currentLang, translate } from '../i18n'
  * خطای برگشتی از API (`{"error": {"code", "message", "details"}}`) یا خطای شبکه (`code: 'network'`).
  * Error from the API (`{"error": {"code", "message", "details"}}`) or from the network (`code: 'network'`).
  */
+/** آیا این «سایتِ وصل‌شده» است؛ `useConnected` پرش می‌کند تا پیامِ خطای ارتباط حرفِ درست بزند. */
+export const siteMode = { connected: false }
+
 export class ApiError extends Error {
   code: string
   status: number
@@ -32,7 +35,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     })
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e
-    throw new ApiError('network', translate('error.network'), 0)
+    throw new ApiError('network', translate(siteMode.connected ? 'error.network_site' : 'error.network'), 0)
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()
