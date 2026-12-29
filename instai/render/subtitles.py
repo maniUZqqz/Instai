@@ -11,6 +11,8 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
+from . import safezones, titles_ass
+
 RLM = "‏"  # right-to-left mark: forces an RTL paragraph even when a line starts with a number or Latin word
 LRM = "\u200e"  # left-to-right mark: a subtitle in another language keeps its last mark on the right
 _RTL_LETTERS = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]")
@@ -90,26 +92,31 @@ def _ass_color(hex_rgb: str) -> str:
     return f"&H00{h[4:6]}{h[2:4]}{h[0:2]}".upper()  # ASS is BGR
 
 
-def build_ass(cues: list[Cue], width: int, height: int, style: dict | None = None) -> str:
-    """متنِ کاملِ فایلِ ASS (سرآیند، سبک، رویدادها) را می‌سازد."""
+def build_ass(cues: list[Cue], width: int, height: int, style: dict | None = None, zone: str = "") -> str:
+    """متنِ کاملِ فایلِ ASS (سرآیند، سبک، رویدادها) را می‌سازد. `zone`: ناحیهٔ امنِ پلتفرم (خالی ⇒ از شکلِ قاب).
+
+    `size` اندازهٔ خودِ حرف روی قابِ ۱۹۲۰ است، مثلِ سبک‌های دیگر (`titles_ass`). پیش‌تر همان عدد به ASS داده می‌شد که اندازهٔ «سطر» است: ۶۴ حرفی با اندازهٔ ۳۷ می‌ساخت و
+    حاشیهٔ ۹ درصدیِ پایین آن را زیرِ نوشته‌ها و دکمه‌های ریلز می‌برد."""
     style = style or {}
-    size = int(style.get("size") or 64) * height / 1920
+    em = int(style.get("size") or 64) * height / 1920
     font = "Vazirmatn" if style.get("font") in (None, "", "Tahoma", "Vazirmatn") else style["font"]
     pos = style.get("position", "bottom")
-    align, margin_v = {"top": (8, 0.08), "middle": (5, 0.0)}.get(pos, (2, 0.09))
+    size = em * (titles_ass.FONTS["vazir"]["line"] if font == "Vazirmatn" else 1.2)
+    safe = safezones.margins(zone or safezones.zone_for(width, height))
+    align, margin_v = {"top": (8, safe["top"] + 0.012), "middle": (5, 0.0)}.get(pos, (2, safe["bottom"] + 0.012))
     head = (
         "[Script Info]\nScriptType: v4.00+\nWrapStyle: 0\nScaledBorderAndShadow: yes\n"
         f"PlayResX: {width}\nPlayResY: {height}\n\n[V4+ Styles]\n"
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
         "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
         f"Style: Default,{font},{size:.0f},{_ass_color(style.get('color', '#FFFFFF'))},&H000000FF,{_ass_color(style.get('outline', '#000000'))},"
-        f"&H64000000,-1,0,0,0,100,100,0,0,1,{max(2, size / 14):.1f},0,{align},{int(width * 0.06)},{int(width * 0.06)},{int(height * margin_v)},{AUTO_DIRECTION}\n\n"
+        f"&H64000000,-1,0,0,0,100,100,0,0,1,{max(1.5, em / 12):.1f},0,{align},{int(width * safe['left'])},{int(width * safe['right'])},{int(height * margin_v)},{AUTO_DIRECTION}\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
     lines = [f"Dialogue: 0,{_ts(c.start)},{_ts(c.end)},Default,,0,0,0,,{_mark(c.text)}{_esc(c.text)}" for c in cues]
     return head + "\n".join(lines) + "\n"
 
 
-def write_ass(path: str | Path, cues: list[Cue], width: int, height: int, style: dict | None = None) -> Path:
+def write_ass(path: str | Path, cues: list[Cue], width: int, height: int, style: dict | None = None, zone: str = "") -> Path:
     """فایلِ ASS را می‌نویسد."""
-    Path(path).write_text(build_ass(cues, width, height, style), encoding="utf-8")
+    Path(path).write_text(build_ass(cues, width, height, style, zone), encoding="utf-8")
     return Path(path)

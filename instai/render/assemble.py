@@ -375,7 +375,7 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
     if cap["ass"]:
         (workdir / "sub.ass").write_text(cap["ass"], encoding="utf-8")
     elif legacy_cues:
-        subtitles.write_ass(workdir / "sub.ass", legacy_cues, opts.width, opts.height, opts.subtitle_style)
+        subtitles.write_ass(workdir / "sub.ass", legacy_cues, opts.width, opts.height, opts.subtitle_style, cap["info"].get("zone") or "")
     if has_subs:
         fonts = workdir / "fonts"
         fonts.mkdir(exist_ok=True)

@@ -240,3 +240,20 @@ def test_the_last_mark_of_a_subtitle_stays_at_the_end_of_the_sentence():
     assert style.endswith(",-1")                                # libass: any other Encoding makes every line left to right
     marks = [x.split(",,", 2)[-1][0] for x in ass.splitlines() if x.startswith("Dialogue: ")]
     assert marks == [sub.RLM, sub.RLM, sub.LRM]
+
+
+def test_the_plain_subtitle_is_readable_and_clear_of_the_platform_buttons():
+    """آزمون: زیرنویسِ ساده هم‌اندازهٔ سبک‌های دیگر است و بالای نوشته‌ها و دکمه‌های ریلز می‌نشیند، نه زیرِ آن‌ها؛ در ویدیوی افقی بالای نوارِ پخش."""
+    from instai.render import safezones, subtitles as sub, titles_ass
+
+    def style(w, h, zone="", **st):
+        """اندازه، حاشیه‌های چپ و راست و پایینِ سبک."""
+        row = next(x for x in sub.build_ass([sub.Cue(0, 1, "سلام")], w, h, st, zone).splitlines() if x.startswith("Style: ")).split(",")
+        return int(row[2]), int(row[19]), int(row[20]), int(row[21])
+
+    size, left, right, bottom = style(1080, 1920)
+    assert abs(size - 64 * titles_ass.FONTS["vazir"]["line"]) <= 1                              # ۶۴ یعنی خودِ حرف ۶۴ است
+    assert bottom >= safezones.ZONES["reels"]["margins"]["bottom"] * 1920 and right == int(1080 * 0.14) and left == int(1080 * 0.05)
+    assert style(1080, 1920, "story")[3] < bottom and style(1920, 1080)[3] >= int(0.12 * 1080)
+    assert style(1080, 1920, position="top")[3] >= safezones.ZONES["reels"]["margins"]["top"] * 1920
+    assert style(540, 960)[0] == round(size / 2) or abs(style(540, 960)[0] - size / 2) <= 1      # پیش‌نمایش و نسخهٔ نهایی یک شکل‌اند
