@@ -209,6 +209,19 @@ def transition(ep: Episode, to: str, *, reason: str = "", actor: str = "user", e
     return ep
 
 
+def resume_failed(ep: Episode, *, actor: str = "user") -> bool:
+    """قسمتِ «ناموفق» را به همان مرحله‌ای برمی‌گرداند که در آن ایستاد؛ True اگر برگشت.
+
+    دکمهٔ «دوباره» در صفحهٔ پایش فقط خودِ کار را از نو در صف می‌گذاشت: فیلم ساخته می‌شد، ولی قسمت «ناموفق» می‌ماند و گامِ بعدی راه نمی‌افتاد.
+
+    A retried production job brings its episode back too; before, the film was made and the episode still said "failed"."""
+    ep.refresh_from_db(fields=["state", "failed_state"])
+    if ep.state != states.FAILED or not ep.failed_state:
+        return False
+    transition(ep, ep.failed_state, reason="retry", actor=actor)
+    return True
+
+
 def release_scripting(ep: Episode, prev: str = "", *, reason: str = "script generation did not finish") -> str:
     """قسمت را وقتی کارِ فیلم‌نامه‌اش بدونِ فیلم‌نامه تمام شد (مدلِ زبانی خاموش است ...) از `scripting` بیرون می‌آورد.
 

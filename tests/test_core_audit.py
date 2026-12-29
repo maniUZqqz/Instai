@@ -90,6 +90,28 @@ def test_a_real_script_error_fails_the_job_with_its_own_message_and_releases_the
     assert api.get(f"/api/episodes/{ep_id}").json()["state"] == "script_review"
 
 
+def test_a_retried_production_job_takes_its_episode_out_of_failed(api, worker, monkeypatch):
+    """دکمهٔ «دوباره» در صفحهٔ پایش: مونتاژِ ناموفق از نو ساخته می‌شود و قسمت هم «ناموفق» نمی‌ماند."""
+    from instai.production import pipeline
+
+    ep_id = planned_episode(api, worker)
+    Episode.objects.filter(pk=ep_id).update(state=states.ASSEMBLY)
+
+    def film(ctx, ep, mode):
+        """مونتاژِ ساختگی که حافظه کم می‌آورد."""
+        raise ProviderError("out of memory", retryable=False, code="ffmpeg")
+
+    monkeypatch.setattr(pipeline, "step_assemble", film)
+    job = queue.enqueue("prod.assemble", {"episode_id": ep_id, "mode": "final"}, episode=Episode.objects.get(pk=ep_id))
+    run_jobs(worker)
+    ep = Episode.objects.get(pk=ep_id)
+    assert (ep.state, ep.failed_state) == (states.FAILED, states.ASSEMBLY)
+    assert api.post(f"/api/jobs/{job.pk}/retry").status_code == 200
+    ep.refresh_from_db()
+    assert (ep.state, ep.failed_state, ep.error) == (states.ASSEMBLY, "", "")
+    assert services.resume_failed(ep) is False                                                  # قسمتی که ناموفق نیست دست نمی‌خورد
+
+
 def test_cancelling_the_script_job_leaves_the_episode_planned(api, worker, monkeypatch):
     """آزمون: cancelling the script job leaves the episode planned."""
     ep_id = planned_episode(api, worker)

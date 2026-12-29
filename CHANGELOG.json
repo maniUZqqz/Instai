@@ -14,6 +14,7 @@
       {"fa": "نمای نزدیک واقعاً نزدیک است و در هر نما فقط چیزهایی تکان می‌خورند که در عکس هستند.", "en": "A close-up is really close, and only things that are in the picture move."},
       {"fa": "کششی که وسطِ کلیپ رها شود دوباره ساخته می‌شود و این بار بدن تا آخر در همان حالت می‌ماند.", "en": "A stretch that is let go in the middle of a clip is made again, this time with the body held to the end."},
       {"fa": "فیلم ضرب دارد: دوربین در دو صحنهٔ پشتِ سرِ هم یک حرکت را تکرار نمی‌کند و بعد از گفتار سکوتِ اضافه نمی‌ماند.", "en": "Films have rhythm: the camera never repeats a move in two neighbouring shots and no long silence is left after the speech."},
+      {"fa": "دکمهٔ «دوباره» در صفحهٔ پایش قسمت را هم از «ناموفق» بیرون می‌آورد و کار تا آخر ادامه پیدا می‌کند.", "en": "\"Retry\" on the monitor page also takes the episode out of \"failed\", and the work goes on to the end."},
       {"fa": "مدلِ این کار (FLUX.2 klein، حدودِ ۱۰ گیگابایت، مجوزِ آزاد) خودش روی سیستمِ پردازش دانلود می‌شود و جای مدلِ ۳۱ گیگابایتیِ قبلی را گرفته است.", "en": "The model for this (FLUX.2 klein, about 10 GB, free licence) is fetched by itself on the processing PC and replaces the earlier 31 GB one."}
     ]
   },

@@ -90,6 +90,10 @@ def job_retry(request, pk):
     job = get_object_or_404(Job, pk=pk)
     if job.status in (Job.QUEUED, Job.RUNNING):
         return Response(JobSerializer(job).data)
+    if job.episode_id and (job.kind.startswith("prod.") or job.kind == "remotion.render"):
+        from instai.story import services
+
+        services.resume_failed(job.episode)      # قسمت هم از «ناموفق» بیرون می‌آید، وگرنه فیلم ساخته می‌شود و قسمت ناموفق می‌ماند
     return Response(JobSerializer(queue.requeue(job, reset_attempts=True)).data)
 
 
