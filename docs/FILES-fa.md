@@ -59,27 +59,27 @@ _نقش‌های عاملِ LLM با خروجیِ JSON اعتبارسنجی‌ش
 - `instai/agents/jsonschema_lite.py` — زیرمجموعهٔ کوچکی از JSON-schema (type، enum، required، properties، additionalProperties=false، items، minItems/maxItems، minLength/maxLength، minimum/maximum): اعتبارسنجی + «تعمیرِ قطعی» بدونِ وابستگیِ بیرونی.
 - `instai/agents/llm.py` — انتخابِ مدلِ متن برای هر صفحه و هر «گروهِ وظیفه» (ایده، پژوهش، بایبل، فیلم‌نامه، ترجمه، استراتژی) با جایگزین: پروفایلِ `production.llm` صفحه می‌گوید هر گروه با کدام ارائه‌دهنده (Ollama، API سازگار با OpenAI، جعلی) و مدل کار کند.
 - `instai/agents/motions.py` — حرکتِ هر نما: بعد از استوری‌بورد یک پرسشِ کوچک از مدلِ متن می‌پرسد «از همین عکس، چه چیزی و چطور تکان می‌خورد؟» و جواب در `motion` ِ نما می‌نشیند.
-- `instai/agents/move_guides/birddog.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/bridge.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/calf.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/cat.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/child.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/circles.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/crossbody.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/doorchest.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/hamstring.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/hipflexor.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/kneepushup.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/legswing.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/lunge.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/march.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/neck.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/plank.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/quad.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/squat.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/triceps.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/twist.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/wallsit.jpg` — (بدونِ توضیح)
+- `instai/agents/move_guides/birddog.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/bridge.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/calf.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/cat.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/child.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/circles.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/crossbody.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/doorchest.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/hamstring.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/hipflexor.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/kneepushup.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/legswing.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/lunge.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/march.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/neck.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/plank.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/quad.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/squat.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/triceps.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/twist.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/wallsit.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
 - `instai/agents/moves.py` — حرکت‌های بدنیِ درست (کشش، گرم کردن، تمرینِ بی‌وسیله) با جملهٔ آمادهٔ گفتنی و تصویرِ همان حرکت.
 - `instai/agents/pictures.py` — عکسِ نماهایی که وصفِ درستی ندارند: یک پرسشِ کوچک از مدلِ متن می‌پرسد «برای این جمله دوربین چه می‌بیند؟» و جواب در `image_prompt` می‌نشیند.
 - `instai/agents/pipeline_fake.py` — خروجیِ قطعیِ وظیفه‌های خطِ استودیو برای ارائه‌دهندهٔ متنِ جعلی (آزمون، حالتِ نمایشی، رایانهٔ بدونِ GPU). با schema سازگار و به‌روشنی «نمایشی».
@@ -203,9 +203,9 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/runtime.py` — «همه‌چیز کجاست»: پوشه‌ها (پروژه، media، models، tools)، آدرس سرویس‌ها (Ollama، ComfyUI، موتورهای صدا) و ابزارهای بیرونی (ffmpeg، piper، ...). آدرس‌ها اول از تنظیماتِ رابط، بعد متغیرِ محیطی، بعد پیش‌فرض می‌آیند.
 - `instai/core/settings_store.py` — خواندن/نوشتنِ تنظیماتِ غیرِ مخفی در جدولِ `AppSetting` با کشِ کوتاه (کارگر یک پردازشِ جداست پس TTL کوتاه است). ترتیبِ مقدارِ مؤثر: رابط ⇐ `.env` ⇐ پیش‌فرض. رازها (کلیدها) هرگز اینجا نیستند.
 - `instai/core/site_login.py` — ورودِ سایت با کاربرهای خودِ جنگو (فقط روی سرور): صفحهٔ ورود، خروج، قفلِ حدس زدنِ رمز و نگهبانی که بی ورود چیزی نشان نمی‌دهد.
-- `instai/core/templates/instai/login.html` — (بدونِ توضیح)
-- `instai/core/templates/instai/password_box.html` — (بدونِ توضیح)
-- `instai/core/templates/instai/password_change.html` — (بدونِ توضیح)
+- `instai/core/templates/instai/login.html` — صفحهٔ ورودِ سایت (نامِ کاربری و رمزِ جنگو ادمین).
+- `instai/core/templates/instai/password_box.html` — خانهٔ رمز با دکمهٔ «نشان دادن»؛ در صفحهٔ ورود و تغییرِ رمز به کار می‌رود.
+- `instai/core/templates/instai/password_change.html` — صفحهٔ عوض کردنِ رمزِ خودِ کاربر.
 - `instai/core/urls.py` — سه آدرسِ پایهٔ سیستم: `/api/health` (سلامت و نسخه)، `/api/system/hardware` (وضعیتِ سخت‌افزار) و `/api/system/mode` (حالتِ سبکِ سرور). آدرس‌های بقیهٔ API در فایل‌های `api*.py` هستند.
 - `instai/core/views.py` — نمایش‌های پایه: سلامت، سخت‌افزار، پخشِ فایل‌های ساخته‌شده (با Range برای پرشِ ویدئو) و پوستهٔ صفحهٔ React. فراخوان: `instai/urls.py` و `core/urls.py`.
 
@@ -265,15 +265,15 @@ _داورِ GPU، مسیردهیِ کار به این رایانه/رایانه�
 - `instai/gpu/gpu_turn.py` — نوبتِ کارتِ گرافیک بینِ دو برنامه روی یک رایانه (عاملِ NMarketing و کارگرِ InstAI): هر لحظه فقط یکی کارِ سنگین می‌کند و نوبت‌ها یکی‌درمیان است.
 - `instai/gpu/guard.py` — «آیا این رایانه می‌تواند همهٔ فریم‌های یک کلیپ را وارسی کند؟»: پیدا کردنِ پایتون و مدل‌های نگهبانِ ویدیو؛ هیچ‌چیز دانلود نمی‌شود.
 - `instai/gpu/lipsync_engine.py` — موتورِ لب‌خوانی: دهانِ آدمِ داخلِ ویدیو را با صدای گوینده هماهنگ می‌کند (LatentSync 1.5 روی کارتِ ۱۲ گیگ).
-- `instai/gpu/lipsync_net/latentsync/__init__.py` — شبکهٔ لب‌خوانیِ LatentSync (ByteDance، مجوزِ Apache-2.0، https://github.com/bytedance/LatentSync).
-- `instai/gpu/lipsync_net/latentsync/attention.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/mask.png` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/mel_filters.npz` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/motion_module.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/resnet.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/unet.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/unet_blocks.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/utils.py` — (بدونِ توضیح)
+- `instai/gpu/lipsync_net/latentsync/__init__.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/attention.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/mask.png` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/mel_filters.npz` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/motion_module.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/resnet.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/unet.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/unet_blocks.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/utils.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
 - `instai/gpu/multiangle_core.py` — Multi-angle video from ONE camera: the pure math (agent 2.11, feature «چندزاویه»).
 - `instai/gpu/multiangle_engine.py` — The pixels of «چندزاویه»: subject tracking, virtual cameras, the auto-edit and 2.5D camera moves (agent 2.11).
 - `instai/gpu/ollama_tune.py` — Ollama کاملاً روی GPU: اندازهٔ زمینه (num_ctx)، تعدادِ لایه‌ها و تنظیمِ کشِ KV را طوری انتخاب می‌کند که مدل‌های مالک روی کارت گرافیک بمانند؛ و دکمهٔ «اعمال تنظیمات Ollama» (Flash Attention و کشِ فشرده) را پیاده می‌کند.
@@ -1047,7 +1047,7 @@ _سندها._
 _استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ سبک): اسکریپتِ نصب، واحدهای systemd، vhostِ nginx._
 
 - `deploy/server/README-fa.md` — سند: deploy/server — استقرارِ InstAI روی سرور (حالتِ سبک)
-- `deploy/server/instai-domain.sh` — (بدونِ توضیح)
+- `deploy/server/instai-domain.sh` — دامنهٔ سایت را روی سرور راه می‌اندازد: گواهیِ https، تنظیمِ nginx و برگشت به حالتِ قبل اگر خطایی پیش آمد.
 - `deploy/server/instai-ghosts.sh` — پاک‌سازیِ دستیِ «بازدیدکنندهٔ شبح» nm_insight (۰٫۲۵٫۴): بدونِ آرگومان فقط گزارش؛ --apply اول نسخهٔ sqlite3-backup در /root/backups می‌گیرد و می‌سنجد، بعد با کاربرِ instai حذف می‌کند.
 - `deploy/server/instai-insight-geoip.service` — کارِ systemd: به‌روزرسانیِ پایگاهِ شهر/کشورِ آی‌پی (DB-IP، حدود ۱۲۰ مگابایت).
 - `deploy/server/instai-insight-geoip.timer` — تایمرِ systemd: ماهی یک بار.
@@ -1057,7 +1057,7 @@ _استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ
 - `deploy/server/instai-insight-nightly.timer` — تایمرِ systemd: هر شب ساعت ۰۳:۲۰.
 - `deploy/server/instai-server.sh` — نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).
 - `deploy/server/instai-web.service` — واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.
-- `deploy/server/instai-worker.service` — (بدونِ توضیح)
+- `deploy/server/instai-worker.service` — سرویسِ systemd ِ کارگرِ سایت با سقفِ حافظه و پردازنده.
 - `deploy/server/instai.env.example` — الگوی `/etc/instai/instai.env` (متغیرهای محیطیِ سرور؛ راز در آن نیست، اسکریپتِ نصب کلیدِ تازه می‌سازد).
 - `deploy/server/nginx-instai.conf` — الگوی vhostِ nginx برای InstAI: https روی پورتِ جدا با ورودِ رمزدار؛ فقط همین یک بلوک اضافه می‌شود.
 

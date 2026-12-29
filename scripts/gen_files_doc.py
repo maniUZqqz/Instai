@@ -25,6 +25,13 @@ NL = chr(10)
 
 # files / folders that are data, generated or third-party: a fixed Persian line (exact path, or a prefix ending in /)
 EXTRA: dict[str, str] = {
+    "instai/agents/move_guides/": "راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.",
+    "instai/core/templates/instai/login.html": "صفحهٔ ورودِ سایت (نامِ کاربری و رمزِ جنگو ادمین).",
+    "instai/core/templates/instai/password_box.html": "خانهٔ رمز با دکمهٔ «نشان دادن»؛ در صفحهٔ ورود و تغییرِ رمز به کار می‌رود.",
+    "instai/core/templates/instai/password_change.html": "صفحهٔ عوض کردنِ رمزِ خودِ کاربر.",
+    "instai/gpu/lipsync_net/latentsync/": "بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.",
+    "deploy/server/instai-domain.sh": "دامنهٔ سایت را روی سرور راه می‌اندازد: گواهیِ https، تنظیمِ nginx و برگشت به حالتِ قبل اگر خطایی پیش آمد.",
+    "deploy/server/instai-worker.service": "سرویسِ systemd ِ کارگرِ سایت با سقفِ حافظه و پردازنده.",
     "README.md": "معرفیِ پروژه و راهنمای راه‌اندازی برای مالک (فارسی).",
     "CLAUDE.md": "قاعده‌های کارِ پروژه (برای توسعه‌دهنده): فارسی‌بودنِ گزارش، آزمون با ارائه‌دهندهٔ جعلی، نسخه، صف و GPU.",
     "VERSION": "نسخهٔ برنامه (یک خط). همهٔ .batها، رابط و کارگر از همین می‌خوانند.",
