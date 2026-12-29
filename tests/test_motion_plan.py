@@ -743,6 +743,14 @@ def test_the_role_writes_a_valid_plan_through_the_provider_and_retimes_it_to_the
     assert abs(timeline.total_seconds(plan, kit) - 13.0) < 0.4 and plan["scenes"]
 
 
+def test_a_step_does_not_repeat_its_title_under_itself():
+    """آزمون: «یک لیتر آب ولرم» زیرِ «یک لیتر آبِ ولرم» دوباره نوشته نمی‌شود؛ توضیحِ واقعی می‌ماند."""
+    from instai.motion_plan import specs
+
+    sc = specs.normalize_scene({"type": "steps", "duration": 5, "title": "مواد لازم", "steps": [{"title": "یک لیتر آبِ ولرم", "text": "یک لیتر آب ولرم"}, {"title": "آب‌پاش", "text": "پشتِ برگ‌ها را هم خیس کنید"}]})
+    assert not sc["steps"][0].get("text") and sc["steps"][1]["text"]
+
+
 def test_one_empty_scene_does_not_throw_a_good_plan_away():
     """آزمون: تیترِ بی‌متنِ مدل کنار می‌رود و «چرخهٔ آب» می‌ماند (در سنجشِ واقعی پیش آمد)."""
     from instai.motion_plan import role
