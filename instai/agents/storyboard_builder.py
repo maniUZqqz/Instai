@@ -66,11 +66,25 @@ def without_writing(prompt: str) -> str:
     جمله‌ای که دربارهٔ تابلو یا خط است حذف می‌شود؛ اگر جملهٔ اصلیِ نما باشد فقط متنِ داخلِ گیومه می‌رود. ورودی و خروجی: پرامپتِ انگلیسی."""
     from .cast import MARK
 
-    text = _QUOTED.sub("", prompt or "")
+    text = _HELD_WRITING.sub("", _QUOTED.sub("", prompt or ""))
     parts = [p for p in re.split(r"(?<=[.!?])\s+", text) if p.strip(" .,!?'\"")]
     main = next((i for i, p in enumerate(parts) if not MARK.match(p)), 0)
     kept = [p for i, p in enumerate(parts) if i == main or MARK.match(p) or not _WRITING.search(p)]
     return re.sub(r"\s+([.,])", r"\1", " ".join(kept)).strip()
+
+
+#: «… holding up a sign that …»: تابلو در دستِ آدمِ نمای اصلی؛ خودِ جمله می‌ماند و فقط همین تکه می‌رود
+_HELD_WRITING = re.compile(r",?\s*(?:and\s+)?(?:(?:is|are)\s+)?(?:holding(?: up)?|carrying|raising|showing|pointing (?:at|to)|next to|beside|under|with)\s+(?:an?|the|some)\s+(?:[\w-]+\s+){0,2}"
+                           r"(?:signs?|signboards?|banners?|posters?|placards?|billboards?|labels?|captions?)\b(?:\s*\([^)]*\))?(?:\s+(?:that|which|with|reading|saying)\b[^,.]*)?", re.I)
+_PUPPET = re.compile(r"\b(?:2d |cartoon |paper )?puppet(?: |-)?(?=(?:character|presenter|figure|man|woman|host)\b)|\b(cartoon |2d )?puppets?\b", re.I)
+
+
+def no_puppets(prompt: str, script: dict | None = None) -> str:
+    """«puppet» نامِ یک فن در این برنامه است، نه چیزی که باید کشیده شود: مدلِ متن آن را در وصفِ عکس می‌نوشت و مجری عروسکِ خیمه‌شب‌بازی می‌شد. داستانی که خودش دربارهٔ عروسک است دست نمی‌خورد."""
+    story = " ".join(str(b.get("text") or "") for b in (script or {}).get("blocks") or []) + str((script or {}).get("title") or "")
+    if re.search(r"عروسک|puppet", story, re.I):
+        return prompt
+    return re.sub(r"\bcartoon cartoon\b", "cartoon", _PUPPET.sub(lambda m: "cartoon " if m.group(0).endswith((" ", "-")) else "cartoon character", prompt or ""), flags=re.I)
 
 
 def rhythm(storyboard: dict, language: str = "fa") -> dict:

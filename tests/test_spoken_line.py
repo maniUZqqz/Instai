@@ -44,3 +44,53 @@ def test_a_note_in_an_old_script_does_not_make_the_storyboard_look_incomplete():
 
     script = {"blocks": [{"id": 1, "speaker": "", "text": "شب‌ها زود بخوابید. [ادعا: این موضوع هنوز محلِ بحثِ پژوهشگران است و باید بیشتر بررسی شود]"}]}
     assert coverage(script, {"scenes": [{"shots": [{"narration": "شب‌ها زود بخوابید."}]}]}) == 1.0
+
+
+# ------------------------------------------------------------------ وصفِ عکسِ نماها
+
+def test_a_backup_storyboard_gets_english_pictures_from_a_small_question(monkeypatch):
+    """آزمون: استوری‌بوردِ یدکی وصفِ فارسی دارد؛ پرسشِ کوچک وصفِ انگلیسیِ همان جمله را می‌نویسد. نمودار و وصفِ درست دست نمی‌خورند و مدلِ ضعیف چیزی را خراب نمی‌کند."""
+    from types import SimpleNamespace as NS
+
+    from instai.agents import pictures
+    from instai.agents.runner import AgentError
+    from instai.agents.storyboard_builder import shots_from_script
+
+    script = {"title": "خوابِ خوب", "blocks": [{"text": "شب‌ها یک ساعت پیش از خواب گوشی را کنار بگذارید."}, {"text": "یک لیوان آب کنارِ تخت باشد و پنجره را کمی باز کنید."}]}
+    board = shots_from_script(script, fmt="recurring_character", language="fa", allowed=["still_kenburns"], style="soft anime")
+    shots = [sh for sc in board["scenes"] for sh in sc["shots"]]
+    assert all(pictures.unreadable(s["image_prompt"]) for s in shots)
+    shots[1]["image_prompt"] = "Close-up of a glass of water on a bedside table"
+
+    def answer(task, schema, *, system, user, meta, **k):
+        """پاسخِ ساختگیِ مدل."""
+        assert task == "pictures" and "خوابِ خوب" in user and "2. یک لیوان آب" in user
+        return NS(data={"pictures": [{"shot": 1, "picture": "Waist-up shot of a man in a bedroom putting his phone face down on the bedside table under a warm lamp"}, {"shot": 2, "picture": "x"}]})
+
+    monkeypatch.setattr(pictures, "call_json", answer)
+    assert pictures.fill(board, {"script": script, "visual_style": "soft anime"}) == 1
+    assert shots[0]["image_prompt"].startswith("Waist-up shot of a man") and shots[0]["image_prompt"].endswith("soft anime")
+    assert shots[1]["image_prompt"].startswith("Close-up of a glass")
+    board2 = shots_from_script(script, fmt="recurring_character", language="fa", allowed=["still_kenburns"])
+    monkeypatch.setattr(pictures, "call_json", lambda *a, **k: (_ for _ in ()).throw(AgentError("weak")))
+    assert pictures.fill(board2, {"script": script}) == 0
+
+
+def test_a_presenter_is_not_drawn_as_a_puppet_and_holds_no_sign():
+    """آزمون: «puppet» نامِ فن است نه وصفِ مجری؛ تابلوی دستِ مجری می‌رود و خودِ نما می‌ماند."""
+    from instai.agents.storyboard_builder import no_puppets, without_writing
+
+    assert no_puppets("The puppet character gestures towards the window.") == "The cartoon character gestures towards the window."
+    assert no_puppets("a cartoon puppet with large eyes") == "a cartoon character with large eyes"
+    assert "puppet" in no_puppets("a puppet on a stage", {"blocks": [{"text": "نمایشِ عروسکی شروع شد"}]})
+    got = without_writing("The character winks at the camera, holding up a sign (To be continued!). They are back at the desk in the library.")
+    assert got == "The character winks at the camera. They are back at the desk in the library."
+    assert without_writing("A man waters a plant with a small can in a garden.") == "A man waters a plant with a small can in a garden."
+
+
+def test_a_character_called_character_does_not_double_the_article():
+    """آزمون: «The the character points» درست می‌شود."""
+    from instai.agents.cast import write_in
+
+    got = write_in("The character points to the bed.", [("a cartoon man with short hair, a blue shirt and black shoes", ["character"], "the character")])
+    assert "the the" not in got.lower() and got.endswith("points to the bed.")

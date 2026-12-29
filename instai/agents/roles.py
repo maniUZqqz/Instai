@@ -10,10 +10,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from . import cast, motions, schemas
+from . import cast, motions, pictures, schemas
 from .runner import AgentResult, call_json
 from .spoken import clean_line
-from .storyboard_builder import CHEAPEST_FIRST, rhythm, shots_from_script, without_writing, words
+from .storyboard_builder import CHEAPEST_FIRST, no_puppets, rhythm, shots_from_script, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -356,10 +356,11 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         info["errors"] = e.errors
     if (meta.get("language") or "fa").startswith("fa"):
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
+    info["pictures_written"] = pictures.fill(res.data, meta, provider)             # وصفِ فارسیِ عکس (استوری‌بوردِ یدکی) را مدلِ عکس نمی‌فهمد
     for sc in res.data.get("scenes", []):
         for sh in sc.get("shots", []):
             if sh.get("technique") != "motion_graphics":
-                sh["image_prompt"] = without_writing(sh.get("image_prompt") or "")      # تابلو و خط در عکس همیشه درهم درمی‌آید
+                sh["image_prompt"] = no_puppets(without_writing(sh.get("image_prompt") or ""), script)      # تابلو و خط در عکس همیشه درهم درمی‌آید
     info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها
     info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")
     info["motions"] = motions.fill(res.data, meta, provider)      # آنچه در هر نمای ویدیویی تکان می‌خورد

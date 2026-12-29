@@ -67,6 +67,7 @@ def write_in(prompt: str, looks: list[tuple[str, list[str], str]]) -> str:
             text = re.sub(rf",\s*(?:named |called )?{quoted}\s*,", ",", text, flags=re.I)                   # «A cartoon man, 'agha mortaza', with …» ⇐ خودِ مرد گفته شده
             text = re.sub(rf"\b(an?|the)((?: (?!and\b|with\b|of\b|in\b)[a-z-]+){{1,3}}) {quoted}", lambda m, noun=short.removeprefix("the "): f"{m[1]}{m[2]} {noun}", text, flags=re.I)      # «A cheerful Agha Mortaza» ⇐ «A cheerful man»
             text = re.sub(quoted, short, text, flags=re.I)
+            text = re.sub(r"\b(?:an?|the) (the)\b", r"\1", text, flags=re.I)                              # «The character» که نامِ شخصیت هم «character» بود ⇐ «the the character»
     text = re.sub(r"(^|[.!?]\s+)([a-z])", lambda m: m.group(1) + m.group(2).upper(), re.sub(r"\s+", " ", text)).strip()
     return " ".join(f"{MARKS[i]}{look}." for i, (look, _c, _s) in enumerate(looks)) + " " + text
 
