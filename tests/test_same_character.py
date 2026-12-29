@@ -226,6 +226,7 @@ def test_the_reference_shows_the_head_and_chest_but_never_the_legs(tmp_path, mon
     assert len(seen) == 1                                                                       # هر عکس فقط یک بار سنجیده می‌شود
     wid, inputs, files, _ = same_person.by_reference(shot(1, f"Main character: {LOOK}. He runs."), refs, {"prompt": f"Main character: {LOOK}. He runs.", "width": 480, "height": 832}, face)
     assert files == {"ref.png": refs[0][1], "ref2.png": face} and "image 2 shows the head" in inputs["prompt"] and "body position of this scene" in inputs["prompt"]
+    assert "two arms and two hands" in inputs["prompt"]
     assert same_person.near(None, [(CAT, two)], [two]) == ([(CAT, two)], None)                  # مرد و گربه در یک عکس: گربه نباید بریده شود
     monkeypatch.setattr(pose_check, "people", lambda ctx, pics: [[]])
     assert same_person.near(None, [(CAT, two)]) == ([(CAT, two)], None)

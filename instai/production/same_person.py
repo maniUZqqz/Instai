@@ -142,6 +142,10 @@ def near(ctx, refs: list[tuple[str, Path]], crowded=()) -> tuple[list[tuple[str,
     return out, faces[0] if len(refs) == 1 and faces else None
 
 
+#: شخصیتِ آدم (نه گربه یا پرنده): شمارِ دست گفته می‌شود، چون مدل گاهی دست‌های آویزانِ عکسِ مرجع را هم کنارِ دست‌های مشغول می‌کشید
+_HUMAN = re.compile(r"\b(?:\w*wom[ae]n|\w*m[ae]n|girl|boy|person|child|kid|father|mother|grand\w+)\b", re.I)
+
+
 def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Path | None = None) -> tuple[str, dict, dict, str] | None:
     """ورودی‌های ساختِ نما از روی عکسِ آمادهٔ شخصیت‌هایش (همان شکلِ ``hero.keyframe_inputs``)؛ None اگر عکسی نیست یا مدلش روی هیچ رایانه‌ای نیست."""
     from instai.gpu import compute
@@ -156,12 +160,12 @@ def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Pa
         text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
     refs = [(framing.look(look, text), p) for look, p in refs]                  # شلوار و کفش در نمای نزدیک گفته نمی‌شود، وگرنه مدل تمام‌قد می‌کشد
     if len(refs) == 1:
-        who = f"The same character as in image 1{'; image 2 shows the head from nearby' if face else ''}: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}."
+        who = f"The same character as in image 1{'; image 2 shows the head from nearby' if face else ''}: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}{', one person with two arms and two hands' if _HUMAN.search(refs[0][0]) else ''}."
         paths += [face] if face else []
     else:
         who = " ".join(f"Image {n} shows {' and '.join(look for look, q in refs if q == p)}." for n, p in enumerate(paths, 1)) + " The same characters: the same faces, the same hair, the same clothes in the same colours."
     size_of_shot = framing.sentence(text)
-    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who} Now in a new scene, in the body position of this scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who} Now in a new scene in another place, in the body position of this scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
     files = {}
     for n, p in enumerate(paths, 1):
         name = "ref.png" if n == 1 else f"ref{n}.png"
