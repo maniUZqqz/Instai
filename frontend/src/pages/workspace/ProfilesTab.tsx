@@ -137,7 +137,6 @@ function IdentityForm({ draft, set, pageName, setPageName }: FormProps & { pageN
         <TextField label={t('pf.display_name')} value={draft.display_name ?? ''} onChange={(v) => set({ display_name: v })} />
       </div>
       <TextField label={t('wiz.handle')} ltr value={draft.handle ?? ''} onChange={(v) => set({ handle: v })} />
-      <AreaField label={t('pf.bio')} value={draft.bio ?? ''} onChange={(v) => set({ bio: v })} compact />
       <div className="grid-2">
         <TextField label={t('wiz.niche')} value={draft.niche ?? ''} onChange={(v) => set({ niche: v })} />
         <TextField label={t('pf.theme')} value={draft.theme ?? ''} onChange={(v) => set({ theme: v })} />
@@ -222,7 +221,7 @@ function VisualForm({ draft, set, formats, pageId }: FormProps & { formats: Form
       <StylePicker value={{ style_key: draft.style_key ?? '', realism: draft.realism ?? '', theme_key: draft.theme_key ?? '' }} onChange={pick} name="page-look" scroll />
       <AreaField label={t('wiz.style_notes')} value={draft.style_notes ?? ''} onChange={(v) => set({ style_notes: v })} compact />
       <div className="grid-2">
-        <SelectField label={t('pf.aspect')} value={draft.aspect_ratio ?? '9:16'} onChange={(v) => set({ aspect_ratio: v })} options={['9:16', '1:1', '16:9', '4:5'].map((x) => ({ value: x, label: x }))} />
+        <SelectField label={t('pf.aspect')} value={draft.aspect_ratio ?? '9:16'} onChange={(v) => set({ aspect_ratio: v })} options={['9:16', '1:1', '16:9'].map((x) => ({ value: x, label: t('aspect.' + x.replace(':', '_')) }))} />
       </div>
       <ColorList label={t('pf.palette')} value={draft.palette ?? []} onChange={(v) => set({ palette: v })} />
       <AreaField label={t('pf.negative')} value={draft.negative_prompt ?? ''} onChange={(v) => set({ negative_prompt: v })} compact hint={t('pf.negative_hint')} />
@@ -367,7 +366,6 @@ function PublishingForm({ draft, set }: FormProps) {
           ))}
         </div>
       </fieldset>
-      <AreaField label={t('pf.caption_style')} value={draft.caption_style ?? ''} onChange={(v) => set({ caption_style: v })} compact hint={t('pf.caption_style_hint')} />
       <TagsField label={t('strat.hashtags')} value={draft.hashtags ?? []} onChange={(v) => set({ hashtags: v })} ltr />
       <SwitchField label={t('pf.auto_publish')} hint={t('pf.auto_publish_hint')} checked={false} onChange={() => undefined} disabled />
     </>

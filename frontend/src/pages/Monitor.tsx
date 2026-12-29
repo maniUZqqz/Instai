@@ -7,6 +7,7 @@ import { GpuPanel } from '../components/GpuPanel'
 import { Async, Badge, Button, Card, CardSkeletons, Empty, Link, Notice, PageHead, Segmented } from '../components/ui'
 import { useAction, useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
+import { siteMode } from '../api/client'
 
 /** صفحهٔ اصلی. */
 export default function Monitor() {
@@ -35,7 +36,7 @@ export default function Monitor() {
               <div className="grid-2">
                 <Card title={t('mon.workers')}>
                   {m.workers.length === 0 || !m.worker_alive ? (
-                    <Notice tone="err">{t('mon.worker_down')}</Notice>
+                    <Notice tone="err">{t(siteMode.connected ? 'mon.worker_down_site' : 'mon.worker_down')}</Notice>
                   ) : null}
                   {m.workers.length === 0 && <p className="muted" style={{ marginBlockStart: '0.5rem' }}>{t('mon.no_workers')}</p>}
                   <ul className="stack-sm" style={{ listStyle: 'none', margin: m.workers.length && !m.worker_alive ? '0.75rem 0 0' : 0, padding: 0 }}>

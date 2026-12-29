@@ -138,7 +138,7 @@ def target_dict(t: PublishTarget) -> dict:
     net = delivery.NETWORKS.get(key or "", {})
     return {"id": t.pk, "page": t.page_id, "platform": t.platform, "network": key, "network_fa": net.get("fa", t.platform), "network_en": net.get("en", t.platform),
             "handle": t.handle, "mode": t.mode, "enabled": t.enabled, "config": {k: v for k, v in (t.config or {}).items() if k in TARGET_CONFIG_KEYS},
-            "adapter": ad.name, "adapter_label": ad.label, "requirements": ad.requirements(t), "ready": ad.ready(t)}
+            "adapter": ad.name, "adapter_label": ad.label, "adapter_label_fa": ad.label_fa, "requirements": ad.requirements(t), "ready": ad.ready(t)}
 
 
 @api_view(["GET", "PATCH"])
@@ -179,7 +179,7 @@ def publication_publish(request, pk):
         raise DomainError("validation_error", "این کار پست را در حساب واقعی منتشر می‌کند؛ تأیید لازم است (confirm: true).", http_status=400, details={"confirm": ["required"]})
     ad = adapters.adapter_for(p.target)
     if ad.name != "manual" and not ad.ready(p.target):
-        raise DomainError("not_ready", "پیش‌نیازهای انتشار با API کامل نیست: " + "؛ ".join(r["text"] for r in ad.requirements(p.target) if not r["ok"]), http_status=409)
+        raise DomainError("not_ready", "پیش‌نیازهای انتشار با API کامل نیست: " + "؛ ".join(r["text_fa"] for r in ad.requirements(p.target) if not r["ok"]), http_status=409)
     return job_response(queue.enqueue("publish.send", {"publication_id": p.pk}, episode=p.episode, page=p.episode.series.page_id, title=f"انتشار قسمت {fa_digits(p.episode.number)}", max_attempts=1))
 
 

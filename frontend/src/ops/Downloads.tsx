@@ -5,7 +5,8 @@ import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import { Modal, useConfirm } from '../components/feedback'
 import { Async, Badge, Button, Card, CardSkeletons, Empty, Link, Notice, PageHead, Progress, SelectField, TextField, NumberField, Segmented } from '../components/ui'
-import { useAction, useQuery, useTitle } from '../hooks'
+import { useAction, useConnected, useQuery, useTitle } from '../hooks'
+import { ProcessingPc } from '../components/ProcessingPc'
 import { useI18n } from '../i18n'
 import { StateBadge } from './Queue'
 import { CuratedLibrary } from './Curated'
@@ -141,6 +142,23 @@ function RescheduleModal({ row, onClose, onDone }: { row: QueueRow; onClose: () 
 
 /** صفحهٔ دانلودها. */
 export default function DownloadsPage() {
+  const connected = useConnected()
+  return connected ? <ConnectedView /> : <LocalView />
+}
+
+/** همین صفحه روی سایتِ وصل‌شده: وضعیتِ سیستمِ پردازش. */
+function ConnectedView() {
+  const { t } = useI18n()
+  return (
+    <div className="stack">
+      <PageHead title={t('ops.dl.title')} />
+      <ProcessingPc />
+    </div>
+  )
+}
+
+/** صفحهٔ کاملِ رایانه‌ای که خودش کارت و مدل دارد. */
+function LocalView() {
   const { t, lang, f } = useI18n()
   useTitle(t('ops.dl.title'))
   const confirm = useConfirm()

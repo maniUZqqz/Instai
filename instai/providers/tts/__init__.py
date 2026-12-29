@@ -59,6 +59,14 @@ DEFAULT_VOICES = {
 }
 
 
+ENGINE_NAMES = {"moss": "MOSS", "piper": "Piper", "pocket": "Pocket-TTS", "edge": "Edge", "fake": "صدای آزمایشی"}
+
+
+def engine_name(engine_id: str) -> str:
+    """نامِ خواندنیِ موتورِ صدا برای پیام‌ها (شناسهٔ خام به مشتری نشان داده نمی‌شود)."""
+    return ENGINE_NAMES.get(engine_id, "موتورِ دیگر")
+
+
 def licence_of(engine_id: str) -> dict:
     """`{engine, commercial, badge, warning, warning_text: ...}` مجوزِ یک موتورِ گفتار.
 

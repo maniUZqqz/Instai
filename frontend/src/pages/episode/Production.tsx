@@ -143,10 +143,10 @@ export function Production({ ep, page, onChanged, onProduced }: { ep: Episode; p
           ) : (
             <>
               <div className="row">
-                <Button variant="primary" icon="play" busy={act.busy} disabled={!canProduce} onClick={() => produce('preview')}>
+                <Button variant={ep.final_first ? undefined : 'primary'} icon="play" busy={act.busy} disabled={!canProduce} onClick={() => produce('preview')}>
                   {t('prod.make_preview')}
                 </Button>
-                <Button icon="film" busy={act.busy} disabled={!canProduce} onClick={() => produce('final')}>
+                <Button variant={ep.final_first ? 'primary' : undefined} icon="film" busy={act.busy} disabled={!canProduce} onClick={() => produce('final')}>
                   {t('prod.make_final')}
                 </Button>
               </div>

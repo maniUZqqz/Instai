@@ -8,11 +8,12 @@ import copy
 from typing import Any
 
 from instai.voicetone import catalog as tone_catalog
+from instai.production import shape
 
 KINDS = ["identity", "strategy", "visual", "audio", "production", "publishing"]
 
 DEFAULTS: dict[str, dict[str, Any]] = {
-    "identity": {"display_name": "", "handle": "", "bio": "", "niche": "", "theme": "", "audience": "", "tone": "",
+    "identity": {"display_name": "", "handle": "", "niche": "", "theme": "", "audience": "", "tone": "",
                  "languages": ["fa"], "content_rules": []},
     "strategy": {"positioning": "", "audience_insight": "", "tone_guidelines": "", "pillars": [], "hashtags": [], "risks": [],
                  "posting_goal": ""},
@@ -42,14 +43,14 @@ DEFAULTS: dict[str, dict[str, Any]] = {
                    "ladder_gate": False,
                    # text model choice per task group: {"default": {provider, model}, "fallback": {...}, "groups": {group: {provider, model}}}
                    "llm": {"default": {"provider": "", "model": ""}, "fallback": {"provider": "", "model": ""}, "groups": {}}},
-    "publishing": {"platform": "instagram", "per_week": 3, "days": ["sat", "mon", "wed"], "time": "20:00", "caption_style": "",
+    "publishing": {"platform": "instagram", "per_week": 3, "days": ["sat", "mon", "wed"], "time": "20:00",
                    "hashtags": [], "auto_publish": False},
 }
 
 LLM_PROVIDERS = ["", "fake", "ollama", "openai"]
 LLM_GROUPS = ["strategy", "brainstorm", "research", "bible", "script", "translate"]
 ENUMS = {
-    ("visual", "aspect_ratio"): ["9:16", "1:1", "16:9", "4:5"],
+    ("visual", "aspect_ratio"): list(shape.ASPECTS),
     ("visual", "realism"): ["realistic", "semi_realistic", "anime_like", "anime", "cartoon", "cartoon_3d", "graphic", "stylized_art"],
     ("production", "preset"): ["preview", "balanced", "quality", "overnight"],
     ("audio", "narration_engine"): ["auto", "moss", "piper", "pocket", "edge", "fake"],

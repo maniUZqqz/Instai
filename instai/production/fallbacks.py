@@ -194,8 +194,15 @@ def qc_check(fallbacks: list[dict]) -> dict:
         names = sorted({f.get("character") or "" for f in by_code["no_rig"]} - {""})
         parts.append(f"{fd(len(by_code['no_rig']))} شاتِ عروسکی بدون عروسک" + (f" (شخصیتِ «{'»، «'.join(names)}»)" if names else "")
                      + "؛ عروسک را از «آزمایشگاه تولید ← شخصیت‌های پاپت» بسازید")
-    if "video_later" in by_code:
-        parts.append(f"{fd(len(by_code['video_later']))} شات در نسخهٔ نهایی ویدیو می‌شود و شخصیت حرکت می‌کند")
+    later = len(by_code.pop("video_later", []))           # این‌ها خراب نیستند: در نسخهٔ نهایی ویدیو می‌شوند
+    fallbacks_now = [f for f in fallbacks if f["code"] != "video_later"]
+    later_fa = f"{fd(later)} شات در نسخهٔ نهایی ویدیو می‌شود و شخصیت حرکت می‌کند"
+    later_en = f"{later} shot(s) become real video in the final version"
+    if not fallbacks_now:
+        return {"name": "fallbacks", "level": "ok", "value": fallbacks, "message": later_fa, "message_en": later_en}
+    n = len(fallbacks_now)
+    if "no_presenter" in by_code:
+        parts.append(f"{fd(len(by_code['no_presenter']))} شاتِ مجری ساخته نشد (ابزارِ مجری آماده نبود یا ساختش نشد)")
     if "no_layers" in by_code:
         parts.append(f"{fd(len(by_code['no_layers']))} شاتِ پارالاکس بدون لایه")
     if "not_implemented" in by_code:
@@ -204,20 +211,22 @@ def qc_check(fallbacks: list[dict]) -> dict:
         parts.append(f"{fd(len(by_code['no_clip']))} شاتِ ویدئویی بدون کلیپ")
     if "no_motion_clip" in by_code:
         parts.append(f"{fd(len(by_code['no_motion_clip']))} شاتِ گرافیک متحرک بدون کلیپ")
-    where = "، ".join(f"{fd(f['scene'])}٫{fd(f['index'])}" for f in sorted(fallbacks, key=lambda f: (f["scene"], f["index"])))
+    where = "، ".join(f"{fd(f['scene'])}٫{fd(f['index'])}" for f in sorted(fallbacks_now, key=lambda f: (f["scene"], f["index"])))
     en = []
     if "no_rig" in by_code:
         names = sorted({f.get("character") or "" for f in by_code["no_rig"]} - {""})
         en.append(f"{len(by_code['no_rig'])} puppet shot(s) without a rig" + (f" (character {', '.join(names)})" if names else "") + "; make the rig in Production lab > Puppet characters")
-    if "video_later" in by_code:
-        en.append(f"{len(by_code['video_later'])} shot(s) become real video in the final version")
+    if "no_presenter" in by_code:
+        en.append(f"{len(by_code['no_presenter'])} presenter shot(s) could not be made (the presenter tool was not ready or failed)")
+    if "no_motion_clip" in by_code:
+        en.append(f"{len(by_code['no_motion_clip'])} motion-graphics shot(s) without a clip")
     if "no_layers" in by_code:
         en.append(f"{len(by_code['no_layers'])} parallax shot(s) without layers")
     if "not_implemented" in by_code:
         en.append(f"{len(by_code['not_implemented'])} shot(s) with a technique that is not built yet")
     if "no_clip" in by_code:
         en.append(f"{len(by_code['no_clip'])} video shot(s) without a clip")
-    where_en = ", ".join(f"{f['scene']}.{f['index']}" for f in sorted(fallbacks, key=lambda f: (f["scene"], f["index"])))
+    where_en = ", ".join(f"{f['scene']}.{f['index']}" for f in sorted(fallbacks_now, key=lambda f: (f["scene"], f["index"])))
     return {"name": "fallbacks", "level": "warn", "value": fallbacks,
-            "message": f"{fd(n)} شات همان‌طور که در استوری‌بورد بود ساخته نشد و تصویرِ ثابت با حرکتِ دوربین شد (شاتِ {where}): " + "؛ ".join(parts),
-            "message_en": f"{n} shot(s) were not made as in the storyboard and became a still picture with camera motion (shot {where_en}): " + "; ".join(en)}
+            "message": f"{fd(n)} شات همان‌طور که در استوری‌بورد بود ساخته نشد و تصویرِ ثابت با حرکتِ دوربین شد (شاتِ {where}): " + "؛ ".join(parts) + (f"؛ {later_fa}" if later else ""),
+            "message_en": f"{n} shot(s) were not made as in the storyboard and became a still picture with camera motion (shot {where_en}): " + "; ".join(en) + (f"; {later_en}" if later else "")}

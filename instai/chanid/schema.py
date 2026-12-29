@@ -9,6 +9,7 @@ import re
 from typing import Any
 
 from instai.voicetone import catalog as tone_catalog
+from instai.production import shape
 
 # (key, fa, en) option lists shown on the screen
 GOAL_TYPES = [("grow", "رشدِ مخاطب", "Grow the audience"), ("educate", "آموزش", "Educate"), ("entertain", "سرگرمی", "Entertain"),
@@ -197,7 +198,7 @@ def normalize(data: Any) -> dict:
         "audience": {"who": _s(au.get("who"), 300), "age": _s(au.get("age"), 60), "level": _s(au.get("level"), 80), "needs": _s(au.get("needs"), 300)},
         "pillars": normalize_pillars(d.get("pillars")),
         "visual": {"style_key": _s(vi.get("style_key"), 80), "realism": _s(vi.get("realism"), 40), "palette": [c for c in _list(vi.get("palette"), MAX_ITEMS["palette"], 9) if re.fullmatch(r"#[0-9a-fA-F]{3,8}", c)],
-                   "aspect_ratio": _enum(vi.get("aspect_ratio"), [("9:16",), ("1:1",), ("16:9",), ("4:5",)], "9:16"), "motifs": _list(vi.get("motifs"), MAX_ITEMS["motifs"]),
+                   "aspect_ratio": _enum(vi.get("aspect_ratio"), [(a,) for a in shape.ASPECTS], shape.DEFAULT), "motifs": _list(vi.get("motifs"), MAX_ITEMS["motifs"]),
                    "avoid": _list(vi.get("avoid"), MAX_ITEMS["avoid"])},
         "animation": {"techniques": _list(an.get("techniques"), MAX_ITEMS["techniques"], 30), "pace": _enum(an.get("pace"), PACES, "medium"),
                       "hook_sec": int(_num(an.get("hook_sec"), 1, 10, 3)), "notes": _s(an.get("notes"), 300)},

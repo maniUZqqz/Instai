@@ -7,6 +7,7 @@ import { Async, Badge, Card, CardSkeletons, Empty, Link, LinkButton, Notice, Pag
 import { useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
 import { PcSelfTestStrip } from './PcSelfTest'
+import { siteMode } from '../api/client'
 
 /** صفحهٔ اول: خلاصهٔ صفحه‌ها، قسمت‌های در جریان، کارهای صف، انتشارها و رایانه‌ها (از `/api/dashboard`). */
 export default function Dashboard() {
@@ -38,7 +39,7 @@ export default function Dashboard() {
                     <span>{t('dash.worker_ok')}</span>
                   </div>
                 ) : (
-                  <Notice tone="err">{t('dash.worker_down')}</Notice>
+                  <Notice tone="err">{t(siteMode.connected ? 'mon.worker_down_site' : 'dash.worker_down')}</Notice>
                 )}
               </Card>
               <Card title={t('dash.gpu')}>
@@ -65,7 +66,7 @@ export default function Dashboard() {
                       <Link to={n.episode ? `/episodes/${n.episode}` : '/monitor'} className="strong">
                         {n.title}
                       </Link>
-                      {n.error && <span className="small muted">{n.error}</span>}
+                      {n.error && <span className="small muted">{n.error.split('\n')[0]}</span>}
                     </li>
                   ))}
                 </ul>

@@ -416,3 +416,13 @@ Source: a browser sweep of every Persian page (desktop and phone) on the tree th
 - **A character gets a ready voice of its own sex** (`production/voices.suit`, `kind_of`; clips and licences in `providers/tts/voices/voices.json`, the same six as NMarketing): every character spoke with the one Persian voice of the engine, a woman's. The choice is written as `Character.voice["auto"]`, never over a voice the owner picked, takes the least used one so two people in a talk do not sound the same, and leaves the narrator's own voice out. A child or a small animal gets a woman's voice, as in dubbing; an unclear look gets none. Another engine never receives the name of one of these voices (`tts.voice_of_engine`).
 - **Every spoken line gets one loudness before its tone** (`voicetone/loud.py`, called by `speak.py`; NMarketing: `services/audio/loudness.py`): the ready voices were between -21 and -39 dB, so in a dialogue one person shouted and the other whispered; the final mix only levels the whole film. A plain gain, nothing is compressed.
 - **ffmpeg options follow the installed version** (`render/ffmpeg.version`, `fps_mode_args`, `filter_complex_args`; NMarketing: `services/video/ffmpeg.fps_mode_args`): ffmpeg 9 removed `-vsync`, 4.x does not know `-fps_mode`, and a daily build has no version number at all.
+
+## Last audit before real use (0.41, branch feat/final)
+
+- **Frame shape** has one owner, `production/shape.py`; every maker asks it (keyframe, clips, sheets, render size, captions, delivery). 9:16 is unchanged; 4:5 is not offered because Remotion cannot draw it. Prompt writers under `agents/` should use `shape.frame_words`.
+- **Production mode** (`pages/presets.py`) writes real settings (techniques, preview first, night window) and never overrides a key the user changed.
+- **Fields nothing read** (identity bio, caption style, default technique in the API) were removed instead of kept as decoration.
+- **Connected website**: screens of the processing PC show what the worker reports (`core/processing_pc.py`); buttons that the site can only refuse are replaced by one sentence.
+- **Errors** reach a person through `core/error_text.py` (Persian first line, raw text kept below); waiting reasons through `jobs/progress_text.py`. Stored rows are not changed.
+- Endpoints without a screen were left in place (harmless, some are used by tests).
+

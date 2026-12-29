@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { useConfirm } from '../components/feedback'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import { Async, AreaField, Badge, Button, Card, CardSkeletons, CheckField, Empty, Notice, NumberField, PageHead, SelectField, TextField } from '../components/ui'
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
 import type { CharacterVoices, EngineInfo, EnginesPayload, VoicePreviewResult, VoiceRef, WarningText } from './api'
@@ -202,7 +202,7 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
           <Button icon="play" busy={preview.busy} disabled={!text.trim()} onClick={listen}>{s('vc.listen')}</Button>
         </div>
         {preview.job && preview.busy && <JobView job={preview.job} offline={preview.offline} compact />}
-        {preview.failed && preview.job && <Notice tone="err">{preview.job.error || s('vc.preview_failed')}</Notice>}
+        {preview.failed && preview.job && <Notice tone="err"><ErrorText text={preview.job.error || s('vc.preview_failed')} /></Notice>}
         {res && (
           <div className="stack-sm" data-testid={`preview-${lang}`}>
             <audio controls src={res.url} aria-label={s('vc.preview_audio')} style={{ width: '100%' }} />

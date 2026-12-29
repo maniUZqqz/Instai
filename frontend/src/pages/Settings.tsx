@@ -8,6 +8,7 @@ import { Async, Badge, Button, Card, CardSkeletons, ChoiceGrid, Link, LinkButton
 import { useFormats } from '../formats'
 import { useAction, useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
+import { siteMode } from '../api/client'
 
 type Values = Record<string, string>
 
@@ -241,7 +242,7 @@ function WorkersCard() {
       <Async q={q} skeleton={<CardSkeletons n={1} />}>
         {(m) =>
           m.workers.length === 0 ? (
-            <Notice tone="err">{t('mon.worker_down')}</Notice>
+            <Notice tone="err">{t(siteMode.connected ? 'mon.worker_down_site' : 'mon.worker_down')}</Notice>
           ) : (
             <ul className="stack-sm" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
               {m.workers.map((w) => (

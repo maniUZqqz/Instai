@@ -1,5 +1,5 @@
 /** صفحهٔ اولِ «آزمایشگاه تولید»: کاشی‌های پیوند به بخش‌ها (فهرست از `registry.ts`). */
-import { Badge, Card, Link, PageHead } from '../components/ui'
+import { Badge, Link, PageHead } from '../components/ui'
 import { Icon } from '../components/Icon'
 import { useTitle } from '../hooks'
 import { LAB_SCREENS } from './registry'
@@ -38,9 +38,6 @@ export default function Hub() {
           )
         })}
       </ul>
-      <Card soft>
-        <p className="small muted">{s('lab.note')}</p>
-      </Card>
     </div>
   )
 }

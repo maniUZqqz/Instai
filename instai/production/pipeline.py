@@ -40,11 +40,12 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, depth_shots, hero, pose_check, same_person, second_language, studio_plans
+from . import deliveryqc, depth_shots, hero, pose_check, same_person, second_language, shape, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
-KF_SIZE = {PREVIEW: (448, 800), FINAL: (832, 1472)}
+#: اندازهٔ عکسِ نما در قابِ عمودیِ پیش‌فرض؛ برای هر صفحه از `kf_size` بگیرید
+KF_SIZE = {m: shape.keyframe_size(shape.DEFAULT, m) for m in (PREVIEW, FINAL)}
 STEP_KINDS = ("prod.keyframes", "prod.tts", "prod.clips", "prod.assemble")
 
 
@@ -60,11 +61,16 @@ def page_of(ep: Episode):
     return ep.series.page
 
 
+def kf_size(ep: Episode, mode: str) -> tuple[int, int]:
+    """اندازهٔ عکسِ هر نما، به شکلِ قابی که صفحه برگزیده."""
+    return shape.keyframe_size(shape.of_page(page_of(ep)), mode)
+
+
 def render_options(ep: Episode, mode: str) -> asm.RenderOptions:
     """گزینه‌های مونتاژ (اندازه، زیرنویس، بلندی، میکس) را از پروفایل‌های صفحه برای حالتِ `mode` (پیش‌نویس/نهایی) می‌سازد."""
     page = page_of(ep)
     prod, vis, aud = page.profile("production"), page.profile("visual"), page.profile("audio")
-    opts = asm.RenderOptions.for_mode(mode, final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"],
+    opts = asm.RenderOptions.for_mode(mode, final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"], aspect=shape.of_page(page),
                                       subtitle_style=vis["subtitle"], target_lufs=target_lufs(ep))
     ep_captions.apply_to_options(opts, ep)
     return opts
@@ -150,7 +156,7 @@ def is_plate(shot: Shot, ep: Episode) -> bool:
 
 def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
     """هشِ ورودی‌های ساختِ کیفریمِ یک نما (پرامپت، seed، اندازه، سبک، موتور...)."""
-    w, h = KF_SIZE[mode]
+    w, h = kf_size(ep, mode)
     return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, style_prompt(ep), style_negative(ep), image_engine(),
               settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if is_plate(shot, ep) else "",
               _reference_key(shot, ep), *([depth_shots.picture(shot)] if shot.technique in depth_shots.TALK_TECHNIQUES else []))
@@ -441,7 +447,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
     engine = image_engine()
     if not shots:
         return {"generated": 0}
-    w, h = KF_SIZE[mode]
+    w, h = kf_size(ep, mode)
     wid = str(settings_store.effective("image_workflow"))
     notes: list[str] = []
     from instai.identity import service as identity, stickshots
@@ -455,7 +461,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         for i, shot in enumerate(stick):
             ctx.check()
             ctx.progress(i / len(shots), f"stick keyframe {i + 1}/{len(stick)}")
-            stickshots.make_keyframe(ctx, shot, ep, keyframe_hash(shot, ep, mode), KF_SIZE[mode])
+            stickshots.make_keyframe(ctx, shot, ep, keyframe_hash(shot, ep, mode), kf_size(ep, mode))
         shots = [s for s in shots if s not in stick]
         if not shots:
             return {"generated": len(stick), "stick": len(stick)}
@@ -936,12 +942,14 @@ def run_qc(ep: Episode, video: Asset) -> dict:
     unknown = sorted({s.speaker for s in services.all_shots(ep) if s.speaker not in chars})
     checks.append({"name": "continuity", "level": "warn" if unknown else "ok", "value": unknown,
                    "message": "گوینده‌هایی که در لیست شخصیت‌ها نیستند: " + "، ".join(unknown) if unknown else "هماهنگی با شخصیت‌ها و حافظه‌ی داستان"})
+    from instai.providers.tts import engine_name
+
     used = _voice_engines_used(ep)
     flagged = [e for e in used if e["commercial"] == "no"]
     checks.append({"name": "voice_licence", "level": "warn" if flagged else "ok", "value": {"engines": [e["engine"] for e in used], "warnings": flagged},
-                   "message": ("صدای غیرتجاری یا غیررسمی در این قسمت به کار رفته است: " + "، ".join(e["engine"] for e in flagged)
+                   "message": ("صدای غیرتجاری یا غیررسمی در این قسمت به کار رفته است: " + "، ".join(engine_name(e["engine"]) for e in flagged)
                                + " — برای انتشار تجاری از MOSS یا Piper (با مجوز بررسی‌شدهٔ صدا) استفاده کنید.") if flagged else
-                   "موتورهای صدا: " + ("، ".join(e["engine"] for e in used) or "—")})
+                   "موتورهای صدا: " + ("، ".join(engine_name(e["engine"]) for e in used) or "—")})
     from . import fallbacks as fb_mod
 
     recorded = (video.provenance or {}).get("fallbacks")             # what the assembly really did (older videos: ask the shots now)

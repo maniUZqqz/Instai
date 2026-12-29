@@ -21,6 +21,7 @@ from instai.providers.comfy.workflows import get_workflow
 from instai.render import colormatch, ffmpeg
 
 from . import autofix, consistency
+from instai.production import shape
 
 HERO_TECHNIQUES = ("wan_i2v", "wan_flf")
 FPS = 16
@@ -222,6 +223,7 @@ def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, durati
     wid, note = i2v_workflow(page)
     notes = [note] if note else []
     plan = segment_frames(duration)
+    vw, vh = shape.video_size(shape.of_page(page))       # همان شکلِ قابِ صفحه که عکسِ شروع دارد
     parts: list[Path] = []
     devices: list[str] = []
     total = 0.0
@@ -232,7 +234,7 @@ def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, durati
         workflow = FLF_WORKFLOW if use_flf else wid
         spec = get_workflow(workflow)
         neg = ", ".join(x for x in (negative or NEG, negative_extra) if x)        # the look's motion negatives (e.g. "too smooth interpolation") come on top
-        inputs = {"prompt": prompt, "negative_prompt": neg, "image": "@input:start.png", "width": 480, "height": 832, "length": frames, "seed": seed + i}
+        inputs = {"prompt": prompt, "negative_prompt": neg, "image": "@input:start.png", "width": vw, "height": vh, "length": frames, "seed": seed + i}
         files = {"start.png": start}
         if use_flf:
             inputs["image_end"] = "@input:end.png"

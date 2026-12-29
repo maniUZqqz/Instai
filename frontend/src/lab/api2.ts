@@ -61,7 +61,6 @@ export interface Comparison {
 export interface ProductionConfig {
   page: number
   anime_model: string
-  default_technique: string
   gpu_minutes_per_week: number
   api_usd_per_week: number
   render_windows: RenderWindow[]
@@ -179,6 +178,7 @@ export interface ScheduleInfo {
 }
 
 export interface Requirement {
+  text_fa?: string
   key: string
   ok: boolean
   text: string
@@ -194,6 +194,7 @@ export interface PublishTargetRow {
   config: Record<string, any>
   adapter: string
   adapter_label: string
+  adapter_label_fa?: string
   requirements: Requirement[]
   ready: boolean
 }

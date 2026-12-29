@@ -16,6 +16,7 @@ import subprocess
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from instai.production import shape
 from . import camera, captions, enhance, ffmpeg, subtitles
 
 log = logging.getLogger("instai.render")
@@ -74,13 +75,13 @@ class RenderOptions:
     tracks: list = field(default_factory=list)    # mix tracks resolved to timeline positions (production/mixing.py): music, ambience, sfx
 
     @classmethod
-    def for_mode(cls, mode: str, final_height: int = 1920, preview_height: int = 640, fps: int = 30, **kw) -> "RenderOptions":
+    def for_mode(cls, mode: str, final_height: int = 1920, preview_height: int = 640, fps: int = 30, aspect: str = "9:16", **kw) -> "RenderOptions":
         """گزینه‌های آماده برای حالتِ «preview» (کوچک و سریع) یا «final» (اندازهٔ کامل)."""
         if mode == "preview":
-            h = preview_height // 2 * 2
-            return cls(width=int(h * 9 / 16) // 2 * 2, height=h, fps=min(fps, 15), crf=30, preset="ultrafast", mode="preview", **kw)
-        h = final_height // 2 * 2
-        return cls(width=int(h * 9 / 16) // 2 * 2, height=h, fps=fps, crf=20, preset="medium", mode="final", **kw)
+            w, h = shape.render_size(aspect, preview_height)
+            return cls(width=w, height=h, fps=min(fps, 15), crf=30, preset="ultrafast", mode="preview", **kw)
+        w, h = shape.render_size(aspect, final_height)
+        return cls(width=w, height=h, fps=fps, crf=20, preset="medium", mode="final", **kw)
 
 
 def shot_duration(s: ShotSpec) -> float:

@@ -3,7 +3,7 @@
  */
 import { useState } from 'react'
 import { api } from '../api/client'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import { useConfirm } from '../components/feedback'
 import { Async, Badge, Button, Card, CardSkeletons, Empty, Notice, PageHead, SelectField } from '../components/ui'
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
@@ -202,7 +202,7 @@ function RigCard({ rig, motions, onChanged }: { rig: Rig; motions: MotionInfo[];
           <Button icon="play" busy={preview.busy} onClick={runPreview} data-testid={`rig-preview-${rig.id}`}>{s('rg.preview')}</Button>
         </div>
         {preview.job && preview.busy && <JobView job={preview.job} offline={preview.offline} compact />}
-        {preview.failed && preview.job && <Notice tone="err">{preview.job.error || s('rg.preview_failed')}</Notice>}
+        {preview.failed && preview.job && <Notice tone="err"><ErrorText text={preview.job.error || s('rg.preview_failed')} /></Notice>}
         {res?.url && (
           <div className="video-box" data-testid={`rig-video-${rig.id}`}>
             <video controls playsInline src={res.url} aria-label={s('rg.preview_video')} style={{ maxWidth: '100%', maxHeight: 360 }} />
@@ -271,7 +271,7 @@ function CreateCard({ characterId, sheets, onCreated }: { characterId: number; s
               </Button>
             </div>
             {fromSheet.job && fromSheet.busy && <JobView job={fromSheet.job} offline={fromSheet.offline} compact />}
-            {fromSheet.failed && fromSheet.job && <Notice tone="err">{fromSheet.job.error || s('rg.sheet_failed')}</Notice>}
+            {fromSheet.failed && fromSheet.job && <Notice tone="err"><ErrorText text={fromSheet.job.error || s('rg.sheet_failed')} /></Notice>}
           </section>
         </div>
         {act.error && !psdMissing && <Notice tone="err">{act.error}</Notice>}

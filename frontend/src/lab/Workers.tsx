@@ -280,7 +280,7 @@ function TasksTable({ tasks }: { tasks: RemoteTaskRow[] }) {
               <td>
                 <Badge tone={tone(t.status)}>{s(`wk.st_${t.status}` as 'wk.st_queued')}</Badge>
                 {t.status === 'running' && <div className="small muted">{t.progress_text}</div>}
-                {t.error && <div className="small" style={{ color: 'var(--err)' }}>{t.error.slice(0, 140)}</div>}
+                {t.error && <div className="small" style={{ color: 'var(--err)' }}>{t.error.split('\n')[0].slice(0, 140)}</div>}
               </td>
               <td className="nowrap">{t.seconds != null ? f.duration(t.seconds) : '—'}</td>
               <td className="nowrap small muted">{f.ago(t.created_at)}</td>

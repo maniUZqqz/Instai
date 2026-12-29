@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ApiError, api, errorText } from '../api/client'
 import { useConfirm } from '../components/feedback'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import type { Job } from '../api/types'
 import { Badge, Button, Card, CheckField, ChoiceGrid, ExtLink, Loading, Notice, NumberField, SelectField, TextField } from '../components/ui'
 import { useAction, useJobRunner, useQuery } from '../hooks'
@@ -528,7 +528,7 @@ export function CoverStudio({ target, onChanged }: { target: CoverTarget; onChan
               <span className="small muted">{f.dateTime(latest.created_at)}</span>
             </div>
             {latest.status === 'waiting_bg' && <Notice tone="info">{t('cv.waiting_note')}</Notice>}
-            {latest.error && <Notice tone="err">{latest.error}</Notice>}
+            {latest.error && <Notice tone="err"><ErrorText text={latest.error} /></Notice>}
             <div className="cv-variants" data-testid="cv-variants">
               {latest.variants.map((v) => (
                 <div key={v.letter} data-testid={'cv-variant-' + v.letter} className={'cv-variant' + (latest.chosen === v.index ? ' chosen' : '')}>

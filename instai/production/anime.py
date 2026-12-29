@@ -18,6 +18,7 @@ from instai.providers.comfy.workflows import get_workflow
 
 from . import hero
 from .models import AnimeComparison, ComparisonClip, PageProductionConfig
+from instai.production import shape
 
 CANDIDATES = [
     {"id": "wan22", "label": "Wan 2.2 I2V A14B (fp8 + lightx2v) - current", "workflow": "wan22_i2v_a14b_fp8", "pack": "wan22", "licence": "Apache-2.0",
@@ -65,6 +66,7 @@ def run(ctx, cmp: AnimeComparison) -> dict:
     Generate every missing clip. Candidates whose workflow no PC can run are 'skipped' with the reason (never a made-up result)."""
     work = {c["id"]: c for c in CANDIDATES}
     avail = {cid: compute.workflow_available(work[cid]["workflow"]) for cid in cmp.candidates}
+    vw, vh = shape.video_size(shape.of_page(cmp.page))
     cmp.status = "running"
     cmp.save(update_fields=["status"])
     rows = list(ComparisonClip.objects.filter(comparison=cmp, status__in=("queued", "failed")))
@@ -79,7 +81,7 @@ def run(ctx, cmp: AnimeComparison) -> dict:
             return 0
         spec = get_workflow(c["workflow"])
         inputs = {"prompt": cmp.prompt or "the character moves naturally, subtle camera motion", "negative_prompt": hero.NEG, "image": "@input:start.png",
-                  "width": 480, "height": 832, "length": LENGTH_FRAMES, "seed": row.seed}
+                  "width": vw, "height": vh, "length": LENGTH_FRAMES, "seed": row.seed}
         try:
             res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(inputs), "workflow": c["workflow"], "timeout": 3600, "expected": spec.expected_seconds},
                                    inputs={"start.png": still_paths[row.still_index]})

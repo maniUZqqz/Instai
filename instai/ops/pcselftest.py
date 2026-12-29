@@ -120,8 +120,8 @@ def check_database(work: Path) -> dict:
     pending = ex.migration_plan(ex.loader.graph.leaf_nodes())
     jobs = Job.objects.count()
     if pending:
-        return _r("fail", f"پایگاه‌داده کامل به‌روز نشده ({_fd(len(pending))} مهاجرت مانده)؛ START.bat را یک بار دیگر اجرا کنید.",
-                  f"The database is not fully migrated ({len(pending)} migrations pending); run START.bat once more.", pending=len(pending), journal=mode)
+        return _r("fail", f"پایگاه‌داده کامل به‌روز نشده ({_fd(len(pending))} مهاجرت مانده)؛ برنامه باید دوباره راه‌اندازی و به‌روز شود.",
+                  f"The database is not fully updated ({len(pending)} steps pending); the program has to be restarted and updated.", pending=len(pending), journal=mode)
     return _r("ok", f"پایگاه‌داده سالم و به‌روز است (حالت {mode.upper()}؛ {_fd(jobs)} کار در صف و تاریخچه).",
               f"The database is sound and migrated ({mode.upper()} mode; {jobs} jobs in the queue and history).", journal=mode, jobs=jobs)
 
@@ -131,7 +131,10 @@ def check_disk(work: Path) -> dict:
     from instai.core import hardware, runtime
 
     rows = {}
-    for name, p in (("data", Path(settings.DATA_DIR)), ("models", runtime.models_root())):
+    from instai.core import lightmode
+
+    places = [("data", Path(settings.DATA_DIR))] + ([] if lightmode.is_connected() else [("models", runtime.models_root())])      # مدل‌ها روی سیستمِ پردازش‌اند
+    for name, p in places:
         try:
             rows[name] = hardware.disk_info(p)
         except Exception:  # noqa: BLE001
@@ -791,7 +794,57 @@ CHECKS = [
     {"key": "covers_bg", "group": "gpu", "fa": "پس‌زمینهٔ هوش مصنوعیِ کاور روی GPU", "en": "AI background of a cover on the GPU", "fn": check_covers_bg, "ready": _comfy_ready},
     {"key": "motion_critique", "group": "gpu", "fa": "نقد تصویری گرافیک متحرک با مدل بینایی", "en": "Visual critique of motion graphics by the vision model", "fn": check_motion_critique, "ready": _vision_ready},
 ]
-BY_KEY = {c["key"]: c for c in CHECKS}
+
+
+#: روی سایتِ وصل‌شده همین‌ها معنا دارند؛ کارت، ابزارهای ویدئو و کارهای ویندوزی مالِ سیستمِ پردازش‌اند
+SITE_KEYS = ("database", "disk", "ffmpeg", "persian_text", "delivery_loudness", "delivery_echo", "captions", "covers")
+
+
+def check_processing_pc(work: Path) -> dict:
+    """سایت: آیا سیستمِ پردازش وصل است و آخرین بار کی دیده شد."""
+    from instai.core import processing_pc
+
+    s = processing_pc.snapshot()
+    if not s["paired"]:
+        return _r("warn", "هنوز سیستمِ پردازشی به سایت وصل نشده است؛ بی آن عکس، صدا و ویدیو ساخته نمی‌شود.", "No processing PC is connected yet: no pictures, voices or videos can be made.")
+    pc = s["pcs"][0]
+    if not s["online"]:
+        seen = pc["last_seen"].isoformat(timespec="minutes") if pc["last_seen"] else "-"
+        return _r("warn", "سیستمِ پردازش خاموش یا بی‌ارتباط است؛ کارها در صف می‌مانند.", f"The processing PC is off or unreachable (last seen {seen}).", last_seen=seen)
+    return _r("ok", "سیستمِ پردازش روشن و وصل است.", "The processing PC is on and connected.")
+
+
+def check_processing_models(work: Path) -> dict:
+    """سایت: آیا مدل‌های لازم (عکس، صدا، متن) روی سیستمِ پردازش هست."""
+    from instai.core import processing_pc
+
+    pcs = [p for p in processing_pc.snapshot()["pcs"] if p["online"]]
+    if not pcs:
+        return _r("skip", "تا سیستمِ پردازش روشن نشود مدل‌هایش دیده نمی‌شود.", "The models are seen once the processing PC is on.")
+    have = {a["key"] for p in pcs for a in p["abilities"] if a["ready"]}
+    missing = [a for a in pcs[0]["abilities"] if a["needed"] and a["key"] not in have]
+    if missing:
+        return _r("fail", "روی سیستمِ پردازش این‌ها آماده نیست: " + "، ".join(a["fa"] for a in missing),
+                  "Not ready on the processing PC: " + ", ".join(a["en"] for a in missing))
+    return _r("ok", "مدل‌های لازم برای عکس، صدا و متن روی سیستمِ پردازش آماده است.", "The models for pictures, voice and text are ready on the processing PC.")
+
+
+SITE_CHECKS = [
+    {"key": "processing_pc", "group": "pc", "fa": "سیستمِ پردازش", "en": "Processing PC", "fn": check_processing_pc},
+    {"key": "processing_models", "group": "pc", "fa": "مدل‌ها روی سیستمِ پردازش", "en": "Models on the processing PC", "fn": check_processing_models},
+]
+
+
+BY_KEY = {c["key"]: c for c in CHECKS + SITE_CHECKS}
+
+
+def checks() -> list[dict]:
+    """بررسی‌های همین نصب: روی رایانهٔ کاربر همه، روی سایتِ وصل‌شده آنچه آن‌جا معنا دارد."""
+    from instai.core import lightmode
+
+    if not lightmode.is_connected():
+        return CHECKS
+    return SITE_CHECKS + [c for c in CHECKS if c["key"] in SITE_KEYS]
 
 
 def ready_keys() -> list[str]:
@@ -799,7 +852,7 @@ def ready_keys() -> list[str]:
 
     The checks that have what they need right now, each judged by its OWN requirement. A look at a service never disturbs the caller."""
     out = []
-    for c in CHECKS:
+    for c in checks():
         fn = c.get("ready")
         try:
             if fn is None or fn():
@@ -824,7 +877,7 @@ def run(ctx=None, *, gpu: bool = True, only: list[str] | None = None) -> dict:
     cur = stamp()
     ready_now = set(ready_keys())
     try:
-        todo = [c for c in CHECKS if (not only or c["key"] in only)]
+        todo = [c for c in checks() if (not only or c["key"] in only)]
         for k, c in enumerate(todo):
             if c["group"] == "gpu" and not gpu:
                 prev = next((r for r in old.get("checks", []) if r["key"] == c["key"]), None)
@@ -846,8 +899,9 @@ def run(ctx=None, *, gpu: bool = True, only: list[str] | None = None) -> dict:
             rows.append({"key": c["key"], "group": c["group"], "fa": c["fa"], "en": c["en"], **res, "seconds": round(time.time() - t0, 1),
                          "at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "stamp": cur, "ready": c["key"] in ready_now})
         if only:                                           # keep the rows of the checks that were not asked for
-            rows += [r for r in old.get("checks", []) if r["key"] not in {x["key"] for x in rows}]
-        order = {c["key"]: i for i, c in enumerate(CHECKS)}
+            kept = {c["key"] for c in checks()} - {x["key"] for x in rows}
+            rows += [r for r in old.get("checks", []) if r["key"] in kept]
+        order = {c["key"]: i for i, c in enumerate(checks())}
         rows.sort(key=lambda r: order.get(r["key"], 99))
     finally:
         shutil.rmtree(work_root, ignore_errors=True)
@@ -906,7 +960,7 @@ def due(rep: dict, cur: str, ready: list[str]) -> list[str]:
     rows = {r["key"]: r for r in rep.get("checks", [])}
     now = datetime.now(timezone.utc)
     out: list[str] = []
-    for c in CHECKS:
+    for c in checks():
         if c["key"] not in ready:
             continue
         r = rows.get(c["key"]) or {}

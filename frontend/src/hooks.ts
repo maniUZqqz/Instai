@@ -2,7 +2,7 @@
  * هوک‌های مشترکِ داده و عمل: `useQuery` (خواندن از API با تازه‌سازیِ خودکار)، `useAction` (اجرای یک عمل با وضعیتِ در حال کار و خطا)، `useJobPoll`/`useJobRunner` (پیگیریِ کارِ صف)، `useStored` (حالتِ ذخیره‌شده در مرورگر)، `useTitle` (عنوانِ برگه) و `useHashTab` (زبانهٔ فعال در `#hash`).
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, errorText, ApiError } from './api/client'
+import { api, errorText, ApiError, siteMode } from './api/client'
 import type { Job } from './api/types'
 import { useToast } from './components/feedback'
 
@@ -90,6 +90,13 @@ export function useQuery<T>(path: string | null, opts: { interval?: number | ((d
 export function useLightMode(): boolean {
   const q = useQuery<{ light?: boolean }>('/system/mode')
   return !!q.data?.light
+}
+
+/** آیا این همان «سایتِ وصل‌شده» است (سرورِ بی‌کارت با سیستمِ پردازشِ جدا)؟ تا رسیدنِ پاسخ `false`. */
+export function useConnected(): boolean {
+  const q = useQuery<{ connected?: boolean }>('/system/mode')
+  if (q.data) siteMode.connected = !!q.data.connected
+  return !!q.data?.connected
 }
 
 /**

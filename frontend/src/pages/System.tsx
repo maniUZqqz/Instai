@@ -6,7 +6,8 @@ import { JobView } from '../components/domain'
 import { Icon } from '../components/Icon'
 import { Async, Badge, Button, Card, CardSkeletons, CheckField, Empty, ExtLink, LinkButton, Notice, PageHead, type Tone } from '../components/ui'
 import { useToast } from '../components/feedback'
-import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
+import { useAction, useConnected, useJobRunner, useQuery, useTitle } from '../hooks'
+import { ProcessingPc } from '../components/ProcessingPc'
 import { useI18n } from '../i18n'
 import { PcSelfTestCard } from './PcSelfTest'
 
@@ -16,12 +17,12 @@ const STATUS_TONE: Record<string, Tone> = { ok: 'ok', warn: 'warn', missing: 'er
 export default function System() {
   const { t } = useI18n()
   useTitle(t('nav.system'))
+  const connected = useConnected()
   return (
     <div className="stack-lg">
       <PageHead title={t('nav.system')} />
       <PcSelfTestCard />
-      <HardwareSection />
-      <BenchmarkSection />
+      {connected ? <ProcessingPc /> : <><HardwareSection /><BenchmarkSection /></>}
     </div>
   )
 }

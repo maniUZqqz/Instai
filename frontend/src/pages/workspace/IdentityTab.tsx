@@ -208,7 +208,7 @@ export function IdentityTab() {
               <p className="small muted">{d.style_name ? t('ci.style_now', { s: d.style_name }) : t('ci.style_none')}</p>
               <StylePicker value={{ style_key: draft.visual.style_key, realism: draft.visual.realism, theme_key: '' }} onChange={(l) => up('visual', { style_key: l.style_key, realism: l.realism })} showTheme={false} name="ci-look" scroll />
               <div className="grid-2">
-                <SelectField label={t('ci.aspect')} value={draft.visual.aspect_ratio} onChange={(v) => up('visual', { aspect_ratio: v })} options={['9:16', '1:1', '16:9', '4:5'].map((x) => ({ value: x, label: x }))} />
+                <SelectField label={t('ci.aspect')} value={draft.visual.aspect_ratio} onChange={(v) => up('visual', { aspect_ratio: v })} options={['9:16', '1:1', '16:9'].map((x) => ({ value: x, label: t('aspect.' + x.replace(':', '_')) }))} />
               </div>
               <TagsField label={t('ci.palette')} hint={t('ci.palette_hint')} ltr value={draft.visual.palette} onChange={(v) => up('visual', { palette: v })} />
               <TagsField label={t('ci.motifs')} value={draft.visual.motifs} onChange={(v) => up('visual', { motifs: v })} />

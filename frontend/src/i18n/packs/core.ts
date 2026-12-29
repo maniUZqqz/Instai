@@ -73,6 +73,9 @@ export const fa: Record<string, string> = {
   'evr.auto_slot': 'خودکار: نوبتِ انتشار',
   'evr.added_by_hand': 'دستی اضافه شد',
   'evr.manual': 'دستی',
+  'evr.edit_script': 'ویرایشِ فیلم‌نامه',
+  'evr.reopened': 'دوباره باز شد',
+  'evr.cancelled': 'با دستورِ شما لغو شد',
 }
 
 export const en: Record<string, string> = {
@@ -142,4 +145,7 @@ export const en: Record<string, string> = {
   'evr.auto_slot': 'Automatic: publication slot',
   'evr.added_by_hand': 'Added by hand',
   'evr.manual': 'Manual',
+  'evr.edit_script': 'The script was edited',
+  'evr.reopened': 'Reopened',
+  'evr.cancelled': 'Cancelled by you',
 }

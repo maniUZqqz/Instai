@@ -15,7 +15,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from instai.core.errors import DomainError
-from instai.pages import formats, profiles
+from instai.pages import formats, presets, profiles
 from instai.pages.models import Character, ContentPage
 
 from . import costs, states
@@ -34,8 +34,9 @@ def create_page(data: dict) -> ContentPage:
         languages=[l for l in (data.get("languages") or []) if l in ("fa", "en")] or ["fa"], idea=data.get("idea") or "",
         template_key=str(data.get("template_key") or ""), automation_level=data.get("automation_level") or "manual")
     prof = data.get("profiles") or {}
+    preset = (prof.get("production") or {}).get("preset") or presets.DEFAULT
     prod = {"episodes_per_series": fdef["default_series"]["episodes"], "episode_length_sec": fdef["default_series"]["episode_length_sec"],
-            "allowed_techniques": fdef["default_techniques"]}
+            **presets.settings_of(preset, page.format)}
     base = {
         "identity": {"display_name": page.name, "handle": page.handle, "languages": page.languages},
         "production": prod,
@@ -43,8 +44,9 @@ def create_page(data: dict) -> ContentPage:
     for kind in profiles.KINDS:
         merged = {**base.get(kind, {}), **(prof.get(kind) or {})}
         if kind == "production":
-            merged["preset"] = merged.get("preset") or "balanced"
+            merged["preset"] = preset
         page.set_profile(kind, merged)
+    presets.night(page, preset)
     for ch in data.get("characters") or []:
         add_character(page, ch)
     if data.get("strategy"):

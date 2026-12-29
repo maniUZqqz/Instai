@@ -18,8 +18,9 @@ from instai.story.models import Episode, Shot
 
 from . import anime
 from .models import AnimeComparison, CharacterLora, ComparisonClip, PageProductionConfig, ShotRender
+from instai.core.error_text import friendly
 
-CONFIG_FIELDS = ("anime_model", "default_technique", "gpu_minutes_per_week", "api_usd_per_week", "render_windows", "utc_offset_minutes", "music_enabled")
+CONFIG_FIELDS = ("anime_model", "gpu_minutes_per_week", "api_usd_per_week", "render_windows", "utc_offset_minutes", "music_enabled")
 
 
 def config_dict(cfg: PageProductionConfig) -> dict:
@@ -42,7 +43,7 @@ def comparison_dict(c: AnimeComparison, detail: bool = True) -> dict:
         d["stills"] = [asset_dict(a) for a in Asset.objects.filter(pk__in=c.stills)]
         d["stills"].sort(key=lambda a: c.stills.index(a["id"]))
         d["clips"] = [{"id": k.pk, "still_index": k.still_index, "seed": k.seed, "candidate": k.candidate, "status": k.status, "seconds": k.seconds, "device": k.device,
-                       "error": k.error, "url": k.asset.url if k.asset_id else None} for k in c.clips.select_related("asset")]
+                       "error": friendly(k.error), "url": k.asset.url if k.asset_id else None} for k in c.clips.select_related("asset")]
     return d
 
 
@@ -116,7 +117,7 @@ def page_config(request, pk):
 def lora_dict(l: CharacterLora) -> dict:
     """یک LoRAِ شخصیت را برای API می‌سازد."""
     return {"id": l.pk, "character": l.character_id, "status": l.status, "lora_file": l.lora_file, "params": l.params, "before": l.before, "after": l.after,
-            "seconds": l.seconds, "error": l.error, "approved": l.approved, "created_at": l.created_at}
+            "seconds": l.seconds, "error": friendly(l.error), "approved": l.approved, "created_at": l.created_at}
 
 
 @api_view(["GET", "POST"])
@@ -146,7 +147,7 @@ def lora_detail(request, pk):
 def render_dict(r: ShotRender) -> dict:
     """یک رندرِ نما (فن، وضعیت، دستگاه، ثانیه، دارایی) را برای API می‌سازد."""
     return {"id": r.pk, "shot": r.shot_id, "technique": r.technique, "status": r.status, "device": r.device, "seconds": r.seconds, "qc": r.qc, "params": r.params,
-            "error": r.error, "asset": asset_dict(r.asset) if r.asset_id else None, "created_at": r.created_at}
+            "error": friendly(r.error), "asset": asset_dict(r.asset) if r.asset_id else None, "created_at": r.created_at}
 
 
 @api_view(["GET"])

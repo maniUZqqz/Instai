@@ -30,6 +30,14 @@ EXACT: dict[str, str] = {
 }
 # (pattern, Persian template): {0}, {1} ... are the groups; a number group is written with Persian digits
 RULES: list[tuple[re.Pattern, str]] = [(re.compile(rx), fa) for rx, fa in [
+    (r"^waiting for worker (.+) to pick the task up$", "در انتظارِ اینکه رایانهٔ «{0}» کار را بردارد"),
+    (r"^waiting for a free GPU \((.+) busy\)$", "کارت‌های گرافیک مشغول‌اند ({0})؛ این کار در نوبت است"),
+    (r"^GPU busy: another program uses ([\d.]+) GB of VRAM$", "برنامهٔ دیگری {0} گیگابایت از حافظهٔ کارتِ گرافیک را گرفته است؛ بعد از آن نوبتِ این کار است"),
+    (r"^GPU busy: .+ is using the card.*$", "کارتِ گرافیک در دستِ برنامهٔ دیگری است؛ نوبتِ بعدی مالِ این کار است"),
+    (r"^waiting for another GPU job of InstAI$", "منتظرِ تمام شدنِ کارِ دیگری روی کارتِ گرافیک"),
+    (r"^loading (.+) \.\.\.$", "در حال بارگذاریِ {0}"),
+    (r"^retry scheduled$", "دوباره امتحان می‌شود"),
+    (r"^re-queued$", "دوباره در صف"),
     (r"^stick keyframe (\d+)/(\d+)$", "کلیدِ عروسکِ چوبیِ {0} از {1}"),
     (r"^keyframe (\d+)/(\d+)$", "تصویرِ کلیدیِ {0} از {1}"),
     (r"^narration (\d+)/(\d+)$", "گفتارِ شاتِ {0} از {1}"),
@@ -53,7 +61,7 @@ RULES: list[tuple[re.Pattern, str]] = [(re.compile(rx), fa) for rx, fa in [
     (r"^(.+) \((\d+)/(\d+)\)$", "{0} ({1} از {2})"),
     (r"^(.{0,40}?)(\d+) / (\d+)$", "{0}فریمِ {1} از {2}"),
 ]]
-_NUM = re.compile(r"^\d+$")
+_NUM = re.compile(r"^\d+(\.\d+)?$")
 
 
 def persian(text: str) -> str:

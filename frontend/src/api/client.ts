@@ -7,6 +7,9 @@ import { currentLang, translate } from '../i18n'
  * خطای برگشتی از API (`{"error": {"code", "message", "details"}}`) یا خطای شبکه (`code: 'network'`).
  * Error from the API (`{"error": {"code", "message", "details"}}`) or from the network (`code: 'network'`).
  */
+/** آیا این «سایتِ وصل‌شده» است؛ `useConnected` پرش می‌کند تا پیامِ خطای ارتباط حرفِ درست بزند. */
+export const siteMode = { connected: false }
+
 export class ApiError extends Error {
   code: string
   status: number
@@ -32,7 +35,7 @@ async function request<T>(method: string, path: string, body?: unknown, signal?:
     })
   } catch (e) {
     if ((e as Error)?.name === 'AbortError') throw e
-    throw new ApiError('network', translate('error.network'), 0)
+    throw new ApiError('network', translate(siteMode.connected ? 'error.network_site' : 'error.network'), 0)
   }
   if (res.status === 204) return undefined as T
   const text = await res.text()
@@ -62,14 +65,33 @@ export const api = {
   del: <T = void,>(path: string) => request<T>('DELETE', path),
 }
 
+/** نامِ فیلدهای پرتکرار ⇐ کلیدِ ترجمه. */
+const FIELD_NAMES: Record<string, string> = {
+  name: 'field.name',
+  handle: 'field.handle',
+  topic: 'field.topic',
+  title: 'field.title',
+  text: 'field.text',
+  description: 'field.description',
+  file: 'field.file',
+  image: 'field.image',
+  url: 'field.url',
+  date: 'field.date',
+  time: 'field.time',
+  caption: 'field.caption',
+  number: 'field.number',
+  language: 'field.language',
+}
+
 /**
  * نامِ فیلدهای یک خطای اعتبارسنجی، مثلاً «name, handle» (متنِ سرور برای هر فیلد انگلیسی است، پس فقط نامِ فیلدها نشان داده می‌شود).
  * Field names from a validation error, e.g. "name, handle" (the server text for each field is English, so only names are shown).
  */
 export function detailFields(err: unknown): string {
   if (!(err instanceof ApiError) || !err.details || typeof err.details !== 'object') return ''
-  const keys = Object.keys(err.details as object)
-  return keys.length ? keys.join('، ') : ''
+  // نامِ انگلیسیِ فیلد به مشتری نشان داده نمی‌شود؛ فیلدِ ناشناخته کنار گذاشته می‌شود
+  const keys = Object.keys(err.details as object).map((k) => FIELD_NAMES[k]).filter(Boolean)
+  return keys.map((k) => translate(k)).join('، ')
 }
 
 /** پیامِ خطا را به زبانِ رابط برمی‌گرداند. */

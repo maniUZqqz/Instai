@@ -202,7 +202,7 @@ function AutoPublish({ info, onChanged }: { info: AutomationInfo; onChanged: () 
 
 /** کارتِ یک مقصدِ انتشار. */
 function TargetCard({ id, onChanged }: { id: number; onChanged: () => void }) {
-  const { s } = useL()
+  const { lang, s } = useL()
   const act = useAction()
   const q = useQuery<PublishTargetRow>(`/targets/${id}`)
   const [draft, setDraft] = useState<{ mode?: string; enabled?: boolean; handle?: string; config?: Record<string, any> }>({})
@@ -219,7 +219,7 @@ function TargetCard({ id, onChanged }: { id: number; onChanged: () => void }) {
     <div className="card flat stack-sm" data-testid={`target-${id}`}>
       <div className="row between">
         <span className="strong ltr">{t.platform} {t.handle}</span>
-        <Badge tone={t.ready ? 'ok' : 'warn'}>{t.adapter_label}</Badge>
+        <Badge tone={t.ready ? 'ok' : 'warn'}>{lang === 'fa' ? t.adapter_label_fa || t.adapter_label : t.adapter_label}</Badge>
       </div>
       <div className="grid-2">
         <SelectField label={s('au.target_mode')} value={mode} onChange={(v) => setDraft({ ...draft, mode: v })} options={[{ value: 'manual', label: s('au.mode_manual') }, { value: 'api', label: s('au.mode_api') }]} data-testid={`target-mode-${id}`} />
@@ -239,7 +239,7 @@ function TargetCard({ id, onChanged }: { id: number; onChanged: () => void }) {
         <ul className="lab-reqs" data-testid={`requirements-${id}`}>
           {t.requirements.map((r) => (
             <li key={r.key} className={r.ok ? 'ok' : 'bad'} data-testid={`req-${id}-${r.key}`}>
-              <Badge tone={r.ok ? 'ok' : 'err'}>{r.ok ? s('au.req_ok') : s('au.req_missing')}</Badge> <span className="small">{r.text}</span>
+              <Badge tone={r.ok ? 'ok' : 'err'}>{r.ok ? s('au.req_ok') : s('au.req_missing')}</Badge> <span className="small">{lang === 'fa' ? r.text_fa || r.text : r.text}</span>
             </li>
           ))}
         </ul>
