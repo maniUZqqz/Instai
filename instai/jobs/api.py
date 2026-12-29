@@ -12,8 +12,11 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from instai.core.error_text import friendly
+
 from . import queue
 from .models import Job, JobLog, Worker
+from .progress_text import persian
 
 
 class JobSerializer(serializers.ModelSerializer):
@@ -34,6 +37,7 @@ class JobSerializer(serializers.ModelSerializer):
         """خطای کار با سطرِ اولِ فارسی بیرون می‌رود (`core/error_text.py`)."""
         data = super().to_representation(job)
         data["error"] = friendly(data.get("error") or "", job.error_code)
+        data["waiting_reason"] = persian(data.get("waiting_reason") or "")
         return data
 
     def get_activity(self, job: Job) -> dict:
@@ -132,12 +136,11 @@ def monitor(request):
     holder = Job.objects.filter(status=Job.RUNNING, resource="gpu").first()
     return Response({"active": JobSerializer(active, many=True).data, "recent": JobSerializer(recent, many=True).data, "workers": workers,
                      "gpu": gpu, "gpu_note": "" if gpu else hardware.gpu_note(), "gpu_holder": holder.pk if holder else None,
-                     "gpu_busy_reason": holder.waiting_reason if holder else "",
+                     "gpu_busy_reason": persian(holder.waiting_reason) if holder else "",
                      "worker_alive": any(w["alive"] for w in workers)})
 
 
 from . import api_workers, worker_api  # noqa: E402  (worker PCs: pairing, tasks, devices)
-from instai.core.error_text import friendly
 
 urlpatterns = [
     *api_workers.urlpatterns,

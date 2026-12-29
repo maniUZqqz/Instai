@@ -202,7 +202,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
     if (s.strategy) {
       body.strategy = { ...s.strategy, characters: [], posting_plan: { ...s.strategy.posting_plan, episode_length_sec: s.episodeLength } }
       const idea = s.ideas[s.pick]
-      if (idea) {
+      if (s.format !== 'choice_story' && (idea)) {
         body.series = {
           title: idea.title,
           premise: idea.premise,

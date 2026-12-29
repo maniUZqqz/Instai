@@ -85,7 +85,9 @@ export function Overview() {
   // تعدادِ قسمت‌هایی که در وضعیتِ داده‌شده‌اند.
   const count = (s: string) => list.filter((e) => e.state === s).length
   const actions: { tone: 'warn' | 'err' | 'info'; text: string; to: string; label: string }[] = []
-  if (page.series_count === 0) actions.push({ tone: 'info', text: t('ov.no_series'), to: `${base}/series`, label: t('ov.create_series') })
+  // داستانِ انتخابی سری و قسمت ندارد: راهش زبانهٔ خودش است
+  if (page.format === 'choice_story') actions.push({ tone: 'info', text: t('ov.choice'), to: `${base}/choice`, label: t('ov.choice_go') })
+  else if (page.series_count === 0) actions.push({ tone: 'info', text: t('ov.no_series'), to: `${base}/series`, label: t('ov.create_series') })
   else if (series.data?.some((x) => x.dev_status === 'developing')) {
     const dv = series.data.find((x) => x.dev_status === 'developing')!
     actions.push({ tone: 'info', text: t('ov.developing', { title: dv.title }), to: `/series/${dv.id}#develop`, label: t('ov.open_develop') })
@@ -94,6 +96,8 @@ export function Overview() {
   if (page.format !== EXPLAINER && page.characters.length === 0) actions.push({ tone: 'info', text: t('ov.no_chars'), to: `${base}/characters`, label: t('ov.add_chars') })
   // نخستین قسمتِ در وضعیتِ داده‌شده (نبود = undefined).
   const first = (s: string) => list.find((e) => e.state === s)
+  const approved = first('approved')
+  if (approved) actions.push({ tone: 'warn', text: t('ov.approved', { n: count('approved') }), to: `${base}/publishing?episode=${approved.id}`, label: t('ov.go_publish') })
   for (const [state, key] of [
     ['failed', 'ov.failed'],
     ['ready_for_approval', 'ov.ready'],

@@ -412,3 +412,13 @@ Source: a browser sweep of every Persian page (desktop and phone) on the tree th
 - **A diagram that has a person beside it stays motion graphics** (`actors_in_pictures`): only the subject named first counts; the picture model fills a diagram with letters that are not letters. **People in a shot with several bodies only nod** (`motions.TOGETHER`): a hand on another person's body is where the video model melts two bodies.
 - **A person who holds something has both hands at it** (`framing.arms`, `both_hands`, `same_person.one_body`; the same rule in NMarketing): the picture model drew two hands around a mug and a third forearm on the table, and the hand counter cannot see it because its palm is hidden. Measured with the same seeds on 32 pictures: 2 of 11 as written, 1 of 11 with "one person with two arms and two hands", 0 of 10 with the sentence that says where both hands are.
 - **The wall behind a doctor has no chart** (`without_writing`): its letters were not letters. **The closing invitation is always spoken** (`with_ending`): it is part of the approved script, but one of three storyboards of the same script ended without it.
+
+## Last audit before real use (0.41, branch feat/final)
+
+- **Frame shape** has one owner, `production/shape.py`; every maker asks it (keyframe, clips, sheets, render size, captions, delivery). 9:16 is unchanged; 4:5 is not offered because Remotion cannot draw it. Prompt writers under `agents/` should use `shape.frame_words`.
+- **Production mode** (`pages/presets.py`) writes real settings (techniques, preview first, night window) and never overrides a key the user changed.
+- **Fields nothing read** (identity bio, caption style, default technique in the API) were removed instead of kept as decoration.
+- **Connected website**: screens of the processing PC show what the worker reports (`core/processing_pc.py`); buttons that the site can only refuse are replaced by one sentence.
+- **Errors** reach a person through `core/error_text.py` (Persian first line, raw text kept below); waiting reasons through `jobs/progress_text.py`. Stored rows are not changed.
+- Endpoints without a screen were left in place (harmless, some are used by tests).
+

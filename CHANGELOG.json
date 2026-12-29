@@ -30,7 +30,14 @@
       {"fa": "هر جمله‌ای که در فیلم‌نامه تأیید کرده‌اید در فیلم گفته می‌شود: اگر استوری‌بورد جمله‌ای را جا بیندازد، برنامه آن را سرِ جایش برمی‌گرداند. نمای بی‌صدا هم وسطِ گفتار نمی‌ماند.", "en": "Every line of the approved script is spoken in the film: a line the storyboard leaves out is put back in its place, and no silent shot is left in the middle of the speech."},
       {"fa": "ادعای بحث‌دار بی منبع با «تحقیقات نشان می‌دهد» گفته نمی‌شود.", "en": "A contested claim without a source is not introduced with \"research shows\"."},
       {"fa": "دکمهٔ «دوباره» در صفحهٔ پایش قسمت را هم از «ناموفق» بیرون می‌آورد و کار تا آخر ادامه پیدا می‌کند.", "en": "\"Retry\" on the monitor page also takes the episode out of \"failed\", and the work goes on to the end."},
-      {"fa": "مدلِ این کار (FLUX.2 klein، حدودِ ۱۰ گیگابایت، مجوزِ آزاد) خودش روی سیستمِ پردازش دانلود می‌شود و جای مدلِ ۳۱ گیگابایتیِ قبلی را گرفته است.", "en": "The model for this (FLUX.2 klein, about 10 GB, free licence) is fetched by itself on the processing PC and replaces the earlier 31 GB one."}
+      {"fa": "مدلِ این کار (FLUX.2 klein، حدودِ ۱۰ گیگابایت، مجوزِ آزاد) خودش روی سیستمِ پردازش دانلود می‌شود و جای مدلِ ۳۱ گیگابایتیِ قبلی را گرفته است.", "en": "The model for this (FLUX.2 klein, about 10 GB, free licence) is fetched by itself on the processing PC and replaces the earlier 31 GB one."},
+      {"fa": "«نسبتِ تصویر» حالا واقعاً اثر دارد: ۹:۱۶، ۱:۱ و ۱۶:۹ از تصویر و ویدیو تا زیرنویس و کاور.", "en": "The frame shape now really works: 9:16, 1:1 and 16:9, from pictures and video to captions and covers."},
+      {"fa": "حالتِ ساخت (سریع، متعادل، باکیفیت، شبانه) روشن می‌گوید چه چیزی را عوض می‌کند و همان را انجام می‌دهد.", "en": "The production mode (quick, balanced, quality, overnight) says what it changes and does exactly that."},
+      {"fa": "پیش‌نمایشِ کم‌وضوح دیگر ناخواسته منتشر نمی‌شود: دکمهٔ اصلی «نسخهٔ نهایی» است و تأییدِ پیش‌نمایش جداگانه پرسیده می‌شود.", "en": "A low-resolution preview is no longer published by accident: making the final is the main button and approving a preview asks again."},
+      {"fa": "در سایت، صفحه‌های مدل‌ها، دانلودها، سیستم و خودآزمایی وضعِ واقعیِ سیستمِ پردازش را نشان می‌دهند.", "en": "On the website, Models, Downloads, System and the self-test show the real state of the processing PC."},
+      {"fa": "پیامِ خطا و دلیلِ انتظار با یک جملهٔ فارسی و راهِ حل شروع می‌شود.", "en": "Errors and waiting reasons start with a plain sentence and what to do."},
+      {"fa": "بعد از تأیید، دانلودِ ویدیوی نهایی و رفتن به انتشارِ همان قسمت با یک دکمه است.", "en": "After approval, downloading the final video and publishing that episode are one click."},
+      {"fa": "مجریِ حرف‌زن و مجریِ سه‌بعدی همیشه در فهرستِ روشِ ساختِ شات هستند.", "en": "The talking and 3D presenters are always among the shot techniques."}
     ]
   },
   {

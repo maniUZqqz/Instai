@@ -8,7 +8,6 @@ export const en: Record<string, string> = {
   'char.role_ph': 'hero, rival, narrator...',
   'imgengine.comfyui': 'ComfyUI',
   'pf.audio_note': 'Music and effects are switched on in later phases; their settings are saved from now on.',
-  'pf.caption_style_hint': 'e.g. "short, with a question at the end".',
   'pf.content_rules_hint': 'Rules every episode must follow, e.g. "no graphic violence".',
   'pf.engine_hint': 'In auto mode MOSS is used, and Piper if MOSS is not there.',
   'pf.lufs_hint': '-14 suits YouTube, Shorts, Reels and TikTok; -16 suits Telegram and Aparat.',

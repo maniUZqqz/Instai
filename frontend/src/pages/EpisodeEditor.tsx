@@ -1,6 +1,7 @@
 /**
  * ویرایشگرِ قسمت: زبانه‌ها (پژوهش، فیلم‌نامه، استوری‌بورد، استودیو، تولید، کپشن)، مراحلِ وضعیت و دکمهٔ «گامِ بعد». هر زبانه کامپوننتی در `pages/episode/` است. داده از `/api/episodes/<id>`.
  */
+import { Icon } from '../components/Icon'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router-dom'
 import { api } from '../api/client'
@@ -290,6 +291,7 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
   const s = ep.state
   const script = ep.script as Script
   const hasScript = (script.blocks ?? []).length > 0
+  const finished = ep.videos.find((v) => v.role === 'final')
   const previewOnly = ep.videos.length > 0 && !ep.videos.some((v) => v.role === 'final')   // آنچه منتشر می‌شود پیش‌نمایشِ کم‌وضوح است
 
   // ساختِ فیلم‌نامه را شروع می‌کند.
@@ -424,7 +426,8 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
       <>
         <p>{t('next.approved_text')}</p>
         <div className="row">
-          <LinkButton to={`/pages/${ep.page}/publishing`} variant="primary" icon="publish">{t('next.go_publish')}</LinkButton>
+          {finished && <a href={finished.url} download className="btn"><Icon name="download" />{t('next.download_final')}</a>}
+          <LinkButton to={`/pages/${ep.page}/publishing?episode=${ep.id}`} variant="primary" icon="publish">{t('next.go_publish')}</LinkButton>
           {s === 'approved' && <Button busy={act.busy} onClick={revoke}>{t('next.revoke')}</Button>}
         </div>
       </>

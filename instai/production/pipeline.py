@@ -940,12 +940,14 @@ def run_qc(ep: Episode, video: Asset) -> dict:
     unknown = sorted({s.speaker for s in services.all_shots(ep) if s.speaker not in chars})
     checks.append({"name": "continuity", "level": "warn" if unknown else "ok", "value": unknown,
                    "message": "گوینده‌هایی که در لیست شخصیت‌ها نیستند: " + "، ".join(unknown) if unknown else "هماهنگی با شخصیت‌ها و حافظه‌ی داستان"})
+    from instai.providers.tts import engine_name
+
     used = _voice_engines_used(ep)
     flagged = [e for e in used if e["commercial"] == "no"]
     checks.append({"name": "voice_licence", "level": "warn" if flagged else "ok", "value": {"engines": [e["engine"] for e in used], "warnings": flagged},
-                   "message": ("صدای غیرتجاری یا غیررسمی در این قسمت به کار رفته است: " + "، ".join(e["engine"] for e in flagged)
+                   "message": ("صدای غیرتجاری یا غیررسمی در این قسمت به کار رفته است: " + "، ".join(engine_name(e["engine"]) for e in flagged)
                                + " — برای انتشار تجاری از MOSS یا Piper (با مجوز بررسی‌شدهٔ صدا) استفاده کنید.") if flagged else
-                   "موتورهای صدا: " + ("، ".join(e["engine"] for e in used) or "—")})
+                   "موتورهای صدا: " + ("، ".join(engine_name(e["engine"]) for e in used) or "—")})
     from . import fallbacks as fb_mod
 
     recorded = (video.provenance or {}).get("fallbacks")             # what the assembly really did (older videos: ask the shots now)

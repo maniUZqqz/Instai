@@ -20,7 +20,7 @@ from . import anime
 from .models import AnimeComparison, CharacterLora, ComparisonClip, PageProductionConfig, ShotRender
 from instai.core.error_text import friendly
 
-CONFIG_FIELDS = ("anime_model", "default_technique", "gpu_minutes_per_week", "api_usd_per_week", "render_windows", "utc_offset_minutes", "music_enabled")
+CONFIG_FIELDS = ("anime_model", "gpu_minutes_per_week", "api_usd_per_week", "render_windows", "utc_offset_minutes", "music_enabled")
 
 
 def config_dict(cfg: PageProductionConfig) -> dict:

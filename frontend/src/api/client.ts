@@ -65,14 +65,33 @@ export const api = {
   del: <T = void,>(path: string) => request<T>('DELETE', path),
 }
 
+/** نامِ فیلدهای پرتکرار ⇐ کلیدِ ترجمه. */
+const FIELD_NAMES: Record<string, string> = {
+  name: 'field.name',
+  handle: 'field.handle',
+  topic: 'field.topic',
+  title: 'field.title',
+  text: 'field.text',
+  description: 'field.description',
+  file: 'field.file',
+  image: 'field.image',
+  url: 'field.url',
+  date: 'field.date',
+  time: 'field.time',
+  caption: 'field.caption',
+  number: 'field.number',
+  language: 'field.language',
+}
+
 /**
  * نامِ فیلدهای یک خطای اعتبارسنجی، مثلاً «name, handle» (متنِ سرور برای هر فیلد انگلیسی است، پس فقط نامِ فیلدها نشان داده می‌شود).
  * Field names from a validation error, e.g. "name, handle" (the server text for each field is English, so only names are shown).
  */
 export function detailFields(err: unknown): string {
   if (!(err instanceof ApiError) || !err.details || typeof err.details !== 'object') return ''
-  const keys = Object.keys(err.details as object)
-  return keys.length ? keys.join('، ') : ''
+  // نامِ انگلیسیِ فیلد به مشتری نشان داده نمی‌شود؛ فیلدِ ناشناخته کنار گذاشته می‌شود
+  const keys = Object.keys(err.details as object).map((k) => FIELD_NAMES[k]).filter(Boolean)
+  return keys.map((k) => translate(k)).join('، ')
 }
 
 /** پیامِ خطا را به زبانِ رابط برمی‌گرداند. */

@@ -78,7 +78,7 @@ def gpu_budget_allows(page, ep: Episode, now) -> tuple[bool, str]:
     u = usage(page, now)
     need = final_estimate_minutes(ep)
     if u["gpu_budget"] and u["gpu_minutes"] + need > u["gpu_budget"]:
-        return False, f"{u['gpu_minutes']:.0f} + about {need:.0f} min would exceed the weekly budget of {u['gpu_budget']} min"
+        return False, fa_digits(f"{u['gpu_minutes']:.0f} دقیقه مصرف شده و این ساخت حدود {need:.0f} دقیقه می‌خواهد؛ از سقفِ هفتگیِ {u['gpu_budget']} دقیقه بیشتر می‌شود. سقف را در تنظیماتِ ساختِ صفحه بالا ببرید یا تا هفتهٔ بعد صبر کنید.")
     return True, ""
 
 
@@ -86,11 +86,20 @@ def api_budget_allows(page, now) -> tuple[bool, str]:
     """آیا بودجهٔ هفتگیِ API (دلار) هنوز باقی است؟ (مجاز؟، دلیل)."""
     u = usage(page, now)
     if u["api_budget"] and u["api_usd"] >= u["api_budget"]:
-        return False, f"${u['api_usd']:.2f} of the weekly ${u['api_budget']:.2f} API budget is used"
+        return False, fa_digits(f"{u['api_usd']:.2f} دلار از سقفِ هفتگیِ {u['api_budget']:.2f} دلارِ سرویسِ هوش مصنوعی خرج شده است. سقف را در تنظیماتِ ساختِ صفحه بالا ببرید یا تا هفتهٔ بعد صبر کنید.")
     return True, ""
 
 
 # ------------------------------------------------------------------ helpers
+
+def when_fa(at: datetime, now: datetime, offset_minutes: int) -> str:
+    """زمان را خواندنی می‌گوید («شنبه، ساعتِ ۲۰:۰۰ (۳ روز دیگر)») به ساعتِ خودِ صفحه."""
+    shift = timedelta(minutes=offset_minutes)
+    local, today = at + shift, (now + shift).date()
+    days = (local.date() - today).days
+    away = "امروز" if days == 0 else "فردا" if days == 1 else f"{days} روز دیگر"
+    name = ("دوشنبه", "سه‌شنبه", "چهارشنبه", "پنج‌شنبه", "جمعه", "شنبه", "یکشنبه")[local.weekday()]
+    return fa_digits(f"{name}، ساعتِ {local:%H:%M} ({away})")
 
 def _busy(ep: Episode) -> bool:
     """True اگر برای این قسمت کاری در صف یا در حال اجراست."""
@@ -190,7 +199,7 @@ def step_episode(page, ep: Episode, level: str, now: datetime) -> list[dict]:
                     return acts
                 if not scheduling.window_open(cfg.render_windows, now, cfg.utc_offset_minutes):
                     nxt = scheduling.next_window_open(cfg.render_windows, now, cfg.utc_offset_minutes)
-                    notify("schedule", f"ساخت نسخهٔ نهایی {_label(ep)} تا بازهٔ رندر منتظر می‌ماند", body=f"بازهٔ بعدی: {nxt.isoformat()}", level="info", link=_link(ep),
+                    notify("schedule", f"ساخت نسخهٔ نهایی {_label(ep)} تا بازهٔ رندر منتظر می‌ماند", body=f"بازهٔ بعدی: {when_fa(nxt, now, cfg.utc_offset_minutes)}", level="info", link=_link(ep),
                            page=page, episode=ep, key=f"window:{ep.pk}:{nxt.strftime('%Y%m%d%H')}")
                     return acts
                 from . import pipeline
@@ -228,7 +237,7 @@ def plan_publication(page, ep: Episode, now: datetime) -> list[dict]:
     pub.scheduled_at, pub.status = slot, "scheduled"
     pub.save(update_fields=["scheduled_at", "status", "updated_at"])
     services.transition(ep, states.SCHEDULED, actor="system", reason="automatic: publication slot")
-    notify("schedule", f"{_label(ep)} برای انتشار زمان‌بندی شد", body=slot.isoformat(), level="info", link=_link(ep), page=page, episode=ep, key=f"slot:{ep.pk}:{slot:%Y%m%d%H%M}")
+    notify("schedule", f"{_label(ep)} برای انتشار زمان‌بندی شد", body=when_fa(slot, now, cfg.utc_offset_minutes), level="info", link=_link(ep), page=page, episode=ep, key=f"slot:{ep.pk}:{slot:%Y%m%d%H%M}")
     return [{"episode": ep.pk, "action": "scheduled", "at": slot.isoformat()}]
 
 
