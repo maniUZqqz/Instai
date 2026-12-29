@@ -30,6 +30,7 @@ class _Voice:
     def synthesize(self, text, out, **kw):
         """یک برداشت."""
         self.said.append((text, kw.get("seed")))
+        self.tones = [*getattr(self, "tones", []), (kw.get("tone") or {}).get("strength")]
         _wav(out, len(self.said))
         return TTSResult(out, float(len(self.said)), "moss", "arash", 8000)
 
@@ -76,6 +77,30 @@ def test_without_a_recogniser_speech_is_unchanged(task, heard, payload):
     """نصب نبودن، نخواستن یا خرابیِ شنیدن ⇒ یک برداشت، بی هشدار."""
     res, voice, _out = task(heard, **payload)
     assert len(voice.said) == 1 and "heard" not in res and ear.heard_of(res) is None and res["seconds"] == 1.0
+
+
+def test_a_persons_voice_starts_with_less_of_the_persian_layer(task, monkeypatch, tmp_path):
+    """کلونِ یک شخص یا صدای آمادهٔ جز «مانا»: لایهٔ فارسی کم شروع می‌شود و فقط با واژهٔ غلط بیشتر؛ «نسیم/مانا» دست‌نخورده می‌ماند.
+
+    A person's voice starts with less of the Persian layer and gets more of it only when a word came out wrong."""
+    from instai.providers.tts import MossTTS
+
+    moss = MossTTS()
+    assert [moss.person_strength("arash", None, n) for n in (0, 1, 2, 9)] == [0.5, 0.65, 0.8, 0.8] and moss.person_strength("arash", None) == 0.65
+    assert moss.person_strength(None, None, 0) is None and moss.person_strength("mana", None, 0) is None and moss.person_strength("lora", None) is None
+    assert moss.person_strength(None, "clone.wav", 0) == 0.5
+    monkeypatch.setattr(_Voice, "person_strength", lambda self, voice, ref, take=None: moss.person_strength(voice, ref, take), raising=False)
+    res, voice, _out = task(["بله", "نه", "کشتی سفید آمد"], check={"want": "کشتی سفید آمد", "takes": 3}, reference_input="me.wav", tone={"temperature": 0.9})
+    assert voice.tones == [0.5, 0.65, 0.8] and res["heard"]["takes"] == 3 and not res["heard"]["wrong"]
+    _res, voice, _out = task(["کشتی سفید آمد"], check={"want": "کشتی سفید آمد", "takes": 3}, voice="lora")
+    assert voice.tones[-1] is None                                   # the layer's own voice: the server chooses
+    sent = []
+    monkeypatch.setattr("instai.providers.tts.requests.post", lambda _u, json, **_k: (sent.append(json), _wav(Path(json["out"]), 1.0), SimpleNamespace(raise_for_status=lambda: None, json=lambda: {"ok": True, "sample_rate": 8000}))[-1])
+    monkeypatch.setattr("instai.providers.audio.services.MANAGER.ensure_ready", lambda *_a: None)
+    moss.synthesize("سلام", tmp_path / "a.wav", reference="me.wav", tone={"strength": 0.5, "temperature": 0.7})
+    moss.synthesize("سلام", tmp_path / "b.wav", reference="me.wav")
+    moss.synthesize("سلام", tmp_path / "c.wav", reference=None, voice="mana")
+    assert [b.get("strength") for b in sent] == [0.5, 0.65, None]
 
 
 def test_the_recogniser_is_found_beside_the_app(tmp_path, monkeypatch, settings):

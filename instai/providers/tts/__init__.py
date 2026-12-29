@@ -313,6 +313,15 @@ class MossTTS(TTSProvider):
         path = VOICE_DIR / row["file"] if row else None
         return str(path) if path and path.is_file() else None
 
+    def person_strength(self, voice: str | None, reference: str | None, take: int | None = None) -> float | None:
+        """قدرتِ لایهٔ فارسی برای این صدا در برداشتِ چندم (`voicetone.hear.person_strength`)؛ None = صدای خودِ لایه («نسیم»/«مانا») است و سرور خودش انتخاب می‌کند.
+
+        The Persian layer was trained on one voice; every other person starts with less of it, so the clone keeps sounding like that person."""
+        from instai.voicetone import hear
+
+        own = voice in (None, "", "lora", "mana") or (moss_presets().get(voice or "") is None and not str(voice).startswith("ref:"))
+        return None if own and not reference else hear.person_strength(take)
+
     def available(self) -> tuple[bool, str]:
         """سرور را با `/health` می‌سنجد؛ آماده، یا نصب‌شده و در لحظهٔ نیاز روشن می‌شود، یا راهنمای نصب. «سایتِ وصل‌شده» از سیستمِ پردازش می‌پرسد."""
         from instai.core import lightmode
@@ -362,6 +371,9 @@ class MossTTS(TTSProvider):
             body = {"text": text, "reference": ref, "seed": seed, "out": str(out_path)}
             if tone and tone.get("temperature") is not None:
                 body["temperature"] = float(tone["temperature"])         # the server reads it (moss_tts_server.run); an older server ignores it
+            strength = (tone or {}).get("strength") or self.person_strength(voice, reference)      # the listening loop asks per take (executors.run_voice_tts)
+            if strength is not None:
+                body["strength"] = float(strength)
             r = requests.post(self.url + "/run", json=body, timeout=900)
             r.raise_for_status()
             j = r.json()
