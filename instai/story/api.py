@@ -77,6 +77,19 @@ def captions_summary(e: Episode) -> dict:
     return ep_captions.summary(e)
 
 
+def _gate_pending(e: Episode) -> bool:
+    """آیا قفلِ پیش‌تولید جلوی تأییدِ استوری‌بورد را گرفته است (تا کارتِ «گامِ بعد» راهش را نشان بدهد)."""
+    if e.state != states.STORYBOARDING:
+        return False
+    from instai.studio import preprod
+
+    try:
+        preprod.assert_gate(e)
+    except DomainError:
+        return True
+    return False
+
+
 def episode_dict(e: Episode) -> dict:
     """جزئیاتِ کاملِ قسمت (صحنه‌ها، نماها، برآورد، وضعیت، فیلم‌نامه ...)."""
     d = episode_brief(e)
@@ -100,6 +113,7 @@ def episode_dict(e: Episode) -> dict:
         "jobs": JobSerializer(e.jobs.all()[:20], many=True).data,
         "stale": stale_summary(e), "captions": captions_summary(e),
         "fallbacks": _fallbacks_of(e),
+        "gate_pending": _gate_pending(e), "final_first": not e.series.page.profile("production").get("preview_default", True),
     })
     return d
 

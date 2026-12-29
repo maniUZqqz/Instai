@@ -13,6 +13,7 @@ from instai.core.errors import DomainError
 from instai.jobs import queue
 from instai.jobs.api import job_response
 
+from . import presets
 from . import formats, profiles
 from .models import Character, CharacterReference, ContentPage, SettingsProfile
 
@@ -129,7 +130,10 @@ def page_profile(request, pk, kind):
     bad = profiles.validate_techniques(request.data) if kind == "production" else []
     if bad:
         raise DomainError("validation_error", "تکنیک نامعتبر: " + ", ".join(bad), http_status=400)
-    page.set_profile(kind, request.data.get("data", request.data) if isinstance(request.data.get("data", None), dict) else request.data)
+    data = request.data.get("data", request.data) if isinstance(request.data.get("data", None), dict) else request.data
+    if kind == "production":
+        data = presets.on_change(page, data)
+    page.set_profile(kind, data)
     if kind == "audio":
         _follow_identity(page)
     return Response(page_dict(page))

@@ -280,7 +280,7 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
   onEpisode: (e: Episode) => void
   jobsActive: boolean
   }) {
-  const { t, tr } = useI18n()
+  const { t, tr, f } = useI18n()
   const confirm = useConfirm()
   const choose = useChoose()
   const act = useAction()
@@ -290,6 +290,7 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
   const s = ep.state
   const script = ep.script as Script
   const hasScript = (script.blocks ?? []).length > 0
+  const previewOnly = ep.videos.length > 0 && !ep.videos.some((v) => v.role === 'final')   // آنچه منتشر می‌شود پیش‌نمایشِ کم‌وضوح است
 
   // ساختِ فیلم‌نامه را شروع می‌کند.
   const genScript = async () => { if (await post('generate-script', {}, t('next.started'))) onChanged() }
@@ -313,7 +314,10 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
   }
   /** مورد را تأیید می‌کند. */
   const approve = async () => {
-    if (!(await confirm({ message: t('next.approve_confirm'), confirmLabel: t('next.approve') }))) return
+    const draft = previewOnly ? ep.videos[0] : undefined
+    if (!(await confirm(draft
+      ? { message: t('next.approve_preview_confirm', { w: f.num(draft.width ?? 0), h: f.num(draft.height ?? 0) }), confirmLabel: t('next.approve_preview'), danger: true }
+      : { message: t('next.approve_confirm'), confirmLabel: t('next.approve') }))) return
     const r = await post<Episode>('approve', {}, t('next.approved'))
     if (r) onEpisode(r)
   }
@@ -371,8 +375,11 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
     body = hasShots ? (
       <>
         <p>{t('next.board_review')}</p>
+        {ep.gate_pending && <Notice tone="warn">{t('next.gate_pending')}</Notice>}
         <div className="row">
-          <Button variant="primary" icon="check" busy={act.busy} disabled={jobsActive} onClick={approveBoard}>{t('next.approve_board')}</Button>
+          {ep.gate_pending
+            ? <Button variant="primary" icon="arrow" onClick={() => setTab('studio')}>{t('next.go_gate')}</Button>
+            : <Button variant="primary" icon="check" busy={act.busy} disabled={jobsActive} onClick={approveBoard}>{t('next.approve_board')}</Button>}
           <Button icon="refresh" busy={act.busy} disabled={jobsActive} onClick={async () => { if (await confirm({ message: t('next.board_redo_confirm'), confirmLabel: t('next.redo_board') })) genBoard() }}>{t('next.redo_board')}</Button>
         </div>
       </>
@@ -389,8 +396,8 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
       <>
         <p>{t('next.start_production')}</p>
         <div className="row">
-          <Button variant="primary" icon="play" busy={act.busy} onClick={() => produce('preview')}>{t('prod.make_preview')}</Button>
-          <Button icon="film" busy={act.busy} onClick={() => produce('final')}>{t('prod.make_final')}</Button>
+          <Button variant={ep.final_first ? undefined : 'primary'} icon="play" busy={act.busy} onClick={() => produce('preview')}>{t('prod.make_preview')}</Button>
+          <Button variant={ep.final_first ? 'primary' : undefined} icon="film" busy={act.busy} onClick={() => produce('final')}>{t('prod.make_final')}</Button>
         </div>
       </>
     )
@@ -401,11 +408,12 @@ function NextStep({ ep, hasShots, scriptDirty, isExplainer, setTab, onChanged, o
     body = (
       <>
         <p>{t(s === 'quality_review' ? 'next.quality' : 'next.ready')}</p>
-        {latest?.role === 'preview' && <Notice tone="info">{t('next.preview_only')}</Notice>}
+        {previewOnly && <Notice tone="warn">{t('next.preview_only')}</Notice>}
         <QcSummary ep={ep} more={<div><Button size="sm" variant="ghost" onClick={() => setTab('production')}>{t('next.qc_details')}</Button></div>} />
         <div className="row">
-          <Button variant="primary" icon="check" busy={act.busy} disabled={!hasVideo} onClick={approve}>{t('next.approve')}</Button>
-          <Button icon="film" busy={act.busy} disabled={jobsActive} onClick={() => produce('final')}>{t('prod.make_final')}</Button>
+          {previewOnly && <Button variant="primary" icon="film" busy={act.busy} disabled={jobsActive} onClick={() => produce('final')}>{t('prod.make_final')}</Button>}
+          <Button variant={previewOnly ? undefined : 'primary'} icon="check" busy={act.busy} disabled={!hasVideo} onClick={approve}>{previewOnly ? t('next.approve_preview') : t('next.approve')}</Button>
+          {!previewOnly && <Button icon="film" busy={act.busy} disabled={jobsActive} onClick={() => produce('final')}>{t('prod.make_final')}</Button>}
           <Button icon="play" busy={act.busy} disabled={jobsActive} onClick={() => produce('preview')}>{t('prod.make_preview')}</Button>
         </div>
       </>

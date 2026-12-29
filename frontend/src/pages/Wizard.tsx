@@ -90,7 +90,7 @@ function WizardBody({ formats, templates, navigate }: { formats: Formats; templa
     realism: (DEFAULT_STYLE[first.key] ?? FALLBACK_STYLE).realism,
     themeKey: (DEFAULT_STYLE[first.key] ?? FALLBACK_STYLE).theme,
     templateKey: '',
-    studio: true,
+    studio: false,
     styleNotes: '',
     characters: [],
     automation: 'manual',

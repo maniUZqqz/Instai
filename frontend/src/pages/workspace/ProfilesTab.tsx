@@ -136,7 +136,6 @@ function IdentityForm({ draft, set, pageName, setPageName }: FormProps & { pageN
         <TextField label={t('pf.display_name')} value={draft.display_name ?? ''} onChange={(v) => set({ display_name: v })} />
       </div>
       <TextField label={t('wiz.handle')} ltr value={draft.handle ?? ''} onChange={(v) => set({ handle: v })} />
-      <AreaField label={t('pf.bio')} value={draft.bio ?? ''} onChange={(v) => set({ bio: v })} compact />
       <div className="grid-2">
         <TextField label={t('wiz.niche')} value={draft.niche ?? ''} onChange={(v) => set({ niche: v })} />
         <TextField label={t('pf.theme')} value={draft.theme ?? ''} onChange={(v) => set({ theme: v })} />
@@ -366,7 +365,6 @@ function PublishingForm({ draft, set }: FormProps) {
           ))}
         </div>
       </fieldset>
-      <AreaField label={t('pf.caption_style')} value={draft.caption_style ?? ''} onChange={(v) => set({ caption_style: v })} compact hint={t('pf.caption_style_hint')} />
       <TagsField label={t('strat.hashtags')} value={draft.hashtags ?? []} onChange={(v) => set({ hashtags: v })} ltr />
       <SwitchField label={t('pf.auto_publish')} hint={t('pf.auto_publish_hint')} checked={false} onChange={() => undefined} disabled />
     </>

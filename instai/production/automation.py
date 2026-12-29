@@ -170,8 +170,12 @@ def step_episode(page, ep: Episode, level: str, now: datetime) -> list[dict]:
         else:
             from . import pipeline
 
-            pipeline.start(ep, "preview", actor="system")
-            acts.append({"episode": ep.pk, "action": "preview_started"})
+            # «اول پیش‌نمایش بساز» که خاموش باشد یک‌راست نسخهٔ نهایی ساخته می‌شود، اگر بودجه و بازهٔ ساخت اجازه بدهد؛ وگرنه همان پیش‌نمایش
+            direct = (level == "automatic" and not page.profile("production").get("preview_default", True) and gpu_budget_allows(page, ep, now)[0]
+                      and scheduling.window_open(cfg.render_windows, now, cfg.utc_offset_minutes))
+            mode = "final" if direct else "preview"
+            pipeline.start(ep, mode, actor="system")
+            acts.append({"episode": ep.pk, "action": f"{mode}_started"})
 
     elif st == states.READY_FOR_APPROVAL:
         if _has_video(ep, "final"):

@@ -419,6 +419,8 @@ export interface Research {
 }
 
 export interface Episode extends EpisodeBrief {
+  gate_pending?: boolean
+  final_first?: boolean
   series_title: string
   page: number
   page_format: FormatKey
