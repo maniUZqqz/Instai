@@ -94,7 +94,7 @@ def plan_range(info: dict, start_sec: float, end_sec: float, *, cut: bool = Fals
 
 def extract_frame(video: Path, index: int, fps: float, out_png: Path) -> Path:
     """فریمِ شمارهٔ index را در PNG می‌نویسد."""
-    ffmpeg.run(["-i", str(video), "-vf", f"select=eq(n\\,{index})", "-vsync", "0", "-frames:v", "1", str(out_png)])
+    ffmpeg.run(["-i", str(video), "-vf", f"select=eq(n\\,{index})", *ffmpeg.fps_mode_args(), "-frames:v", "1", str(out_png)])
     if not out_png.exists():
         raise RetakeError(f"could not read frame {index}")
     return out_png
@@ -103,7 +103,7 @@ def extract_frame(video: Path, index: int, fps: float, out_png: Path) -> Path:
 def extract_frames(video: Path, first: int, count: int, folder: Path) -> list[Path]:
     """چند فریمِ پشتِ هم را در پوشه می‌نویسد."""
     folder.mkdir(parents=True, exist_ok=True)
-    ffmpeg.run(["-i", str(video), "-vf", f"select=between(n\\,{first}\\,{first + count - 1})", "-vsync", "0", str(folder / "f%03d.png")])
+    ffmpeg.run(["-i", str(video), "-vf", f"select=between(n\\,{first}\\,{first + count - 1})", *ffmpeg.fps_mode_args(), str(folder / "f%03d.png")])
     return sorted(folder.glob("f*.png"))
 
 

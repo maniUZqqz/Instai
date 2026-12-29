@@ -116,7 +116,9 @@ def _direct_speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, 
     The animatic's scratch speech: the engine itself, directly (no GPU router, as before 0.27); `tone` = the engine's own tone parameters, only for an `accepts_tone` engine.
     Passed to `voicetone.speak.speak_line(speak=...)` so the same tone (and its post-processing) as the final narration is applied."""
     kw = {"tone": tone} if (tone and getattr(tts, "accepts_tone", False)) else {}
-    return tts.synthesize(text, out, voice=voice.get("voice") or None, language=lang, reference=voice.get("reference") or None, **kw)
+    from instai.providers.tts import voice_of_engine
+
+    return tts.synthesize(text, out, voice=voice_of_engine(tts.id, voice.get("voice")) or None, language=lang, reference=voice.get("reference") or None, **kw)
 
 
 def _voice(shot, ep) -> dict:

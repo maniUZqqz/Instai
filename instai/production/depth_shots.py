@@ -46,20 +46,12 @@ _ROOM = re.compile(r"\b(?:in|at|on) (?:a|an|the|his|her|their) (?!front\b|floor\
 
 def voice_gender(shot) -> str:
     """جنسِ صدایی که این نما را می‌گوید («female»، «male»، یا خالی وقتی موتور نمی‌گوید)؛ هرگز خطا نمی‌دهد."""
-    from instai.providers import tts as tts_mod
-
-    from . import pipeline, voices
+    from . import voices
 
     try:
-        ep = shot.scene.episode
-        language = voices.language_of(ep.series.page)
-        said = pipeline.voice_for(shot, ep)
-        engine = voices.effective_engine(said["engine"], language)
-        name = said["voice"] or voices.default_voice(engine, language)
-        rows = next((p.voices(language) for p in tts_mod.all_engines() if p.id == engine), [])
-        gender = next((r.get("gender") for r in rows if r["id"] == name), "")
-        return gender if gender in ("female", "male") else ""
-    except Exception:  # noqa: BLE001 - نمای نیمه‌کاره یا موتورِ خاموش: مجری از روی ایده ساخته می‌شود
+        page = shot.scene.episode.series.page
+        return voices.gender(page.characters.filter(name=shot.speaker).first() if shot.speaker else None, page)
+    except Exception:  # noqa: BLE001 - نمای نیمه‌کاره: مجری از روی ایده ساخته می‌شود
         return ""
 
 

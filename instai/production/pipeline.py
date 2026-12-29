@@ -643,7 +643,9 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: d
     One line of speech. MOSS (GPU) goes through the GPU router, so a worker PC can speak while this PC renders video; CPU/online engines
     (Piper, Pocket, Edge) run right here in parallel with the GPU. `tone`: the engine's own tone parameters (`voicetone/plan.engine_params`); an engine
     without `accepts_tone` never receives it."""
-    kw = dict(voice=voice["voice"] or None, language=lang, seed=seed, reference=voice["reference"] or None)
+    from instai.providers.tts import voice_of_engine
+
+    kw = dict(voice=voice_of_engine(tts.id, voice["voice"]) or None, language=lang, seed=seed, reference=voice["reference"] or None)
     if tone and getattr(tts, "accepts_tone", False):
         kw["tone"] = tone
     if tts.resource == "gpu" and tts.id == "moss":

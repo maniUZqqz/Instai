@@ -289,6 +289,7 @@ export interface CastingRow {
   engine: string
   voice_id: string
   has_voice: boolean
+  auto?: { id?: string; label?: string; gender?: string }
   language: string
   by_language: Record<string, { engine: string; voice_id: string }>
 }

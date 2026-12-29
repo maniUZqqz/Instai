@@ -181,7 +181,8 @@ def _cast(character: Character, language: str):
 
 
 def casting_rows(ep: Episode) -> list[dict]:
-    """ردیف‌های «انتخابِ صدا» برای شخصیت‌های قسمت."""
+    """ردیف‌های «انتخابِ صدا» برای شخصیت‌های قسمت. `auto` صدایی است که برنامه از روی زن یا مرد بودنِ شخصیت گذاشته (`voices.suit`)."""
+    from instai.production import voices as voice_stack
     from instai.production.models import VoiceCast
 
     rows = []
@@ -191,8 +192,9 @@ def casting_rows(ep: Episode) -> list[dict]:
         old = c.voice or {}
         engine = cast.engine if cast else old.get("engine", "")
         voice_id = cast.voice_id if cast else old.get("voice_id", "")
+        auto = voice_stack.automatic(c, ep.series.page)
         rows.append({"character": c.pk, "name": c.name, "role": c.role, "personality": c.personality, "engine": engine, "voice_id": voice_id,
-                     "has_voice": bool(cast or (old.get("engine") and old.get("voice_id"))), "language": lang,
+                     "has_voice": bool(cast or (old.get("engine") and old.get("voice_id")) or auto), "auto": auto, "language": lang,
                      "by_language": {v.language: {"engine": v.engine, "voice_id": v.voice_id} for v in VoiceCast.objects.filter(character=c)}})
     return rows
 

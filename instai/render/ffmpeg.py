@@ -98,13 +98,31 @@ def measure_loudness(path: str | Path) -> float | None:
     return float(m[-1]) if m else None
 
 
+def version() -> tuple[int, int]:
+    """نسخهٔ ffmpeg ِ در حالِ کار: «7.1-essentials…» ⇐ (7, 1)، «n8.1.3-18-g…» ⇐ (8, 1)؛ ساختِ روزانه («N-127650-g…») از هر نسخه‌ای تازه‌تر است ⇐ (99, 0)؛
+    ناخوانا ⇐ (0, 0) که نامِ کهنهٔ گزینه‌ها را برمی‌گزیند. همتای `ffmpeg_version` در NM.
+
+    (major, minor) of the ffmpeg in use; a daily build is newer than every release; unreadable means the old option names."""
+    text = str(runtime.ffmpeg_info().get("version") or "")
+    m = re.match(r"n?(\d+)\.(\d+)", text)
+    if m:
+        return int(m.group(1)), int(m.group(2))
+    return (99, 0) if re.match(r"N-\d+", text) else (0, 0)
+
+
 def filter_complex_args(script_path: Path) -> list[str]:
     """آرگومان‌های ffmpeg برای خواندنِ `filter_complex` از فایل (نامِ گزینه بسته به نسخه)."""
-    ver = runtime.ffmpeg_info().get("version") or ""
-    major = re.match(r"(\d+)", ver)
-    if major and int(major.group(1)) >= 7:
+    if version() >= (7, 0):
         return ["-/filter_complex", str(script_path)]
     return ["-filter_complex_script", str(script_path)]
+
+
+def fps_mode_args(mode: str = "passthrough") -> list[str]:
+    """گزینهٔ «قاب‌ها را همان‌طور که هست بده»: از ۵٫۱ به بعد `-fps_mode`، پیش از آن `-vsync`.
+
+    چرا: ffmpeg ِ ۹ گزینهٔ `-vsync` را ندارد («Unrecognized option») و بریدن و بازسازیِ تکهٔ خراب روی رایانه‌ای با ffmpeg ِ تازه از کار می‌افتاد؛ نسخه‌های ۴ هم `-fps_mode` را نمی‌شناسند.
+    The frame-rate mode of the output under either spelling: ffmpeg 9 removed `-vsync`, 4.x does not know `-fps_mode`."""
+    return ["-fps_mode", mode] if version() >= (5, 1) else ["-vsync", mode]
 
 
 def run(args: list[str], *, ctx=None, cwd: str | Path | None = None, expected_sec: float | None = None,

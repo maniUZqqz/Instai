@@ -16,6 +16,7 @@ import { schemaSubtitle, useLibrary } from '../../library'
 import { TextModelsCard } from './LlmCard'
 import { CaptionPicker } from '../../components/CaptionPicker'
 import { TonePicker } from '../../components/TonePicker'
+import { VoiceSelect } from '../../components/VoiceSelect'
 
 type Draft = Record<string, any>
 
@@ -262,13 +263,13 @@ function AudioForm({ draft, set, pageId }: FormProps & { pageId: number }) {
   return (
     <>
       <div className="grid-2">
-        <SelectField label={t('pf.narration_engine')} value={draft.narration_engine ?? 'auto'} onChange={(v) => set({ narration_engine: v })} options={[
+        <SelectField label={t('pf.narration_engine')} value={draft.narration_engine ?? 'auto'} onChange={(v) => set({ narration_engine: v, narration_voice: '' })} options={[
           { value: 'auto', label: t('pf.engine_auto') },
           { value: 'moss', label: 'MOSS-TTS' },
           { value: 'piper', label: 'Piper' },
           { value: 'fake', label: t('pf.engine_fake') },
         ]} hint={t('pf.engine_hint')} />
-        <TextField label={t('pf.narration_voice')} ltr value={draft.narration_voice ?? ''} onChange={(v) => set({ narration_voice: v })} />
+        <VoiceSelect label={t('pf.narration_voice')} hint={t('pf.narration_voice_hint')} engine={draft.narration_engine ?? 'auto'} language={draft.language ?? 'fa'} value={draft.narration_voice ?? ''} onChange={(v) => set({ narration_voice: v })} />
         <SelectField label={t('pf.audio_lang')} value={draft.language ?? 'fa'} onChange={(v) => set({ language: v })} options={[{ value: 'fa', label: 'فارسی' }, { value: 'en', label: 'English' }]} />
         <NumberField label={t('pf.lufs')} min={-30} max={-8} value={draft.target_lufs} onChange={(v) => set({ target_lufs: v ?? -14 })} hint={t('pf.lufs_hint')} />
       </div>

@@ -159,15 +159,15 @@ def in_picture(text: str, here: list[dict]) -> list[dict]:
         return there or here
     apart = []                                                                # «the man» و «the cat» هر دو در یک وصف: واقعاً دو نفرند؛ «character» داخلِ «cartoon character» نه
     for c in sorted(there, key=lambda c: -len(word(c))):
-        if not any(word(c) in word(k) for k in apart):
+        if not any(re.search(rf"(?<!\w){re.escape(word(c))}(?!\w)", word(k)) for k in apart):      # واژهٔ کامل: «man» داخلِ «woman» نیست و مردِ گفت‌وگو چهره‌اش را گم نمی‌کند
             apart.append(c)
     if len(apart) > 1:
         return [c for c in here if c in apart]
     return apart or [max(here, key=lambda c: len(c["shots"]))]
 
 
-def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = None) -> list[dict]:
-    """جملهٔ ظاهر را در نماهای هر شخصیت می‌نویسد (درجا). known: نام ⇐ ظاهرِ ثبت‌شدهٔ قسمت‌های قبل، که بر حرفِ تازهٔ مدل مقدم است. خروجی: شخصیت‌هایی که نشستند، [{name, look, shots}]."""
+def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = None, least: int = 2) -> list[dict]:
+    """جملهٔ ظاهر را در نماهای هر شخصیت می‌نویسد (درجا). known: نام ⇐ ظاهرِ ثبت‌شدهٔ قسمت‌های قبل، که بر حرفِ تازهٔ مدل مقدم است. least: کمترین شمارِ نما برای شخصیتِ تازه (کارگردانِ هنری ۱ می‌دهد، چون ظاهرِ همه را خودش گفته). خروجی: شخصیت‌هایی که نشستند، [{name, look, shots}]."""
     shots, known = _prompts(storyboard), known or {}
     cast = []
     for p in people:
@@ -176,7 +176,7 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
         seen = sorted({int(n) for n in p.get("shots") or [] if isinstance(n, (int, float)) and 1 <= int(n) <= len(shots) and not _own_way(shots[int(n) - 1])})
         if look and name not in known:
             look = settle(look, [shots[n - 1].get("image_prompt") or "" for n in seen])
-        if not name or not look or (len(seen) < 2 and not (seen and name in known)) or any(c["name"] == name or c["look"] == look for c in cast):
+        if not name or not look or (len(seen) < least and not (seen and name in known)) or any(c["name"] == name or c["look"] == look for c in cast):
             continue
         cast.append({"fixed": name in known, "name": name, "look": look, "called": [name, *[str(c) for c in p.get("called") or []]], "short": short if short.startswith("the ") else f"the {short}", "shots": seen})
     for n, shot in enumerate(shots, 1):
@@ -303,7 +303,8 @@ def forget(ids: set[int]) -> int:
 
     gone = 0
     for c in Character.objects.filter(pk__in=ids, scenes__isnull=True, approved=False, lock__status="draft", lock__source="manual", lock__notes=AUTO_NOTE).select_related("lock"):
-        touched = c.appearance.strip() != c.lock.anchor.strip() or any((c.role, c.profile, c.personality, c.abilities, c.motivations, c.voice)) or c.lock.refs or c.lock.stick
+        chosen = {k: v for k, v in (c.voice or {}).items() if k != "auto"}               # صدایی که خودِ برنامه گذاشته (voices.suit) دست‌خوردگی نیست
+        touched = c.appearance.strip() != c.lock.anchor.strip() or any((c.role, c.profile, c.personality, c.abilities, c.motivations, chosen)) or c.lock.refs or c.lock.stick
         if not touched and not any(getattr(c, rel).exists() for rel in ("references", "rigs", "voice_refs", "voice_casts", "loras", "design_sheets", "consistency_checks")):
             c.delete()
             gone += 1
@@ -314,6 +315,7 @@ def remember(page, cast: list[dict]) -> None:
     """شخصیت‌های تازه را در صفحه می‌سازد و جملهٔ ظاهر را در هویتِ پیش‌نویسشان می‌گذارد؛ شخصیتِ آماده و هویتِ قفل‌شده دست نمی‌خورد."""
     from instai.identity.service import ensure_lock
     from instai.pages.models import Character
+    from instai.production import voices
 
     for c in cast:
         row = Character.objects.filter(page=page, name=c["name"]).first()
@@ -326,3 +328,5 @@ def remember(page, cast: list[dict]) -> None:
         if lock.status != "locked" and lock.source != "stick" and not clean_look(lock.anchor):
             lock.anchor = c["look"]
             lock.save(update_fields=["anchor", "updated_at"])
+        if not c["name"].startswith(("مجری", "نقشِ فیلم")):                     # این دو با صدای راوی حرف می‌زنند یا اصلاً حرف نمی‌زنند
+            voices.suit(row, c["look"], page)

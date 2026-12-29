@@ -69,11 +69,13 @@ def without_writing(prompt: str) -> str:
     text = _LEFT_WRITING.sub("", _HELD_WRITING.sub("", _SHOWN_WRITING.sub("", _QUOTED.sub("", prompt or ""))))
     text = _DIAGRAM.sub(lambda m: "drawing" + m[1], _ON_WALL.sub("", text))
     parts = [p for p in re.split(r"(?<=[.!?])\s+", text) if p.strip(" .,!?'\"")]
-    main = next((i for i, p in enumerate(parts) if not MARK.match(p)), 0)
+    main = next((i for i, p in enumerate(parts) if not MARK.match(p) and not _FRAME_ONLY.fullmatch(p)), 0)
     kept = [p for i, p in enumerate(parts) if i == main or MARK.match(p) or not _WRITING.search(p)]
     return re.sub(r"\s+([.,])", r"\1", " ".join(kept)).strip()
 
 
+#: «Wide shot.»، «A near view at eye level.»: فقط اندازهٔ قاب است؛ جملهٔ اصلیِ نما بعد از آن می‌آید و نباید به خاطرِ یک واژهٔ نوشته‌ای حذف شود
+_FRAME_ONLY = re.compile(r"(?:an?\s+)?(?:very\s+)?(?:extreme\s+)?(?:wide|waist-up|close-up|near|medium|full|low|high|top)\b[^.!?]{0,40}[.!?]", re.I)
 #: «… holding up a sign that …»: تابلو در دستِ آدمِ نمای اصلی؛ خودِ جمله می‌ماند و فقط همین تکه می‌رود
 _HELD_WRITING = re.compile(r",?\s*(?:and\s+)?(?:(?:is|are)\s+)?(?:holding(?: up)?|carrying|raising|showing|pointing (?:at|to)|next to|beside|under|with)\s+(?:an?|the|some)\s+(?:[\w-]+\s+){0,2}"
                            r"(?:signs?|signboards?|banners?|posters?|placards?|billboards?|labels?|captions?)\b(?:\s*\([^)]*\))?(?:\s+(?:that|which|with|reading|saying)\b[^,.]*)?", re.I)
@@ -171,7 +173,7 @@ def vary_framing(storyboard: dict) -> int:
     return done
 
 
-_WHO = r"(?:character|man|woman|boy|girl|presenter|host|narrator|doctor|pharmacist|person|child|couple|family|farmer|gardener|teacher|student|customer)"
+_WHO = r"(?:character|man|woman|boy|girl|presenter|host|narrator|doctor|pharmacist|person|child|couple|family|farmer|gardener|teacher|student|customer|cat|kitten|dog|puppy|rabbit|bird|sparrow|fox|bear|lion|mouse|robot)"
 _DOING = (r"(?:point|look|sit|stand|hold|smil|observ|walk|gestur|wink|demonstrat|lean|wav|nod|explain|talk|turn|tak|giv|reappear|drink|read|writ|sleep|lie|lying|breath|work|cook|eat|run)[a-z]*")
 #: آدمی که در وصف کاری می‌کند: «the character points …» یا «… woman with … She holds …»
 _ACTOR = re.compile(rf"\b{_WHO}\s+(?:is\s+|then\s+|[a-z]+ly\s+)?{_DOING}\b|\b{_WHO}\b[^.]*\b{_DOING}\b[^.]*\.\s*(?:she|he|they)\b|(?:^|[.]\s*)(?:she|he)\s+(?:is\s+|[a-z]+ly\s+)?{_DOING}\b", re.I)

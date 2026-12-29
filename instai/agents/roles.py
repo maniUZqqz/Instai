@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from . import cast, motions, pictures, schemas
+from . import cast, director, motions, pictures, schemas
 from .runner import AgentResult, call_json
 from .spoken import clean_line
 from .storyboard_builder import CHEAPEST_FIRST, actors_in_pictures, let_people_move, natural, plain_picture, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, spell_out, vary_framing, with_ending, without_technique, without_writing, words
@@ -361,7 +361,10 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
     if (meta.get("language") or "fa").startswith("fa"):
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
     info["actors"] = actors_in_pictures(res.data, allowed)            # موشن‌گرافیک آدم نمی‌کشد
-    info["pictures_written"] = pictures.fill(res.data, meta, provider)             # وصفِ فارسیِ عکس (استوری‌بوردِ یدکی) را مدلِ عکس نمی‌فهمد
+    people = director.direct(res.data, meta, provider)                # آدم‌های فیلم و یک عکسِ ساده برای هر جمله
+    info["directed"] = people is not None
+    if people is None:                                                # موشن‌گرافیک، حرکتِ ورزشی، آدمکِ خطی، یا مدل جواب نداد
+        info["pictures_written"] = pictures.fill(res.data, meta, provider)             # وصفِ فارسیِ عکس (استوری‌بوردِ یدکی) را مدلِ عکس نمی‌فهمد
     for sc in res.data.get("scenes", []):
         for sh in sc.get("shots", []):
             sh["image_prompt"] = without_technique(sh.get("image_prompt") or "")
@@ -371,7 +374,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
                 sh["image_prompt"] = plain_picture(natural(no_puppets(without_writing(sh.get("image_prompt") or ""), script), script), str(meta.get("visual_style") or ""))      # تابلو و خط در عکس همیشه درهم درمی‌آید
     info["alive"] = let_people_move(res.data, allowed)             # آدمِ در حالِ کار ویدیو می‌شود، نه عکسِ خشک
     info["framed"] = vary_framing(res.data)                        # تمام‌قد، نیم‌تنه، چهره؛ نه نُه قابِ یک‌شکل
-    info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها
+    info["cast"] = cast.fix(res.data, meta, provider) if people is None else director.settle_cast(res.data, people, meta)             # همان شخصیت، همان ظاهر در همهٔ نماها
     info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")
     info["motions"] = motions.fill(res.data, meta, provider)      # آنچه در هر نمای ویدیویی تکان می‌خورد
     return res, info

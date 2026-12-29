@@ -146,6 +146,7 @@ export interface Reference {
 export interface CharacterVoice {
   engine?: string
   voice_id?: string
+  auto?: string
   language?: string
   reference_asset?: string | number
   [k: string]: unknown

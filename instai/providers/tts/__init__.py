@@ -14,6 +14,8 @@ wherever they are selected or used.
 from __future__ import annotations
 
 import abc
+import functools
+import json
 import math
 import struct
 import subprocess
@@ -256,6 +258,24 @@ class PiperTTS(TTSProvider):
         return TTSResult(out_path, wav_duration(out_path), self.id, voice, rate, time.time() - t0)
 
 
+#: کلیپِ مرجعِ صداهای آمادهٔ MOSS، کنارِ همین کد؛ فقط مجوزهای آزاد (CC0 و MIT). «lora» مرجعِ خودِ مدل است و فایلش پیشِ مدل می‌ماند
+VOICE_DIR = Path(__file__).parent / "voices"
+
+
+@functools.lru_cache(maxsize=1)
+def moss_presets() -> dict[str, dict]:
+    """صداهای آماده‌ای که MOSS بی ضبطِ تازه با آن‌ها حرف می‌زند: شناسه ⇐ {name، gender، file، note، license}. همان صداهای NM (`services/audio/node_audio.py`)؛ نمونه‌های غیرتجاریِ Pocket نیامده‌اند."""
+    try:
+        return {r["id"]: r for r in json.loads((VOICE_DIR / "voices.json").read_text(encoding="utf-8"))}
+    except (OSError, ValueError):
+        return {}
+
+
+def voice_of_engine(engine: str, voice: str | None) -> str | None:
+    """نامِ صدا برای همین موتور: «آرش» و «مانا» فقط در MOSS هستند؛ موتورِ دیگر (Piperِ پشتیبان) صدای خودش را می‌گوید به‌جای خطا."""
+    return None if voice in moss_presets() and engine != "moss" else voice
+
+
 class MossTTS(TTSProvider):
     """موتورِ MOSS-TTS با LoRAِ فارسی (GPU) از طریقِ سرور؛ به یک فایلِ صدای مرجع نیاز دارد."""
 
@@ -273,8 +293,17 @@ class MossTTS(TTSProvider):
         self.url = (configured or services.service_url("moss")).rstrip("/")
 
     def voices(self, language: str = "fa") -> list[dict]:
-        """تنها صدای «LoRA فارسی»."""
-        return [{"id": "lora", "label": "Persian LoRA default voice", "gender": "female", "language": language}]
+        """صدای خودِ مدل («نسیم») و برای فارسی شش صدای آمادهٔ زن و مرد (`moss_presets`)."""
+        rows = [{"id": "lora", "label": "نسیم (زن، طبیعی)" if language[:2] == "fa" else "Persian LoRA default voice", "gender": "female", "language": language}]
+        if language[:2] == "fa":
+            rows += [{"id": r["id"], "label": f"{r['name']} ({'زن' if r['gender'] == 'female' else 'مرد'}، {r['note']})", "gender": r["gender"], "language": "fa"} for r in moss_presets().values()]
+        return rows
+
+    def preset_reference(self, voice: str | None) -> str | None:
+        """مسیرِ کلیپِ مرجعِ یک صدای آماده («arash»)؛ شناسهٔ ناشناس یا فایلِ گم‌شده ⇐ None و صدای خودِ مدل."""
+        row = moss_presets().get(voice or "")
+        path = VOICE_DIR / row["file"] if row else None
+        return str(path) if path and path.is_file() else None
 
     def available(self) -> tuple[bool, str]:
         """سرور را با `/health` می‌سنجد؛ آماده، یا نصب‌شده و در لحظهٔ نیاز روشن می‌شود، یا راهنمای نصب. «سایتِ وصل‌شده» از سیستمِ پردازش می‌پرسد."""
@@ -312,7 +341,7 @@ class MossTTS(TTSProvider):
 
     def synthesize(self, text, out_path, *, voice=None, language="fa", seed=None, reference=None, tone=None) -> TTSResult:
         """متن و صدای مرجع را به سرورِ MOSS می‌فرستد (و `temperature` از `tone` برای تنوعِ لحن) (و در صورتِ نیاز سرور را روشن می‌کند) و wav می‌گیرد؛ بدونِ مرجع ⇐ خطا."""
-        ref = reference or (voice[4:] if voice and voice.startswith("ref:") else None) or self.default_reference()
+        ref = reference or (voice[4:] if voice and voice.startswith("ref:") else None) or self.preset_reference(voice) or self.default_reference()
         if not ref:
             raise ProviderError("MOSS-TTS needs a reference voice file", retryable=False, fa="MOSS-TTS یک فایلِ صدای نمونه می‌خواهد؛ در «آزمایشگاه تولید ← صداها» یکی اضافه کنید.")
         out_path.parent.mkdir(parents=True, exist_ok=True)

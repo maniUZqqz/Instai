@@ -238,7 +238,9 @@ function CastingCard({ ep, st, set, reload }: { ep: Episode; st: StudioPayload; 
     if (d) set(d)
   }
   // گزینه‌های انتخابِ گوینده: «هیچ» و همهٔ صداهای شناخته‌شده.
-  const opts = useMemo(() => [{ value: '', label: t('cast.none') }, ...st.voices.map((v) => ({ value: v.id, label: `${tr('cast.eng.' + v.engine, v.engine)} · ${v.voice_label ?? v.voice}` + (v.installed ? '' : ' · ' + t('cast.not_installed')) + (v.commercial_ok === false ? ' · ' + t('cast.noncommercial') : ''), disabled: !v.installed }))], [st.voices, t, tr])
+  const opts = useMemo(() => st.voices.map((v) => ({ value: v.id, label: `${tr('cast.eng.' + v.engine, v.engine)} · ${v.voice_label ?? v.voice}` + (v.installed ? '' : ' · ' + t('cast.not_installed')) + (v.commercial_ok === false ? ' · ' + t('cast.noncommercial') : ''), disabled: !v.installed })), [st.voices, t, tr])
+  // گزینهٔ خالیِ هر ردیف: صدای خودکارِ همان شخصیت، یا «بدون صدا».
+  const empty = (r: CastingRow) => ({ value: '', label: r.auto?.label ? t('voice.auto', { v: r.auto.label }) : t('cast.none') })
   return (
     <Card title={t('cast.title')}>
       <div className="stack">
@@ -253,8 +255,8 @@ function CastingCard({ ep, st, set, reload }: { ep: Episode; st: StudioPayload; 
             {rows.map((r) => (
               <div key={r.character} className="row cast-row" style={{ alignItems: 'flex-end' }}>
                 <div className="grow"><div className="strong">{r.name}</div><div className="small muted">{[r.role, r.personality].filter(Boolean).join(' · ')}</div></div>
-                <SelectField className="cast-select" label={t('cast.voice')} value={pick[r.character] ?? current(r)} onChange={(v) => setPick({ ...pick, [r.character]: v })} options={opts} />
-                <Badge tone={r.has_voice ? 'ok' : 'warn'}>{r.has_voice ? t('cast.set') : t('cast.missing')}</Badge>
+                <SelectField className="cast-select" label={t('cast.voice')} value={pick[r.character] ?? current(r)} onChange={(v) => setPick({ ...pick, [r.character]: v })} options={[empty(r), ...opts]} />
+                <Badge tone={r.has_voice ? 'ok' : 'warn'}>{!r.has_voice ? t('cast.missing') : current(r) ? t('cast.set') : t('cast.auto')}</Badge>
               </div>
             ))}
           </div>

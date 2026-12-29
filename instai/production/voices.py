@@ -2,13 +2,14 @@
 
 Voice casting: which engine and voice speak for a character, per language (fa / en), and the consent rules for cloned voices.
 
-Resolution order for a shot: VoiceCast(character, language) -> Character.voice (older free-form JSON) -> the page's narration voice
-(audio profile) -> engine defaults per language. A cloned voice is only ever used when its recording carries the owner's consent.
+Resolution order for a shot: VoiceCast(character, language) -> Character.voice (older free-form JSON) -> the ready voice that fits the look of the
+character (`suit`, written by the storyboard) -> the page's narration voice (audio profile) -> engine defaults per language. A cloned voice is only ever used when its recording carries the owner's consent.
 """
 from __future__ import annotations
 
 import base64
 import binascii
+import re
 import tempfile
 import wave
 from pathlib import Path
@@ -55,7 +56,10 @@ def resolve(character, language: str, page=None) -> dict:
     if per_lang.get("engine"):
         cv = {**cv, "engine": per_lang["engine"], "voice_id": per_lang.get("voice_id", "")}
     aud = page.profile("audio") if page is not None else {}
-    return {"engine": cv.get("engine") or aud.get("narration_engine") or "auto", "voice": cv.get("voice_id") or aud.get("narration_voice") or "",
+    engine = cv.get("engine") or aud.get("narration_engine") or "auto"
+    if not cv.get("engine") and not cv.get("voice_id") and language == "fa" and engine in ("auto", "moss") and cv.get("auto") in tts_mod.moss_presets():
+        return {"engine": engine, "voice": cv["auto"], "reference": "", "speed": 1.0, "source": "look", "ref_id": None, "consent_ok": True}
+    return {"engine": engine, "voice": cv.get("voice_id") or aud.get("narration_voice") or "",
             "reference": cv.get("reference") or "", "speed": 1.0, "source": "character-language" if per_lang.get("engine") else ("character" if cv.get("engine") else "page"), "ref_id": None, "consent_ok": True}
 
 
@@ -76,6 +80,75 @@ def default_voice(engine: str, language: str) -> str:
     return tts_mod.DEFAULT_VOICES.get(engine, {}).get(language[:2], "")
 
 
+def gender(character, page) -> str:
+    """جنسِ صدایی که این شخصیت (یا راوی، وقتی character خالی است) با آن حرف می‌زند: «female»، «male»، یا خالی وقتی موتور نمی‌گوید. هرگز خطا نمی‌دهد.
+
+    مجریِ حرف‌زن (`depth_shots`) و کارگردانِ هنری (`agents/director.py`) از همین می‌فهمند مجری زن است یا مرد، تا صدا و چهره یکی باشد."""
+    try:
+        language = language_of(page)
+        said = resolve(character, language, page)
+        ready = tts_mod.moss_presets().get(said["voice"])
+        if ready:
+            return ready["gender"]
+        engine = effective_engine(said["engine"], language)
+        name = said["voice"] or default_voice(engine, language)
+        rows = next((p.voices(language) for p in tts_mod.all_engines() if p.id == engine), [])
+        found = next((r.get("gender") for r in rows if r["id"] == name), "")
+        return found if found in ("female", "male") else ""
+    except Exception:  # noqa: BLE001 - صفحهٔ نیمه‌کاره یا موتورِ خاموش
+        return ""
+
+
+_BIG = re.compile(r"\b(?:lion|bear|wolf|tiger|elephant|donkey|horse|camel|bull|rooster|owl|giant|dragon|king|grandfather)\b", re.I)
+
+
+def kind_of(look: str) -> str:
+    """صدایی که به یک ظاهرِ انگلیسی می‌خورد: مرد ⇐ «male»؛ زن، بچه و جانورِ کوچک ⇐ «female» (در دوبله هم پسربچه را خانم‌ها می‌گویند)؛ معلوم نیست ⇐ خالی."""
+    from instai.agents import cast
+
+    head = (look or "").split(",")[0]
+    if re.search(r"\b(?:boy|girl|child|kid|baby)\b", head, re.I):
+        return "female"
+    male, female = bool(cast._MALE.search(head) or cast._BEARD.search(look or "") or _BIG.search(head)), bool(cast._FEMALE.search(head))
+    if male != female:
+        return "male" if male else "female"
+    return "" if male or not head.strip() or re.search(r"\b(?:person|character|figure|people)\b", head, re.I) else "female"
+
+
+def suit(character, look: str, page) -> str:
+    """برای شخصیتی که کسی صدایش را انتخاب نکرده، صدای آمادهٔ هم‌جنسِ ظاهرش را می‌گذارد (`Character.voice["auto"]`). خروجی: شناسهٔ صدا یا خالی.
+
+    چرا: همهٔ گفت‌وگوهای یک فیلم با یک صدای زن گفته می‌شد، مرد هم (۱۴۰۵/۱۰/۰۸). صدای راوی کنار گذاشته می‌شود و از بقیه کم‌کارترین برداشته می‌شود تا دو نفرِ یک گفت‌وگو یک صدا نداشته باشند.
+    انتخابِ صاحبِ صفحه (VoiceCast یا صدای قدیمیِ شخصیت) همیشه مقدم است و این هرگز رویش نمی‌نویسد. که صدا می‌زند: `agents/cast.remember`."""
+    from instai.production.models import VoiceCast
+
+    kind = kind_of(look)
+    if not kind or character.voice or VoiceCast.objects.filter(character=character).exists():
+        return ""
+    narrator = resolve(None, language_of(page), page)["voice"] or default_voice("moss", language_of(page))
+    busy = [(c.voice or {}).get("auto") for c in page.characters.all()]
+    rows = [r["id"] for r in tts_mod.moss_presets().values() if r["gender"] == kind and r["id"] != narrator]
+    if narrator != "lora" and kind == "female":
+        rows.append("lora")
+    if not rows:
+        return ""
+    character.voice = {"auto": min(rows, key=lambda i: (busy.count(i), rows.index(i)))}
+    character.save(update_fields=["voice"])
+    return character.voice["auto"]
+
+
+def automatic(character, page) -> dict:
+    """صدایی که برنامه خودش برای این شخصیت گذاشته (`suit`) با نامِ نمایشی: `{id, label, gender}`. اگر صاحبِ صفحه صدایی انتخاب کرده یا صدای خودکاری نیست ⇐ `{}`.
+
+    فقط برای نمایش است: کارتِ «انتخاب صدا»ی استودیو (`studio/preprod.casting_rows`) می‌نویسد «خودکار: آرش» به‌جای «صدا ندارد»."""
+    said = resolve(character, language_of(page), page)
+    if said["source"] != "look":
+        return {}
+    rows = next((p.voices("fa") for p in tts_mod.all_engines() if p.id == "moss"), [])
+    row = next((r for r in rows if r["id"] == said["voice"]), None)
+    return {"id": row["id"], "label": row["label"], "gender": row["gender"]} if row else {}
+
+
 def engines_payload(language: str = "fa") -> list[dict]:
     """هرچه انتخابگرِ صدا لازم دارد.
 
@@ -87,7 +160,7 @@ def engines_payload(language: str = "fa") -> list[dict]:
         out.append({"id": p.id, "label": p.label, "available": ok, "detail": detail, "resource": p.resource, "languages": list(p.languages),
                     "online": p.online, "needs_reference": p.needs_reference, "licence": p.licence, "commercial": lic["commercial"],
                     "badge": lic["badge"], "warning": lic["warning"], "warning_text": lic["warning_text"],
-                    "default_voice": default_voice(p.id, language), "voices": p.voices(language) if ok else []})
+                    "default_voice": default_voice(p.id, language), "voices": p.voices(language) if ok or p.id == "moss" else []})     # نام‌های MOSS ثابت‌اند: وقتی سیستمِ پردازش خاموش است هم دیده می‌شوند
     return out
 
 

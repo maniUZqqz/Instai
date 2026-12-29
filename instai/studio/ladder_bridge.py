@@ -192,7 +192,7 @@ def derive_narration(series, ep) -> dict:
         if not s.narration.strip():
             continue
         c = cast.get(s.speaker.strip())
-        voice = f"{c['engine']}:{c['voice_id']}" if c and c.get("has_voice") else "auto"
+        voice = f"{c['engine']}:{c['voice_id']}" if c and c.get("engine") and c.get("voice_id") else "auto"
         lines.append({"shot": i, "speaker": s.speaker or "narrator", "text": s.narration, "voice": voice, "pace": "normal", "pause_after": 0.3, "pronunciation": ""})
     return {"lines": lines}
 
