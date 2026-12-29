@@ -55,7 +55,7 @@ def shots_from_script(script: dict, *, fmt: str, language: str, allowed: list[st
 CALM_MOVES = ("zoom_in", "pan_right", "zoom_out", "pan_left")
 
 
-_WRITING = re.compile(r"\b(?:signs?|signboards?|banners?|labels?|posters?|billboards?|captions?|calligraphy|lettering|handwriting|speech bubbles?|(?:text|words?|letters?) (?:reads?|says?|on|in|saying|reading)|"
+_WRITING = re.compile(r"\b(?:logos?|signs?|signboards?|banners?|labels?|posters?|billboards?|captions?|calligraphy|lettering|handwriting|speech bubbles?|(?:text|words?|letters?) (?:reads?|says?|on|in|saying|reading)|"
                       r"(?:reads|says|reading|saying)(?= *['\"«“‘:]))\b", re.I)
 _QUOTED = re.compile(r"\s*(?:(?:that |which )?(?:reads?|says?|reading|saying|with the (?:text|words?))\s*:?\s*)?(?:«[^»]*»|\"[^\"]*\"|“[^”]*”|(?<!\w)'[^']*[\u0600-\u06ff][^']*')")
 
@@ -66,7 +66,7 @@ def without_writing(prompt: str) -> str:
     جمله‌ای که دربارهٔ تابلو یا خط است حذف می‌شود؛ اگر جملهٔ اصلیِ نما باشد فقط متنِ داخلِ گیومه می‌رود. ورودی و خروجی: پرامپتِ انگلیسی."""
     from .cast import MARK
 
-    text = _LEFT_WRITING.sub("", _HELD_WRITING.sub("", _QUOTED.sub("", prompt or "")))
+    text = _LEFT_WRITING.sub("", _HELD_WRITING.sub("", _SHOWN_WRITING.sub("", _QUOTED.sub("", prompt or ""))))
     parts = [p for p in re.split(r"(?<=[.!?])\s+", text) if p.strip(" .,!?'\"")]
     main = next((i for i, p in enumerate(parts) if not MARK.match(p)), 0)
     kept = [p for i, p in enumerate(parts) if i == main or MARK.match(p) or not _WRITING.search(p)]
@@ -76,6 +76,8 @@ def without_writing(prompt: str) -> str:
 #: «… holding up a sign that …»: تابلو در دستِ آدمِ نمای اصلی؛ خودِ جمله می‌ماند و فقط همین تکه می‌رود
 _HELD_WRITING = re.compile(r",?\s*(?:and\s+)?(?:(?:is|are)\s+)?(?:holding(?: up)?|carrying|raising|showing|pointing (?:at|to)|next to|beside|under|with)\s+(?:an?|the|some)\s+(?:[\w-]+\s+){0,2}"
                            r"(?:signs?|signboards?|banners?|posters?|placards?|billboards?|labels?|captions?)\b(?:\s*\([^)]*\))?(?:\s+(?:that|which|with|reading|saying)\b[^,.]*)?", re.I)
+#: «a screen displaying the channel logo»: صفحه می‌ماند، نشانِ ساختگی نه
+_SHOWN_WRITING = re.compile(r"\s+(?:displaying|showing|with|bearing)\s+(?:an?|the|its|his|her|their|some)\s+(?:[\w-]+\s+){0,3}(?:logos?|brand names?|text|writing|words|letters|titles?)\b", re.I)
 _PUPPET = re.compile(r"\b(?:2d |cartoon |paper )?puppet(?: |-)?(?=(?:character|presenter|figure|man|woman|host)\b)|\b(cartoon |2d )?puppets?\b", re.I)
 
 
@@ -103,6 +105,38 @@ def no_puppets(prompt: str, script: dict | None = None) -> str:
     if re.search(r"عروسک|puppet", story, re.I):
         return prompt
     return re.sub(r"\bcartoon cartoon\b", "cartoon", _PUPPET.sub(lambda m: "cartoon " if m.group(0).endswith((" ", "-")) else "cartoon character", prompt or ""), flags=re.I)
+
+
+#: کاری که بی پا و زمین فهمیده نمی‌شود؛ قابِ نیم‌تنه برایش نه
+_WHOLE_BODY = re.compile(r"\b(?:walk|run|jump|kneel|squat|crouch|danc|climb|ride|riding|cycl|exercis|stretch|lies|lying|lie down|asleep|sleep|feet|foot|legs?|shoes?|floor|whole body|bed)\w*", re.I)
+_FACE_ONLY = re.compile(r"\b(?:wink|smil|frown|blink|laugh|nod|shakes? (?:his|her|their) head|expression|looks? (?:directly|concerned|worried|surprised|relieved|sad|happy|confused|at the (?:viewer|camera)))\w*", re.I)
+_HANDS_BUSY = re.compile(r"\b(?:point|hold|gestur|wav|thumb|hand|pick|pour|touch|writ|carr|open|cut|show|next to|beside|in front of|behind|board|diagram|bubble|with (?:a|the) (?:man|woman|person|doctor))\w*", re.I)
+
+
+def vary_framing(storyboard: dict) -> int:
+    """نماهای آدم‌داری که اندازهٔ قاب نگفته‌اند یکی در میان نیم‌تنه یا چهره می‌شوند (درجا). خروجی: چند نما اندازه گرفت.
+
+    چرا: از مدل خواسته شده بود قاب را نما به نما عوض کند و ننوشت؛ در یک فیلم هر نه نما تمام‌قد و وسطِ تصویر بود (۱۴۰۵/۱۰/۰۸). نمای اول و کاری که پا و زمین لازم دارد تمام‌قد می‌ماند."""
+    from instai.production import framing
+
+    from . import moves
+
+    last, done = None, 0
+    for shot in (sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])):
+        text = shot.get("image_prompt") or ""
+        if shot.get("technique") == "motion_graphics" or not framing._SOMEBODY.search(text) or moves.guide_for(text) is not None:
+            continue
+        said = framing.kind(text)
+        if said or last is None or _WHOLE_BODY.search(text):
+            last = said or "full"
+            continue
+        face = _FACE_ONLY.search(text) and not _HANDS_BUSY.search(text)
+        new = "close" if face and last != "close" else "waist" if last not in ("waist", "close") else "full"
+        if new != "full":
+            shot["image_prompt"] = ("Close-up, head and shoulders. " if new == "close" else "Waist-up shot. ") + text
+            done += 1
+        last = new
+    return done
 
 
 def _word_set(text: str) -> set[str]:

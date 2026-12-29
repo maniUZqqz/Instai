@@ -210,3 +210,22 @@ def test_a_forgotten_line_comes_back():
     assert [s["narration"][:12] for s in shots] == [lines[0][:12], lines[1][:12], "خوابیدن با د", lines[3][:12]]
     assert shots[3]["narration"].endswith("منتظر بمانید!") and shots[1]["image_prompt"] == "" and shots[1]["speaker"] == "راوی"
     assert restore_lines(board, script) == 0 and len(shots) == 4
+
+
+def test_the_framing_changes_from_shot_to_shot():
+    """قاب‌ها یکی در میان عوض می‌شوند: اولی تمام‌قد، کارِ دست نیم‌تنه، حالتِ چهره نمای نزدیک؛ کسی که راه می‌رود یا خوابیده تمام‌قد می‌ماند و اندازهٔ گفته‌شده دست نمی‌خورد."""
+    from instai.agents.storyboard_builder import vary_framing
+    from instai.production.framing import kind
+
+    board = _board("The character sits at a desk.", "The character points at a diagram.", "The character stands next to a shelf.", "The character winks at the viewer.",
+                   "The character walks in a park.", "Over the shoulder of the man, a garden.", "A lamp on a table.", "The character waves goodbye.")
+    assert vary_framing(board) == 3
+    assert [kind(s["image_prompt"]) for s in board["scenes"][0]["shots"]] == ["", "waist", "", "close", "", "shoulder", "", "waist"]
+    assert board["scenes"][0]["shots"][6]["image_prompt"] == "A lamp on a table."
+
+
+def test_no_made_up_logo_on_a_screen():
+    """صفحه می‌ماند ولی نشانِ ساختگی نه."""
+    from instai.agents.storyboard_builder import without_writing as w
+
+    assert w("The character waves, standing in front of a screen displaying the channel logo. The scene is a studio.") == "The character waves, standing in front of a screen. The scene is a studio."

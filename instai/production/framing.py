@@ -50,7 +50,7 @@ def look(person: str, text: str) -> str:
 #: دوربینِ مدلِ ویدیو از آنچه گفته می‌شود تندتر جلو می‌رود؛ سر که از قاب بیرون برود، چهرهٔ دیگری برمی‌گردد
 KEEP_HEAD = "the camera moves only a little and the whole head stays inside the picture"
 #: آدمِ کامل در صحنه هست (نه فقط یک دست؛ گفتنِ «سر» در نمای دست مدل را به کشیدنِ یک سر وامی‌دارد)
-_SOMEBODY = re.compile(r"\b(?:\w*wom[ae]n|(?:\w*[^u\W])?m[ae]n|person|people|boy|girl|child|kid|athlete|farmer|gardener|coach|trainer|chef|worker|teacher|doctor|customer|student|father|mother|he|she)\b", re.IGNORECASE)
+_SOMEBODY = re.compile(r"\b(?:\w*wom[ae]n|(?:\w*[^u\W])?m[ae]n|person|people|character|boy|girl|child|kid|athlete|farmer|gardener|coach|trainer|chef|worker|teacher|doctor|customer|student|father|mother|he|she)\b", re.IGNORECASE)
 _ONLY_HANDS = re.compile(r"\b\w+['’]s (?:\w+ )?(?:hands?|fingers?)\b", re.IGNORECASE)
 
 
