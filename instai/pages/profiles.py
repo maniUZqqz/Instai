@@ -22,7 +22,9 @@ DEFAULTS: dict[str, dict[str, Any]] = {
                # word-by-word captions (render/captions.py): {preset: classic | pop | box | karaoke | clean | neon | typewriter | lower,
                # mode: burned | soft | none, zone: auto | <safe zone key>}. "classic" + "burned" is the plain subtitle InstAI always had; an episode may override it.
                "caption_style": {"preset": "classic", "mode": "burned", "zone": "auto"}},
-    "audio": {"narration_engine": "auto", "narration_voice": "", "language": "fa", "music_enabled": False, "music_mood": "calm",
+    "audio": {"narration_engine": "auto", "narration_voice": "", "language": "fa",
+              # موسیقیِ زمینه برای صفحهٔ تازه روشن است: فیلمِ بی موسیقی میانِ جمله‌ها سکوتِ کامل داشت. صفحه‌ای که تنظیمش ذخیره شده همان می‌ماند
+              "music_enabled": True, "music_mood": "calm",
               "music_volume_db": -22, "sfx_enabled": False,
               # -14 LUFS is what YouTube, Shorts, Reels and TikTok play at (new pages); pages saved before 0.16 keep the -16 they were saved with
               # (pages/migrations/0004). After the render the FILE is measured and corrected to within 0.8 LU unless `loudness_settle` is off.

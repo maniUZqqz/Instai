@@ -230,6 +230,25 @@ def test_the_designed_sounds_are_made_with_the_final_cut_and_never_hold_it(ep, w
     assert pipeline._planned_sound(ep, "final") == []
 
 
+def test_the_music_switch_of_the_page_reaches_the_final_film(ep, api):
+    """«موسیقیِ زمینه» در تنظیمِ صفحه روشن ⇐ نسخهٔ نهایی آن را می‌سازد؛ خاموش ⇐ هیچ؛ قسمتی که ردیفِ خودش را دارد دست نمی‌خورد."""
+    from instai.pages import profiles
+
+    assert profiles.default_data("audio")["music_enabled"] is True                              # صفحهٔ تازه
+    url = f"/api/pages/{ep.series.page_id}/profiles/audio"
+    api.put(url, {"music_enabled": False, "sfx_enabled": False}, format="json")
+    ep.refresh_from_db()
+    assert pipeline._planned_sound(type(ep).objects.get(pk=ep.pk), "final") == [] and not ep.mix_tracks.exists()
+    api.put(url, {"music_enabled": True, "music_mood": "happy"}, format="json")
+    fresh = type(ep).objects.get(pk=ep.pk)
+    assert pipeline._planned_sound(fresh, "preview") == [] and not fresh.mix_tracks.exists()      # پیش‌نمایش سریع می‌ماند
+    job, = pipeline._planned_sound(fresh, "final")
+    track, = fresh.mix_tracks.all()
+    assert (track.kind, track.origin, track.duck) == ("music", "auto", True) and "upbeat" in track.prompt and job.payload["track_ids"] == [track.pk]
+    MixTrack.objects.filter(pk=track.pk).update(status="ready")
+    assert pipeline._planned_sound(fresh, "final") == [] and fresh.mix_tracks.count() == 1       # دوباره ساخته نمی‌شود
+
+
 def test_the_studio_screen_says_what_each_plan_does(ep, api):
     """چهار مرحله به هر دو زبان می‌گویند بعد از تأیید چه اثری دارند."""
     from instai.studio.ladder_stages import BY_KEY

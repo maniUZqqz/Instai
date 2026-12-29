@@ -370,15 +370,19 @@ def advance(ep: Episode, mode: str) -> list[Job]:
 
 
 def _planned_sound(ep: Episode, mode: str) -> list[Job]:
-    """ردیف‌های صدایی که از طراحیِ صدای تأییدشده آمده و هنوز ساخته نشده‌اند یک بار، همراهِ ساختِ نسخهٔ نهایی، در صف می‌روند.
+    """ردیف‌های صدایی که هنوز ساخته نشده‌اند یک بار، همراهِ ساختِ نسخهٔ نهایی، در صف می‌روند: طراحیِ صدای تأییدشده، یا (اگر قسمت هیچ ردیفی ندارد) موسیقی و
+    صداهایی که در تنظیمِ صدای صفحه روشن است. پیش‌تر آن کلید فقط در صفحهٔ «میکس» اثر داشت و فیلمِ نهایی بی موسیقی درمی‌آمد.
     ردیفی که ساخته نشد فیلم را نگه نمی‌دارد: فیلم بی آن مونتاژ می‌شود و گزارش می‌گوید (`jobs/handlers/phase3.audio_generate`).
 
-    The mix tracks of an approved sound design that have no audio yet: one job per set, only for the final cut. A track that fails never holds the episode."""
+    The mix tracks that have no audio yet (an approved sound design, or the music and sounds switched on in the page's audio settings): one job per set, only for the final cut. A track that fails never holds the episode."""
+    from . import mixing
     from .models import MixTrack
 
     if mode != FINAL:
         return []
-    rows = list(ep.mix_tracks.filter(origin__in=MixTrack.PLANNED_TIME, status="planned").values_list("pk", "prompt"))
+    if services.all_shots(ep):
+        mixing.plan(ep)                      # قسمتی که ردیفی دارد دست نمی‌خورد
+    rows = list(ep.mix_tracks.filter(origin__in=(*MixTrack.PLANNED_TIME, *MixTrack.AUTOMATIC), status="planned").values_list("pk", "prompt"))
     if not rows:
         return []
     job = queue.enqueue("audio.generate", {"track_ids": [pk for pk, _ in rows], "mode": mode}, episode=ep, page=page_of(ep), idempotency_key=f"ep{ep.pk}:planned-sound:{_h(rows)}",
