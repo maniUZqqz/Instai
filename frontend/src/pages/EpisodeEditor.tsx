@@ -9,7 +9,7 @@ import { STATE_ORDER } from '../api/types'
 import { useChoose, useConfirm, useToast } from '../components/feedback'
 import { Fold } from '../components/Fold'
 import { askAboutPuppets } from './episode/preflight'
-import { BUSY_STATES, ErrorText, JobView, StateBadge } from '../components/domain'
+import { BUSY_STATES, ErrorText, JobView, StateBadge, errorHeadline } from '../components/domain'
 import { Badge, Button, Card, Empty, ErrorState, LinkButton, Loading, Notice, PageHead, Tabs, TextField } from '../components/ui'
 import { EXPLAINER } from '../formats'
 import { useAction, useHashTabOpt, useQuery, useTitle } from '../hooks'
@@ -36,7 +36,7 @@ function defaultTab(s: EpisodeState): Tab {
 
 /** صفحهٔ اصلی. */
 export default function EpisodeEditor() {
-  const { t, f } = useI18n()
+  const { lang, t, f } = useI18n()
   const { id } = useParams()
   const toast = useToast()
   /** زمان‌سنجِ تکرارشونده برای بازخوانیِ دوره‌ای یا نمایشِ زنده. */
@@ -57,7 +57,7 @@ export default function EpisodeEditor() {
       const prev = seen.current.get(j.id)
       if (prev && (prev === 'queued' || prev === 'running') && !isActive(j)) {
         finished = true
-        if (j.status === 'failed') toast.err(`${j.title}: ${j.error || t('job.failed')}`)
+        if (j.status === 'failed') toast.err(`${j.title}: ${errorHeadline(j.error || t('job.failed'), lang)}`)
       }
       seen.current.set(j.id, j.status)
     }

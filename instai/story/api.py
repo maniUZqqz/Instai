@@ -19,6 +19,7 @@ from instai.pages.models import ContentPage
 
 from . import costs, services, states
 from .models import (Episode, EpisodeEvent, EpisodeVersion, Scene, Series, Shot, Source, StoryArc, StoryMemoryEntry)
+from instai.core.error_text import friendly
 
 
 def bad(msg: str, **details):
@@ -52,7 +53,7 @@ def episode_brief(e: Episode) -> dict:
     return {"id": e.pk, "series": e.series_id, "number": e.number, "title": e.title, "logline": e.logline, "goal": e.goal,
             "cliffhanger": e.cliffhanger, "arc": e.arc_id, "arc_index": e.arc.index if e.arc_id else None, "duration_sec": e.duration_sec,
             "state": e.state, "state_label": states.LABELS_FA.get(e.state, e.state), "has_script": bool(e.script), "updated_at": e.updated_at,
-            "error": e.error if e.state == states.FAILED else ""}
+            "error": friendly(e.error) if e.state == states.FAILED else ""}
 
 
 def shot_dict(s: Shot) -> dict:
@@ -64,7 +65,7 @@ def shot_dict(s: Shot) -> dict:
     return {"id": s.pk, "scene": s.scene_id, "index": s.index, "description": s.description, "image_prompt": s.image_prompt, "motion": s.motion,
             "negative_prompt": s.negative_prompt, "technique": s.technique, "camera": s.camera, "duration_sec": s.duration_sec,
             "narration": s.narration, "speaker": s.speaker, "tone": s.tone or {}, "sfx": s.sfx, "transition": s.transition, "seed": s.seed,
-            "approved": s.approved, "status": s.status, "last_error": s.last_error, "estimate": est,
+            "approved": s.approved, "status": s.status, "last_error": friendly(s.last_error), "estimate": est,
             "keyframe": {"id": kf.pk, "url": kf.url, "approved": kf.approved, "provenance": kf.provenance} if kf else None,
             "narration_asset": {"id": nar.pk, "url": nar.url, "duration_sec": nar.duration_sec} if nar else None,
             "clip": {"id": clip.pk, "url": clip.url} if clip else None}

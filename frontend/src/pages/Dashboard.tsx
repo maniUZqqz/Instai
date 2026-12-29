@@ -66,7 +66,7 @@ export default function Dashboard() {
                       <Link to={n.episode ? `/episodes/${n.episode}` : '/monitor'} className="strong">
                         {n.title}
                       </Link>
-                      {n.error && <span className="small muted">{n.error}</span>}
+                      {n.error && <span className="small muted">{n.error.split('\n')[0]}</span>}
                     </li>
                   ))}
                 </ul>

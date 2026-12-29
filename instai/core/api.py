@@ -21,6 +21,7 @@ from rest_framework.response import Response
 from instai.envfile import write_env_value
 
 from . import benchmark, hardware, licences, runtime, settings_store
+from .error_text import friendly
 from .errors import DomainError
 from .models import BenchmarkRun
 
@@ -223,8 +224,8 @@ def dashboard(request):
                             for e in Episode.objects.select_related("series__page", "arc").order_by("-updated_at")[:8]],
         "upcoming_publications": [{"id": p.pk, "episode": p.episode_id, "episode_title": p.episode.title, "scheduled_at": p.scheduled_at, "status": p.status}
                                   for p in Publication.objects.filter(status="scheduled", scheduled_at__gte=now).order_by("scheduled_at")[:5]],
-        "needs_action": [{"type": "episode_failed", "episode": e.pk, "title": f"{e.series.page.name} - قسمت {fa_digits(e.number)}", "error": e.error[:200]} for e in failed_eps[:10]] +
-                        [{"type": "job_failed", "job": j.pk, "title": j.title, "error": j.error[:200]} for j in failed_jobs[:10]] +
+        "needs_action": [{"type": "episode_failed", "episode": e.pk, "title": f"{e.series.page.name} - قسمت {fa_digits(e.number)}", "error": friendly(e.error)[:200]} for e in failed_eps[:10]] +
+                        [{"type": "job_failed", "job": j.pk, "title": j.title, "error": friendly(j.error, j.error_code)[:200]} for j in failed_jobs[:10]] +
                         [{"type": "ready_for_approval", "episode": e.pk, "title": f"{e.series.page.name} - قسمت {fa_digits(e.number)}"}
                          for e in Episode.objects.filter(state=states.READY_FOR_APPROVAL).select_related("series__page")[:10]],
         "gpu": {"present": gpu is not None, "note": "" if gpu else hardware.gpu_note(), "name": gpu["name"] if gpu else None, "total_mb": gpu["total_mb"] if gpu else None,

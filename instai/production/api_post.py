@@ -16,12 +16,13 @@ from instai.story.models import Episode, Shot
 
 from . import mixing, retakes
 from .models import MixTrack, Retake
+from instai.core.error_text import friendly
 
 
 def retake_dict(r: Retake) -> dict:
     """یک بازگرفتِ ویدئو را برای API می‌سازد."""
     return {"id": r.pk, "episode": r.episode_id, "source_asset": r.source_asset_id, "start_sec": r.start_sec, "end_sec": r.end_sec, "prompt": r.prompt,
-            "audio_mode": r.audio_mode, "status": r.status, "result": asset_dict(r.result_asset) if r.result_asset_id else None, "seam": r.seam, "error": r.error,
+            "audio_mode": r.audio_mode, "status": r.status, "result": asset_dict(r.result_asset) if r.result_asset_id else None, "seam": r.seam, "error": friendly(r.error),
             "created_at": r.created_at}
 
 
@@ -61,7 +62,7 @@ def video_retake_revert(request, pk):
 def track_dict(t: MixTrack) -> dict:
     """یک ترکِ میکس (نوع، برچسب، بلندی، duck، محو) را برای API می‌سازد."""
     return {"id": t.pk, "episode": t.episode_id, "shot": t.shot_id, "kind": t.kind, "label": t.label, "prompt": t.prompt, "start_sec": t.start_sec, "end_sec": t.end_sec,
-            "gain_db": t.gain_db, "duck": t.duck, "fade_in": t.fade_in, "fade_out": t.fade_out, "status": t.status, "error": t.error, "origin": t.origin,
+            "gain_db": t.gain_db, "duck": t.duck, "fade_in": t.fade_in, "fade_out": t.fade_out, "status": t.status, "error": friendly(t.error), "origin": t.origin,
             "asset": asset_dict(t.asset) if t.asset_id else None}
 
 

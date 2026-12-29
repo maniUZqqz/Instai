@@ -5,7 +5,7 @@ import { useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { useJobRunner, useLightMode, useQuery } from '../hooks'
 import { useI18n } from '../i18n'
-import { JobView } from './domain'
+import { ErrorText, JobView } from './domain'
 import { AreaField, Badge, Button, Notice } from './ui'
 
 /** یک لحنِ کامل یا جزئی (کلیدِ نیامده = ارث از لایهٔ بالاتر). */
@@ -178,7 +178,7 @@ export function TonePicker({ value, onChange, inherit, title, engine = 'auto', l
           {light && <span className="small muted">{t('vt.light')}</span>}
         </div>
         {preview.job && preview.busy && <JobView job={preview.job} offline={preview.offline} compact />}
-        {preview.failed && preview.job && <Notice tone="err">{preview.job.error || t('vt.preview_failed')}</Notice>}
+        {preview.failed && preview.job && <Notice tone="err"><ErrorText text={preview.job.error || t('vt.preview_failed')} /></Notice>}
         {res && (
           <div className="stack-sm" data-testid="tone-sample">
             <audio controls src={res.url} aria-label={t('vt.sample_audio')} style={{ width: '100%' }} />

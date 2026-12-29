@@ -18,6 +18,7 @@ from instai.gpu import compute
 
 from . import workers
 from .models import RemoteTask, WorkerNode
+from instai.core.error_text import friendly
 
 
 def _lan_status() -> dict:
@@ -30,7 +31,7 @@ def _lan_status() -> dict:
 def _task_dict(t: RemoteTask) -> dict:
     """یک کارِ راه‌دور (`RemoteTask`) را برای JSON ساده می‌کند."""
     return {"id": t.pk, "kind": t.kind, "status": t.status, "worker": t.worker.name if t.worker_id else (t.target_worker.name if t.target_worker_id else ""),
-            "progress": t.progress, "progress_text": t.progress_text, "seconds": t.seconds, "error": t.error[:200], "created_at": t.created_at,
+            "progress": t.progress, "progress_text": t.progress_text, "seconds": t.seconds, "error": friendly(t.error)[:200], "created_at": t.created_at,
             "job": t.job_id}
 
 

@@ -11,7 +11,7 @@ import { StyleDetails, StyleFilters, Swatch, useStyleFilter } from '../component
 import { AreaField, Badge, Button, Card, CheckField, ErrorState, ExtLink, Loading, Notice, NumberField, PageHead, SelectField, Tabs, TextField } from '../components/ui'
 import { useAction, useHashTab, useJobRunner, useQuery, useTitle } from '../hooks'
 import { useI18n } from '../i18n'
-import { jobNote } from '../components/domain'
+import { ErrorText, jobNote } from '../components/domain'
 import { desc, invalidateLibrary, nm, styleImage, useLibrary, useTemplates, vocab } from '../library'
 
 /** The style gallery shows this many cards first and this many more on each press (116 cards at once asked for 116 pictures and made the page 7000 px tall). */
@@ -201,7 +201,7 @@ function SamplesBar() {
           <Button icon="image" variant="primary" busy={run.busy} onClick={start}>{t('lib.samples_make', { n: d.pending })}</Button>
           <span className="small muted">{t('lib.samples_time', { min: mins })}</span>
           {run.job && !run.succeeded && <span className="small">{run.job.waiting_reason || jobNote(run.job, lang) || run.job.status}</span>}
-          {run.failed && run.job && <Notice tone="warn">{(run.job.error || '').split('\n')[0]}</Notice>}
+          {run.failed && run.job && <Notice tone="warn"><ErrorText text={run.job.error || ''} /></Notice>}
         </div>
       )}
     </div>

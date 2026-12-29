@@ -24,6 +24,7 @@ from instai.story.models import Episode, Shot
 
 from . import gates
 from .models import DesignSheet, RetakeRequest
+from instai.core.error_text import friendly
 
 NARRATORS = {"narrator", "راوی", "راوي", ""}
 
@@ -220,7 +221,7 @@ def set_voice(character: Character, option_id: str, language: str = "") -> Chara
 def sheet_dict(s: DesignSheet) -> dict:
     """یک برگهٔ طراحی را برای API می‌سازد."""
     return {"id": s.pk, "episode": s.episode_id, "series": s.series_id, "character": s.character_id, "kind": s.kind, "subject": s.subject, "prompt": s.prompt,
-            "negative": s.negative, "notes": s.notes, "palette": s.palette, "approved": s.approved, "status": s.status, "last_error": s.last_error, "author": s.author,
+            "negative": s.negative, "notes": s.notes, "palette": s.palette, "approved": s.approved, "status": s.status, "last_error": friendly(s.last_error), "author": s.author,
             "image_url": s.asset.url if s.asset_id else None, "updated_at": s.updated_at}
 
 

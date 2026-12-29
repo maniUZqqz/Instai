@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import { Async, Badge, Button, Card, CardSkeletons, CheckField, Empty, Link, Notice, PageHead, SelectField, TextField, AreaField } from '../components/ui'
 import { useAction, useConnected, useJobRunner, useQuery, useTitle } from '../hooks'
 import { OnThePc } from '../components/ProcessingPc'
@@ -70,7 +70,7 @@ function ClipCell({ clip }: { clip: CompareClip | undefined }) {
   return (
     <div className="stack-sm">
       <Badge tone={clip.status === 'failed' ? 'err' : clip.status === 'skipped' ? 'warn' : 'neutral'}>{s(`cp.clip_${clip.status}` as 'cp.clip_done')}</Badge>
-      {clip.error && <span className="small muted" data-testid="clip-reason">{clip.error}</span>}
+      {clip.error && <span className="small muted" data-testid="clip-reason"><ErrorText text={clip.error} /></span>}
     </div>
   )
 }

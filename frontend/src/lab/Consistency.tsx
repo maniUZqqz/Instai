@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import { useConfirm } from '../components/feedback'
 import { Async, Badge, Button, Card, CardSkeletons, Empty, Notice, NumberField, PageHead } from '../components/ui'
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
@@ -41,7 +41,7 @@ function LoraCard({ lora, onChanged }: { lora: LoraRow; onChanged: () => void })
         </div>
       )}
       {lora.status === 'trained' && <p className="small muted">{s('cs.weak_metric')}</p>}
-      {lora.error && <Notice tone="err" role="alert">{lora.error}</Notice>}
+      {lora.error && <Notice tone="err" role="alert"><ErrorText text={lora.error} /></Notice>}
       {lora.status === 'trained' && (
         <div className="row">
           <Badge tone={lora.approved ? 'ok' : 'neutral'}>{lora.approved ? s('cs.approved') : s('cs.not_approved')}</Badge>

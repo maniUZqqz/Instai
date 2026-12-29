@@ -30,6 +30,12 @@ class JobSerializer(serializers.ModelSerializer):
                   "started_at", "finished_at", "duration_sec", "gpu_seconds", "estimated_sec", "page", "episode", "parent", "idempotency_key",
                   "live", "activity", "window", "ready_at", "first_started_at", "waiting_since", "wait_code", "deferrals", "node"]
 
+    def to_representation(self, job: Job) -> dict:
+        """خطای کار با سطرِ اولِ فارسی بیرون می‌رود (`core/error_text.py`)."""
+        data = super().to_representation(job)
+        data["error"] = friendly(data.get("error") or "", job.error_code)
+        return data
+
     def get_activity(self, job: Job) -> dict:
         """توضیحِ فارسی/انگلیسیِ کار را از `describe.activity` می‌گیرد (با کشِ یک درخواست)."""
         from .describe import activity
@@ -131,6 +137,7 @@ def monitor(request):
 
 
 from . import api_workers, worker_api  # noqa: E402  (worker PCs: pairing, tasks, devices)
+from instai.core.error_text import friendly
 
 urlpatterns = [
     *api_workers.urlpatterns,
