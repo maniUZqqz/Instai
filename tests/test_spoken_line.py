@@ -154,7 +154,7 @@ def test_the_registered_look_is_the_only_look():
 
     w = cast.without_own_look
     assert w("A friendly character with bright pink hair and mint green eyes sits at a wooden desk.") == "A friendly character sits at a wooden desk."
-    assert w("The man, wearing a red coat and a hat, points at a pot.") == "The man, points at a pot." or "red coat" not in w("The man, wearing a red coat and a hat, points at a pot.")
+    assert w("The man, wearing a red coat and a hat, points at a pot.") == "The man points at a pot."
     assert w("The man wearing a grey suit is standing by the window.") == "The man is standing by the window."
     for plain in ("The character sits at a desk with a cup of tea.", "The man stands with a rake in a garden."):
         assert w(plain) == plain

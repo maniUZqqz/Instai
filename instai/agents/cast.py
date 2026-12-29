@@ -62,7 +62,7 @@ def clean_look(look: str) -> str:
 _DOES = r"(?:is|are|sits?|stands?|walks?|holds?|looks?|points?|smiles?|sitting|standing|walking|holding|looking|pointing|smiling|while|as)\b"
 _HAIR = r"(?:hair|beard|moustache|mustache|eyes)\b"
 _OWN_LOOK = re.compile(rf",?\s*\b(?:with|has|having)\s+(?:an?\s+)?(?:[a-z-]+,?\s+){{0,4}}{_HAIR}(?:,?\s*(?:and\s+)?(?:an?\s+)?(?:[a-z-]+\s+){{0,4}}(?:{_HAIR}|(?:skin|face)\b))*,?"
-                       rf"|,?\s*\b(?:wearing|dressed in)\s+(?:(?!{_DOES})[a-z-]+[\s,]+)*(?!{_DOES})[a-z-]+(?=\s+{_DOES}|\s*[.;]|$)", re.I)
+                       rf"|,?\s*\b(?:wearing|dressed in)\s+(?:(?!{_DOES})[a-z-]+[\s,]+)*(?!{_DOES})[a-z-]+(?:,(?=\s+{_DOES})|(?=\s+{_DOES}|\s*[.;]|$))", re.I)
 
 
 def without_own_look(prompt: str) -> str:
