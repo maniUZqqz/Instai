@@ -105,6 +105,84 @@ def no_puppets(prompt: str, script: dict | None = None) -> str:
     return re.sub(r"\bcartoon cartoon\b", "cartoon", _PUPPET.sub(lambda m: "cartoon " if m.group(0).endswith((" ", "-")) else "cartoon character", prompt or ""), flags=re.I)
 
 
+def _word_set(text: str) -> set[str]:
+    """واژه‌های یک جمله برای مقایسه: بی نشانه، بی اعراب و با یک شکلِ «ی» و «ک»."""
+    plain = re.sub(r"[\u064b-\u0652\u0670\u200c\u200f]", "", (text or "").replace("ي", "ی").replace("ك", "ک"))
+    return set(re.findall(r"\w+", plain.lower()))
+
+
+def restore_lines(storyboard: dict, script: dict, language: str = "fa") -> int:
+    """جملهٔ فیلم‌نامه که در هیچ نمایی نیست برمی‌گردد (درجا): جملهٔ کوتاه به نمای کنارش می‌چسبد، جملهٔ کامل نمای خودش را می‌گیرد (عکسش را `pictures.fill` می‌نویسد). خروجی: چند جمله برگشت.
+
+    چرا: بازرسیِ پوشش تا ۱۵ در صد افتادگی را می‌پذیرد و مدل درست همان معرفیِ موضوع و دعوتِ آخر را جا می‌انداخت؛ متنی که صاحبِ صفحه تأیید کرده باید کامل گفته شود."""
+    wps = WORDS_PER_SECOND.get((language or "fa")[:2], 2.5)
+    where = [(sc, sh) for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])]
+    if not where:
+        return 0
+    heard = [_word_set(sh.get("narration") or "") for _sc, sh in where]
+    at, back = -1, 0                                                        # at: آخرین نمایی که جملهٔ قبلیِ فیلم‌نامه در آن گفته شد
+    for block in script.get("blocks") or []:
+        for line in re.split(r"(?<=[.!?؟…])\s+", str(block.get("text") or "").strip()):
+            mine = _word_set(line)
+            if not mine:
+                continue
+            best = max(range(len(where)), key=lambda n: (len(mine & heard[n]), -abs(n - at)))
+            if len(mine & heard[best]) >= 0.6 * len(mine):
+                at = max(at, best)
+                continue
+            back += 1
+            near = max(at, 0)
+            scene, shot = where[near]
+            if len(mine) < 4 and (shot.get("narration") or "").strip():
+                shot["narration"] = f"{shot['narration'].strip()} {line}" if at >= 0 else f"{line} {shot['narration'].strip()}"
+                heard[near] |= mine
+                at = near
+                continue
+            new = {"description": line[:60], "image_prompt": "", "technique": "still_kenburns" if shot.get("technique") == "motion_graphics" else shot.get("technique") or "still_kenburns",
+                   "camera": {"move": "zoom_in", "intensity": 0.5}, "duration_sec": round(max(2.5, words(line) / wps + 0.8), 1), "narration": line,
+                   "speaker": str(block.get("speaker") or shot.get("speaker") or ""), "sfx": "", "transition": "cut"}
+            spot = scene["shots"].index(shot) + (1 if at >= 0 else 0)
+            scene["shots"].insert(spot, new)
+            at = near + 1 if at >= 0 else 0
+            where.insert(at, (scene, new))
+            heard.insert(at, mine)
+    return back
+
+
+def share_lines(storyboard: dict, language: str = "fa") -> dict:
+    """نمای بی‌گفتارِ وسطِ یک فیلمِ گوینده‌دار (درجا): جملهٔ آخرِ نمای پیش از خود را می‌گیرد؛ نمای بی‌گفتارِ آخرِ فیلم برداشته می‌شود. خروجی: {"shared": چند نما گفتار گرفت، "dropped": چند نما رفت}.
+
+    چرا: مدل دو جمله را در یک نما می‌نوشت و نمای بعد را خالی می‌گذاشت؛ یازده ثانیه یک عکس می‌ماند و بعد سه ثانیه سکوت بود. فیلمی که کمتر از چهار نمای گفتاردار دارد (تیزرِ بی‌کلام) و حرکتِ ورزشیِ فهرست دست نمی‌خورد."""
+    from . import moves
+
+    done = {"shared": 0, "dropped": 0}
+    shots = [sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])]
+    if sum(1 for s in shots if (s.get("narration") or "").strip()) < 4:
+        return done
+    wps = WORDS_PER_SECOND.get((language or "fa")[:2], 2.5)
+    for before, shot in zip(shots, shots[1:]):
+        if (shot.get("narration") or "").strip() or moves.guide_for(shot.get("image_prompt") or "") or moves.guide_for(before.get("image_prompt") or ""):
+            continue
+        lines = [x for x in re.split(r"(?<=[.!?؟…])\s+", (before.get("narration") or "").strip()) if words(x)]
+        if len(lines) < 2 or words(before["narration"]) < 12:
+            continue
+        cut = min(range(1, len(lines)), key=lambda n: abs(words(" ".join(lines[:n])) - words(" ".join(lines[n:]))))
+        if words(" ".join(lines[cut:])) < 3:
+            continue
+        before["narration"], shot["narration"] = " ".join(lines[:cut]), " ".join(lines[cut:])
+        shot["speaker"] = before.get("speaker") or shot.get("speaker") or ""
+        for s in (before, shot):
+            s["duration_sec"] = round(max(2.5, words(s["narration"]) / wps + 0.8), 1)
+        done["shared"] += 1
+    while len(shots) > 4 and not (shots[-1].get("narration") or "").strip() and moves.guide_for(shots[-1].get("image_prompt") or "") is None:
+        last = shots.pop()
+        for sc in storyboard["scenes"]:
+            sc["shots"] = [s for s in sc.get("shots", []) if s is not last]
+        storyboard["scenes"] = [sc for sc in storyboard["scenes"] if sc["shots"]]
+        done["dropped"] += 1
+    return done
+
+
 def rhythm(storyboard: dict, language: str = "fa") -> dict:
     """ضربِ فیلم (درجا): دو نمای پشتِ سرِ هم یک حرکتِ دوربین ندارند و نما خیلی بیشتر از گفتارش طول نمی‌کشد. خروجی: {"moves": چند حرکت عوض شد، "shorter": چند نما کوتاه شد}.
 

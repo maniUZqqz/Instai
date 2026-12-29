@@ -13,7 +13,7 @@ from typing import Any
 from . import cast, motions, pictures, schemas
 from .runner import AgentResult, call_json
 from .spoken import clean_line
-from .storyboard_builder import CHEAPEST_FIRST, no_puppets, rhythm, shots_from_script, without_technique, without_writing, words
+from .storyboard_builder import CHEAPEST_FIRST, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, without_technique, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -354,6 +354,8 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         res = AgentResult(data=normalize_storyboard(data, allowed), attempts=0, notes=["fallback: deterministic storyboard from the script"])
         info["fallback"] = True
         info["errors"] = e.errors
+    info["lines_back"] = restore_lines(res.data, script, meta.get("language") or "fa")      # جمله‌ای که مدل جا انداخته
+    info["lines"] = share_lines(res.data, meta.get("language") or "fa")            # نمای بی‌گفتارِ وسطِ فیلم جملهٔ دومِ نمای پیش را می‌گیرد
     if (meta.get("language") or "fa").startswith("fa"):
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
     info["pictures_written"] = pictures.fill(res.data, meta, provider)             # وصفِ فارسیِ عکس (استوری‌بوردِ یدکی) را مدلِ عکس نمی‌فهمد

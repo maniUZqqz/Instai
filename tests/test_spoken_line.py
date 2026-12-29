@@ -174,3 +174,39 @@ def test_nothing_is_left_of_a_removed_sign():
     assert w("The character winks at the camera written on it in a playful font.") == "The character winks at the camera."
     assert w("The character winks, the sign briefly rotates, and the camera gently pans to the right.") == "The character winks, and the camera gently pans to the right."
     assert w("A gardener waters the leaves in the morning.") == "A gardener waters the leaves in the morning."
+
+
+def test_a_silent_shot_takes_the_second_sentence():
+    """نمای خالیِ وسط جملهٔ دومِ نمای پیش را می‌گیرد، نمای خالیِ آخر می‌رود؛ هیچ واژه‌ای کم نمی‌شود و تیزرِ بی‌کلام دست نمی‌خورد."""
+    from instai.agents.storyboard_builder import share_lines
+
+    said = ["سلام به شما.", "امروز یک باورِ غلط را با هم می‌بینیم.", "در بعضی موارد حتی می‌تواند مفید باشد! اگر بینیِ شما گرفته باشد با دهانِ باز راحت‌تر نفس می‌کشید.", "", "اگر همیشه این‌طور می‌خوابید با پزشک حرف بزنید.", ""]
+    board = _board(*[f"A person in a bedroom, picture {n}." for n in range(6)])
+    for shot, line in zip(board["scenes"][0]["shots"], said):
+        shot.update(narration=line, speaker="راوی", duration_sec=3.0)
+    assert share_lines(board) == {"shared": 1, "dropped": 1}
+    shots = board["scenes"][0]["shots"]
+    assert len(shots) == 5 and all(s["narration"] for s in shots)
+    assert shots[2]["narration"].endswith("مفید باشد!") and shots[3]["narration"].startswith("اگر بینیِ شما")
+    assert " ".join(s["narration"] for s in shots) == " ".join(x for x in said if x)
+    quiet = _board("A pot.", "A leaf.", "A garden.")
+    for shot, line in zip(quiet["scenes"][0]["shots"], ["بهار آمد. باغچه را سبز کنید و از همین امروز شروع کنید به کاشتنِ گل.", "", ""]):
+        shot["narration"] = line
+    assert share_lines(quiet) == {"shared": 0, "dropped": 0} and len(quiet["scenes"][0]["shots"]) == 3
+
+
+def test_a_forgotten_line_comes_back():
+    """جملهٔ جاافتادهٔ فیلم‌نامه سرِ جای خودش برمی‌گردد: معرفی بعد از سلام، دعوت در آخر؛ جملهٔ خیلی کوتاه به نمای کنارش می‌چسبد و استوری‌بوردِ کامل دست نمی‌خورد."""
+    from instai.agents.storyboard_builder import restore_lines
+
+    lines = ["سلام! به «افسانه‌های خواب» خوش آمدید.", "امروز باورِ غلطی را بررسی می‌کنیم که بسیاری از ما شنیده‌ایم.", "خوابیدن با دهانِ باز به خودیِ خود مضر نیست.",
+             "در قسمتِ بعدی می‌بینیم چرا بسیاری با دهانِ باز می‌خوابند. منتظر بمانید!"]
+    script = {"blocks": [{"text": x, "speaker": "راوی"} for x in lines]}
+    board = _board("A desk.", "A bed.")
+    for shot, line in zip(board["scenes"][0]["shots"], (lines[0], "خوابیدن با دهان باز، به خودی خود مضر نیست.")):
+        shot["narration"] = line
+    assert restore_lines(board, script) == 3
+    shots = board["scenes"][0]["shots"]
+    assert [s["narration"][:12] for s in shots] == [lines[0][:12], lines[1][:12], "خوابیدن با د", lines[3][:12]]
+    assert shots[3]["narration"].endswith("منتظر بمانید!") and shots[1]["image_prompt"] == "" and shots[1]["speaker"] == "راوی"
+    assert restore_lines(board, script) == 0 and len(shots) == 4
