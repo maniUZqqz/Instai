@@ -506,13 +506,13 @@ _آداپتورها: متن (Ollama، OpenAI‌سازگار، جعلی)، ComfyU
 - `instai/providers/registry.py` — کدام ارائه‌دهندهٔ متن وجود دارد و کدام فعال است؛ در زمانِ فراخوانی تشخیص داده می‌شود نه سخت‌کد. `get_text_provider()` را برای گرفتنِ مدلِ متنِ فعال صدا بزنید. فراخوان: agents/llm.py و core/api.py.
 - `instai/providers/remote_text.py` — مدلِ متن روی سیستمِ پردازش: سایتِ بی‌کارتِ گرافیک، متن را به‌جای Ollamaِ خودش از رایانهٔ جفت‌شده می‌خواهد.
 - `instai/providers/tts/__init__.py` — آداپتورهای گفتار (TTS): سرورِ MOSS-TTS (GPU)، Piper (CPU و آفلاین)، Pocket-TTS (دروازهٔ جعبه‌ابزارِ صدا) و Edge TTS (آنلاین) و `FakeTTS` برای آزمون. همه از رابطِ `TTSProvider.synthesize(text, out_path, ...)` پیروی می‌کنند؛
-- `instai/providers/tts/voices/mana-cc0.wav` — (بدونِ توضیح)
-- `instai/providers/tts/voices/piper-amir.wav` — (بدونِ توضیح)
-- `instai/providers/tts/voices/piper-ganji.wav` — (بدونِ توضیح)
-- `instai/providers/tts/voices/piper-ganji_adabi.wav` — (بدونِ توضیح)
-- `instai/providers/tts/voices/piper-gyro.wav` — (بدونِ توضیح)
-- `instai/providers/tts/voices/piper-reza_ibrahim.wav` — (بدونِ توضیح)
-- `instai/providers/tts/voices/voices.json` — (بدونِ توضیح)
+- `instai/providers/tts/voices/mana-cc0.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-amir.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-ganji.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-ganji_adabi.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-gyro.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-reza_ibrahim.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/voices.json` — فهرستِ گوینده‌های آمادهٔ فارسی: نام، جنسیت، پروندهٔ نمونه، منبع و مجوزِ هر کدام. موتورِ گفتار (`providers/tts/moss.py`) و انتخابِ صدای شخصیت از همین می‌خوانند.
 
 ## `instai/publishing/`
 
@@ -1036,8 +1036,6 @@ _سندها._
 - `docs/CONSISTENCY.md` — ثباتِ شخصیت: قفلِ هویت و استراتژی‌ها.
 - `docs/COVERS.md` — سازندهٔ کاور (۰٫۱۷).
 - `docs/DECISIONS.md` — تصمیم‌های مهندسی (یک‌خطی، هر کدام با دلیل).
-- `docs/DECISIONS.md` — تصمیم‌های مهندسی (یک‌خطی، هر کدام با دلیل).
-- `docs/DECISIONS.md` — تصمیم‌های مهندسی (یک‌خطی، هر کدام با دلیل).
 - `docs/DELIVERY.md` — تحویل (۰٫۱۶): بلندی صدا، کنترلِ صدا، ۹ شبکه و بسته.
 - `docs/DOCS-PROGRESS.md` — پیشرفتِ مستندسازیِ کد، اثباتِ «فقط کامنت» و راهِ نگه‌داشتنِ مستندات.
 - `docs/IDEA_BANK.md` — بانکِ ایده (۰٫۷).
@@ -1210,7 +1208,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 
 ## `tests/samples/`
 
-- `tests/samples/director_answers.json` — (بدونِ توضیح)
+- `tests/samples/director_answers.json` — جواب‌های واقعیِ مدلِ متن به کارگردانِ هنری؛ آزمونِ `tests/test_director.py` با همین‌ها اجرا می‌شود تا به کارتِ گرافیک نیاز نباشد.
 
 ## `tests/server_mode/`
 

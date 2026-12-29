@@ -168,3 +168,17 @@ def test_a_speaker_keeps_a_place_in_the_page_even_with_one_picture():
     look = "a man about 50 years old with grey hair and a moustache, wearing a green apron, dark trousers and brown shoes"
     board = {"scenes": [{"shots": [{"image_prompt": "The man waves.", "technique": "still_kenburns", "speaker": "فروشنده"}, {"image_prompt": "A pot of soil stands on the table.", "technique": "still_kenburns"}]}]}
     assert [c["name"] for c in director.settle_cast(board, [{"name": "فروشنده", "called": [], "short": "the man", "look": look, "shots": [1]}], {})] == ["فروشنده"]
+
+
+@pytest.mark.parametrize("frame,wanted", [(None, "vertical 9:16"), ("horizontal 16:9", "horizontal 16:9"), ("square 1:1", "square 1:1")])
+def test_the_shape_of_the_frame_reaches_the_writers(frame, wanted):
+    """آزمون: شکلِ قابِ صفحه (عمودی، مربع، افقی) در دستورِ همهٔ نقش‌هایی که عکس می‌نویسند هست، نه همیشه «عمودی»."""
+    from instai.agents import pictures, roles
+
+    more = {"frame": frame} if frame else {}
+    said = filmed("c", **more)[3]
+    assert f"every picture is a {wanted} frame" in str(said.questions[0])
+    ask = Said(["{}"])
+    pictures.fill({"scenes": [{"shots": [{"image_prompt": "", "narration": "گل را آب بده", "technique": "still_kenburns"}]}]}, {"language": "fa", **more}, ask)
+    assert f"every picture is a {wanted} frame" in str(ask.questions[0])
+    assert f"({wanted})" in roles._base_system("storyboarder", {"language": "fa", **more})

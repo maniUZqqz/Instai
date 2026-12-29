@@ -22,7 +22,7 @@ PICTURES = {
 }
 
 SYSTEM = (
-    "You choose the pictures of a short vertical film. You get the subject of the film and its numbered spoken lines. For EVERY line write 'picture': 20 to 45 ENGLISH words that describe ONE "
+    "You choose the pictures of a short film; every picture is a %s frame. You get the subject of the film and its numbered spoken lines. For EVERY line write 'picture': 20 to 45 ENGLISH words that describe ONE "
     "still picture which shows exactly what the line talks about, so that somebody who watches without sound understands it: first the framing (wide shot, waist-up shot, close-up), then the "
     "person or the thing the line names and the ONE plain action it is doing, then the real place where this happens with two or three things in it.\n"
     "Rules: the picture of a line belongs to the subject of the film, never scenery or a city sight the line does not talk about; change the framing from picture to picture; the same person stays the "
@@ -54,7 +54,7 @@ def fill(storyboard: dict, meta: dict, provider=None) -> int:
     lines = [f"{n}. {(sh.get('narration') or sh.get('description') or '').strip()}" for n, sh in enumerate(shots, 1)]
     user = (f"Subject of the film: {about}\n" if about else "") + (f"Look of the pictures: {meta['visual_style']}\n" if meta.get("visual_style") else "") + "Lines:\n" + "\n".join(lines)
     try:
-        res = call_json("pictures", PICTURES, system=SYSTEM, user=user, meta={**{k: v for k, v in meta.items() if k != "identity_brief"}, "picture_shots": len(shots)},
+        res = call_json("pictures", PICTURES, system=SYSTEM % (meta.get("frame") or "vertical 9:16"), user=user, meta={**{k: v for k, v in meta.items() if k != "identity_brief"}, "picture_shots": len(shots)},
                         provider=provider, max_tokens=2600, max_attempts=2, temperature=0.4)
     except AgentError as e:
         log.warning("the pictures of the shots could not be written: %s", e)

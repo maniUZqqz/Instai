@@ -25,6 +25,9 @@ NL = chr(10)
 
 # files / folders that are data, generated or third-party: a fixed Persian line (exact path, or a prefix ending in /)
 EXTRA: dict[str, str] = {
+    "instai/providers/tts/voices/voices.json": "فهرستِ گوینده‌های آمادهٔ فارسی: نام، جنسیت، پروندهٔ نمونه، منبع و مجوزِ هر کدام. موتورِ گفتار (`providers/tts/moss.py`) و انتخابِ صدای شخصیت از همین می‌خوانند.",
+    "instai/providers/tts/voices/": "نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.",
+    "tests/samples/director_answers.json": "جواب‌های واقعیِ مدلِ متن به کارگردانِ هنری؛ آزمونِ `tests/test_director.py` با همین‌ها اجرا می‌شود تا به کارتِ گرافیک نیاز نباشد.",
     "instai/agents/move_guides/": "راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.",
     "instai/core/templates/instai/login.html": "صفحهٔ ورودِ سایت (نامِ کاربری و رمزِ جنگو ادمین).",
     "instai/core/templates/instai/password_box.html": "خانهٔ رمز با دکمهٔ «نشان دادن»؛ در صفحهٔ ورود و تغییرِ رمز به کار می‌رود.",

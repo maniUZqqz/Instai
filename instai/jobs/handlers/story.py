@@ -181,12 +181,13 @@ def storyboard(ctx):
     ep = Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"])
     if not ep.script:
         raise DomainError("not_ready", "ابتدا فیلم‌نامه را بسازید.")
-    from instai.production import voices
+    from instai.production import shape, voices
 
     page = ep.series.page
     meta = episode_meta(ep)
     looks = cast.known(page)
     meta.update(script=ep.script, visual_style=_style(page, ep.series), allowed_techniques=page.profile("production")["allowed_techniques"], known_looks=looks, episode_title=ep.title,
+                frame=shape.frame_words(shape.of_page(page)),
                 narrator_gender=voices.gender(None, page), page_people={c.name: c.appearance for c in page.characters.all() if c.name not in looks and c.appearance.strip()})
     ctx.progress(0.1, "storyboard")
     with _Llm(ctx, page, "storyboard") as prov:

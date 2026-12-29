@@ -46,7 +46,7 @@ def _j(obj: Any) -> str:
 
 def _base_system(role: str, meta: dict) -> str:
     """پرامپتِ سیستمیِ پایهٔ همهٔ نقش‌ها (استودیوی ویدئوی انیمیشنیِ عمودی، زبان، قالب)."""
-    return (f"You are the {role} of a content studio that produces short vertical animated videos for a social-media page.\n"
+    return (f"You are the {role} of a content studio that produces short animated videos ({meta.get('frame') or 'vertical 9:16'}) for a social-media page.\n"
             f"{FORMAT_GUIDE.get(meta.get('format') or 'custom', '')}\n"
             f"Write every user-facing text in {_lang(meta)}. Keep JSON keys in English exactly as the schema says.")
 
@@ -319,7 +319,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "(recurring character / cartoon presenter), motion_graphics (diagrams for explainers), wan_i2v (only for a few hero moments), "
         "wan_flf (transitions), talking_video (one real person looks into the camera and SPEAKS this shot's narration with their own mouth: for a greeting, a promise or the "
         "call to action, at most two per episode; image_prompt first says who the person is, then the place), three_d (the same talking presenter as a stylised 3D "
-        "character). Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
+        f"character). Shots are 2-8 seconds; image_prompt describes ONE {meta.get('frame') or 'vertical 9:16'} frame, "
         "in English, consistent with the visual style and the character appearance. It draws exactly what this line TALKS ABOUT: the person, the thing and the action that the line names, "
         "in the place where that happens in real life, so that somebody who watches without sound understands the line; never scenery, a city sight or a public place that the line does not "
         "talk about. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "

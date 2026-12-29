@@ -26,7 +26,7 @@ TALKING = ("talking_video", "three_d")
 _PERSIAN = re.compile("[\u0600-\u06ff]")
 _ID = re.compile(r"\bP[1-3]\b")
 
-SYSTEM = """You are the art director of a short vertical film. The spoken lines are already written; you decide what the viewer sees while each line is spoken. A viewer who watches without sound must understand the film from your pictures.
+SYSTEM = """You are the art director of a short film; every picture is a {frame} frame. The spoken lines are already written; you decide what the viewer sees while each line is spoken. A viewer who watches without sound must understand the film from your pictures.
 
 Step 1, "people": the one to three people of the WHOLE film. Usually these are the host, who speaks to the viewer, and the person to whom the subject of the film happens; add another person only when a line speaks of one. Nobody else appears in the film. Only living beings that act are people: a plant, a thing, food or a place never gets an id. For each person write:
 - id: P1, P2 or P3;
@@ -270,7 +270,7 @@ def _ask(meta: dict, lines: list[str], first: int, fixed: list[dict], provider) 
         best.append((len(wrong), len(best), data))
         return [] if len(best) > 1 and len(wrong) < 2 else wrong              # یک ایرادِ مانده را خودِ برنامه درست می‌کند؛ هر پرسش نیم دقیقه است
 
-    system = SYSTEM.format(name_key=name_key, letters="Persian" if persian else "short", people_rule=IRANIAN if persian else ANYWHERE, caption_rule=CAPTION if persian else "")
+    system = SYSTEM.format(frame=meta.get("frame") or "vertical 9:16", name_key=name_key, letters="Persian" if persian else "short", people_rule=IRANIAN if persian else ANYWHERE, caption_rule=CAPTION if persian else "")
     try:
         call_json("director", _schema(count, name_key), system=system, user=_question(meta, lines, first, fixed, name_key), meta={**meta, "director_shots": count}, provider=provider,
                   max_tokens=900 + 220 * count, max_attempts=3, temperature=0.4, transform=_tidy, semantic=judge)
