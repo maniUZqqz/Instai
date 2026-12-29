@@ -14,7 +14,7 @@ from django.conf import settings
 
 from instai.render import prosody
 
-from . import catalog, plan as plan_mod, pronounce, resolve, spoken
+from . import catalog, loud, plan as plan_mod, pronounce, resolve, spoken
 
 
 def tone_for_text(text: str, emotion: str) -> str:
@@ -30,11 +30,11 @@ def tone_for_text(text: str, emotion: str) -> str:
 def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone_ctx: dict | None, *, speak=None):
     """یک خط را با لحنِ `tone_ctx` (خروجیِ `resolve.for_page/for_shot`) می‌سازد و در `out` می‌نویسد؛ `TTSResult` با فیلدِ `tone` (گزارشِ اعمال‌شده‌ها) برمی‌گرداند.
 
-    بدونِ لحن (یا لحنِ پیش‌فرض بدونِ نمونه) دقیقاً همان مسیرِ قدیمی است: هیچ پردازشی روی صدا نمی‌رود.
+    بدونِ لحن (یا لحنِ پیش‌فرض بدونِ نمونه) هیچ پردازشی روی صدا نمی‌رود، جز یکسان شدنِ بلندی (`loud.even`) تا دو گویندهٔ یک فیلم هم‌بلند باشند.
     `speak` (اختیاری): تابعی با امضای `pipeline._speak` که خودِ موتور را صدا می‌زند؛ انیماتیک (`studio/animatic.py`) مسیرِ مستقیمِ خودش را می‌دهد تا لحن آنجا هم اعمال شود.
 
-    Speak one line with the tone of `tone_ctx`; returns a TTSResult with a `tone` attribute (what was applied). Without a tone (or the default one) this is exactly the
-    old path: the audio is not processed. `speak` (optional) replaces `pipeline._speak` (same signature): the animatic passes its own direct call so the tone applies there too."""
+    Speak one line with the tone of `tone_ctx`; returns a TTSResult with a `tone` attribute (what was applied). Without a tone (or the default one) only the loudness is
+    evened out (`loud.even`). `speak` (optional) replaces `pipeline._speak` (same signature): the animatic passes its own direct call so the tone applies there too."""
     from instai.production import pipeline
 
     speak = speak or pipeline._speak
@@ -43,6 +43,7 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
     written, text = text, pronounce.engine_text(spoken.spoken_text(text, lang), getattr(tts, "id", ""), lang)
     if not tone_ctx or catalog.is_default(tone_ctx["tone"]):
         res = speak(ctx, tts, text, out, voice, lang, seed)
+        loud.even(out)
         heard = getattr(res, "heard", None)
         if text != written and getattr(res, "words", None):
             res = dataclasses.replace(res, words=[])      # the engine's word times spell the numbers out; captions must show the written text
@@ -62,6 +63,7 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
         raw = work / "raw.wav"
         res = speak(ctx, tts, tone_for_text(text, plan.emotion), raw, v, lang, seed, tone=params or None)
         device, heard = getattr(res, "device", "local"), getattr(res, "heard", None)
+        loud.even(raw)                            # پیش از لحن: بلندیِ خودِ لحن (زمزمه، فریاد) بعد از این می‌آید و می‌ماند
         level = plan_mod.bright_level(tts.id, text)
         info = prosody.process(raw, out, post, bright_level=level) if level else prosody.process(raw, out, post)
         retimed = bool({"tempo", "pause_scale"} & set(info["applied"]))       # the audio was stretched: word times the engine reported would be wrong now (captions then estimate from the real length)

@@ -102,6 +102,18 @@ STORYBOARD = {
     },
 }
 
+#: شخصیت‌هایی که در بیش از یک نما هستند و ظاهرِ ثابتشان (agents/cast.py)
+CAST = {
+    "type": "object", "required": ["people"],
+    "properties": {"people": _arr({"type": "object", "required": ["name", "look", "shots"],
+                                   "properties": {"name": _s(), "called": _arr({"type": "string"}), "short": {"type": "string"}, "look": _s(), "shots": _arr({"type": "integer"})}}, maxItems=6)},
+}
+
+MOTIONS = {
+    "type": "object", "required": ["motions"],
+    "properties": {"motions": _arr({"type": "object", "required": ["shot", "motion"], "properties": {"shot": {"type": "integer"}, "motion": _s()}}, maxItems=60)},
+}
+
 RESEARCH_QUERIES = {
     "type": "object", "required": ["queries"],
     "properties": {"queries": _arr(_s(), minItems=1, maxItems=8), "key_points": _arr({"type": "string"}, maxItems=12)},

@@ -10,6 +10,7 @@
     compare(want, heard)   {"score": ۰ تا ۱، "wrong": [واژه‌هایی که شنیده نشدند]}
     Ear                    فرایندِ تشخیصِ گفتار که مدل را یک بار بار می‌کند و چند جمله را پشتِ هم می‌شنود؛ بی‌کار بماند خودش بسته می‌شود
     speak_checked(...)     حلقهٔ «بگو، بشنو، اگر غلط بود دوباره بگو»
+    person_strength(take)  قدرتِ لایهٔ فارسیِ MOSS برای صدای یک شخص در برداشتِ چندم
 
 فراخوان: agent.h_moss_tts (وقتی payload کلیدِ `check` دارد) و همتایش در InstAI (instai/voicetone/hear.py همین فایل است).
 پایتونِ خالص؛ نبودِ مدلِ شنیدن یا هر خطایی ⇒ برداشتِ اول همان‌طور فرستاده می‌شود (گفتار هرگز به‌خاطرِ شنیدن نمی‌ماند).
@@ -30,13 +31,22 @@ FIRM_OK = 0.67
 #: برداشتِ تازه فقط وقتی جای قبلی را می‌گیرد که دست‌کم این‌قدر بهتر باشد (نوسانِ خودِ تشخیصِ گفتار)
 BETTER = 0.02
 MAX_TAKES = 4
+#: قدرتِ لایهٔ فارسیِ MOSS در برداشتِ اول، دوم و سوم وقتی صدا مالِ کسی جز «مانا» است (کلونِ مشتری یا صدای آمادهٔ دیگر)؛ آخری: وقتی گوشی در کار نیست.
+#: سنجشِ ۱۴۰۵/۱۰/۰۸ (شش گویندهٔ واقعی، ۳۰۰ جمله): لایه با صدای مانا آموزش دیده و با قدرتِ کامل، کلونِ هر کسی بیشتر شبیهِ مانا می‌شد (۰٫۸۱) تا خودش (۰٫۶۸).
+#: با شروع از ۰٫۵ و بالا بردن فقط وقتی واژه‌ای غلط شنیده شد، شباهت به خودِ شخص ۰٫۷۸ شد و شمارِ واژه‌های غلط همان ماند. زیرِ ۰٫۵ گاهی گفتار از هم می‌پاشد.
+PERSON_TAKES, PERSON_ONCE = (0.5, 0.65, 0.8), 0.65
 
 _FOLD = {ord(a): b for a, b in {
     "ص": "س", "ث": "س", "ط": "ت", "ذ": "ز", "ض": "ز", "ظ": "ز", "ح": "ه", "غ": "ق", "آ": "ا", "أ": "ا", "إ": "ا", "ٱ": "ا", "ة": "ه", "ۀ": "ه", "ي": "ی",
     "ى": "ی", "ئ": "ی", "ؤ": "و", "ك": "ک", "ع": "", "ء": "", "ٔ": ""}.items()}
-_DROP = re.compile("[\u064b-\u065f\u0670\u0640\u200c-\u200f]")
+_DROP = re.compile("[\u064b-\u065f\u0670\u0640\u200c\u200e\u200f]")
 #: نشانه‌های فارسی (، ؛ ؟ ٪ ۔) واژه نیستند
-_WORD = re.compile("[\u0620-\u0669\u066e-\u06d3\u06d5\u06ee-\u06ffA-Za-z0-9]+")
+_WORD = re.compile("[\u0620-\u0669\u066e-\u06d3\u06d5\u06ee-\u06ffA-Za-z0-9\u200d]+")
+#: «ه»ِ بی‌صدا پیش از پسوند («ایده‌آل»، «سه‌گانه»، «حرفه‌ای»): شنیده شدنش لازم نیست؛ بعد از ا/و/ی واقعاً گفته می‌شود («راه‌آهن»)
+_SOFT = "\u200d"
+_SILENT_H = re.compile("(?<=[^\\s\u200cاوی])ه\u200c")
+#: حرفی که در گفتارِ طبیعیِ فارسی گم می‌شود، پس نشنیدنش غلط نیست: «آبپاش» ⇐ آپاش، «بدتر» ⇐ بتر، «شنبه» ⇐ شمبه
+_FADES = re.compile("ب(?=پ)|د(?=ت)|ن(?=ب)")
 _DIGITS = {ord(a): str(i % 10) for i, a in enumerate("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩")}
 _ONES = "صفر یک دو سه چهار پنج شش هفت هشت نه ده یازده دوازده سیزده چهارده پانزده شانزده هفده هجده نوزده".split()
 _TENS = "- - بیست سی چهل پنجاه شصت هفتاد هشتاد نود".split()
@@ -64,13 +74,13 @@ def _spell(text):
 
 
 def _words(text):
-    """واژه‌های متن بی نشانه و نیم‌فاصله، به همان ترتیب. خروجی: [(واژهٔ نوشته‌شده، کلیدِ آوایی)]."""
+    """واژه‌های متن بی نشانه و نیم‌فاصله، به همان ترتیب. خروجی: [(واژهٔ نوشته‌شده، کلیدِ آوایی)]؛ «ه»ِ بی‌صدا در کلید با _SOFT می‌آید."""
     out = []
-    for m in _WORD.finditer(_DROP.sub("", _spell(text).replace("می\u200c", "می").replace("نمی\u200c", "نمی"))):
-        w = m.group(0).lower()
-        key = _SAME.get(w, w).translate(_FOLD)
-        # «ه» ِ پایانی (نامه) صدای e است و گوینده/شنونده گاهی نمی‌نویسد؛ «خوا» = «خا»
-        key = re.sub("خوا", "خا", key)
+    for m in _WORD.finditer(_DROP.sub("", _SILENT_H.sub(_SOFT, _spell(text).replace("می\u200c", "می").replace("نمی\u200c", "نمی")))):
+        w = m.group(0).lower().replace(_SOFT, "ه")
+        key = _SAME.get(w) or m.group(0).lower()
+        key = key.translate(_FOLD)
+        key = re.sub("خوا", "خا", key)                 # «خواب» = خاب
         key = re.sub("(.)\\1+", r"\1", key)
         if key:
             out.append((w, key))
@@ -79,7 +89,7 @@ def _words(text):
 
 def sound(text):
     """زنجیرهٔ آواییِ متن، بی فاصله. ورودی/خروجی: str."""
-    return "".join(k for _w, k in _words(text))
+    return "".join(k for _w, k in _words(text)).replace(_SOFT, "ه")
 
 
 def _align(a, b):
@@ -106,17 +116,24 @@ def _align(a, b):
 def compare(want, heard):
     """چیزی که باید گفته می‌شد در برابرِ چیزی که شنیده شد. خروجی: {"score": ۰..۱، "wrong": [واژه]}؛ متنِ خالی ⇒ نمرهٔ ۱."""
     words = _words(want)
-    a, b = "".join(k for _w, k in words), sound(heard)
+    keys = "".join(k for _w, k in words)
+    a, b = keys.replace(_SOFT, "ه"), sound(heard)
     if not a:
         return {"score": 1.0, "wrong": []}
     dist, pair = _align(a, b)
+    soft = {i for i, c in enumerate(keys) if c == _SOFT} | {m.start() for m in _FADES.finditer(a)}
+    hit, at = [x is not None for x in pair], 0
+    for _w, key in words[:-1]:
+        at += len(key)
+        if a[at - 1] == a[at] != "ه":                 # «خودت تحویل»: دو «ت»ِ کنارِ هم در گفتار یکی است
+            hit[at - 1] = hit[at] = hit[at - 1] or hit[at]
     wrong, at = [], 0
     for w, key in words:
-        got = [pair[k] is not None for k in range(at, at + len(key))]
+        got = [(hit[k], a[k]) for k in range(at, at + len(key)) if hit[k] or k not in soft]
         at += len(key)
         # مصوتِ بلند را تشخیصِ گفتار گاهی جا می‌اندازد؛ همخوانِ عوض‌شده («کاشی» به‌جای «کافی») واژهٔ دیگری است
-        firm = [g for g, c in zip(got, key) if c not in "اوی"]
-        if len(key) >= 3 and (sum(got) / len(key) < WORD_OK or (firm and sum(firm) / len(firm) < FIRM_OK)):
+        firm = [g for g, c in got if c not in "اوی"]
+        if len(got) >= 3 and (sum(g for g, _c in got) / len(got) < WORD_OK or (firm and sum(firm) / len(firm) < FIRM_OK)):
             wrong.append(w)
     return {"score": round(max(0.0, 1.0 - dist / max(len(a), len(b), 1)), 3), "wrong": wrong}
 
@@ -220,6 +237,18 @@ class Ear:
                 return None
             finally:
                 self.used = time.time()
+
+
+def word_error(heard, want):
+    """سهمِ واژه‌هایی که درست شنیده نشد (۰ = همه درست، ۱ = هیچ‌کدام)؛ None یعنی شنیدن ممکن نبود."""
+    if not heard or heard.get("score") is None:
+        return None
+    return round(min(1.0, len(heard.get("wrong") or []) / max(1, len(_words(want)))), 3)
+
+
+def person_strength(take=None):
+    """قدرتِ لایهٔ فارسی برای صدای یک شخص. take: برداشتِ چندم (از ۰)؛ None یعنی کسی گوش نمی‌دهد و همان یک برداشت می‌ماند."""
+    return PERSON_ONCE if take is None else PERSON_TAKES[min(max(0, int(take)), len(PERSON_TAKES) - 1)]
 
 
 def speak_checked(say, hear, want, out, *, texts, seed=None, takes=3, good=GOOD, progress=None):

@@ -261,8 +261,9 @@ def test_pitch_shift_and_compressor_no_longer_change_the_brightness(tmp_path, ff
         want = prosody.spectral_tilt(*prosody.read_wav(tmp_path / f"{emo}-eq.wav")) - t0
         got = prosody.spectral_tilt(*prosody.read_wav(tmp_path / f"{emo}.wav")) - t0
         assert got == pytest.approx(want, abs=1.5), (emo, got, want, res["applied"])
-        if abs(post.get("pitch_st", 0)) >= 0.5:
-            assert "air_fix_db" in res["applied"], (emo, res["applied"])
+        if abs(post.get("pitch_st", 0)) >= 0.5 and "air_fix_db" not in res["applied"]:
+            # ffmpeg ِ ۹ زیروبمی را بی تیره کردنِ صدا جابه‌جا می‌کند: آن‌جا چیزی برای جبران نمی‌ماند
+            assert got == pytest.approx(want, abs=prosody.AIR_FIX_MIN_DB), (emo, got, want, res["applied"])
 
 
 def test_moss_probe_median_pitch_is_stable(tmp_path):

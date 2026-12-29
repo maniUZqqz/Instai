@@ -1,0 +1,8 @@
+[
+ {"id": "mana", "name": "مانا", "gender": "female", "file": "mana-cc0.wav", "note": "رسمی", "source": "Mana-TTS dataset (huggingface.co/datasets/MahtaFetrat/Mana-TTS)", "license": "CC0"},
+ {"id": "arash", "name": "آرش", "gender": "male", "file": "piper-ganji.wav", "note": "بم", "source": "reference spoken by the Piper voice fa_IR-ganji", "license": "MIT"},
+ {"id": "amir", "name": "امیر", "gender": "male", "file": "piper-amir.wav", "note": "جوان", "source": "reference spoken by the Piper voice fa_IR-amir", "license": "MIT"},
+ {"id": "reza", "name": "رضا", "gender": "male", "file": "piper-reza_ibrahim.wav", "note": "معمولی", "source": "reference spoken by the Piper voice fa_IR-reza_ibrahim", "license": "MIT"},
+ {"id": "bahram", "name": "بهرام", "gender": "male", "file": "piper-ganji_adabi.wav", "note": "بم و ادبی", "source": "reference spoken by the Piper voice fa_IR-ganji_adabi", "license": "MIT"},
+ {"id": "kaveh", "name": "کاوه", "gender": "male", "file": "piper-gyro.wav", "note": "بم", "source": "reference spoken by the Piper voice fa_IR-gyro", "license": "MIT"}
+]

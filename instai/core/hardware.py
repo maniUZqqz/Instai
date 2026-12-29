@@ -9,6 +9,7 @@ from __future__ import annotations
 import ctypes
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -330,7 +331,9 @@ def check_ffmpeg() -> dict:
     feats = info.get("features", {})
     missing = [k for k in ("libx264", "ass", "zoompan", "xfade") if not feats.get(k)]
     return _item("ffmpeg", "FFmpeg (مونتاژ ویدئو)", "warn" if missing else "ok",
-                 f"{info['version']} - {info['ffmpeg']}", info,
+                 # only the number: the builds for Windows carry the builder's name in their version («9.0.1-full_build-www.gyan.dev»);
+                 # where the file is stands in the data of the row
+                 f"نسخهٔ {re.match(r'[^-]*', str(info['version']))[0]}", info,
                  ("این نسخه امکانات لازم را ندارد: " + ", ".join(missing)) if missing else "")
 
 

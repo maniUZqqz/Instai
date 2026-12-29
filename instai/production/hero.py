@@ -21,6 +21,7 @@ from instai.providers.comfy.workflows import get_workflow
 from instai.render import colormatch, ffmpeg
 
 from . import autofix, consistency
+from instai.production import shape
 
 HERO_TECHNIQUES = ("wan_i2v", "wan_flf")
 FPS = 16
@@ -51,6 +52,20 @@ def i2v_workflow(page) -> tuple[str, str | None]:
     if want != ANIME_WORKFLOW["wan22"] and not compute.workflow_available(want):
         return ANIME_WORKFLOW["wan22"], f"{want} is not available on any PC; plain Wan 2.2 used"
     return want, None
+
+
+def acted(shot, ep) -> bool:
+    """نمای «عروسکی» که شخصیتش هنوز عروسک ندارد: در نسخهٔ نهایی خودِ عکسِ شخصیت با مدلِ ویدیو جان می‌گیرد (نه عکسِ ثابت با حرکتِ دوربین).
+
+    A puppet shot whose character has no rig yet: the final version animates the character's own picture with the video model."""
+    from . import puppet
+
+    return shot.technique == "puppet_2d" and puppet.rig_for_shot(shot, ep)[0] is None
+
+
+def video_ready(page) -> bool:
+    """آیا همین حالا رایانه‌ای هست که از عکس ویدیو بسازد؟"""
+    return compute.workflow_available(i2v_workflow(page)[0])
 
 
 def reference_workflow() -> str | None:
@@ -146,6 +161,9 @@ def keyframe_inputs(shot, ep, base_inputs: dict, files: dict, found=None) -> tup
     sheet, _ = reference_sheet(shot, ep) if shot.technique in HERO_TECHNIQUES else (None, None)
     wid = reference_workflow() if sheet else None
     if not sheet or not wid:
+        from . import framing
+
+        base_inputs = {**base_inputs, "prompt": framing.bed(base_inputs["prompt"])}              # آدمِ خوابیده: سر روی بالش و پتو تا سینه
         return "", base_inputs, files, ("no approved character sheet: the keyframe comes from the prompt only" if shot.technique in HERO_TECHNIQUES else "")
     prompt = base_inputs["prompt"] + ", keep exactly the same character design, face, hair and outfit as in the reference image"
     inputs = {"prompt": prompt, "image": "@input:ref.png", "seed": base_inputs.get("seed"), "negative_prompt": base_inputs.get("negative_prompt", "")}
@@ -205,6 +223,7 @@ def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, durati
     wid, note = i2v_workflow(page)
     notes = [note] if note else []
     plan = segment_frames(duration)
+    vw, vh = shape.video_size(shape.of_page(page))       # همان شکلِ قابِ صفحه که عکسِ شروع دارد
     parts: list[Path] = []
     devices: list[str] = []
     total = 0.0
@@ -215,7 +234,7 @@ def generate_chain(ctx, *, page, start_path: Path, end_path: Path | None, durati
         workflow = FLF_WORKFLOW if use_flf else wid
         spec = get_workflow(workflow)
         neg = ", ".join(x for x in (negative or NEG, negative_extra) if x)        # the look's motion negatives (e.g. "too smooth interpolation") come on top
-        inputs = {"prompt": prompt, "negative_prompt": neg, "image": "@input:start.png", "width": 480, "height": 832, "length": frames, "seed": seed + i}
+        inputs = {"prompt": prompt, "negative_prompt": neg, "image": "@input:start.png", "width": vw, "height": vh, "length": frames, "seed": seed + i}
         files = {"start.png": start}
         if use_flf:
             inputs["image_end"] = "@input:end.png"
@@ -253,13 +272,23 @@ def motion_of(shot) -> str:
     What moves in this shot: the shot's own `motion`, else a checked body movement's own steps, else calm natural movement plus the shot's camera move."""
     from instai.agents import moves
 
-    said = (shot.motion or "").strip().rstrip(".") or moves.motion_in(shot.image_prompt or "")
+    from . import framing
+
+    text = shot.image_prompt or shot.description or ""
+    camera = framing.gentle(_CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly"), text)       # سرِ آدم در قاب می‌ماند
+    own = (shot.motion or "").strip().rstrip(".")
+    if own:
+        return own if "camera" in own.lower() else f"{own}, {camera}"             # `agents/motions.py` فقط حرکتِ آدم و صحنه را می‌نویسد
+    said = moves.motion_in(shot.image_prompt or "")
     if said:
         return said
-    camera = _CAMERA.get(str((shot.camera or {}).get("move") or ""), "the camera pushes in very slowly")
     if _PERSON.search(shot.image_prompt or shot.description or ""):
         return f"the person continues this action naturally, breathes, blinks and shifts their weight, hair and clothes move slightly, {camera}"
     return f"small natural movement in the scene (light, air, leaves, water), {camera}"
+
+
+#: همتای PERSON_ANCHORS ِ NM: نورِ ثابت، تا رنگِ لباس و پوست وسطِ کلیپ عوض نشود
+STEADY = "Steady light, the same colours from the first to the last moment"
 
 
 def video_prompt(shot, look: str = "") -> str:
@@ -267,8 +296,10 @@ def video_prompt(shot, look: str = "") -> str:
 
     Motion first, then a short scene (the start picture already shows it), then the look's motion fragment. Twin: NMarketing scene_state.compile_prompt."""
     move = motion_of(shot)
-    scene = " ".join((shot.image_prompt or shot.description or "").split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
-    return ". ".join(x for x in (move[:1].upper() + move[1:], scene, (look or "").strip().rstrip(".")) if x) + "."
+    whole = shot.image_prompt or shot.description or ""
+    scene = " ".join(whole.split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
+    steady = STEADY if _PERSON.search(whole) else ""
+    return ". ".join(x for x in (move[:1].upper() + move[1:], scene, steady, (look or "").strip().rstrip(".")) if x) + "."
 
 
 def _needed_seconds(shot, ep) -> float:
@@ -295,9 +326,14 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
     try:
         made: list[dict] = []          # every generation of this shot (the first one and the automatic repair's second attempts)
 
+        from instai.agents import moves
+
+        hold = getattr(shot, "technique", "") != "talking_video" and moves.held(shot.image_prompt or "")
+
         def generate(new_seed: int, folder: Path) -> Path:
-            """یک ساختِ کاملِ نما با seed ِ داده‌شده: زنجیرهٔ Wan و هم‌رنگی."""
-            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end_path, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
+            """یک ساختِ کاملِ نما با seed ِ داده‌شده: زنجیرهٔ Wan و هم‌رنگی. حرکتِ «نگه دارید» که بارِ اول رها شد (made پر است): قابِ آخر همان قابِ اول می‌شود تا بدن همان‌جا بماند."""
+            end = end_path or (kf_path if made and hold and compute.workflow_available(FLF_WORKFLOW) else None)
+            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
                                work=folder, negative_extra=negative_extra)
             out = folder / "matched.mp4"
             made.append({**g, "colour": colormatch.match_clip(g["video"], kf_path, out, ctx=ctx), "matched": out})
@@ -307,12 +343,10 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
         g = made[0]
         sheet, _ = reference_sheet(shot, ep)
         qc = consistency.check_clip(matched, kf_path, sheet)
-        from instai.agents import moves
-
         repair_shot = autofix.Shot(page=page, keyframe=kf_path, prompt=prompt, negative=shot.negative_prompt, negative_extra=negative_extra, seed=seed,
                                    need_seconds=_needed_seconds(shot, ep), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
                                    character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")),
-                                   hold=getattr(shot, "technique", "") != "talking_video" and moves.held(shot.image_prompt or ""))
+                                   hold=hold)
         matched, qc = autofix.run(ctx, matched, qc, repair_shot, work / "autofix")
         colour = next((m["colour"] for m in made if m["matched"] == matched), g["colour"])
         final = Path(tempfile.mkdtemp(prefix="clip-", dir=settings.MEDIA_ROOT)) / "clip.mp4"

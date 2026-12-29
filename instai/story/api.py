@@ -19,6 +19,7 @@ from instai.pages.models import ContentPage
 
 from . import costs, services, states
 from .models import (Episode, EpisodeEvent, EpisodeVersion, Scene, Series, Shot, Source, StoryArc, StoryMemoryEntry)
+from instai.core.error_text import friendly
 
 
 def bad(msg: str, **details):
@@ -52,7 +53,7 @@ def episode_brief(e: Episode) -> dict:
     return {"id": e.pk, "series": e.series_id, "number": e.number, "title": e.title, "logline": e.logline, "goal": e.goal,
             "cliffhanger": e.cliffhanger, "arc": e.arc_id, "arc_index": e.arc.index if e.arc_id else None, "duration_sec": e.duration_sec,
             "state": e.state, "state_label": states.LABELS_FA.get(e.state, e.state), "has_script": bool(e.script), "updated_at": e.updated_at,
-            "error": e.error if e.state == states.FAILED else ""}
+            "error": friendly(e.error) if e.state == states.FAILED else ""}
 
 
 def shot_dict(s: Shot) -> dict:
@@ -60,11 +61,11 @@ def shot_dict(s: Shot) -> dict:
     kf = Asset.objects.filter(shot=s, role="keyframe", is_current=True).order_by("-id").first()
     nar = Asset.objects.filter(shot=s, role="narration", is_current=True).order_by("-id").first()
     clip = Asset.objects.filter(shot=s, role="shot_clip", is_current=True).order_by("-id").first()
-    est = costs.shot_estimate(s.technique, s.duration_sec)
+    est = costs.shot_estimate(costs.made_as(s), s.duration_sec)
     return {"id": s.pk, "scene": s.scene_id, "index": s.index, "description": s.description, "image_prompt": s.image_prompt, "motion": s.motion,
             "negative_prompt": s.negative_prompt, "technique": s.technique, "camera": s.camera, "duration_sec": s.duration_sec,
             "narration": s.narration, "speaker": s.speaker, "tone": s.tone or {}, "sfx": s.sfx, "transition": s.transition, "seed": s.seed,
-            "approved": s.approved, "status": s.status, "last_error": s.last_error, "estimate": est,
+            "approved": s.approved, "status": s.status, "last_error": friendly(s.last_error), "estimate": est,
             "keyframe": {"id": kf.pk, "url": kf.url, "approved": kf.approved, "provenance": kf.provenance} if kf else None,
             "narration_asset": {"id": nar.pk, "url": nar.url, "duration_sec": nar.duration_sec} if nar else None,
             "clip": {"id": clip.pk, "url": clip.url} if clip else None}
@@ -75,6 +76,19 @@ def captions_summary(e: Episode) -> dict:
     from instai.production import captions as ep_captions
 
     return ep_captions.summary(e)
+
+
+def _gate_pending(e: Episode) -> bool:
+    """آیا قفلِ پیش‌تولید جلوی تأییدِ استوری‌بورد را گرفته است (تا کارتِ «گامِ بعد» راهش را نشان بدهد)."""
+    if e.state != states.STORYBOARDING:
+        return False
+    from instai.studio import preprod
+
+    try:
+        preprod.assert_gate(e)
+    except DomainError:
+        return True
+    return False
 
 
 def episode_dict(e: Episode) -> dict:
@@ -100,6 +114,7 @@ def episode_dict(e: Episode) -> dict:
         "jobs": JobSerializer(e.jobs.all()[:20], many=True).data,
         "stale": stale_summary(e), "captions": captions_summary(e),
         "fallbacks": _fallbacks_of(e),
+        "gate_pending": _gate_pending(e), "final_first": not e.series.page.profile("production").get("preview_default", True),
     })
     return d
 

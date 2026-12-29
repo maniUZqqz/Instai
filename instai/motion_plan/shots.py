@@ -17,6 +17,7 @@ import hashlib
 import io
 import json
 import logging
+import re
 from pathlib import Path
 
 from instai.assets import storage as asset_storage
@@ -68,7 +69,7 @@ def kit_of_episode(ep) -> dict:
 def render_size(ep) -> str:
     """اندازه‌ای که مونتاژ در آن رندر می‌کند (از RenderOptions پیروی می‌کند).
 
-    The size the assembly renders in (it follows RenderOptions: today always 9:16)."""
+    The size the assembly renders in (it follows RenderOptions, so the page's frame shape)."""
     from instai.production import pipeline
 
     o = pipeline.render_options(ep, pipeline.FINAL)
@@ -101,7 +102,7 @@ def render_scale(ep, mode: str) -> float:
     from instai.production import pipeline
 
     o = pipeline.render_options(ep, mode)
-    target = max(o.width, o.height) / 1920.0
+    target = o.height / 1920.0 if o.height > o.width else min(o.width, o.height) / 1080.0      # ضلعِ کوتاهِ هر ترکیب ۱۰۸۰ است
     sizes = list(motionlib.SIZES.values())
     for cand in (round(target * 120) / 120, round(target * 4) / 4, 0.5):
         if cand >= 0.25 and all(float(w * cand).is_integer() and float(h * cand).is_integer() and int(w * cand) % 2 == 0 and int(h * cand) % 2 == 0 for w, h in sizes):
@@ -112,6 +113,49 @@ def render_scale(ep, mode: str) -> float:
 def narration_of(shot):
     """متنِ روایتِ نما (بدونِ فاصلهٔ کناری)."""
     return (shot.narration or "").strip()
+
+
+def shows_of(shot) -> str:
+    """آنچه استوری‌بورد گفته این نما نشان بدهد (شرحِ نما، و اگر نبود متنِ عکس)؛ اگر همان روایت است، چیزی اضافه ندارد و خالی می‌ماند."""
+    text = " ".join((shot.description or shot.image_prompt or "").split())
+    return "" if text == " ".join(narration_of(shot).split()) else text
+
+
+#: کلیدهایی از صحنه که متنِ روی صفحه‌اند (بقیه تنظیم یا روایت‌اند)
+_ON_SCREEN = ("text", "title", "items", "steps", "before", "after", "caption", "hook", "kicker", "label", "note", "quote", "tagline", "bars", "points", "slices", "value")
+
+
+def _plain_words(text: str) -> list:
+    """واژه‌های ساده بدونِ اعراب، نیم‌فاصله و نشانه؛ برای مقایسهٔ متنِ روی صفحه با روایت."""
+    t = re.sub("[\u064b-\u0652\u0670\u0654\u200c]", "", str(text or "")).replace("ي", "ی").replace("ك", "ک").lower()
+    return re.findall(r"\w+", t)
+
+
+def screen_text(spec: dict) -> str:
+    """همهٔ متنی که صحنه‌های یک طرح روی صفحه می‌نویسند."""
+    out: list = []
+
+    def walk(v):
+        """متن‌های تودرتو (گام‌ها، ستون‌ها) را جمع می‌کند."""
+        if isinstance(v, (list, tuple)):
+            for x in v:
+                walk(x)
+        elif isinstance(v, dict):
+            for k in ("title", "text", "label", "value"):
+                walk(v.get(k))
+        elif v not in (None, ""):
+            out.append(str(v))
+
+    for sc in (spec or {}).get("scenes") or []:
+        for k in _ON_SCREEN:
+            walk(sc.get(k))
+    return " ".join(out)
+
+
+def already_written(spec: dict, narration: str, *, share: float = 0.7) -> bool:
+    """آیا نمودار خودش بیشترِ جملهٔ گوینده را روی صفحه نوشته است؟ آن‌وقت زیرنویسِ حک‌شده همان واژه‌ها را دوباره روی همان قاب می‌گذارد و شلوغ می‌شود."""
+    said, seen = _plain_words(narration), set(_plain_words(screen_text(spec)))
+    return bool(said) and sum(w in seen for w in said) >= share * len(said)
 
 
 def target_seconds(shot, ep) -> float:
@@ -154,7 +198,7 @@ def inputs_hash(shot, ep, seconds: float) -> str:
     What a generated plan depends on; when it changes an UNEDITED generated plan is written again."""
     style, theme = look_keys(ep)
     ser = series_context(ep, shot)
-    return _h("plan", narration_of(shot), round(seconds, 1), style, theme, render_size(ep), platform_of(ep), page_of(ep).language, ser["title"], ser["episode"], ser["episode_title"])
+    return _h("plan", narration_of(shot), shows_of(shot), round(seconds, 1), style, theme, render_size(ep), platform_of(ep), page_of(ep).language, ser["title"], ser["episode"], ser["episode_title"])
 
 
 def latest_plan(shot) -> MotionPlan | None:
@@ -190,7 +234,7 @@ def ensure_plan(shot, ep, *, ctx=None, provider=None, force: bool = False) -> Mo
     if ctx is not None:
         ctx.live(phase="planning", shot=shot.pk)
     spec, info = role.write_plan(narration_of(shot), seconds=seconds, kit=kit, style=style, theme=theme, size=render_size(ep), lang=lang if lang in ("fa", "en") else "fa",
-                                 series=ser, platform=platform_of(ep), sources=srcs, allowed_sources=allowed, provider=provider)
+                                 series=ser, platform=platform_of(ep), sources=srcs, allowed_sources=allowed, provider=provider, shows=shows_of(shot))
     if plan is None:
         plan = plans.create(spec, shot=shot, origin=info["origin"], source=info["origin"] if info["origin"] in plans.SOURCES else "ai", label="Version 1: " + info["origin"])
     else:

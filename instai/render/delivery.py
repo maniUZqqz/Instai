@@ -6,7 +6,7 @@ SOURCE: ported from NMarketing:backend/services/editing/social_sizes.py (SIZES) 
 (c23f861), renamed to InstAI's network keys and adapted for episode/series producers: titles in Persian AND English, the loudness target per network, and NO
 subject-following reframe (NMarketing re-frames a 16:9 interview into a 9:16 reel around the speaker's face; an episode has no such subject).
 
-InstAI renders an episode in ONE shape today (9:16, `render/assemble.py`). When a network wants another shape the plan says so (`needs_aspect`) and never crops.
+InstAI renders an episode in ONE shape: the page's frame shape (9:16, 1:1 or 16:9, `production/shape.py`). When a network wants another shape the plan says so (`needs_aspect`) and never crops.
 Two honest ways out are offered: the day the assembly can render that shape natively (`RERENDER_ASPECTS`), a re-render in it; and, as an explicit per-network
 choice, `fit = "blur"`: the WHOLE frame stays in the middle and the sides are filled with a blurred copy of the same picture (nothing is cut away).
 
@@ -25,8 +25,8 @@ from . import ffmpeg, loudness
 
 log = logging.getLogger("instai.delivery")
 
-#: the shapes the assembly can render natively today (it is 9:16 only). Add a shape here the day `assemble.RenderOptions` can make it.
-RERENDER_ASPECTS: tuple[str, ...] = ("9:16",)
+#: the shapes the assembly can render natively (the page's frame shape, `production/shape.py`).
+RERENDER_ASPECTS: tuple[str, ...] = ("9:16", "1:1", "16:9")
 
 #: x264 quality names -> (crf, preset); the network table names a quality, like NMarketing's presets do
 QUALITY = {"high": (18, "medium"), "medium": (22, "medium"), "small": (27, "veryfast")}
@@ -173,9 +173,9 @@ def plan_network(key: str, info: dict, *, fit: str = "", duration: float | None 
         if have:
             offers.append("fit_blur")
         notes.append(_msg(f"این قسمت {have or 'با نسبتی ناشناخته'} ساخته شده و {n['fa']} {n['aspect']} می‌خواهد. تصویر را برش نمی‌دهیم و برای این شبکه فایلی ساخته نشد."
-                          + (" «قاب کامل با کناره‌های محو» را برای این شبکه روشن کنید یا قسمت را در همان نسبت دوباره بسازید." if "rerender" in offers else " «قاب کامل با کناره‌های محو» را برای این شبکه روشن کنید."),
+                          + (" «قاب کامل با کناره‌های محو» را برای این شبکه روشن کنید، یا در تنظیماتِ صفحه همان شکلِ قاب را برگزینید و قسمت را دوباره بسازید." if "rerender" in offers else " «قاب کامل با کناره‌های محو» را برای این شبکه روشن کنید."),
                           f"This episode is {have or 'of an unknown shape'} and {n['en']} wants {n['aspect']}. We never crop, so no file was made for this network."
-                          + (" Turn on 'whole frame with blurred sides' for this network, or render the episode in that shape." if "rerender" in offers else " Turn on 'whole frame with blurred sides' for this network.")))
+                          + (" Turn on 'whole frame with blurred sides' for this network, or choose that frame shape in the page settings and build the episode again." if "rerender" in offers else " Turn on 'whole frame with blurred sides' for this network.")))
     warnings: list[dict] = []
     if n["max_seconds"] and dur > n["max_seconds"] + 0.5:
         warnings.append(_msg(f"این شبکه تا حدود {n['max_seconds']} ثانیه می‌پذیرد (تقریبی)؛ قسمت {round(dur)} ثانیه است.",

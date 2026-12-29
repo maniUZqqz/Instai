@@ -217,7 +217,9 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.AllowAny"],
     "UNAUTHENTICATED_USER": None,
     "EXCEPTION_HANDLER": "instai.core.errors.api_exception_handler",
-    "DATETIME_FORMAT": "%Y-%m-%dT%H:%M:%S.%fZ",
+    # ISO with the real offset. A fixed "Z" was wrong on the web site: there TIME_ZONE is Asia/Tehran, the serializers write local time, and
+    # the browser took it for UTC (every time was 3.5 hours ahead and a running job showed 0 seconds).
+    "DATETIME_FORMAT": "iso-8601",
 }
 
 LOGGING = {

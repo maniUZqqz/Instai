@@ -33,6 +33,11 @@ const SLUG: Record<string, string> = {
   'automatic: publication slot': 'auto_slot',
   'added by hand': 'added_by_hand',
   manual: 'manual',
+  'edit script': 'edit_script',
+  'manual (stepper)': 'manual',
+  reopened: 'reopened',
+  'cancelled by owner': 'cancelled',
+  'script job gone': 'script_no_job',
 }
 
 type T = (key: string, params?: Params) => string

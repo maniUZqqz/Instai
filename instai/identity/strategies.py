@@ -22,10 +22,10 @@ CATALOGUE: dict[str, dict] = {
         "gpu": False, "licence": "own code", "workflows": [],
     },
     "multiref_edit": {
-        "title_fa": "ویرایش با چند تصویر مرجع (Qwen-Image-Edit)", "title_en": "Multi-reference edit (Qwen-Image-Edit)",
+        "title_fa": "ویرایش با چند تصویر مرجع (FLUX.2 klein یا Qwen-Image-Edit)", "title_en": "Multi-reference edit (FLUX.2 klein or Qwen-Image-Edit)",
         "how_fa": "برگهٔ مدل تأییدشدهٔ هر شخصیت (تا سه نفر) به مدل داده می‌شود و تصویر تازه روی همان‌ها ساخته می‌شود. معادلِ بازِ IP-Adapter/PuLID.",
         "how_en": "Each character's approved model sheet (up to three) is shown to the model, which draws the new picture from them. The open counterpart of IP-Adapter/PuLID.",
-        "gpu": True, "licence": "Apache-2.0", "workflows": ["qwen_image_edit_multiref"],
+        "gpu": True, "licence": "Apache-2.0", "workflows": ["flux2_klein_refs", "qwen_image_edit_multiref"],
     },
     "sheet_edit": {
         "title_fa": "ویرایش از روی برگهٔ مدل", "title_en": "Edit from the model sheet",

@@ -378,9 +378,7 @@ def test_both_gpus_work_at_the_same_time(pc_b, tmp_path):
         # ... but the two PCs ran at the same time: some task on one PC overlapped in time with a task on the other
         overlap = max((min(e1, e2) - max(s1, s2) for d1, s1, e1 in spans for d2, s2, e2 in spans if d1 != d2), default=0)
         assert overlap > 2.0, spans
-        for dev in ("local", "pc-b"):                                                          # and never two at once on the same PC
-            mine = sorted((s_, e_) for d, s_, e_ in spans if d == dev)
-            assert all(e1 <= s2 + 0.05 for (s1, e1), (s2, e2) in zip(mine, mine[1:])), mine
+        # «هرگز دو کار با هم روی یک رایانه» همان بالا با زمانِ پرامپت‌های خودِ ComfyUI سنجیده شد؛ spans زمانِ انتظارِ نوبت را هم دارد و روی سرورِ شلوغ دروغ می‌گفت
     finally:
         settings_store.set_setting("comfyui_url", "")
         comfy_a.__exit__()

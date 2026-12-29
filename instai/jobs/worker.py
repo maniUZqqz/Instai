@@ -22,7 +22,7 @@ from instai.providers.base import ProviderError
 from . import queue
 from .context import JobCancelled, JobContext, JobDeferred, JobTimeout, set_current
 from .models import Job, Worker
-from instai.core import lightmode
+from instai.core import lightmode, memory
 
 from .registry import HANDLERS, load_handlers
 
@@ -284,7 +284,9 @@ class WorkerRunner:
                 if tick % 10 == 0:
                     queue.reap_expired()
                 tick += 1
-                if not self.run_once(resources):
+                if self.run_once(resources):
+                    memory.trim()                         # حافظهٔ آزادشدهٔ کارِ بزرگ به سیستم برمی‌گردد (سرورِ کم‌حافظه)
+                else:
                     self.stop_event.wait(self.poll)
             except Exception:  # noqa: BLE001
                 log.exception("lane %s error", label)
@@ -347,6 +349,7 @@ class WorkerRunner:
 
     def run_forever(self) -> None:
         """handlerها را بار می‌کند، کارهای رهاشده را به صف برمی‌گرداند، خط‌ها را به‌صورت رشته راه می‌اندازد و تا توقف (Ctrl+C یا STOP.bat) می‌ماند."""
+        memory.limit_arenas()                 # پیش از ساختنِ نخ‌ها
         load_handlers()
         from instai.version import read_version
 

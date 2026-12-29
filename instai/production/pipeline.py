@@ -40,11 +40,12 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, depth_shots, hero, pose_check, same_person, second_language, studio_plans
+from . import deliveryqc, depth_shots, hero, pose_check, same_person, second_language, shape, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
-KF_SIZE = {PREVIEW: (448, 800), FINAL: (832, 1472)}
+#: اندازهٔ عکسِ نما در قابِ عمودیِ پیش‌فرض؛ برای هر صفحه از `kf_size` بگیرید
+KF_SIZE = {m: shape.keyframe_size(shape.DEFAULT, m) for m in (PREVIEW, FINAL)}
 STEP_KINDS = ("prod.keyframes", "prod.tts", "prod.clips", "prod.assemble")
 
 
@@ -60,11 +61,16 @@ def page_of(ep: Episode):
     return ep.series.page
 
 
+def kf_size(ep: Episode, mode: str) -> tuple[int, int]:
+    """اندازهٔ عکسِ هر نما، به شکلِ قابی که صفحه برگزیده."""
+    return shape.keyframe_size(shape.of_page(page_of(ep)), mode)
+
+
 def render_options(ep: Episode, mode: str) -> asm.RenderOptions:
     """گزینه‌های مونتاژ (اندازه، زیرنویس، بلندی، میکس) را از پروفایل‌های صفحه برای حالتِ `mode` (پیش‌نویس/نهایی) می‌سازد."""
     page = page_of(ep)
     prod, vis, aud = page.profile("production"), page.profile("visual"), page.profile("audio")
-    opts = asm.RenderOptions.for_mode(mode, final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"],
+    opts = asm.RenderOptions.for_mode(mode, final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"], aspect=shape.of_page(page),
                                       subtitle_style=vis["subtitle"], target_lufs=target_lufs(ep))
     ep_captions.apply_to_options(opts, ep)
     return opts
@@ -141,11 +147,18 @@ def image_engine() -> str:
     return str(settings_store.effective("image_engine") or "auto")
 
 
+def is_plate(shot: Shot, ep: Episode) -> bool:
+    """آیا عکسِ این نما فقط پس‌زمینه است (عروسک رویش کشیده می‌شود)؟ بی عروسکِ ساخته‌شده خودِ شخصیت باید در عکس باشد: پیش‌تر به مدل گفته می‌شد «بی آدم» و هم‌زمان همان آدم خواسته می‌شد."""
+    from . import puppet
+
+    return shot.technique == "puppet_2d" and puppet.rig_for_shot(shot, ep)[0] is not None
+
+
 def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
     """هشِ ورودی‌های ساختِ کیفریمِ یک نما (پرامپت، seed، اندازه، سبک، موتور...)."""
-    w, h = KF_SIZE[mode]
+    w, h = kf_size(ep, mode)
     return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, style_prompt(ep), style_negative(ep), image_engine(),
-              settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if shot.technique == "puppet_2d" else "",
+              settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if is_plate(shot, ep) else "",
               _reference_key(shot, ep), *([depth_shots.picture(shot)] if shot.technique in depth_shots.TALK_TECHNIQUES else []))
 
 
@@ -232,9 +245,9 @@ def missing_narration(ep: Episode) -> list[Shot]:
 
 
 def wan_shots(ep: Episode) -> list[Shot]:
-    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، «عمق» و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
+    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، شخصیتِ بی عروسک (`hero.acted`)، «عمق» و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
     return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES + depth_shots.DEPTH_TECHNIQUES
-            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip())]
+            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip()) or hero.acted(s, ep)]
 
 
 def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
@@ -321,7 +334,7 @@ def advance(ep: Episode, mode: str) -> list[Job]:
     if ep.state == states.ASSET_GENERATION:
         kf, tts = missing_keyframes(ep, mode), missing_narration(ep)
         if kf:
-            sec = sum(costs.shot_estimate(s.technique, s.duration_sec, mode)["gpu_seconds"] for s in kf)
+            sec = sum(costs.shot_estimate(costs.made_as(s), s.duration_sec, mode)["gpu_seconds"] for s in kf)
             jobs.append(_enqueue_step(ep, "prod.keyframes", mode, _h([(s.pk, keyframe_hash(s, ep, mode)) for s in kf]),
                                       f"تصاویر کلیدی ({len(kf)} شات)", sec))
         if tts:
@@ -363,15 +376,19 @@ def advance(ep: Episode, mode: str) -> list[Job]:
 
 
 def _planned_sound(ep: Episode, mode: str) -> list[Job]:
-    """ردیف‌های صدایی که از طراحیِ صدای تأییدشده آمده و هنوز ساخته نشده‌اند یک بار، همراهِ ساختِ نسخهٔ نهایی، در صف می‌روند.
+    """ردیف‌های صدایی که هنوز ساخته نشده‌اند یک بار، همراهِ ساختِ نسخهٔ نهایی، در صف می‌روند: طراحیِ صدای تأییدشده، یا (اگر قسمت هیچ ردیفی ندارد) موسیقی و
+    صداهایی که در تنظیمِ صدای صفحه روشن است. پیش‌تر آن کلید فقط در صفحهٔ «میکس» اثر داشت و فیلمِ نهایی بی موسیقی درمی‌آمد.
     ردیفی که ساخته نشد فیلم را نگه نمی‌دارد: فیلم بی آن مونتاژ می‌شود و گزارش می‌گوید (`jobs/handlers/phase3.audio_generate`).
 
-    The mix tracks of an approved sound design that have no audio yet: one job per set, only for the final cut. A track that fails never holds the episode."""
+    The mix tracks that have no audio yet (an approved sound design, or the music and sounds switched on in the page's audio settings): one job per set, only for the final cut. A track that fails never holds the episode."""
+    from . import mixing
     from .models import MixTrack
 
     if mode != FINAL:
         return []
-    rows = list(ep.mix_tracks.filter(origin__in=MixTrack.PLANNED_TIME, status="planned").values_list("pk", "prompt"))
+    if services.all_shots(ep):
+        mixing.plan(ep)                      # قسمتی که ردیفی دارد دست نمی‌خورد
+    rows = list(ep.mix_tracks.filter(origin__in=(*MixTrack.PLANNED_TIME, *MixTrack.AUTOMATIC), status="planned").values_list("pk", "prompt"))
     if not rows:
         return []
     job = queue.enqueue("audio.generate", {"track_ids": [pk for pk, _ in rows], "mode": mode}, episode=ep, page=page_of(ep), idempotency_key=f"ep{ep.pk}:planned-sound:{_h(rows)}",
@@ -430,7 +447,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
     engine = image_engine()
     if not shots:
         return {"generated": 0}
-    w, h = KF_SIZE[mode]
+    w, h = kf_size(ep, mode)
     wid = str(settings_store.effective("image_workflow"))
     notes: list[str] = []
     from instai.identity import service as identity, stickshots
@@ -444,11 +461,12 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         for i, shot in enumerate(stick):
             ctx.check()
             ctx.progress(i / len(shots), f"stick keyframe {i + 1}/{len(stick)}")
-            stickshots.make_keyframe(ctx, shot, ep, keyframe_hash(shot, ep, mode), KF_SIZE[mode])
+            stickshots.make_keyframe(ctx, shot, ep, keyframe_hash(shot, ep, mode), kf_size(ep, mode))
         shots = [s for s in shots if s not in stick]
         if not shots:
             return {"generated": len(stick), "stick": len(stick)}
     own_model = style_workflow(ep) if engine != "placeholder" else ""
+    hand = engine != "placeholder" and same_person.one_hand(services.all_shots(ep))
     if engine != "placeholder":
         from instai.gpu import compute
         from instai.providers.comfy.workflows import get_workflow
@@ -472,7 +490,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
             prov = {"provider": "placeholder", "engine": "placeholder", "prompt": shot.image_prompt, "seed": shot.seed, "job_id": ctx.job.pk,
                     "note": "demo mode: generated placeholder, not an AI image"}
         else:
-            plate = shot.technique == "puppet_2d"      # the puppet is drawn on top: the keyframe is only the background
+            plate = is_plate(shot, ep)      # the puppet is drawn on top: the keyframe is only the background
             talk = shot.technique in depth_shots.TALK_TECHNIQUES      # مجری: کادرِ نزدیکِ رو به دوربین، نه حالتِ بدنِ نوشته‌شده
             prompt = ", ".join(x for x in (depth_shots.picture(shot) if talk else shot.image_prompt, "" if shot.technique == "three_d" else style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
             neg = ", ".join(x for x in (shot.negative_prompt, style_negative(ep), PLATE_NEGATIVE if plate else "") if x)
@@ -482,13 +500,24 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                         "seed": shot.seed + n, "steps": 12 if mode == PREVIEW else style_steps(ep)}
                 before = same_person.earlier(shot, services.all_shots(ep), lambda s: _keyframe_path(s, ep, mode)) if same_person.look_of(shot) else None      # همان آدمِ نمای قبلی
                 use_wid, inputs, files, note = hero.keyframe_inputs(shot, ep, base, {}, **({"found": before} if before else {}))
+                again = None
+                if not use_wid and not plate and same_person.cast_of(shot):
+                    drawn = {s.pk: _keyframe_path(s, ep, mode) for s in services.all_shots(ep)}
+                    refs, face = same_person.near(ctx, same_person.references(shot, services.all_shots(ep), lambda s: drawn.get(s.pk), ep),
+                                                  [drawn.get(s.pk) for s in services.all_shots(ep) if len(same_person.cast_of(s)) > 1])
+                    again = same_person.by_reference(shot, refs, base, face)
+                if not again and not use_wid and not talk and hand:
+                    again = same_person.from_text(shot, base)      # عکسِ اولِ شخصیت و نماهای بی‌شخصیتِ همین فیلم هم با همان مدل: یک دستِ نقاشی در کلِ فیلم
+                if again:                                   # شخصیتِ داستان: از روی عکسِ آمادهٔ خودش، تا در همهٔ نماها همان بماند
+                    use_wid, inputs, files, note = again
                 use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه
                 spec = get_workflow(use_wid)
                 pic = tmp.with_name(f"try{n}.png")
                 guide = pose_check.guide_of(shot) if use_wid in pose_check.GUIDED else None
                 off = None
-                for turn, less in enumerate(pose_check.LESS if guide else (0.0,)):      # حرکتِ ورزشی با حالتِ غلط پذیرفته نمی‌شود: دوباره، نزدیک‌تر به راهنما
-                    ask = {**inputs, "seed": inputs["seed"] + 100 * turn, "denoise": round(inputs["denoise"] - less, 2)} if turn else inputs
+                someone = not guide and not plate and pose_check.enabled() and bool(same_person.cast_of(shot) or hero._PERSON.search(shot.image_prompt or ""))
+                for turn, less in enumerate(pose_check.LESS if guide else (0.0,) * (1 + pose_check.AGAIN * someone)):      # حالتِ غلط یا دستِ سوم پذیرفته نمی‌شود: دوباره
+                    ask = {**inputs, "seed": inputs["seed"] + 100 * turn, **({"denoise": round(inputs["denoise"] - less, 2)} if guide else {})} if turn else inputs
                     res = compute.run_task(ctx, "comfy.graph", {"graph": spec.build(ask), "workflow": use_wid, "timeout": 1800, "expected": spec.expected_seconds}, inputs=files)
                     drawn = tmp.with_name(f"try{n}-{turn}.png")
                     try:
@@ -501,21 +530,27 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                     if use_wid == same_person.WORKFLOW:
                         same_person.cut(drawn, w, h)
                     found = pose_check.measure(ctx, guide, drawn) if guide else None
+                    more = pose_check.extra_hands(ctx, drawn) if someone else None
+                    if more is not None:
+                        found = {"worst": 60.0 * more}                       # هر دستِ اضافه از هر حالتِ پذیرفتنی بدتر است
                     if off is None or (found and found["worst"] < off):
                         shutil.move(str(drawn), pic)
                         off, made_with = (found or {}).get("worst"), ask
                     if found is None or found["worst"] <= pose_check.LIMIT:
                         break
                 inputs = made_with
+                face = bool(before and guide) and same_person.same_face(ctx, before[1], pic, inputs["seed"])      # همان چهرهٔ نمای اول، بی تغییرِ حالتِ بدن
                 now = modest_check.check(pic, prompt) or []
                 if not n or len(now) < len(left):
                     shutil.move(str(pic), tmp)
                     left = now
                     prov = {**spec.provenance(inputs), "provider": "comfyui", "job_id": ctx.job.pk, "engine": "comfyui", "device": res.device, "reference": bool(files),
-                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if off is not None else {})}
+                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if guide and off is not None else {"extra_hands": round(off / 60)} if off else {}), **({"same_face": True} if face else {})}
                 if not now:
                     break
-        asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)
+        made = asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)
+        if engine != "placeholder" and not is_plate(shot, ep):
+            same_person.keep(ep, shot, made)
         _cleanup(tmp.parent)
         Shot.objects.filter(pk=shot.pk).update(status="done", last_error="")
         return 1
@@ -538,7 +573,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         ctx.progress(counter["n"] / len(shots), f"keyframe {counter['n']}/{len(shots)}")
         return r
     done = 0
-    for wave in same_person.waves(shots, services.all_shots(ep) if any(same_person.look_of(s) for s in shots) else [], lambda s: _keyframe_path(s, ep, mode)):
+    for wave in same_person.waves(shots, services.all_shots(ep) if any(same_person.look_of(s) or same_person.cast_of(s) for s in shots) else [], lambda s: _keyframe_path(s, ep, mode)):
         done += sum(compute.fan_out(ctx, wave, tracked, kind="comfy.graph", payload={"workflow": wid}))
     return {"generated": done, "notes": notes}
 
@@ -614,7 +649,9 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: d
     One line of speech. MOSS (GPU) goes through the GPU router, so a worker PC can speak while this PC renders video; CPU/online engines
     (Piper, Pocket, Edge) run right here in parallel with the GPU. `tone`: the engine's own tone parameters (`voicetone/plan.engine_params`); an engine
     without `accepts_tone` never receives it."""
-    kw = dict(voice=voice["voice"] or None, language=lang, seed=seed, reference=voice["reference"] or None)
+    from instai.providers.tts import voice_of_engine
+
+    kw = dict(voice=voice_of_engine(tts.id, voice["voice"]) or None, language=lang, seed=seed, reference=voice["reference"] or None)
     if tone and getattr(tts, "accepts_tone", False):
         kw["tone"] = tone
     if tts.resource == "gpu" and tts.id == "moss":
@@ -762,6 +799,8 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             clip = motion.current_clip(s)                 # the Remotion clip of THIS shot (not a stale video clip of an earlier technique)
         layers = None
         puppet_scene = None
+        if s.technique == "puppet_2d" and not hero.acted(s, ep):
+            clip = None                                   # عروسک ساخته شده: کلیپِ ویدیوییِ پیشین دیگر به کار نمی‌آید
         if s.technique == "puppet_2d":
             from . import puppet as puppet_mod
 
@@ -775,7 +814,7 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             notes.append(fb["en"])
         last = i == len(shots) - 1
         seconds = studio_plans.seconds(s, ep)
-        if mode == FINAL and clip and s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
+        if mode == FINAL and clip and (s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES or hero.acted(s, ep)) and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
             notes.append(f"shot {i + 1}: the edit plan asks for {seconds:.1f} s but its video clip is {clip.duration_sec:.1f} s long; it was not stretched into a still")
             seconds = max(float(s.duration_sec), round(clip.duration_sec + 0.3, 2))
         specs.append(asm.ShotSpec(
@@ -783,8 +822,17 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             video=str(asset_storage.storage.path_for(clip.path)) if (clip and (mode == FINAL or s.technique == "motion_graphics")) else None, layers=layers, camera=s.camera or {},
             technique=s.technique, transition="cut" if last else studio_plans.transition(s, ep),
             smooth=smooth, audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
-            subtitle=second_language.text_of(s, ep, lang) if lang else s.narration, puppet=puppet_scene, words=(nar.provenance or {}).get("words") if nar else None))
+            subtitle=second_language.text_of(s, ep, lang) if lang else s.narration, puppet=puppet_scene,
+            written=bool(clip and not lang and s.technique == "motion_graphics" and _diagram_says_it(s)), words=(nar.provenance or {}).get("words") if nar else None))
     return specs, notes, fallbacks
+
+
+def _diagram_says_it(shot) -> bool:
+    """آیا نمودارِ این نما خودش بیشترِ جملهٔ گوینده را روی صفحه نوشته است (پس زیرنویسِ حک‌شده تکراری می‌شود)؟"""
+    from instai.motion_plan import shots as motion
+
+    plan = motion.latest_plan(shot)
+    return bool(plan and motion.already_written(plan.spec, shot.narration))
 
 
 def step_assemble(ctx, ep: Episode, mode: str, lang: str = "") -> dict:
@@ -894,12 +942,14 @@ def run_qc(ep: Episode, video: Asset) -> dict:
     unknown = sorted({s.speaker for s in services.all_shots(ep) if s.speaker not in chars})
     checks.append({"name": "continuity", "level": "warn" if unknown else "ok", "value": unknown,
                    "message": "گوینده‌هایی که در لیست شخصیت‌ها نیستند: " + "، ".join(unknown) if unknown else "هماهنگی با شخصیت‌ها و حافظه‌ی داستان"})
+    from instai.providers.tts import engine_name
+
     used = _voice_engines_used(ep)
     flagged = [e for e in used if e["commercial"] == "no"]
     checks.append({"name": "voice_licence", "level": "warn" if flagged else "ok", "value": {"engines": [e["engine"] for e in used], "warnings": flagged},
-                   "message": ("صدای غیرتجاری یا غیررسمی در این قسمت به کار رفته است: " + "، ".join(e["engine"] for e in flagged)
+                   "message": ("صدای غیرتجاری یا غیررسمی در این قسمت به کار رفته است: " + "، ".join(engine_name(e["engine"]) for e in flagged)
                                + " — برای انتشار تجاری از MOSS یا Piper (با مجوز بررسی‌شدهٔ صدا) استفاده کنید.") if flagged else
-                   "موتورهای صدا: " + ("، ".join(e["engine"] for e in used) or "—")})
+                   "موتورهای صدا: " + ("، ".join(engine_name(e["engine"]) for e in used) or "—")})
     from . import fallbacks as fb_mod
 
     recorded = (video.provenance or {}).get("fallbacks")             # what the assembly really did (older videos: ask the shots now)

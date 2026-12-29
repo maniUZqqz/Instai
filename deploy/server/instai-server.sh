@@ -137,7 +137,9 @@ EOT
 # فارسی: پوشه‌ای را که nginx می‌خواند (رمز و گواهی) با گروه و دسترسیِ درست می‌سازد و فایل‌های قدیمی را به آنجا می‌آورد.
 web_dir() {
   local grp=www; getent group www >/dev/null || grp=root
-  install -d -o root -g "$grp" -m 750 $WEBC $WEBC/tls
+  install -d -o root -g "$grp" -m 750 $WEBC $WEBC/tls $WEBC/updating
+  # فارسی: صفحهٔ «در حال به‌روزرسانی»؛ بیرون از پوشهٔ برنامه است، چون همان پوشه موقعِ به‌روزرسانی عوض می‌شود
+  if [ -f "$APP/deploy/server/instai-updating.html" ]; then install -o root -g "$grp" -m 640 "$APP/deploy/server/instai-updating.html" $WEBC/updating/; fi
   if [ -f $CONF/htpasswd ]; then mv $CONF/htpasswd $WEBC/htpasswd; fi
   if [ -f $CONF/tls/instai.crt ]; then mv $CONF/tls/instai.crt $CONF/tls/instai.key $WEBC/tls/; rmdir $CONF/tls 2>/dev/null || true; fi
   if [ -f $WEBC/htpasswd ]; then chown root:"$grp" $WEBC/htpasswd; chmod 640 $WEBC/htpasswd; fi

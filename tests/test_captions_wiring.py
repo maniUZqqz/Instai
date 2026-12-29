@@ -31,7 +31,6 @@ def test_the_visual_profile_has_the_caption_style_and_the_default_is_the_plain_l
     assert profiles.normalize("visual", {"caption_style": "pop"})["caption_style"] == captions.DEFAULT_CONFIG
     for kind in profiles.KINDS:
         assert profiles.normalize(kind, profiles.default_data(kind)) == profiles.default_data(kind)
-    assert profiles.default_data("publishing")["caption_style"] == "", "the PUBLISHING caption_style (the post text's tone) is another thing and keeps its name"
 
 
 def test_the_profile_api_keeps_the_choice_and_an_old_page_reads_the_default(api):

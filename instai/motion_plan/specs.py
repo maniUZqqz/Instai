@@ -191,6 +191,14 @@ def _has(out: dict, key: str) -> bool:
     return bool(v) or v == 0 and isinstance(v, (int, float)) and not isinstance(v, bool) and key in ("value", "score", "from")
 
 
+def _no_echo(out: dict) -> None:
+    """زیرِ عنوانِ هر گام همان واژه‌ها دوباره نوشته نمی‌شود: مدلِ متن گاهی برای «عنوان» و «متنِ» یک گام یک جمله می‌نویسد و روی صفحه دو بار دیده می‌شود."""
+    words = lambda t: set(re.findall(r"\w+", re.sub("[\u064b-\u0652\u0654\u0670\u200c]", "", str(t or ""))))  # noqa: E731
+    for st in out.get("steps") or []:
+        if isinstance(st, dict) and st.get("text") and words(st["text"]) <= words(st.get("title")):
+            st.pop("text")
+
+
 def _check_need(comp: dict, out: dict, where: str, where_en: str) -> None:
     """پیش‌نیازِ مؤلفه (فیلدهای ضروری) را می‌سنجد."""
     need = comp["need"]
@@ -304,6 +312,7 @@ def normalize_scene(sc: dict, idx: int = 0, notes=None, allowed_sources=None) ->
     out: dict = {"type": typ, "duration": round(dur, 2)}
     out.update(_fields(comp, sc, notes))
     _check_need(comp, out, f"صحنهٔ {idx + 1}", f"Scene {idx + 1}")
+    _no_echo(out)
     _honesty(typ, out, allowed_sources)
     # shared properties of every scene: the way it enters / leaves, curve, camera, transition, colours, overlays, narration
     for key, table in (("enter", motionlib.ENTER_KINDS), ("exit", motionlib.EXIT_KINDS), ("ease", motionlib.EASES), ("spring", motionlib.SPRINGS)):

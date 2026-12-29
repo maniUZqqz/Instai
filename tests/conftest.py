@@ -1,6 +1,8 @@
 """فیکسچرهای مشترکِ آزمون‌ها: کلاینتِ API (`api`) و ابزارهای کوچکِ ساختِ داده روی دیتابیسِ موقت."""
 from __future__ import annotations
 
+import os
+
 import pytest
 from rest_framework.test import APIClient
 
@@ -11,6 +13,7 @@ def _reset_state():
     from instai.core import discovery, hardware, settings_store
     from instai.providers import registry
 
+    os.environ.pop("INSTAI_WORKER_MODE", None)    # وارد کردنِ عاملِ سیستمِ پردازش آن را برای همهٔ پروسه روشن می‌کند و آزمون‌های بعدی دیگر تنظیمات را از دیتابیس نمی‌خوانند
     settings_store.clear_cache()
     discovery.forget()
     hardware._CACHE.update(at=0.0, value=None)

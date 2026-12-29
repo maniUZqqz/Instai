@@ -4,7 +4,7 @@
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import { useConfirm } from '../components/feedback'
 import { Async, Badge, Button, Card, CardSkeletons, Empty, LinkButton, Notice, NumberField, PageHead, Segmented, SelectField, AreaField } from '../components/ui'
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
@@ -205,10 +205,10 @@ export function RetakePanel({ episodeId }: { episodeId: number }) {
                 {(() => {
                   const cur = rows.find((r) => r.id === shown) ?? rows.find((r) => r.status === 'done')
                   if (!cur) return null
-                  if (cur.status === 'failed') return <Notice tone="err">{cur.error}</Notice>
+                  if (cur.status === 'failed') return <Notice tone="err"><ErrorText text={cur.error} /></Notice>
                   return cur.result ? <Result key={cur.id} retake={cur} onChanged={() => { retakes.reload(); ep.reload() }} /> : null
                 })()}
-                {rows.some((r) => r.status === 'failed') && <Notice tone="err">{rows.find((r) => r.status === 'failed')!.error}</Notice>}
+                {rows.some((r) => r.status === 'failed') && <Notice tone="err"><ErrorText text={rows.find((r) => r.status === 'failed')!.error} /></Notice>}
               </div>
             )
           }

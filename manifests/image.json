@@ -73,6 +73,31 @@
      "en": "The usual rule stays: no studio, artist or copyrighted character names in prompts."
     }
    }
+  },
+  "flux2_klein": {
+   "title": "FLUX.2 klein 4B (FP8): the same character in every picture (~10 GB)",
+   "default": false,
+   "licence": "Apache-2.0 (FLUX.2 klein 4B, Qwen3 4B text encoder, FLUX.2 VAE)",
+   "licence_verified": true,
+   "offer": {
+    "name": "FLUX.2 klein (the same character in every shot)",
+    "group": "identity",
+    "workflow": "flux2_klein_refs",
+    "commercial": "yes",
+    "licence_url": "https://www.apache.org/licenses/LICENSE-2.0",
+    "vram": "12 GB card: 28-50 s a picture at 768x1344 on the RTX 3060 (measured)",
+    "needs": [],
+    "needs_items": [],
+    "restart_comfyui": false,
+    "why": {
+     "fa": "شخصیتِ داستان در همهٔ صحنه‌ها همان می‌ماند: مدل عکسِ اولِ او را می‌بیند و همان چهره، مو و لباس را در صحنهٔ تازه می‌کشد. روی RTX 3060 سنجیده شد: پنج صحنهٔ تازه، پنج بار همان شخصیت، هر عکس کمتر از یک دقیقه. مجوزش استفادهٔ تجاری را آزاد می‌گذارد.",
+     "en": "The character of a story stays the same in every scene: the model sees the first picture and draws the same face, hair and clothes in a new scene. Measured on an RTX 3060: five new scenes, five times the same character, under a minute a picture. The licence allows commercial use."
+    },
+    "note": {
+     "fa": "بی این مدل هم کار می‌کند، ولی شخصیت فقط با توضیحِ متنی ثابت نگه داشته می‌شود و در هر صحنه کمی فرق می‌کند.",
+     "en": "Everything works without it, but then the character is only described in words and changes a little from scene to scene."
+    }
+   }
   }
  },
  "items": [
@@ -169,6 +194,45 @@
    "size": 849608296,
    "sha256": "2a32ce938ec71db2b49a817b4844ae86995569518dea56ee0ddc209cbe8e1377",
    "source": "Hugging Face API read 2026-11-13 (pinned commit; size and sha256 of the LFS object)"
+  },
+  {
+   "id": "flux2_klein:unet-fp8",
+   "package": "flux2_klein",
+   "kind": "file",
+   "title": "FLUX.2 klein 4B FP8 (Black Forest Labs)",
+   "urls": [
+    "{HF}/black-forest-labs/FLUX.2-klein-4b-fp8/resolve/5b4408e59397a4a37ccb46afe426d8ed86379441/flux-2-klein-4b-fp8.safetensors"
+   ],
+   "dest": "{COMFYUI}\\models\\diffusion_models\\flux-2-klein-4b-fp8.safetensors",
+   "size": 4070624520,
+   "sha256": "97ed34fe0567e436200f2faee3939b88f2b5d99f8af2a4dc16532c4245c0ccb6",
+   "source": "Hugging Face API read 2026-12-28 (pinned commit; size and sha256 of the LFS object)"
+  },
+  {
+   "id": "flux2_klein:text-encoder",
+   "package": "flux2_klein",
+   "kind": "file",
+   "title": "Qwen3 4B FP8 text encoder (Comfy-Org)",
+   "urls": [
+    "{HF}/Comfy-Org/Z-Image-Turbo/resolve/6fc90a3b1b653e935a0d175e260736de25b84df5/split_files/text_encoders/qwen_3_4b_fp8_mixed.safetensors"
+   ],
+   "dest": "{COMFYUI}\\models\\text_encoders\\qwen_3_4b_fp8_mixed.safetensors",
+   "size": 5631994051,
+   "sha256": "72450b19758172c5a7273cf7de729d1c17e7f434a104a00167624cba94f68f15",
+   "source": "Hugging Face API read 2026-12-28 (pinned commit; size and sha256 of the LFS object)"
+  },
+  {
+   "id": "flux2_klein:vae",
+   "package": "flux2_klein",
+   "kind": "file",
+   "title": "FLUX.2 VAE (Comfy-Org)",
+   "urls": [
+    "{HF}/Comfy-Org/Flux-2-Klein-4B/resolve/5b3abca5c0dc1ecd4eaf3340868d09063fc1c965/split_files/vae/flux2-vae.safetensors"
+   ],
+   "dest": "{COMFYUI}\\models\\vae\\flux2-vae.safetensors",
+   "size": 336211292,
+   "sha256": "868fe7b343cc8f3a19dbcfcafbc3d5f888802be3f89bd81b65b3621a066ce8f3",
+   "source": "Hugging Face API read 2026-12-28 (pinned commit; size and sha256 of the LFS object)"
   }
  ]
 }

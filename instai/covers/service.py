@@ -31,6 +31,7 @@ from .engine import render as R
 from .engine import typo
 from .engine.styles import STYLES
 from .models import Cover
+from instai.core.error_text import friendly
 
 log = logging.getLogger("instai.covers")
 LETTERS = "ABCDEF"
@@ -465,7 +466,7 @@ def cover_dict(c: Cover, *, full: bool = False) -> dict:
     d = {"id": c.pk, "kind": c.kind, "page": c.page_id, "series": c.series_id, "series_title": c.series.title if c.series_id else "", "episode": c.episode_id,
          "episode_number": c.episode.number if c.episode_id else None, "episode_title": c.episode.title if c.episode_id else "", "parent": c.parent_id, "format": c.format,
          "style": c.style, "status": c.status, "bg_state": c.bg_state, "chosen": c.chosen, "asset": asset_dict(c.asset), "bg": asset_dict(c.bg_asset),
-         "variants": [{**v, **(asset_dict(assets.get(v["asset"])) or {}), "id": v["asset"]} for v in c.variants], "warnings": c.warnings, "error": c.error, "note": c.note,
+         "variants": [{**v, **(asset_dict(assets.get(v["asset"])) or {}), "id": v["asset"]} for v in c.variants], "warnings": c.warnings, "error": friendly(c.error), "note": c.note,
          "created_at": c.created_at, "updated_at": c.updated_at, "in_use": bool(c.asset_id and c.episode_id and c.asset.is_current)}
     if full:
         d.update(spec=c.spec, report=c.report, options=c.options)

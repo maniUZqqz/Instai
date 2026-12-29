@@ -3,7 +3,7 @@
 Optional downloads that the owner's own brief depends on are fetched BY THEMSELVES, in the night window, when there is room for them.
 
 The owner asked that nothing be left for him to do once the GPU PC is on. Consistent AI-drawn characters (the open counterpart of IP-Adapter / PuLID: the
-model SEES the approved model sheets) need Qwen-Image-Edit, about 31 GB, Apache-2.0. Until it is on the PC the strategy is "not ready" and its self-test is
+model SEES the finished pictures or the approved model sheets) need FLUX.2 klein, about 10 GB, Apache-2.0 (measured; it replaced the 31 GB Qwen-Image-Edit, which stays a manual choice). Until it is on the PC the strategy is "not ready" and its self-test is
 skipped - which is a task left to the owner. So this module queues the download by itself, with these guards (reasons in docs/DECISIONS.md):
 
 * only the offers listed in `AUTO` (never a model whose licence is non-commercial or unclear: those keep needing the owner's confirmation);
@@ -26,7 +26,7 @@ from django.utils import timezone
 
 log = logging.getLogger("instai.auto_offers")
 
-AUTO = ("qwen_edit",)               # offer ids (manifests: packages with an "offer" block) that are fetched by themselves
+AUTO = ("flux2_klein",)               # offer ids (manifests: packages with an "offer" block) that are fetched by themselves
 AUTO_EVERY_S = 600                  # look at most every ten minutes
 RETRY_S = 12 * 3600                 # after a failed download wait this long (the downloader resumes from the partial files)
 MARGIN = 25 * 1024 ** 3             # free space that must remain on the ComfyUI drive after the download

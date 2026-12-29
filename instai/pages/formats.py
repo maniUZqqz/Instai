@@ -111,14 +111,15 @@ class _LiveStyles(list):
 STYLES = _LiveStyles()
 
 PRESETS = {
-    "preview": {"label_fa": "پیش‌نمایش سریع", "note_fa": "تصویر ثابت، وضوح کم، بدون ویدئوی Wan",
-                "label_en": "Quick preview", "note_en": "Still images, low resolution, no Wan video"},
-    "balanced": {"label_fa": "متعادل", "note_fa": "ترکیب تکنیک‌ها؛ فقط چند شات اصلی با Wan",
-                 "label_en": "Balanced", "note_en": "A mix of techniques; Wan only for a few hero shots"},
-    "quality": {"label_fa": "کیفیت بالا", "note_fa": "شات‌های بیشتر با Wan؛ زمان GPU بسیار بیشتر",
-                "label_en": "High quality", "note_en": "More Wan shots; much more GPU time"},
-    "overnight": {"label_fa": "شبانه", "note_fa": "صف طولانی برای اجرای شبانه",
-                  "label_en": "Overnight", "note_en": "A long queue meant to run overnight"},
+    # هر حالت چه می‌گذارد: `pages/presets.py`. جمله‌ها باید دقیقاً همان را بگویند
+    "preview": {"label_fa": "پیش‌نمایش سریع", "note_fa": "همهٔ نماها عکسِ متحرک‌اند؛ کلیپِ ویدیوییِ هوش مصنوعی و مجری ساخته نمی‌شود. سریع‌ترین راه.",
+                "label_en": "Quick", "note_en": "Every shot is a moving picture: no AI video clips and no presenter. The fastest way."},
+    "balanced": {"label_fa": "متعادل", "note_fa": "روش‌های معمولِ قالبِ صفحه؛ اول پیش‌نمایش و بعد نسخهٔ نهایی.",
+                 "label_en": "Balanced", "note_en": "The usual techniques of the page's format; a preview first, then the final version."},
+    "quality": {"label_fa": "کیفیت بالا", "note_fa": "نماهای متحرک با مدلِ ویدیو هم مجاز می‌شود؛ ساختِ هر قسمت بسیار طولانی‌تر است.",
+                "label_en": "High quality", "note_en": "Shots animated by the video model are allowed too; each episode takes far longer."},
+    "overnight": {"label_fa": "شبانه", "note_fa": "مثلِ کیفیت بالا؛ و در ساختِ خودکار، نسخهٔ نهایی فقط از ساعتِ ۲۲ تا ۷ ساخته می‌شود.",
+                  "label_en": "Overnight", "note_en": "As high quality; automatic final versions are built only between 22:00 and 07:00."},
 }
 
 

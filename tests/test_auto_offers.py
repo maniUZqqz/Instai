@@ -69,7 +69,7 @@ def test_the_qwen_files_land_where_comfyui_looks_for_them():
 
 def offer(**kw) -> dict:
     """تابعِ کمکیِ آزمون: offer."""
-    base = {"id": "qwen_edit", "name": "Qwen-Image-Edit (consistent characters from the model sheets)", "complete": False, "missing_size": 31 * GB, "needs": []}
+    base = {"id": "flux2_klein", "name": "FLUX.2 klein (the same character in every shot)", "complete": False, "missing_size": 31 * GB, "needs": []}
     base.update(kw)
     return base
 
@@ -97,16 +97,16 @@ def world(monkeypatch, tmp_path):
 def test_the_real_offer_list_carries_the_automatic_state():
     """آزمون: the real offer list carries the automatic state."""
     rows = {o["id"]: o for o in model_status.offers(pkg={})}
-    assert rows["qwen_edit"]["auto"]["state"] == "no_comfyui"                 # no ComfyUI folder is known in the test environment
-    assert all(o["auto"]["state"] == "manual" for k, o in rows.items() if k != "qwen_edit")      # the anime models keep needing his confirmation
-    assert rows["qwen_edit"]["licence"].startswith("Apache-2.0") and rows["qwen_edit"]["group"] == "identity"
+    assert rows["flux2_klein"]["auto"]["state"] == "no_comfyui"                 # no ComfyUI folder is known in the test environment
+    assert all(o["auto"]["state"] == "manual" for k, o in rows.items() if k != "flux2_klein")      # the anime models keep needing his confirmation
+    assert rows["flux2_klein"]["licence"].startswith("Apache-2.0") and rows["flux2_klein"]["group"] == "identity"
 
 
 def test_it_queues_the_download_by_itself_for_the_night_window_with_the_right_packages(world):
     """آزمون: it queues the download by itself for the night window with the right packages."""
     j = auto_offers.auto_queue(force=True)
     assert j is not None and j.kind == "downloads.run"
-    assert j.payload["packages"] == ["qwen_edit"] and j.payload["offer"] == "qwen_edit" and j.payload["auto"] is True
+    assert j.payload["packages"] == ["flux2_klein"] and j.payload["offer"] == "flux2_klein" and j.payload["auto"] is True
     assert j.window == "02:00-07:00" and j.payload["schedule"]["window"] == "02:00-07:00"      # only at night: the Downloads page's window
     assert j.title.startswith("دانلود خودکار شبانه") and j.payload["target"] == "local"
     assert auto_offers.auto_queue(force=True) is None                          # one at a time
@@ -167,7 +167,7 @@ def test_a_needed_part_is_downloaded_first_and_other_offers_are_never_automatic(
                                                                                 {"id": "done_pack", "title": "Done", "complete": True, "missing_size": 0, "licence": "MIT"}])]
     assert auto_offers.status(world["offers"][0])["state"] == "manual"         # not in AUTO: only the owner's confirmation starts it
     j = auto_offers.auto_queue(force=True)
-    assert j.payload["packages"] == ["base_pack", "qwen_edit"]                 # what is missing first, then the offer; what is there is not fetched again
+    assert j.payload["packages"] == ["base_pack", "flux2_klein"]                 # what is missing first, then the offer; what is there is not fetched again
 
 
 def test_the_tick_calls_it_and_the_suite_never_gets_surprise_downloads(world):

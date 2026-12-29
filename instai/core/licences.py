@@ -116,6 +116,9 @@ MODELS: list[dict] = [
      "package": "rife", "notes": "Needs a ComfyUI with the frame-interpolation nodes."},
     {"id": "piper-fa-voices", "name": "Piper voices fa_IR amir / ganji / ganji_adabi / reza_ibrahim", "role": "speech (CPU)", "licence": "CC0 training data (each voice's MODEL_CARD)",
      "commercial": "yes", "verified": "model card licence field + repository read on 2026-11-13 (not audited)", "vram": "CPU", "package": "piper-fa-voices", "notes": "Read each voice's card before publishing commercially."},
+    {"id": "fa-voice-clips", "name": "Six ready Persian voices for MOSS (mana, arash, amir, reza, bahram, kaveh)", "role": "reference clips of the speech engine", "licence": "CC0 (mana); MIT (the five made with Piper voices)",
+     "commercial": "yes", "verified": "licence fields kept with the clips (voices.json); the Piper cards were read on 2026-11-13 (not audited)", "vram": "-", "package": None,
+     "notes": "Shipped with the program in providers/tts/voices, 1.6 MB; nobody's private recording. The same clips as NMarketing."},
     # ---- software
     {"id": "remotion", "name": "Remotion 4 (code-to-video: remotion, bundler, renderer, player)", "role": "video built with code (titles, kinetic text, explainers)",
      "licence": "Remotion License: free for an individual, a for-profit organisation with up to 3 employees, a non-profit, or evaluation; a Company License for larger companies",

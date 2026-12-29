@@ -29,6 +29,7 @@ from instai.styles import schema
 
 from . import kit as kitmod
 from . import toolchain
+from instai.core.error_text import friendly
 
 MAX_TEXT = 400
 MAX_LINES = 40
@@ -195,7 +196,7 @@ def renders_view(request):
                      "size": (j.payload or {}).get("size"), "url": r.get("url", ""), "kind": r.get("kind", ""), "seconds": r.get("seconds"),
                      "render_seconds": r.get("seconds"), "duration_sec": length, "fps": fps,       # `seconds` is how long the RENDER took; `duration_sec` is the length of the video
                      "width": r.get("width"), "height": r.get("height"), "frames": r.get("frames"), "bytes": r.get("bytes"),
-                     "created_at": j.created_at.isoformat(), "error": j.error[:300] if j.status == Job.FAILED else ""})
+                     "created_at": j.created_at.isoformat(), "error": friendly(j.error, j.error_code)[:300] if j.status == Job.FAILED else ""})
     return Response({"renders": rows})
 
 

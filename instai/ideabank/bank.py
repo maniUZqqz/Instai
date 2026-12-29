@@ -23,6 +23,7 @@ from .models import IdeaMark, IdeaUse, UserIdea
 from .seed_base import CATEGORIES
 from .seeds import BUILTIN_IDEAS
 from .tag_names import TAG_FA
+from instai.production import shape
 
 FIELDS = {
     "category": "mystery", "format": formats.CUSTOM, "tags": [], "title_fa": "", "title_en": "", "logline_fa": "", "logline_en": "", "hook_fa": "", "hook_en": "",
@@ -417,4 +418,4 @@ def _aspect_of(style_key: str) -> str:
     """نسبتِ تصویرِ پیش‌فرضِ یک سبک."""
     st = styles.get_style(style_key) or {}
     a = (st.get("gen") or {}).get("aspect") or "9:16"
-    return a if a in ("9:16", "1:1", "16:9", "4:5") else "9:16"
+    return shape.clean(a)

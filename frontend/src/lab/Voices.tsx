@@ -4,13 +4,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { api } from '../api/client'
 import { useConfirm } from '../components/feedback'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import { Async, AreaField, Badge, Button, Card, CardSkeletons, CheckField, Empty, Notice, NumberField, PageHead, SelectField, TextField } from '../components/ui'
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
 import type { CharacterVoices, EngineInfo, EnginesPayload, VoicePreviewResult, VoiceRef, WarningText } from './api'
 import { fileToBase64, licenceTone, PageCharacterPicker } from './shared'
 import { TonePicker, type ToneValue } from '../components/TonePicker'
 import { EmotionClips } from '../components/EmotionClips'
+import { HeardLine } from '../components/HeardLine'
 import { useI18n } from '../i18n'
 import { useL } from './useL'
 import type { LabKey } from './i18n'
@@ -202,10 +203,11 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
           <Button icon="play" busy={preview.busy} disabled={!text.trim()} onClick={listen}>{s('vc.listen')}</Button>
         </div>
         {preview.job && preview.busy && <JobView job={preview.job} offline={preview.offline} compact />}
-        {preview.failed && preview.job && <Notice tone="err">{preview.job.error || s('vc.preview_failed')}</Notice>}
+        {preview.failed && preview.job && <Notice tone="err"><ErrorText text={preview.job.error || s('vc.preview_failed')} /></Notice>}
         {res && (
           <div className="stack-sm" data-testid={`preview-${lang}`}>
             <audio controls src={res.url} aria-label={s('vc.preview_audio')} style={{ width: '100%' }} />
+            <HeardLine heard={res.heard} />
             <div className="row">
               <Badge tone={licenceTone(res.licence.commercial)}>{res.licence.badge}</Badge>
               <span className="small muted ltr">{res.engine}</span>

@@ -90,7 +90,7 @@ def test_another_shape_is_said_in_both_languages_and_never_cropped():
         assert p["status"] == "needs_aspect" and p["mode"] == "" and p["width"] is None and p["want_aspect"] == want and p["have_aspect"] == "9:16", k
         assert "9:16" in p["notes"][0]["fa"] and want in p["notes"][0]["fa"] and "برش" in p["notes"][0]["fa"]
         assert "crop" in p["notes"][0]["en"] and want in p["notes"][0]["en"]
-        assert p["offers"] == ["fit_blur"], "the assembly renders 9:16 only today: no re-render offer for other shapes"
+        assert p["offers"] == (["fit_blur"] if want == "4:5" else ["rerender", "fit_blur"]), "a re-render is offered for the frame shapes a page can choose"
 
 
 def test_the_rerender_offer_exists_only_for_a_shape_the_assembly_can_render():
@@ -98,8 +98,8 @@ def test_the_rerender_offer_exists_only_for_a_shape_the_assembly_can_render():
     wide = {"width": 1920, "height": 1080, "fps": 30.0, "duration": 30.0, "vcodec": "h264"}
     p = delivery.plan_network("ig_reel", wide)
     assert p["status"] == "needs_aspect" and p["offers"] == ["rerender", "fit_blur"]         # 9:16 is a shape the assembly can render
-    assert delivery.plan_network("ig_post", wide)["offers"] == ["fit_blur"]                  # 4:5 is not (yet)
-    assert delivery.RERENDER_ASPECTS == ("9:16",)
+    assert delivery.plan_network("ig_post", wide)["offers"] == ["fit_blur"]                  # 4:5 is not a frame shape of a page
+    assert delivery.RERENDER_ASPECTS == ("9:16", "1:1", "16:9")
 
 
 def test_the_whole_frame_option_keeps_everything_and_sizes_the_canvas_like_the_network():

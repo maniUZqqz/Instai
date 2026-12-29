@@ -18,11 +18,11 @@ from . import pose_match
 
 VERSION = 1
 
-BODY, HAND, MOTION, FACE, PERSON, OBJECT, POSE = "body", "hand", "motion", "face", "person", "object", "pose"
-KIND_FA = {BODY: "بدن", HAND: "دست", MOTION: "حرکت", FACE: "چهره", PERSON: "آدمِ اضافه", OBJECT: "جانورِ ناخواسته", POSE: "نگه نداشتنِ حرکت"}
+BODY, HAND, MOTION, FACE, PERSON, OBJECT, POSE, HEAD, MORE = "body", "hand", "motion", "face", "person", "object", "pose", "head", "more_hands"
+KIND_FA = {BODY: "بدن", HAND: "دست", MOTION: "حرکت", FACE: "چهره", PERSON: "آدمِ اضافه", OBJECT: "جانورِ ناخواسته", POSE: "نگه نداشتنِ حرکت", HEAD: "سرِ بیرون از قاب", MORE: "دستِ اضافه"}
 #: نگهبان‌هایی که اجازه دارند ویدیو را عوض کنند (سنجیده روی ۵۱ کلیپِ واقعی؛ README-fa.md). دست، بدن و چهره خوب را از بد
 #: جدا نکردند و فقط ثبت می‌شوند. آدمِ تازه فقط در صحنهٔ «فقط کالا» عمل می‌کند.
-ACTING_KINDS: frozenset = frozenset({MOTION, PERSON, OBJECT, POSE})
+ACTING_KINDS: frozenset = frozenset({MOTION, PERSON, OBJECT, POSE, HEAD, MORE})
 #: کلاس‌های جانور در COCO (پرنده … زرافه)
 ANIMALS = range(14, 24)
 
@@ -54,6 +54,7 @@ T = {
     "motion_rise": 3.0,       # و این چند برابرِ معمولِ همان کلیپ
     "head_tilt": 10.0,        # سرِ خم‌تر از این، خودِ حرکت است (کششِ گردن)
     "head_off": 15.0,         # و این‌قدر صاف شدنش یعنی حرکت نگه داشته نشد
+    "head_gone": 0.35,        # اطمینانِ بینی کمتر از این: چهره دیگر در قاب نیست
     "hold_off": 45.0,         # همان برای دست و پا در حرکت‌های «نگه دارید»
     "new_frames": 6,          # جانوری که دستِ‌کم این‌قدر فریم بماند «تازه آمده» است
     "object_conf": 0.45,
@@ -263,6 +264,41 @@ def hold_flags(track: dict) -> dict:
     return out
 
 
+def head_flags(track: dict, height, count: int = 0) -> dict:
+    """سری که در آغاز دیده می‌شد و با جلو رفتنِ دوربین از بالای قاب بیرون افتاد. خروجی: {فریم: شدت}.
+
+    چرا (۱۴۰۵/۱۰/۰۸): مدلِ ویدیو چهره‌ای را که دیگر نمی‌بیند فراموش می‌کند؛ در فیلمِ آزمایشی سر که به قاب برگشت آدمِ دیگری بود. پشت کردن به دوربین این
+    نیست: آن‌جا سر هنوز در قاب است (بالای کادرِ آدم به لبهٔ قاب نمی‌چسبد). تنهٔ بی‌سر گاهی دیگر «آدم» شناخته نمی‌شود؛ فریم‌های بعد از آن هم (تا ``count``)
+    حساب می‌شوند، به شرطی که سر پیش از گم شدن رو به بالا می‌رفته و کادرش به لبه رسیده باشد."""
+    order = sorted(track)
+    if not order or not height or max(track[i]["kp"][0][2] for i in order[:4]) < T["kp"]:
+        return {}
+    out = {i: 0.9 for i in order if track[i]["kp"][0][2] < T["head_gone"] and track[i]["box"][1] <= 0.01 * height}
+    first = track[order[0]]["kp"][0][1]
+    for i, after in zip(order, [*order[1:], max(count, order[-1] + 1)]):
+        if after - i > 1 and track[i]["box"][1] <= 0.01 * height and (i in out or track[i]["kp"][0][1] < first - 0.1 * height):
+            out.update({j: 0.9 for j in range(i + 1, after)})
+    return out
+
+
+def hands_flags(frames: list) -> dict:
+    """دستِ سومی که وسطِ کلیپ پیدا می‌شود. خروجی: {فریم: شدت}.
+
+    دست‌ها فقط در یک فریم از هر ثانیه شمرده شده‌اند (کلیدِ ``hands``)؛ دو نمونهٔ پشتِ‌سرهم لازم است. اگر عکسِ شروع هم دستِ اضافه دارد، ساختِ دوباره از همان
+    عکس چیزی را درست نمی‌کند (کارِ ``pose_check.natural`` است) و این‌جا چیزی گفته نمی‌شود."""
+    looked = [i for i, f in enumerate(frames) if "hands" in f]
+    if len(looked) < 3:
+        return {}
+    more = [bool(pose_match.extra_hands(frames[i].get("people") or [], frames[i]["hands"])) for i in looked]
+    if more[0]:
+        return {}
+    half, out = (looked[1] - looked[0]) // 2, {}
+    for k, i in enumerate(looked):
+        if more[k] and (more[k - 1] or (k + 1 < len(more) and more[k + 1])):
+            out.update({j: 0.9 for j in range(max(0, i - half), min(len(frames), i + half + 1))})
+    return out
+
+
 def motion_flags(frames: list) -> dict:
     """جهش/دگردیسی: سهمِ بزرگی از تصویر ناگهان از فریمِ پیش ساختنی نیست ⇒ {فریم: شدت}."""
     bad = [f["flow"]["bad"] for f in frames]
@@ -322,6 +358,9 @@ def analyze(observations: dict, *, allow_people: bool = True, acting=None, hold:
     people = tracks(frames)
     if hold and people and len(max(people, key=len)) >= 8:
         add(hold_flags(max(people, key=len)), POSE, lambda n: f"حالتِ {n or 'بدن'} نگه داشته نمی‌شود", least=8)
+    if people:
+        add(head_flags(max(people, key=len), observations.get("height"), len(frames)), HEAD, lambda _n: "سرِ آدم از قاب بیرون می‌رود", least=6)
+    add(hands_flags(frames), MORE, lambda _n: "یک دستِ اضافه دیده می‌شود", least=8)
     for track in people:
         if len(track) < 8:
             continue
@@ -386,8 +425,9 @@ def plan_repair(report: dict, *, need_seconds: float = 0.0, rebuilds: int = 0, r
         return Plan(TRIM, 0, end, (end + 1, n - 1), f"سرِ خراب ({what}) بریده شد", kinds)
     if at_start and at_end:
         return Plan(REGENERATE, 0, n - 1, reason_fa=f"سر و ته خراب است ({what}) ⇒ کلِ نما از نو", kinds=kinds)
-    if POSE in kinds:                                    # آن‌سوی بازه هم حالتِ غلط است؛ لنگرِ سالمی برای وصله نیست
-        return Plan(REGENERATE, 0, n - 1, reason_fa=f"حرکت تا آخر نگه داشته نشد ({what}) ⇒ کلِ نما از نو", kinds=kinds)
+    if POSE in kinds or HEAD in kinds:                   # آن‌سوی بازه هم حالتِ غلط یا چهرهٔ دیگری است؛ لنگرِ سالمی برای وصله نیست
+        why = "حرکت تا آخر نگه داشته نشد" if POSE in kinds else "سر از قاب بیرون رفت و چهرهٔ برگشته همان آدم نیست"
+        return Plan(REGENERATE, 0, n - 1, reason_fa=f"{why} ({what}) ⇒ کلِ نما از نو", kinds=kinds)
     start, end = max(1, start), min(n - 2, end)          # بازسازی دو لنگرِ سالم می‌خواهد: یکی پیش، یکی پس
     if at_start or at_end:
         start, end = (1, end) if at_start else (start, n - 2)

@@ -6,7 +6,7 @@ choice (instai.agents.llm: per page and per task group, with fallback), and pers
 from __future__ import annotations
 
 from instai import research
-from instai.agents import llm, roles
+from instai.agents import cast, llm, roles
 from instai.core.errors import DomainError
 from instai.jobs.registry import handler
 from instai.pages import formats
@@ -181,15 +181,23 @@ def storyboard(ctx):
     ep = Episode.objects.select_related("series__page").get(pk=ctx.payload["episode_id"])
     if not ep.script:
         raise DomainError("not_ready", "ابتدا فیلم‌نامه را بسازید.")
+    from instai.production import shape, voices
+
     page = ep.series.page
     meta = episode_meta(ep)
-    meta.update(script=ep.script, visual_style=_style(page, ep.series), allowed_techniques=page.profile("production")["allowed_techniques"])
+    looks = cast.known(page)
+    meta.update(script=ep.script, visual_style=_style(page, ep.series), allowed_techniques=page.profile("production")["allowed_techniques"], known_looks=looks, episode_title=ep.title,
+                frame=shape.frame_words(shape.of_page(page)),
+                narrator_gender=voices.gender(None, page), page_people={c.name: c.appearance for c in page.characters.all() if c.name not in looks and c.appearance.strip()})
     ctx.progress(0.1, "storyboard")
     with _Llm(ctx, page, "storyboard") as prov:
         res, info = roles.storyboarder(meta, provider=prov)
     for n in res.notes:
         ctx.log(n, "warning" if info["fallback"] else "info")
+    before = cast.drafts_of(ep)
+    cast.remember(page, info["cast"])                       # پیش از ذخیره: صحنه‌ها به همین شخصیت‌ها وصل می‌شوند
     services.save_storyboard(ep, res.data, note="generated" + (" (fallback)" if info["fallback"] else ""))
+    cast.forget(before)                                     # شخصیتِ پیش‌نویسِ قبلی که دیگر در هیچ صحنه‌ای نیست
     motion = 0
     try:                                    # the motion-graphics shots get a first scene plan from their narration at once (no model; the owner sees it in the storyboard; production writes it again when the speech is known)
         from instai.motion_plan import shots as motion_shots

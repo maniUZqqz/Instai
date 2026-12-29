@@ -2,7 +2,8 @@
 # -*- coding: utf-8 -*-
 """«چشمِ همهٔ فریم‌ها» روی سرورِ پردازش: از هر فریمِ کلیپ مشاهده برمی‌دارد و هیچ حکمی نمی‌دهد.
 
-چه می‌کند: آدم‌ها و اشیا (YOLOX-s)، ۱۳۳ نقطهٔ بدن/دست/صورتِ هر آدم (DWPose)، چهره‌ها و شباهتشان به نخستین چهره (YuNet + SFace) و
+چه می‌کند: آدم‌ها و اشیا (YOLOX-s)، ۱۳۳ نقطهٔ بدن/دست/صورتِ هر آدم (DWPose)، چهره‌ها و شباهتشان به نخستین چهره (YuNet + SFace)،
+دست‌ها (Grounding DINO، برای دیدنِ دستِ سوم؛ نقطه‌های بدن برای هر نفر همیشه دو دست گزارش می‌کنند) و
 حرکت (جریانِ نوری: باقیماندهٔ بازسازی، حرکتِ دوربین) را فریم‌به‌فریم می‌نویسد.
 ورودی: ``--video`` فایلِ کلیپ، ``--models`` پوشهٔ مدل‌ها (زیرپوشه‌های vguard و multiangle)، ``--out`` فایلِ JSON.
 خروجی: observations.json؛ قانون‌ها و حکم در سایت است (``backend/services/video/guard_core.py``).
@@ -23,19 +24,25 @@ DET_FILE = "object_detection_yolox_2022nov.onnx"
 POSE_FILE = "dw-ll_ucoco_384.onnx"
 FACE_REC_FILE = "face_recognition_sface_2021dec.onnx"
 FACE_DET_FILE = "face_detection_yunet_2023mar.onnx"
+HANDS_FILE = "grounding_dino_tiny_uint8.onnx"            # نبودنش چیزی را نمی‌اندازد: فقط دست‌ها شمرده نمی‌شوند
+HANDS_EVERY = 16                       # در کلیپ یک فریم از هر ثانیه (هر بار چند ثانیه کارِ پردازنده)؛ عکس‌ها (کلیپِ تا ۱۲ فریم) همه
+HANDS_CONF = 0.25
 MAX_FRAMES = 481                       # ۳۰ ثانیه در ۱۶ فریم؛ کلیپ‌های خطِ تولید ۵ تا ۱۰ ثانیه‌اند
 MAX_PEOPLE = 4                         # ژست فقط برای بزرگ‌ترین‌ها
 POSE_W, POSE_H = 288, 384
 FLOW_W = 256
 
 
-def session(path, provider, threads):
-    """نشستِ onnxruntime روی CPU (یا DirectML اگر خواسته و موجود باشد)."""
+def session(path, provider, threads, lean=False):
+    """نشستِ onnxruntime روی CPU (یا DirectML اگر خواسته و موجود باشد). ``lean``: حافظهٔ کارِ قبلی نگه داشته نشود (مدلِ بزرگِ کم‌کار)."""
     import onnxruntime as ort
 
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = threads
     opts.log_severity_level = 3
+    if lean:
+        opts.enable_cpu_mem_arena = False
+        opts.enable_mem_pattern = False
     providers = ["CPUExecutionProvider"]
     if provider == "dml" and "DmlExecutionProvider" in ort.get_available_providers():
         providers = ["DmlExecutionProvider"] + providers
@@ -98,6 +105,42 @@ def pose(sess, frame, box):
     px = ix / 2.0 * bw / POSE_W + cx - bw / 2
     py = iy / 2.0 * bh / POSE_H + cy - bh / 2
     return np.stack([px, py, conf], 1)
+
+
+class Hands:
+    """Grounding DINO tiny با پرسشِ ثابتِ «hand.» ⇒ [[x1, y1, x2, y2, امتیاز]] در پیکسلِ فریم؛ در عکس و نقاشی هر دو کار می‌کند.
+
+    سنجیده (۱۴۰۵/۱۰/۰۸): MediaPipe Palm دستِ نقاشی‌شده را ندید، OWLv2 هیچ‌کدام را؛ این مدل عکس‌های سه‌دست را از سالم‌ها جدا کرد."""
+
+    SIDE = 800
+    WORDS = (101, 2192, 1012, 102)                          # [CLS] hand . [SEP] در واژه‌نامهٔ BERT
+    MEAN, STD = np.array([0.485, 0.456, 0.406], np.float32), np.array([0.229, 0.224, 0.225], np.float32)
+
+    def __init__(self, path, provider, threads):
+        self.sess = session(path, provider, threads, lean=True)
+
+    def read(self, frame):
+        """دست‌های یک فریم، مطمئن‌ترین اول؛ حداکثر دوازده."""
+        h, w = frame.shape[:2]
+        k = self.SIDE / float(max(h, w))
+        nh, nw = max(1, int(h * k)), max(1, int(w * k))
+        canvas = np.zeros((self.SIDE, self.SIDE, 3), np.uint8)
+        canvas[:nh, :nw] = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB), (nw, nh), interpolation=cv2.INTER_AREA)
+        ids, mask = np.array([self.WORDS], np.int64), np.zeros((1, self.SIDE, self.SIDE), np.int64)
+        mask[:, :nh, :nw] = 1
+        given = {"pixel_values": ((canvas.astype(np.float32) / 255.0 - self.MEAN) / self.STD).transpose(2, 0, 1)[None], "pixel_mask": mask,
+                 "input_ids": ids, "token_type_ids": np.zeros_like(ids), "attention_mask": np.ones_like(ids)}
+        logits, boxes = self.sess.run(["logits", "pred_boxes"], {i.name: given[i.name] for i in self.sess.get_inputs()})
+        score = 1.0 / (1.0 + np.exp(-np.clip(logits[0, :, 1].astype(np.float64), -60, 60)))      # ستونِ ۱: واژهٔ hand
+        keep = score >= HANDS_CONF
+        cx, cy, bw, bh = (boxes[0, keep] * np.array([w, h, w, h], np.float32)).T
+        found = np.stack([cx - bw / 2, cy - bh / 2, bw, bh], 1)
+        score = score[keep]
+        if not len(score):
+            return []
+        order = np.array(cv2.dnn.NMSBoxes(found.tolist(), score.tolist(), HANDS_CONF, 0.45)).reshape(-1)[:12]
+        return [[round(float(found[i][0])), round(float(found[i][1])), round(float(found[i][0] + found[i][2])), round(float(found[i][1] + found[i][3])),
+                 round(float(score[i]), 2)] for i in order]
 
 
 class Faces:
@@ -194,6 +237,7 @@ def scan(video, models, out_path, provider="cpu", threads=0, say=None):
     pos = session(os.path.join(vg, POSE_FILE), provider, threads)
     faces = Faces(os.path.join(models, "multiangle", FACE_DET_FILE), os.path.join(vg, FACE_REC_FILE))
     motion = Motion()
+    hands, hands_path = None, os.path.join(vg, HANDS_FILE)   # تنبل: کلیپِ بی‌آدم مدلِ ۲۰۰ مگابایتی را بار نمی‌کند
     cap = cv2.VideoCapture(video)
     if not cap.isOpened():
         raise RuntimeError("the video could not be opened")
@@ -217,6 +261,9 @@ def scan(video, models, out_path, provider="cpu", threads=0, say=None):
             "people": people, "faces": faces.read(frame), "flow": motion.read(frame),
             "objects": [[c, round(s, 2), [round(v) for v in b]] for c, s, b in found if c != 0][:8],
         })
+        if people and os.path.isfile(hands_path) and (0 < total <= 12 or (len(frames) - 1) % HANDS_EVERY == 0):
+            hands = hands or Hands(hands_path, provider, threads)
+            frames[-1]["hands"] = hands.read(frame)          # کلید نباشد ⇒ «این فریم شمرده نشد»
         if len(frames) % 8 == 0:
             say(min(0.97, len(frames) / float(max(total, len(frames)))), "frames %d/%d" % (len(frames), total))
     cap.release()

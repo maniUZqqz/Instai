@@ -60,6 +60,7 @@ def test_a_refused_keyframe_is_drawn_once_more(monkeypatch, tmp_path, settings):
 
     spec = SimpleNamespace(build=lambda i: dict(i), expected_seconds=1, provenance=lambda i: {"seed": i["seed"]})
     monkeypatch.setattr(pipeline, "missing_keyframes", lambda e, m: [shot])
+    monkeypatch.setattr(pipeline.services, "all_shots", lambda e: [shot])
     monkeypatch.setattr(pipeline, "image_engine", lambda: "comfyui")
     monkeypatch.setattr(pipeline, "_shot_live", lambda *a: None)
     monkeypatch.setattr(pipeline, "keyframe_hash", lambda *a: "abcdef012345")

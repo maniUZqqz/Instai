@@ -76,7 +76,7 @@ def render_preview(preset: str, look: dict | None, out_png: str | Path, *, langu
             t = _frame_time(plan, segments)
         else:                                                        # "classic": the plain look InstAI always had
             cues = subtitles.make_cues(segments[0]["text"], 0.0, SAMPLE_SECONDS)
-            subtitles.write_ass(work / "sub.ass", cues, w, h, subtitle_style)
+            subtitles.write_ass(work / "sub.ass", cues, w, h, subtitle_style, plan["info"].get("zone") or "")
             t = 1.0
         out = Path(out_png)
         out.parent.mkdir(parents=True, exist_ok=True)

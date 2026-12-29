@@ -10,7 +10,8 @@ import { CoexistCard } from '../components/CoexistCard'
 import { GpuPanel } from '../components/GpuPanel'
 import { ModelTestGate, TestButton, useModelTest } from '../components/ModelTestResult'
 import { Async, AreaField, Badge, Button, Card, CardSkeletons, Empty, ExtLink, Notice, PageHead, TextField, type Tone } from '../components/ui'
-import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
+import { useAction, useConnected, useJobRunner, useQuery, useTitle } from '../hooks'
+import { ProcessingPc } from '../components/ProcessingPc'
 import { useI18n } from '../i18n'
 import { LicencesFold } from './ModelLicences'
 import { ScheduleField } from '../ops/ScheduleField'
@@ -122,6 +123,23 @@ const COMMERCIAL_TONE: Record<string, Tone> = { yes: 'ok', conditional: 'warn', 
 
 /** صفحهٔ اصلی. */
 export default function Models() {
+  const connected = useConnected()
+  return connected ? <ConnectedView /> : <LocalView />
+}
+
+/** همین صفحه روی سایتِ وصل‌شده: وضعیتِ سیستمِ پردازش. */
+function ConnectedView() {
+  const { t } = useI18n()
+  return (
+    <div className="stack">
+      <PageHead title={t('nav.models')} />
+      <ProcessingPc />
+    </div>
+  )
+}
+
+/** صفحهٔ کاملِ رایانه‌ای که خودش کارت و مدل دارد. */
+function LocalView() {
   const { t } = useI18n()
   useTitle(t('nav.models'))
   const q = useQuery<ModelsFound>('/models/found')

@@ -182,16 +182,20 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
     _live(phase="speaking", provider=tts.id, model=tts.id, device={"gpu": "gpu", "net": "net"}.get(getattr(tts, "resource", "cpu"), "cpu"), step=None, steps=None)
     kw = {"tone": payload["tone"]} if payload.get("tone") and getattr(tts, "accepts_tone", False) else {}      # the engine's own tone parameters (voicetone)
     results: dict[str, object] = {}
-
-    def say(text, seed, path):
-        """یک برداشت. One take."""
-        results[str(path)] = results["last"] = tts.synthesize(text, Path(path), voice=payload.get("voice") or None, language=payload.get("language") or "fa",
-                                                              seed=seed, reference=ref, **kw)
-
     out, heard, check = str(io.out_dir / "speech.wav"), {}, payload.get("check")
     from instai.voicetone import ear
 
-    if isinstance(check, dict) and str(check.get("want") or "").strip() and ear.ear().available():
+    listening = isinstance(check, dict) and bool(str(check.get("want") or "").strip()) and ear.ear().available()
+
+    def say(text, seed, path):
+        """یک برداشت؛ صدای یک شخص اول با لایهٔ فارسیِ کم گفته می‌شود تا شبیهِ خودش بماند (`MossTTS.person_strength`). One take."""
+        ask = getattr(tts, "person_strength", None)
+        strength = ask(payload.get("voice") or None, ref, sum(k != "last" for k in results)) if listening and ask else None
+        extra = kw if strength is None else {"tone": {**(kw.get("tone") or {}), "strength": strength}}
+        results[str(path)] = results["last"] = tts.synthesize(text, Path(path), voice=payload.get("voice") or None, language=payload.get("language") or "fa",
+                                                              seed=seed, reference=ref, **extra)
+
+    if listening:
         # speak, listen, and speak again when a word came out wrong (voicetone/hear.py); the best take is left in speech.wav
         heard = ear.hear.speak_checked(say, ear.ear().hear, str(check["want"]), out, texts=[payload["text"], *[str(t) for t in (check.get("alts") or [])[:3]]],
                                        seed=payload.get("seed"), takes=check.get("takes") or 3,

@@ -45,14 +45,14 @@ def test_the_presenter_follows_the_voice(monkeypatch):
 
 @pytest.mark.django_db
 def test_the_gender_of_the_voice_is_read_from_the_engine(monkeypatch):
-    from instai.production import pipeline, voices
+    from instai.production import voices
     from instai.providers import tts
 
     monkeypatch.setattr(voices, "language_of", lambda page: "fa")
     monkeypatch.setattr(voices, "effective_engine", lambda engine, language: engine)
-    s = NS(scene=NS(episode=NS(series=NS(page=None))))
+    s = NS(speaker="", scene=NS(episode=NS(series=NS(page=NS(characters=None)))))
     for voice, wanted in (("fa-IR-FaridNeural", "male"), ("", "female")):                 # خالی ⇒ صدای پیش‌فرضِ موتور
-        monkeypatch.setattr(pipeline, "voice_for", lambda shot, ep, v=voice: {"engine": "edge", "voice": v})
+        monkeypatch.setattr(voices, "resolve", lambda character, language, page=None, v=voice: {"engine": "edge", "voice": v})
         assert depth_shots.voice_gender(s) == wanted
     monkeypatch.setattr(tts, "all_engines", lambda: 1 / 0)
     assert depth_shots.voice_gender(s) == ""

@@ -13,9 +13,10 @@ import logging
 import math
 import shutil
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
+from instai.production import shape
 from . import camera, captions, enhance, ffmpeg, subtitles
 
 log = logging.getLogger("instai.render")
@@ -47,6 +48,7 @@ class ShotSpec:
     smooth: bool = True                   # finishing pass may add in-between frames to a generated clip; False = a style with few frames on purpose
     pause: float = 0.0                    # extra seconds of quiet after the narration (an approved narration plan; negative = a tighter cut)
     grade: str = ""                       # ffmpeg colour chain of this shot (an approved grade plan)
+    written: bool = False                 # the picture itself shows these words (a motion-graphics scene): not burned in a second time, still in the .srt file
     words: list | None = None             # [{w, s, e}] real word times in seconds from the start of `audio` (a recogniser / the voice engine gave them); None = estimated
 
 
@@ -73,13 +75,13 @@ class RenderOptions:
     tracks: list = field(default_factory=list)    # mix tracks resolved to timeline positions (production/mixing.py): music, ambience, sfx
 
     @classmethod
-    def for_mode(cls, mode: str, final_height: int = 1920, preview_height: int = 640, fps: int = 30, **kw) -> "RenderOptions":
+    def for_mode(cls, mode: str, final_height: int = 1920, preview_height: int = 640, fps: int = 30, aspect: str = "9:16", **kw) -> "RenderOptions":
         """گزینه‌های آماده برای حالتِ «preview» (کوچک و سریع) یا «final» (اندازهٔ کامل)."""
         if mode == "preview":
-            h = preview_height // 2 * 2
-            return cls(width=int(h * 9 / 16) // 2 * 2, height=h, fps=min(fps, 15), crf=30, preset="ultrafast", mode="preview", **kw)
-        h = final_height // 2 * 2
-        return cls(width=int(h * 9 / 16) // 2 * 2, height=h, fps=fps, crf=20, preset="medium", mode="final", **kw)
+            w, h = shape.render_size(aspect, preview_height)
+            return cls(width=w, height=h, fps=min(fps, 15), crf=30, preset="ultrafast", mode="preview", **kw)
+        w, h = shape.render_size(aspect, final_height)
+        return cls(width=w, height=h, fps=fps, crf=20, preset="medium", mode="final", **kw)
 
 
 def shot_duration(s: ShotSpec) -> float:
@@ -203,8 +205,18 @@ def caption_segments(shots: list[ShotSpec], timeline: list[dict]) -> list[dict]:
 
 #: روی سرورِ کوچک هیچ‌وقت بیشتر از این تعداد کلیپ با هم باز نمی‌شود (هر کلیپِ بازِ ۱۰۸۰×۱۹۲۰ حدودِ ۷۰ مگابایت است)
 JOIN_AT_ONCE = 4
-#: همان ffmpeg با حافظهٔ کمتر: خواندن و فیلترِ یک‌رشته‌ای و نگاهِ کوتاه‌ترِ کدگذار؛ (پیش از همه، پیش از هر ورودیِ ویدیو، برای کدگذار)
-_LEAN = (["-filter_threads", "1", "-filter_complex_threads", "1"], ["-threads", "1"], ["-threads", "2", "-x264-params", "rc-lookahead=20:sync-lookahead=0"])
+#: همان ffmpeg با حافظهٔ کمتر: خواندن و فیلترِ یک‌رشته‌ای؛ (پیش از همه، پیش از هر ورودیِ ویدیو). کدگذار: `_lean_encoder`
+_LEAN = (["-filter_threads", "1", "-filter_complex_threads", "1"], ["-threads", "1"])
+
+
+def _lean_encoder(opts: RenderOptions) -> list[str]:
+    """گزینه‌های کدگذارِ مونتاژِ آخر روی سرورِ کوچک (بعد از گزینه‌های معمول می‌آید و جای آن‌ها را می‌گیرد).
+
+    اندازه‌گیری (۱۴۰۵/۱۰/۰۸، فیلمِ ۱۰۸۰×۱۹۲۰): «medium، crf 20، دو رشته» ۲۸۷ مگابایت و VMAF ۸۹٫۲؛ «faster، crf 17، یک رشته، نگاهِ ۸ فریمی» ۱۸۶ مگابایت و VMAF ۸۹٫۲ با
+    حجمِ ۲۳ در صد بیشتر. روی سرورِ سایت همان مونتاژِ قبلی حافظهٔ آزاد را به ۱۳۶ مگابایت رسانده بود. یک رشته یعنی هستهٔ دیگر برای سایت می‌ماند."""
+    if opts.mode != "final":
+        return ["-threads", "1"]
+    return ["-preset", "faster", "-crf", str(max(1, opts.crf - 3)), "-threads", "1", "-x264-params", "rc-lookahead=8:sync-lookahead=0"]
 
 
 def small_machine() -> bool:
@@ -241,7 +253,7 @@ def join_in_groups(clips: list[Path], pieces: list[dict], opts: RenderOptions, w
     چرا (۱۴۰۵/۱۰/۰۸): مونتاژِ ۸ نمای ۱۰۸۰×۱۹۲۰ روی سرورِ سایت ۶۴۰ مگابایت گرفت و سیستم آن را بست («ffmpeg failed» بی هیچ توضیحی). این راه همان فیلم را با یک‌سومِ حافظه
     می‌سازد و برای فیلمِ بلندتر هم بیشتر نمی‌شود. تکه‌ها با کیفیتِ بالا (crf 12) نوشته و بعد از مونتاژ با پوشهٔ کار پاک می‌شوند.
     ورودی: کلیپ‌ها و {duration، overlap_next، grade} ِ هر کدام؛ خروجی: همان دو فهرست، کوتاه‌تر (هر تکه مدتِ خودش و گذارِ بعد از خودش را دارد)."""
-    first, reading, _enc = _LEAN
+    first, reading = _LEAN
     level = 0
     while len(clips) > JOIN_AT_ONCE:
         new_clips, new_pieces = [], []
@@ -258,7 +270,7 @@ def join_in_groups(clips: list[Path], pieces: list[dict], opts: RenderOptions, w
             args = list(first)
             for c in some:
                 args += [*reading, "-i", str(c)]
-            ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[vout]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-threads", "2", "-pix_fmt", "yuv420p",
+            ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[vout]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-threads", "1", "-pix_fmt", "yuv420p",
                         "-r", str(opts.fps), "-t", f"{seconds:.3f}", str(out)], ctx=ctx, cwd=workdir)
             new_clips.append(out)
             new_pieces.append({"duration": seconds, "overlap_next": group[-1]["overlap_next"], "grade": ""})
@@ -367,15 +379,18 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
     if opts.subtitles:
         cfg = captions.normalize_config(opts.captions)
         position = str((opts.subtitle_style or {}).get("position") or "bottom")
-        cap = captions.plan(caption_segments(shots, timeline), cfg, opts.width, opts.height, look=opts.caption_look, language=opts.language,
-                            platform=opts.platform, position=position if position in ("top", "middle", "bottom") else "bottom")
+        place = {"look": opts.caption_look, "language": opts.language, "platform": opts.platform, "position": position if position in ("top", "middle", "bottom") else "bottom"}
+        burned = [replace(s, subtitle="") if s.written else s for s in shots]      # نمایی که خودش جمله را نوشته، زیرنویسِ دوم نمی‌گیرد
+        cap = captions.plan(caption_segments(burned, timeline), cfg, opts.width, opts.height, **place)
+        if any(s.written for s in shots):                                          # پروندهٔ زیرنویس کامل می‌ماند (دسترس‌پذیری، یوتیوب)
+            cap["srt"] = captions.plan(caption_segments(shots, timeline), cfg, opts.width, opts.height, **place)["srt"]
         if cfg["mode"] == "burned" and captions.PRESETS[cfg["preset"]].get("legacy"):
-            legacy_cues = build_cues(shots, timeline)             # the plain look InstAI always had: its own cue splitting and ASS
+            legacy_cues = build_cues(burned, timeline)            # the plain look InstAI always had: its own cue splitting and ASS
     has_subs = bool(cap["ass"]) or bool(legacy_cues)
     if cap["ass"]:
         (workdir / "sub.ass").write_text(cap["ass"], encoding="utf-8")
     elif legacy_cues:
-        subtitles.write_ass(workdir / "sub.ass", legacy_cues, opts.width, opts.height, opts.subtitle_style)
+        subtitles.write_ass(workdir / "sub.ass", legacy_cues, opts.width, opts.height, opts.subtitle_style, cap["info"].get("zone") or "")
     if has_subs:
         fonts = workdir / "fonts"
         fonts.mkdir(exist_ok=True)
@@ -403,7 +418,7 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
         args += ["-i", t["file"]]
     total = total_duration(timeline)
     args += [*ffmpeg.filter_complex_args(script), "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", opts.preset,
-             "-crf", str(opts.crf), *(_LEAN[2] if lean else []), "-pix_fmt", "yuv420p", "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+             "-crf", str(opts.crf), *(_lean_encoder(opts) if lean else []), "-pix_fmt", "yuv420p", "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
              "-movflags", "+faststart", "-t", f"{total:.3f}", str(out_path)]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg.run(args, ctx=ctx, cwd=workdir, expected_sec=total, on_progress=on_progress)

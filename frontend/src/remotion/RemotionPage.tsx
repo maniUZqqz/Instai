@@ -6,7 +6,8 @@ import { Component, memo, useEffect, useMemo, useRef, useState, type ReactNode, 
 import { api } from '../api/client'
 import { JobView } from '../components/domain'
 import { Async, Badge, Button, Card, CardSkeletons, CheckField, Empty, ExtLink, Notice, NumberField, PageHead, Progress, Segmented, SelectField, Tabs, TextField, AreaField } from '../components/ui'
-import { useAction, useJobRunner, useQuery, useStored, useTitle } from '../hooks'
+import { useAction, useConnected, useJobRunner, useQuery, useStored, useTitle } from '../hooks'
+import { OnThePc } from '../components/ProcessingPc'
 import { useI18n } from '../i18n'
 import { COMPOSITIONS, FPS, SIZES, byId, metaFor, type CompositionDef, type SizeId } from '../../../remotion/src/catalog'
 import { PLAN_TEMPLATES, templatePlan } from '../../../remotion/src/components/defs'
@@ -107,6 +108,7 @@ function propsOf(def: CompositionDef, draft: Draft, lastPlan?: Values): Values {
  * The toolchain card: Node.js, the npm packages and a browser, set up by itself (START.bat starts it; the button repeats it).
  */
 function SetupCard({ st, reload }: { st: RmStatus; reload: () => void }) {
+  const connected = useConnected()
   const { t, lang } = useI18n()
   const act = useAction()
   const runner = useJobRunner({ onFinished: reload })
@@ -120,6 +122,7 @@ function SetupCard({ st, reload }: { st: RmStatus; reload: () => void }) {
   )
   /** کارِ مربوطه را شروع می‌کند. */
   const start = () => void act.run(() => runner.start(() => api.post('/remotion/setup', {})), { success: t('rm.setup.started') })
+  if (connected) return <Card title={t('rm.setup.title')}><OnThePc /></Card>
   return (
     <Card title={t('rm.setup.title')} actions={<Badge tone={st.ready ? 'ok' : st.state === 'error' ? 'err' : st.state === 'running' ? 'info' : 'warn'}>{st.ready ? t('rm.setup.ready') : st.state === 'error' ? t('rm.setup.failed') : st.state === 'running' ? t('rm.setup.running') : t('rm.setup.not_ready')}</Badge>}>
       <div className="stack">
@@ -325,6 +328,7 @@ function PlanFromText({ lang, style, size, onPlan }: { lang: 'fa' | 'en'; style:
 
 /** صفحهٔ اصلی. */
 export default function RemotionPage() {
+  const site = useConnected()
   const { t, lang } = useI18n()
   useTitle(t('rm.title'))
   const act = useAction()
@@ -480,7 +484,7 @@ export default function RemotionPage() {
           <Button variant="primary" icon="film" busy={act.busy || runner.busy} disabled={!kit || !!runner.busy || !!planError} onClick={() => render()} data-testid="rm-render">{t('rm.render.video')}</Button>
           <Button icon="image" disabled={!kit || runner.busy || !!planError} onClick={() => render(playerRef.current?.getCurrentFrame() ?? 0)} data-testid="rm-still">{t('rm.render.still')}</Button>
         </div>
-        {!status.data?.ready && <Notice tone="info" icon="clock">{t('rm.render.needs_setup')}</Notice>}
+        {!status.data?.ready && !site && <Notice tone="info" icon="clock">{t('rm.render.needs_setup')}</Notice>}
         {runner.job && <JobView job={runner.job} offline={runner.offline} />}
         {runner.result?.url && (
           <div className="stack-sm" data-testid="rm-result">

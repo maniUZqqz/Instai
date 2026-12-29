@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react'
 import { api } from '../api/client'
 import type { Job } from '../api/types'
-import { JobView } from '../components/domain'
+import { ErrorText, JobView } from '../components/domain'
 import { useConfirm } from '../components/feedback'
 import { Async, Badge, Button, Card, CardSkeletons, Empty, Notice, NumberField, PageHead, SelectField, SwitchField, TextField } from '../components/ui'
 import { useAction, useJobRunner, useQuery, useTitle } from '../hooks'
@@ -55,7 +55,7 @@ function TrackRow({ track, onChanged }: { track: MixTrackRow; onChanged: () => v
         <NumberField label={s('mx.end')} hint={s('mx.end_hint')} value={val('end_sec') ?? null} onChange={(v) => setDraft({ ...draft, end_sec: v })} min={0} step={0.1} />
       </div>
       <SwitchField label={s('mx.duck')} hint={s('mx.duck_hint')} checked={!!val('duck')} onChange={(v) => setDraft({ ...draft, duck: v })} />
-      {track.error && <Notice tone="err">{track.error}</Notice>}
+      {track.error && <Notice tone="err"><ErrorText text={track.error} /></Notice>}
       {track.asset && <audio controls preload="none" src={track.asset.url} aria-label={track.label} data-testid={`track-audio-${track.id}`} />}
       <div className="row">
         <Button size="sm" variant="primary" icon="save" busy={act.busy} disabled={!dirty} onClick={save}>{s('common.save')}</Button>

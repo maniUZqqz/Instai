@@ -10,9 +10,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from . import schemas
+from . import cast, director, motions, pictures, schemas
 from .runner import AgentResult, call_json
-from .storyboard_builder import CHEAPEST_FIRST, shots_from_script, words
+from .spoken import clean_line
+from .storyboard_builder import CHEAPEST_FIRST, actors_in_pictures, let_people_move, natural, plain_picture, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, spell_out, vary_framing, with_ending, without_technique, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -45,7 +46,7 @@ def _j(obj: Any) -> str:
 
 def _base_system(role: str, meta: dict) -> str:
     """پرامپتِ سیستمیِ پایهٔ همهٔ نقش‌ها (استودیوی ویدئوی انیمیشنیِ عمودی، زبان، قالب)."""
-    return (f"You are the {role} of a content studio that produces short vertical animated videos for a social-media page.\n"
+    return (f"You are the {role} of a content studio that produces short animated videos ({meta.get('frame') or 'vertical 9:16'}) for a social-media page.\n"
             f"{FORMAT_GUIDE.get(meta.get('format') or 'custom', '')}\n"
             f"Write every user-facing text in {_lang(meta)}. Keep JSON keys in English exactly as the schema says.")
 
@@ -188,7 +189,9 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
         f"\nWrite ONE episode script of about {target} seconds of narration (about {int(target * wps)} words total at {wps} words/second). "
         "Start with a strong hook in the first block, keep sentences short and speakable, end with the episode's cliffhanger/CTA. "
         "'blocks' are consecutive spoken lines; 'speaker' is a character name or the narrator. Stay consistent with the continuity memory "
-        "and the content rules. For explainers use only the given research claims; label contested ones; do not invent facts or sources.")
+        "and the content rules. For explainers use only the given research claims; when experts still disagree about one, say so inside the sentence in plain spoken words; "
+        "do not invent facts or sources, and without research claims never say that research, studies or experts have shown something. "
+        "'text' holds ONLY the words that are spoken aloud: no notes, no brackets, no stage directions, no speaker name.")
     if promised:                       # «سه عادت» قول است: خودِ عادت‌ها گفته می‌شوند، نه فقط تعریف از صفحه
         system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»; advice removes one concrete reason why people fail at exactly this subject, it is never something only good in general), and list "
                    f"exactly those {promised} items in 'points'.")
@@ -220,6 +223,11 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
     res = call_json("script", schemas.SCRIPT, system=system, user=user, meta=meta, provider=provider, max_tokens=4000, semantic=semantic)
     res.data.setdefault("language", lang[:2])
     _say_moves(res.data, checked)
+    for b in res.data["blocks"]:                       # یادداشت و دستورِ صحنه گفته نمی‌شود (agents/spoken.py)
+        b["text"] = clean_line(b.get("text"), str(b.get("speaker") or ""))
+    res.data["blocks"] = [b for b in res.data["blocks"] if b["text"]] or res.data["blocks"][:1]
+    if res.data.get("hook"):
+        res.data["hook"] = clean_line(res.data["hook"])
     for i, b in enumerate(res.data["blocks"], 1):
         b["id"] = i
     return res
@@ -264,7 +272,7 @@ def _norm(s: str) -> list[str]:
 
 def coverage(script: dict, storyboard: dict) -> float:
     """چند درصد از کلماتِ گفته‌شدهٔ فیلم‌نامه در متنِ نماهای استوری‌بورد پوشش داده شده است."""
-    spoken = _norm(" ".join(b.get("text", "") for b in script.get("blocks", [])))
+    spoken = _norm(" ".join(clean_line(b.get("text"), str(b.get("speaker") or "")) for b in script.get("blocks", [])))     # فیلم‌نامهٔ قدیمی شاید هنوز یادداشت داشته باشد
     if not spoken:
         return 1.0
     sb = _norm(" ".join(sh.get("narration", "") for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])))
@@ -293,8 +301,8 @@ def normalize_storyboard(sb: dict, allowed: list[str]) -> dict:
             sh.setdefault("camera", {"move": "zoom_in", "intensity": 0.5})
             if "move" not in sh["camera"]:
                 sh["camera"]["move"] = "zoom_in"
-            sh.setdefault("narration", "")
             sh.setdefault("speaker", "")
+            sh["narration"] = clean_line(sh.get("narration"), str(sh.get("speaker") or ""))
     return sb
 
 
@@ -311,12 +319,21 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "(recurring character / cartoon presenter), motion_graphics (diagrams for explainers), wan_i2v (only for a few hero moments), "
         "wan_flf (transitions), talking_video (one real person looks into the camera and SPEAKS this shot's narration with their own mouth: for a greeting, a promise or the "
         "call to action, at most two per episode; image_prompt first says who the person is, then the place), three_d (the same talking presenter as a stylised 3D "
-        "character). Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
-        "in English, consistent with the visual style and the character appearance. For every wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
+        f"character). Shots are 2-8 seconds; image_prompt describes ONE {meta.get('frame') or 'vertical 9:16'} frame, "
+        "in English, consistent with the visual style and the character appearance. It draws exactly what this line TALKS ABOUT: the person, the thing and the action that the line names, "
+        "in the place where that happens in real life, so that somebody who watches without sound understands the line; never scenery, a city sight or a public place that the line does not "
+        "talk about. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
+        "over the shoulder, close-up of hands or of the one object the line talks about), and always name a real place with two or three things in it; never a plain or "
+        "simple background; every picture is drawn on its own by a painter who sees no other picture, so never write \"same as above\" or \"the same room\": describe the person and the place again; never signs, labels, posters or any written words in the picture, and never a book page, a document, a chart or a screen as the subject (its writing comes out as gibberish): show the thing itself. Do not write the name of a technique or an editing effect in the description. A person in the picture does ONE plain action that a single still photo can show: say what the hand holds and which thing it touches or points at; never an action that needs two containers, happens under or behind something, or only makes sense as a change over time. People look like real people: the colours of the page belong to clothes, objects and light, never to hair or skin. Show people, things and places, not a bare organ of the body unless the line itself is about that organ, and nothing disgusting. "
+        "For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
         "English words that say what MOVES, starting from that picture: first the one action step by step, then a small living detail (breath, cloth, "
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
     if allowed:
         system += f"\nAllowed techniques for this page: {allowed}."
+    script = with_ending(script)                         # دعوتِ آخر هم گفته می‌شود
+    if script.get("blocks"):                             # یادداشت و دستورِ صحنه به استوری‌بوردنویس هم داده نمی‌شود
+        script = {**script, "blocks": [{**b, "text": line} for b in script["blocks"] for line in [clean_line(b.get("text"), str(b.get("speaker") or ""))] if line]}
+        meta = {**meta, "script": script}
     user = "Storyboard input:\n" + _j({k: meta.get(k) for k in ("script", "characters", "visual_style", "format", "duration_sec") if meta.get(k)})
 
     def semantic(d: dict) -> list[str]:
@@ -338,8 +355,28 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         res = AgentResult(data=normalize_storyboard(data, allowed), attempts=0, notes=["fallback: deterministic storyboard from the script"])
         info["fallback"] = True
         info["errors"] = e.errors
+    info["spelled_out"] = spell_out(res.data)                            # «Same as above» وصفِ عکس نیست
+    info["lines_back"] = restore_lines(res.data, script, meta.get("language") or "fa")      # جمله‌ای که مدل جا انداخته
+    info["lines"] = share_lines(res.data, meta.get("language") or "fa")            # نمای بی‌گفتارِ وسطِ فیلم جملهٔ دومِ نمای پیش را می‌گیرد
     if (meta.get("language") or "fa").startswith("fa"):
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
+    info["actors"] = actors_in_pictures(res.data, allowed)            # موشن‌گرافیک آدم نمی‌کشد
+    people = director.direct(res.data, meta, provider)                # آدم‌های فیلم و یک عکسِ ساده برای هر جمله
+    info["directed"] = people is not None
+    if people is None:                                                # موشن‌گرافیک، حرکتِ ورزشی، آدمکِ خطی، یا مدل جواب نداد
+        info["pictures_written"] = pictures.fill(res.data, meta, provider)             # وصفِ فارسیِ عکس (استوری‌بوردِ یدکی) را مدلِ عکس نمی‌فهمد
+    for sc in res.data.get("scenes", []):
+        for sh in sc.get("shots", []):
+            sh["image_prompt"] = without_technique(sh.get("image_prompt") or "")
+            if sh.get("motion"):
+                sh["motion"] = no_puppets(without_writing(sh["motion"]), script)
+            if sh.get("technique") != "motion_graphics":
+                sh["image_prompt"] = plain_picture(natural(no_puppets(without_writing(sh.get("image_prompt") or ""), script), script), str(meta.get("visual_style") or ""))      # تابلو و خط در عکس همیشه درهم درمی‌آید
+    info["alive"] = let_people_move(res.data, allowed)             # آدمِ در حالِ کار ویدیو می‌شود، نه عکسِ خشک
+    info["framed"] = vary_framing(res.data)                        # تمام‌قد، نیم‌تنه، چهره؛ نه نُه قابِ یک‌شکل
+    info["cast"] = cast.fix(res.data, meta, provider) if people is None else director.settle_cast(res.data, people, meta)             # همان شخصیت، همان ظاهر در همهٔ نماها
+    info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")
+    info["motions"] = motions.fill(res.data, meta, provider)      # آنچه در هر نمای ویدیویی تکان می‌خورد
     return res, info
 
 

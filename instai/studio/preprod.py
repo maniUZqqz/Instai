@@ -24,6 +24,7 @@ from instai.story.models import Episode, Shot
 
 from . import gates
 from .models import DesignSheet, RetakeRequest
+from instai.core.error_text import friendly
 
 NARRATORS = {"narrator", "راوی", "راوي", ""}
 
@@ -181,7 +182,8 @@ def _cast(character: Character, language: str):
 
 
 def casting_rows(ep: Episode) -> list[dict]:
-    """ردیف‌های «انتخابِ صدا» برای شخصیت‌های قسمت."""
+    """ردیف‌های «انتخابِ صدا» برای شخصیت‌های قسمت. `auto` صدایی است که برنامه از روی زن یا مرد بودنِ شخصیت گذاشته (`voices.suit`)."""
+    from instai.production import voices as voice_stack
     from instai.production.models import VoiceCast
 
     rows = []
@@ -191,8 +193,9 @@ def casting_rows(ep: Episode) -> list[dict]:
         old = c.voice or {}
         engine = cast.engine if cast else old.get("engine", "")
         voice_id = cast.voice_id if cast else old.get("voice_id", "")
+        auto = voice_stack.automatic(c, ep.series.page)
         rows.append({"character": c.pk, "name": c.name, "role": c.role, "personality": c.personality, "engine": engine, "voice_id": voice_id,
-                     "has_voice": bool(cast or (old.get("engine") and old.get("voice_id"))), "language": lang,
+                     "has_voice": bool(cast or (old.get("engine") and old.get("voice_id")) or auto), "auto": auto, "language": lang,
                      "by_language": {v.language: {"engine": v.engine, "voice_id": v.voice_id} for v in VoiceCast.objects.filter(character=c)}})
     return rows
 
@@ -220,7 +223,7 @@ def set_voice(character: Character, option_id: str, language: str = "") -> Chara
 def sheet_dict(s: DesignSheet) -> dict:
     """یک برگهٔ طراحی را برای API می‌سازد."""
     return {"id": s.pk, "episode": s.episode_id, "series": s.series_id, "character": s.character_id, "kind": s.kind, "subject": s.subject, "prompt": s.prompt,
-            "negative": s.negative, "notes": s.notes, "palette": s.palette, "approved": s.approved, "status": s.status, "last_error": s.last_error, "author": s.author,
+            "negative": s.negative, "notes": s.notes, "palette": s.palette, "approved": s.approved, "status": s.status, "last_error": friendly(s.last_error), "author": s.author,
             "image_url": s.asset.url if s.asset_id else None, "updated_at": s.updated_at}
 
 

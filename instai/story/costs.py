@@ -43,6 +43,15 @@ def table() -> tuple[dict[str, float], str]:
     return {**DEFAULTS, **m}, ("measured" if m else "planning_estimate")
 
 
+def made_as(shot) -> str:
+    """فنی که این نما در عمل با آن ساخته می‌شود: نمای عروسکیِ بی عروسک در نسخهٔ نهایی کلیپِ ویدیویی است (`hero.acted`) و زمانِ آن را می‌برد."""
+    if shot.technique != "puppet_2d" or getattr(shot, "scene", None) is None:
+        return shot.technique
+    from instai.production import hero
+
+    return "wan_i2v" if hero.acted(shot, shot.scene.episode) else shot.technique
+
+
 def shot_estimate(technique: str, duration_sec: float, mode: str = "final", costs: dict | None = None) -> dict:
     """`{gpu_seconds, cpu_seconds, notes[]}` برای یک شات.
 
@@ -80,11 +89,11 @@ def episode_estimate(shots, mode_list=("preview", "final")) -> dict:
     for mode in mode_list:
         g = c = 0.0
         for s in shots:
-            e = shot_estimate(s.technique, s.duration_sec, mode, costs)
+            e = shot_estimate(made_as(s), s.duration_sec, mode, costs)
             g += e["gpu_seconds"]
             c += e["cpu_seconds"]
         out["modes"][mode] = {"gpu_seconds": round(g), "gpu_minutes": round(g / 60, 1), "cpu_seconds": round(c),
                               "total_minutes": round((g + c) / 60, 1)}
     out["duration_sec"] = round(sum(s.duration_sec for s in shots), 1)
-    out["video_shots"] = sum(1 for s in shots if s.technique in VIDEO)
+    out["video_shots"] = sum(1 for s in shots if made_as(s) in VIDEO)
     return out

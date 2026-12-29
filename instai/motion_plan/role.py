@@ -44,22 +44,38 @@ def _fake_patch(meta: dict) -> dict:
 fake._TASKS.update({"motion_plan": _fake_plan, "motion_patch": _fake_patch})
 
 
+def salvage_scenes(scenes: list, allowed_sources=None) -> list:
+    """صحنهٔ ناقصِ مدل (مثلاً تیترِ بی‌متن) کنار می‌رود و بقیه می‌ماند؛ پیش از این یک صحنهٔ خالی کلِ طرحِ خوب را دور می‌انداخت (همتای `salvage_scenes` در NM).
+
+    Scenes that miss the field they need are dropped when a good one remains; if none is good the list comes back as it was and the caller refuses it."""
+    good = []
+    for i, sc in enumerate(scenes):
+        try:
+            specs.normalize_scene(sc, i, None, allowed_sources)
+        except specs.SpecError as e:
+            log.info("motion plan: scene %s of the model dropped (%s)", i + 1, str(e)[:120])
+            continue
+        good.append(sc)
+    return good or scenes
+
+
 def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", theme: str = "", size: str = "vertical", lang: str = "fa", series: dict | None = None,
-               platform: str = "", sources=None, allowed_sources=None, provider=None) -> tuple[dict, dict]:
-    """⇐ `(طرح، info)`؛ طرح معتبر است و مجموعش `seconds` ثانیه (صحنه‌ها با شات دوباره زمان‌بندی می‌شوند).
+               platform: str = "", sources=None, allowed_sources=None, provider=None, shows: str = "") -> tuple[dict, dict]:
+    """⇐ `(طرح، info)`؛ طرح معتبر است و مجموعش `seconds` ثانیه (صحنه‌ها با شات دوباره زمان‌بندی می‌شوند). `shows` = آنچه استوری‌بورد خواسته نشان داده شود.
 
     => (plan, info). The plan is validated and its total is `seconds` long (the scenes are re-timed to the shot). info = {origin: 'ai'|'fallback', why?: str, model?, attempts?}.
     A provider that cannot answer (Ollama off, model missing, the answer unusable after the retries) gives the deterministic plan: never an error."""
     ids = None
-    meta = {"narration": narration, "seconds": seconds, "lang": lang, "style": style, "theme": theme, "size": size, "series": series or {}, "platform": platform,
+    meta = {"narration": narration, "shows": shows, "seconds": seconds, "lang": lang, "style": style, "theme": theme, "size": size, "series": series or {}, "platform": platform,
             "sources": sources, "kit": kit}
     try:
-        prompt = promptkit.build_prompt(narration, kit=kit, size=size, lang=lang, seconds=seconds, series=series, platform=platform, ids=ids)
+        prompt = promptkit.build_prompt(narration, kit=kit, size=size, lang=lang, seconds=seconds, series=series, platform=platform, ids=ids, shows=shows)
         res = call_json("motion_plan", prompt["schema"], system=prompt["system"], user=prompt["user"], meta=meta, provider=provider, max_tokens=1500, temperature=0.5)
         data = res.data
         scenes = [s for s in (data.get("scenes") or []) if isinstance(s, dict)]
         if not scenes:
             raise AgentError("motion_plan: no scenes", errors=["no scenes"])
+        scenes = salvage_scenes(scenes, allowed_sources)
         ser = series or {}
         scenes = contacts.true_contacts(scenes, handle=str(ser.get("handle") or ""), channel=str(ser.get("channel") or ""),
                                         known=" ".join([narration, *(str(v) for v in ser.values() if isinstance(v, str)), *(str(a) for a in allowed_sources or ())]))

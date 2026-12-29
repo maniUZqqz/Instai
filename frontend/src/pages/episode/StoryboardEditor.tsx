@@ -120,7 +120,8 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
   // گزینه‌های مجازِ تکنیکِ یک نما (محدود به آنچه سرور اجازه داده؛ مقدارِ فعلی همیشه هست).
   const techOptions = (cur: string) => {
     const base = allowed && allowed.length ? allowed : allTech
-    return Array.from(new Set([...base, cur])).map((k) => ({ value: k, label: t(('tech.' + k) as 'tech.still_kenburns') }))
+    const talk = ['talking_video', 'three_d'].filter((k) => allTech.includes(k))      // مجری همیشه در دسترس است
+    return Array.from(new Set([...base, ...talk, cur])).map((k) => ({ value: k, label: t(('tech.' + k) as 'tech.still_kenburns') }))
   }
   // نقشهٔ نماهای ذخیره‌شده (کلید ← نما) برای مقایسه با پیش‌نویس.
   const serverShots = useMemo(() => new Map(ep.scenes.flatMap((sc) => sc.shots).map((s) => [s.id, s])), [ep])
@@ -337,17 +338,18 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
         </div>
         <AreaField label={t('sbd.description')} compact value={sh.description} onChange={(v) => onChange({ description: v })} disabled={!editable} />
         <AreaField label={t('sbd.image_prompt')} compact value={sh.image_prompt} onChange={(v) => onChange({ image_prompt: v })} disabled={!editable} hint={t('sbd.prompt_hint')} dir="ltr" />
-        {(sh.technique === 'wan_i2v' || sh.technique === 'wan_flf') && (
+        {(sh.technique === 'wan_i2v' || sh.technique === 'wan_flf' || fallback?.code === 'video_later') && (
           <AreaField label={t('sbd.motion')} compact value={sh.motion} onChange={(v) => onChange({ motion: v })} disabled={!editable} hint={t('sbd.motion_hint')} dir="ltr" />
         )}
         <div className="grid-3">
-          <SelectField label={t('sbd.technique')} value={sh.technique} onChange={(v) => onChange({ technique: v })} options={techOptions} disabled={!editable} />
+          <SelectField label={t('sbd.technique')} value={sh.technique} onChange={(v) => onChange({ technique: v })} options={techOptions} disabled={!editable}
+            hint={sh.technique === 'talking_video' || sh.technique === 'three_d' ? t(('tech.' + sh.technique + '.desc') as 'tech.three_d.desc') : t('sbd.presenter_hint')} />
           <SelectField label={t('sbd.camera')} value={sh.move} onChange={(v) => onChange({ move: v })} options={CAMERA_MOVES.map((m) => ({ value: m, label: tr('cam.' + m, m) }))} disabled={!editable} />
           <NumberField label={t('sbd.intensity')} min={0} max={1} step={0.1} value={sh.intensity} onChange={(v) => onChange({ intensity: v ?? 0.5 })} disabled={!editable} />
         </div>
         {fallback ? (
-          <Notice tone="warn">
-            <strong>{t('sbd.fb_title')}</strong> <span>{lang === 'en' ? fallback.en : fallback.fa}</span>
+          <Notice tone={fallback.code === 'video_later' ? 'info' : 'warn'}>
+            <strong>{t(fallback.code === 'video_later' ? 'sbd.fb_final' : 'sbd.fb_title')}</strong> <span>{lang === 'en' ? fallback.en : fallback.fa}</span>
             {fallback.code === 'no_rig' && (
               <span className="row" style={{ marginBlockStart: '0.4rem' }}>
                 <Button size="sm" icon="spark" busy={act.busy} onClick={() => act.run(onAutoRig, { success: t('pf.rigs_made') })}>{t('pf.make_rigs')}</Button>

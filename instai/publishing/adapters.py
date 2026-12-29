@@ -32,6 +32,7 @@ class PublishAdapter(abc.ABC):
 
     name = "base"
     label = ""
+    label_fa = ""
 
     @abc.abstractmethod
     def requirements(self, target) -> list[dict]:
@@ -51,11 +52,12 @@ class PublishAdapter(abc.ABC):
 class ManualExport(PublishAdapter):
     """آداپتورِ پیش‌فرض: بستهٔ ZIP (ویدئو، کاور، کپشن، هشتگ) برای بارگذاریِ دستی؛ حساب یا کلید لازم نیست."""
 
-    name, label = "manual", "Manual export package (default)"
+    name, label, label_fa = "manual", "Manual export package (default)", "بستهٔ آمادهٔ انتشار (بارگذاری با خودتان)"
 
     def requirements(self, target) -> list[dict]:
         """همیشه برقرار."""
-        return [{"key": "none", "ok": True, "text": "No account or key needed: a ZIP with video, cover, caption, hashtags and a reminder to upload by hand."}]
+        return [{"key": "none", "ok": True, "text": "No account or key needed: a ZIP with video, cover, caption, hashtags and a reminder to upload by hand.",
+                 "text_fa": "حساب یا کلیدی لازم نیست: یک پوشهٔ فشرده با ویدیو، کاور، کپشن و هشتگ‌ها می‌سازیم و خودتان بارگذاری می‌کنید."}]
 
     def publish(self, publication: Publication) -> dict:
         """بستهٔ تحویل را می‌سازد (`export_package`)."""
@@ -72,7 +74,7 @@ def feature_enabled() -> bool:
 class InstagramGraph(PublishAdapter):
     """اسکلتِ آداپتورِ رسمیِ Instagram Graph API پشتِ پرچمِ ویژگی (ساختِ کانتینرِ ریلز از یک آدرسِ ویدئوی عمومی، انتشار و پرسیدنِ وضعیت)."""
 
-    name, label = "instagram_graph", "Instagram Graph API (official; feature flag, skeleton)"
+    name, label, label_fa = "instagram_graph", "Automatic posting with Instagram's official service", "انتشارِ خودکار با سرویسِ رسمیِ اینستاگرام"
 
     def __init__(self, session: requests.Session | None = None):
         """نشستِ HTTP (قابلِ تزریق برای آزمون)."""
@@ -93,12 +95,12 @@ class InstagramGraph(PublishAdapter):
         base = str(c.get("public_base_url") or "").rstrip("/")
         public = base.startswith("https://") and not any(h in base for h in ("localhost", "127.", "192.168.", "10.", "172.16.", "0.0.0.0"))
         return [
-            {"key": "flag", "ok": feature_enabled(), "text": f"Feature flag {FLAG}=1 in .env (off by default)"},
-            {"key": "account", "ok": bool(c.get("ig_user_id")), "text": "Instagram Professional (Business/Creator) account: its numeric Instagram user id"},
-            {"key": "page", "ok": bool(c.get("facebook_page_linked")), "text": "The account is linked to a Facebook Page (confirm in the target settings)"},
-            {"key": "token", "ok": bool(self.token(target)), "text": "A long-lived access token with instagram_content_publish in .env (never stored in the database)"},
-            {"key": "public_url", "ok": public, "text": "A public https base URL that serves the media folder (the Graph API downloads the video from it)"},
-            {"key": "mode", "ok": bool(target is not None and target.mode == "api" and target.enabled), "text": "The publish target is switched to mode 'api' and enabled by the owner"},
+            {"key": "flag", "ok": feature_enabled(), "text": "Automatic posting is switched on by the site administrator (off by default)", "text_fa": "مدیرِ برنامه باید انتشارِ خودکار را روشن کند (در حالتِ عادی خاموش است)."},
+            {"key": "account", "ok": bool(c.get("ig_user_id")), "text": "Instagram Professional (Business/Creator) account: its numeric Instagram user id", "text_fa": "حسابِ حرفه‌ایِ اینستاگرام (کسب‌وکار یا تولیدکننده) و شمارهٔ آن حساب."},
+            {"key": "page", "ok": bool(c.get("facebook_page_linked")), "text": "The account is linked to a Facebook Page (confirm in the target settings)", "text_fa": "حساب به یک صفحهٔ فیس‌بوک وصل باشد (همین پایین تأیید کنید)."},
+            {"key": "token", "ok": bool(self.token(target)), "text": "The access key of the Instagram account, entered by the site administrator", "text_fa": "کلیدِ دسترسیِ حسابِ اینستاگرام که مدیرِ برنامه وارد می‌کند."},
+            {"key": "public_url", "ok": public, "text": "A public https address for the videos (Instagram downloads the video from it)", "text_fa": "نشانیِ عمومیِ امن (https) که اینستاگرام ویدیو را از آن بردارد."},
+            {"key": "mode", "ok": bool(target is not None and target.mode == "api" and target.enabled), "text": "This target is set to automatic posting and switched on", "text_fa": "همین مقصد روی «انتشارِ خودکار» و روشن باشد."},
         ]
 
     def _call(self, method: str, path: str, target, **params):

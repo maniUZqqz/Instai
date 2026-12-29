@@ -146,6 +146,7 @@ export interface Reference {
 export interface CharacterVoice {
   engine?: string
   voice_id?: string
+  auto?: string
   language?: string
   reference_asset?: string | number
   [k: string]: unknown
@@ -419,6 +420,8 @@ export interface Research {
 }
 
 export interface Episode extends EpisodeBrief {
+  gate_pending?: boolean
+  final_first?: boolean
   series_title: string
   page: number
   page_format: FormatKey
@@ -844,7 +847,7 @@ export interface ShotFallback {
   scene: number
   index: number
   technique: string
-  code: 'no_rig' | 'no_layers' | 'not_implemented' | 'no_clip'
+  code: 'no_rig' | 'video_later' | 'no_layers' | 'not_implemented' | 'no_clip'
   fa: string
   en: string
   character?: string

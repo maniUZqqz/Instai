@@ -37,7 +37,8 @@ function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover
   const { t } = useI18n()
   const pubs = useQuery<Publication[]>(`/pages/${pageId}/publications`)
   const eps = useQuery<EpisodeBrief[]>(`/pages/${pageId}/episodes`)
-  const [episode, setEpisode] = useState('')
+  // از «برو به انتشار»ِ صفحهٔ قسمت همان قسمت از پیش برگزیده است
+  const [episode, setEpisode] = useState(() => new URLSearchParams(window.location.search).get('episode') ?? '')
   const [netTick, setNetTick] = useState(0)
   const act = useAction()
   const eligible = (eps.data ?? []).filter((e) => ELIGIBLE.includes(e.state))
@@ -45,7 +46,7 @@ function PublicationItems({ pageId, onMakeCover }: { pageId: number; onMakeCover
   const add = async () => {
     const ep = eligible.find((e) => String(e.id) === episode)
     if (!ep) return
-    const r = await act.run(() => api.post<Publication>(`/pages/${pageId}/publications`, { episode: ep.id, caption: ep.title }), { success: t('pub.created') })
+    const r = await act.run(() => api.post<Publication>(`/pages/${pageId}/publications`, { episode: ep.id }), { success: t('pub.created') })
     if (r) {
       setEpisode('')
       pubs.reload()

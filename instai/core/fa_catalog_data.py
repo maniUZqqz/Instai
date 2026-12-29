@@ -15,6 +15,7 @@ from __future__ import annotations
 
 # ------------------------------------------------------------------ licences (the exact English text -> Persian)
 LICENCE: dict[str, str] = {
+    "Apache-2.0 (FLUX.2 klein 4B, Qwen3 4B text encoder, FLUX.2 VAE)": "Apache-2.0 (مدلِ FLUX.2 klein 4B، رمزگذارِ متنِ Qwen3 4B و VAEِ FLUX.2)",
     "FLUX.1 [dev] Non-Commercial License": "مجوز غیرتجاریِ FLUX.1 [dev]",
     "Apache-2.0 + additional restrictions (repo LICENSE) when retraining / making derivatives": "Apache-2.0 با محدودیت‌های بیشتر (در متن مجوزِ مخزن) برای آموزشِ دوباره یا ساختنِ مدل مشتق",
     "Apache-2.0 (card tag: commercial-use)": "Apache-2.0 (روی صفحهٔ مدل برچسبِ «استفادهٔ تجاری» دارد)",
@@ -44,6 +45,7 @@ LICENCE: dict[str, str] = {
     "PuLID Apache-2.0; InsightFace antelopev2 NON-COMMERCIAL": "PuLID: Apache-2.0؛ InsightFace antelopev2: غیرتجاری",
     "CC-BY-NC-SA-4.0 - NON-COMMERCIAL": "CC-BY-NC-SA-4.0 — غیرتجاری",
     "LTX-Video licence (card says 'other')": "مجوزِ ویژهٔ LTX-Video (روی صفحهٔ مدل «other» نوشته شده)",
+    "CC0 (mana); MIT (the five made with Piper voices)": "CC0 (مانا)؛ MIT (پنج صدایی که با Piper ساخته شده)",
     "CC0 training data (each voice's MODEL_CARD)": "داده‌های آموزشیِ CC0 (در MODEL_CARD هر صدا)",
     "Remotion License: free for an individual, a for-profit organisation with up to 3 employees, a non-profit, or evaluation; a Company License for larger companies":
         "مجوزِ Remotion: برای یک فرد، شرکتِ انتفاعیِ تا ۳ کارمند، سازمانِ غیرانتفاعی یا ارزیابی رایگان است؛ شرکت‌های بزرگ‌تر باید «مجوز شرکتی» بخرند",
@@ -92,6 +94,7 @@ VERIFIED: dict[str, str] = {
     "LICENSE.md of remotion-dev/remotion read on 2026-11-13 (not legal advice)": "متن مجوزِ Remotion در ۲۲ آبان ۱۴۰۵ خوانده شد (مشاورهٔ حقوقی نیست)",
     "OFL.txt shipped with the package": "متنِ مجوز همراه بسته آمده است",
     "brief": "طبق شرحِ پروژه",
+    "licence fields kept with the clips (voices.json); the Piper cards were read on 2026-11-13 (not audited)": "مجوزِ هر صدا کنارِ فایلش نوشته شده؛ صفحهٔ صداهای Piper در ۲۲ آبان ۱۴۰۵ خوانده شد (حقوقی بررسی نشده)",
     "model card licence field + repository read on 2026-11-13 (not audited)": "فیلد مجوزِ صفحهٔ مدل و مخزن در ۲۲ آبان ۱۴۰۵ خوانده شد (حقوقی بررسی نشده)",
     "model card read on 2026-10-28 (licence line only)": "صفحهٔ مدل در ۶ آبان ۱۴۰۵ خوانده شد (فقط سطرِ مجوز)",
     "model card read on 2026-10-29 (licence section: commercial use permitted, use-based restrictions)": "صفحهٔ مدل در ۷ آبان ۱۴۰۵ خوانده شد (بخش مجوز: استفادهٔ تجاری آزاد، با محدودیت در نوعِ استفاده)",
@@ -101,6 +104,7 @@ VERIFIED: dict[str, str] = {
 # ------------------------------------------------------------------ what a model is for (`role`)
 ROLE: dict[str, str] = {
     "depth camera": "دوربینِ عمق",
+    "reference clips of the speech engine": "نمونهٔ صدا برای موتورِ گویندگی",
     "image": "تصویر", "image + edit": "تصویر و ویرایشِ تصویر", "anime image": "تصویرِ انیمه", "video": "ویدئو", "anime video": "ویدئوی انیمه",
     "loads GGUF models in ComfyUI": "بارگذاریِ مدل‌های GGUF در ComfyUI", "speech, voice cloning": "گویندگی و شبیه‌سازیِ صدا", "ambience / SFX": "صدای محیط و جلوه‌های صوتی",
     "music": "موسیقی", "speech (CPU fallback)": "گویندگی (پشتیبانِ CPU)", "speech recognition": "تشخیصِ گفتار", "speech": "گویندگی", "mouth shapes": "حالتِ دهانِ عروسک",
@@ -135,6 +139,8 @@ VRAM: dict[str, str] = {
 
 # ------------------------------------------------------------------ model names that contain English words (product names stay Latin)
 NAME: dict[str, str] = {
+    "Six ready Persian voices for MOSS (mana, arash, amir, reza, bahram, kaveh)": "شش صدای فارسیِ آماده برای MOSS (مانا، آرش، امیر، رضا، بهرام، کاوه)",
+    "FLUX.2 klein (the same character in every shot)": "FLUX.2 klein (همان شخصیت در همهٔ صحنه\u200cها)",
     "FLUX text encoders + VAE (t5xxl fp8, clip_l, ae)": "رمزگذارهای متن و VAE برای FLUX (t5xxl fp8، clip_l، ae)",
     "Piper (engine) + voice fa_IR-gyro-medium": "موتور Piper + صدای فارسی fa_IR-gyro-medium",
     "Piper voices fa_IR amir / ganji / ganji_adabi / reza_ibrahim": "صداهای فارسیِ Piper (amir، ganji، ganji_adabi، reza_ibrahim)",
@@ -158,6 +164,7 @@ NAME: dict[str, str] = {
 
 # ------------------------------------------------------------------ notes of a model / package
 NOTE: dict[str, str] = {
+    "Core nodes only. Measured on the RTX 3060 (2026-12-28): 28-50 s a picture at 768x1344 when the model is loaded; a cartoon character kept its face, hair and clothes in 5 of 5 new scenes. Without a picture it draws from the text alone (the first picture of a character, so the whole film has one hand). Used by instai/production/same_person.py and by locked identities (identity/service.py). NOT for drawing a checked body movement from its guide: it drew a third arm or leg in both squats; there it only changes the head of the finished picture.": "فقط گره\u200cهای اصلی. سنجیده روی RTX 3060 (۱۴۰۵/۱۰/۰۷): وقتی مدل بالا آمده باشد هر عکسِ ۷۶۸ در ۱۳۴۴ بین ۲۸ تا ۵۰ ثانیه؛ شخصیتِ کارتونی در هر ۵ صحنهٔ تازه چهره، مو و لباسش را نگه داشت. بی عکس هم از روی متن می‌کشد (عکسِ اولِ شخصیت، تا همهٔ فیلم یک دست باشد). در فیلم\u200cها و هویت\u200cهای قفل\u200cشده به کار می\u200cرود. برای کشیدنِ حرکتِ ورزشی از روی راهنمای تن مناسب نیست (در هر دو اسکات دست یا پای سوم کشید)؛ آن\u200cجا فقط سرِ عکسِ آماده را عوض می\u200cکند.",
     "Talking presenter shots. Installed by the processing node of NMarketing (models/latentsync-1.5); nothing is downloaded by InstAI. Uses sd-vae-ft-mse (MIT) and Whisper tiny (MIT).": "برای نماهای مجریِ حرف‌زن. همراهِ سیستمِ پردازشِ NMarketing نصب می‌شود و این برنامه خودش چیزی دانلود نمی‌کند. از sd-vae-ft-mse (MIT) و Whisper tiny (MIT) هم استفاده می‌کند.",
     "Camera moves inside a still (parallax shots). Only the Small model is Apache-2.0; Base and Large are non-commercial and are not used.": "حرکتِ دوربین داخلِ یک عکسِ ثابت (نماهای عمق). فقط مدلِ Small مجوزِ آزادِ Apache-2.0 دارد؛ دو مدلِ Base و Large غیرتجاری‌اند و استفاده نمی‌شوند.",
     "Weights are non-commercial. The model card says generated outputs may be used commercially 'as described in the licence'; the full text (gated on Hugging Face) was not readable here. Owner/lawyer must read it. Fallback: Qwen-Image / Z-Image (Apache-2.0), to be benchmarked.":
@@ -205,6 +212,7 @@ NOTE: dict[str, str] = {
     "The light Wan 2.2; shares the umT5 encoder with the 14B package.": "نسخهٔ سبکِ Wan 2.2؛ رمزگذارِ umT5 را با بستهٔ ۱۴ میلیاردی شریک است.",
     "Read the licence text before commercial use; off by default (needs a separate confirmation).": "پیش از استفادهٔ تجاری متنِ مجوز را بخوانید؛ پیش‌فرض خاموش است (تأییدِ جداگانه می‌خواهد).",
     "Needs a ComfyUI with the frame-interpolation nodes.": "ComfyUI باید گره‌های میان‌فریم را داشته باشد.",
+    "Shipped with the program in providers/tts/voices, 1.6 MB; nobody's private recording. The same clips as NMarketing.": "همراهِ برنامه است (۱٫۶ مگابایت) و ضبطِ شخصیِ کسی نیست؛ همان صداهای NMarketing.",
     "Read each voice's card before publishing commercially.": "پیش از انتشارِ تجاری، صفحهٔ هر صدا را بخوانید.",
     "Installed from npm on the owner's PC (scripts/setup_remotion.py); nothing of Remotion is copied into this repository. OWNER: confirm that the organisation using InstAI is within the free tier, otherwise buy the Company License.":
         "روی رایانهٔ شما از مخزنِ بسته‌های جاوااسکریپت نصب می‌شود؛ چیزی از Remotion در پروژه کپی نمی‌شود. تصمیم با شماست: مطمئن شوید سازمانی که از InstAI استفاده می‌کند در بخشِ رایگانِ مجوز می‌گنجد، وگرنه «مجوز شرکتی» بخرید.",
@@ -242,6 +250,9 @@ NOTE: dict[str, str] = {
 
 # ------------------------------------------------------------------ titles of packages, workflows and installer items
 TITLE: dict[str, str] = {
+    "FLUX.2 klein 4B (FP8): the same character in every picture (~10 GB)": "FLUX.2 klein 4B (نسخهٔ FP8): همان شخصیت در همهٔ عکس\u200cها (حدود ۱۰ گیگابایت)",
+    "FLUX.2 klein 4B FP8 - the same characters in a new scene, from up to three finished pictures (4 steps)": "FLUX.2 klein 4B نسخهٔ FP8: همان شخصیت\u200cها در صحنهٔ تازه، از روی حداکثر سه عکسِ آماده (۴ گام)",
+    "Qwen3 4B FP8 text encoder (Comfy-Org)": "رمزگذارِ متنِ Qwen3 4B نسخهٔ FP8 (Comfy-Org)",
     # packages
     "FLUX.1 [schnell] FP8, all-in-one checkpoint (fast, 4 steps)": "FLUX.1 [schnell] نسخهٔ FP8، یک‌فایلی و سریع (۴ گام)",
     "FLUX text encoders + VAE (t5xxl fp8, clip_l, ae) for the split FLUX loaders": "رمزگذارهای متن و VAE برای FLUX (t5xxl fp8، clip_l، ae) — برای بارگذارهای جدا",

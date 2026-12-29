@@ -435,3 +435,41 @@ WORKFLOWS["qwen_image_edit_multiref"] = WorkflowSpec(
     vram_gb=12, licence="Apache-2.0 (Qwen-Image-Edit)", licence_status="unverified", expected_seconds=75, post_build=_multiref_prune,
     notes="Same models as qwen_image_edit_ref. UNVERIFIED graph (never run on a real ComfyUI): written from ComfyUI's Qwen-Image-Edit-2509 template; the text-encode node takes up to three "
           "reference images, the latent is an empty 9:16 canvas so the picture is a NEW scene with the characters of the sheets. This is the open (Apache-2.0) counterpart of IP-Adapter / PuLID-style conditioning.")
+
+
+# ------------------------------------------------------------------ FLUX.2 klein: a new picture that SEES up to three finished pictures (the same character in every shot)
+
+_KLEIN_REFS = {"image": ("20", "21", "22", "23", "24"), "image2": ("30", "31", "32", "33", "34"), "image3": ("40", "41", "42", "43", "44")}
+
+
+def _klein_prune(graph: dict, data: dict) -> dict:
+    """عکس‌های مرجعِ بی‌استفاده را با گره‌هایشان برمی‌دارد و زنجیرهٔ مرجع‌ها را دوباره به راهنما می‌بندد؛ اندازه مضربِ ۱۶ می‌شود (خواستِ مدل).
+
+    Drop the unused reference pictures and tie the chain of the used ones to the guider again."""
+    pos, neg = ["4", 0], ["5", 0]
+    for name, (load, scale, code, to_pos, to_neg) in _KLEIN_REFS.items():
+        if not data.get(name):
+            for nid in (load, scale, code, to_pos, to_neg):
+                graph.pop(nid, None)
+            continue
+        graph[to_pos]["inputs"]["conditioning"], graph[to_neg]["inputs"]["conditioning"] = pos, neg
+        pos, neg = [to_pos, 0], [to_neg, 0]
+    graph["6"]["inputs"]["positive"], graph["6"]["inputs"]["negative"] = pos, neg
+    for nid in ("7", "10"):
+        for side in ("width", "height"):
+            graph[nid]["inputs"][side] = max(256, round(int(graph[nid]["inputs"][side]) / 16) * 16)
+    return graph
+
+
+WORKFLOWS["flux2_klein_refs"] = WorkflowSpec(
+    id="flux2_klein_refs", version=1, kind="image", title="FLUX.2 klein 4B FP8 - the same characters in a new scene, from up to three finished pictures (4 steps)",
+    input_schema={**WORKFLOWS["qwen_image_edit_multiref"].input_schema, "required": ["prompt"]},      # بی عکس هم کار می‌کند: عکسِ اولِ شخصیت با همین مدل
+    defaults={"seed": None, "steps": 4, "width": 832, "height": 1472},
+    bindings={"prompt": [("4", "text")], "image": [("20", "image")], "image2": [("30", "image")], "image3": [("40", "image")], "seed": [("8", "noise_seed")], "steps": [("7", "steps")],
+              "width": [("7", "width"), ("10", "width")], "height": [("7", "height"), ("10", "height")], "filename_prefix": [("13", "filename_prefix")]},
+    required_nodes=["UNETLoader", "CLIPLoader", "VAELoader", "CLIPTextEncode", "ConditioningZeroOut", "LoadImage", "ImageScaleToTotalPixels", "VAEEncode", "ReferenceLatent", "CFGGuider",
+                    "Flux2Scheduler", "RandomNoise", "KSamplerSelect", "EmptyFlux2LatentImage", "SamplerCustomAdvanced", "VAEDecode", "SaveImage"],
+    required_models=[("UNETLoader", "unet_name", "flux-2-klein-4b-fp8.safetensors"), ("CLIPLoader", "clip_name", "qwen_3_4b_fp8_mixed.safetensors"), ("VAELoader", "vae_name", "flux2-vae.safetensors")],
+    vram_gb=10, licence="Apache-2.0 (FLUX.2 klein 4B, Qwen3 4B text encoder, FLUX.2 VAE)", licence_status="verified", expected_seconds=45, estimate_source="measured", post_build=_klein_prune,
+    notes="Core nodes only. Measured on the RTX 3060 (2026-12-28): 28-50 s a picture at 768x1344 when the model is loaded; a cartoon character kept its face, hair and clothes in 5 of 5 new scenes. "
+          "Without a picture it draws from the text alone (the first picture of a character, so the whole film has one hand). Used by instai/production/same_person.py and by locked identities (identity/service.py). NOT for drawing a checked body movement from its guide: it drew a third arm or leg in both squats; there it only changes the head of the finished picture.")

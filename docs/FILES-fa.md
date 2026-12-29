@@ -55,30 +55,34 @@ _نقش‌های عاملِ LLM با خروجیِ JSON اعتبارسنجی‌ش
 
 - `instai/agents/README-fa.md` — سند: instai/agents/ — عامل‌های LLM
 - `instai/agents/__init__.py` — برنامهٔ «agents»: نقش‌های عاملِ LLM (استراتژیست، معمارِ داستان، فیلم‌نامه‌نویس، پژوهشگر، استوری‌بوردر، مدیرِ پیوستگی و نقش‌های استودیو/نردبان). هر نقش «یک فراخوانیِ اعتبارسنجی‌شده» با پرامپت و schemaِ خودش است (`runner.call_json`)؛
+- `instai/agents/cast.py` — ظاهرِ ثابتِ شخصیت‌ها در یک داستان: استوری‌بورد که نوشته شد، یک پرسشِ کوچک از مدلِ متن می‌پرسد «چه کسی در بیش از یک نما هست و دقیقاً چه شکلی است» و همان یک جمله را سرِ پرامپتِ همهٔ نماهای آن شخصیت می‌گذارد.
+- `instai/agents/director.py` — کارگردانِ هنری: بعد از استوری‌بورد، یک پرسشِ جدا از مدلِ متن می‌پرسد «آدم‌های این فیلم چه کسانی‌اند، خودِ موضوع در یک عکس چه شکلی است، و برای هر جمله دوربین چه می‌بیند؟».
 - `instai/agents/jsonschema_lite.py` — زیرمجموعهٔ کوچکی از JSON-schema (type، enum، required، properties، additionalProperties=false، items، minItems/maxItems، minLength/maxLength، minimum/maximum): اعتبارسنجی + «تعمیرِ قطعی» بدونِ وابستگیِ بیرونی.
 - `instai/agents/llm.py` — انتخابِ مدلِ متن برای هر صفحه و هر «گروهِ وظیفه» (ایده، پژوهش، بایبل، فیلم‌نامه، ترجمه، استراتژی) با جایگزین: پروفایلِ `production.llm` صفحه می‌گوید هر گروه با کدام ارائه‌دهنده (Ollama، API سازگار با OpenAI، جعلی) و مدل کار کند.
-- `instai/agents/move_guides/birddog.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/bridge.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/calf.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/cat.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/child.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/circles.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/crossbody.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/doorchest.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/hamstring.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/hipflexor.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/kneepushup.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/legswing.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/lunge.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/march.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/neck.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/plank.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/quad.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/squat.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/triceps.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/twist.jpg` — (بدونِ توضیح)
-- `instai/agents/move_guides/wallsit.jpg` — (بدونِ توضیح)
+- `instai/agents/motions.py` — حرکتِ هر نما: بعد از استوری‌بورد یک پرسشِ کوچک از مدلِ متن می‌پرسد «از همین عکس، چه چیزی و چطور تکان می‌خورد؟» و جواب در `motion` ِ نما می‌نشیند.
+- `instai/agents/move_guides/birddog.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/bridge.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/calf.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/cat.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/child.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/circles.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/crossbody.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/doorchest.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/hamstring.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/hipflexor.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/kneepushup.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/legswing.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/lunge.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/march.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/neck.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/plank.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/quad.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/squat.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/triceps.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/twist.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
+- `instai/agents/move_guides/wallsit.jpg` — راهنمای تنِ یک حرکتِ ورزشی یا کششی (نقشهٔ زاویهٔ دست و پا)؛ مدلِ عکس حالتِ بدن را از روی آن می‌کشد و `production/pose_match.py` نتیجه را با آن می‌سنجد. فهرست در `agents/moves.py`.
 - `instai/agents/moves.py` — حرکت‌های بدنیِ درست (کشش، گرم کردن، تمرینِ بی‌وسیله) با جملهٔ آمادهٔ گفتنی و تصویرِ همان حرکت.
+- `instai/agents/pictures.py` — عکسِ نماهایی که وصفِ درستی ندارند: یک پرسشِ کوچک از مدلِ متن می‌پرسد «برای این جمله دوربین چه می‌بیند؟» و جواب در `image_prompt` می‌نشیند.
 - `instai/agents/pipeline_fake.py` — خروجیِ قطعیِ وظیفه‌های خطِ استودیو برای ارائه‌دهندهٔ متنِ جعلی (آزمون، حالتِ نمایشی، رایانهٔ بدونِ GPU). با schema سازگار و به‌روشنی «نمایشی».
 - `instai/agents/pipeline_roles.py` — نقش‌های عاملِ خطِ استودیو: مرحله‌های نوشتن و برنامه‌ریزیِ نردبان (لاگ‌لاین، تریتمن، بیت‌شیت، گفتگو، فهرست نما، چیدمان، طراحیِ صدا، رنگ)، لنگرِ هویتِ شخصیت، طراحِ داستانِ انتخابی و برنامه‌ریزِ فصلِ کانال.
 - `instai/agents/pipeline_schemas.py` — schemaهای JSONِ نقش‌های خطِ استودیو (مرحله‌های نردبان، هویتِ شخصیت، داستان‌های انتخابی و کانال‌های مینی‌سریال). فراخوان: agents/pipeline_roles.py.
@@ -86,6 +90,7 @@ _نقش‌های عاملِ LLM با خروجیِ JSON اعتبارسنجی‌ش
 - `instai/agents/roles.py` — نقش‌های منطقیِ عامل (استراتژیست، معمارِ داستان، فیلم‌نامه‌نویس، پژوهشگر، استوری‌بوردر، مدیرِ پیوستگی). نقش مدلِ جدا نیست: یک `call_json` با پرامپت، schema و بازرسی‌های معنایی. همه دیکشنریِ اعتبارسنجی‌شده برمی‌گردانند؛
 - `instai/agents/runner.py` — تنها جایی که با ارائه‌دهندهٔ متن حرف می‌زند و JSONِ «اعتبارسنجی‌شده» برمی‌گرداند. `call_json`: بپرس ⇐ JSON را بیرون بکش ⇐ تعمیر (نوع‌ها، فیلدهای ناشناخته) ⇐ با schema بسنج ⇐ بازرسیِ معنایی ⇐ در صورتِ مشکل فهرستِ خطا را برای مدل بفرست و …
 - `instai/agents/schemas.py` — schemaهای JSON در مرزِ هر عامل (استراتژی، برنامهٔ سریال، فیلم‌نامه، استوری‌بورد، پژوهش، پیوستگی، ...). خروجی‌ها با این‌ها اعتبارسنجی (و تعمیر/تکرار) می‌شوند. فنِ تولید `TECHNIQUES` و حرکت‌های دوربین `CAMERA_MOVES` اینجا هستند.
+- `instai/agents/spoken.py` — فقط آنچه گفته می‌شود در جملهٔ گوینده می‌ماند: یادداشت، برچسب و دستورِ صحنه از متنِ گفتار بیرون می‌رود.
 - `instai/agents/storyboard_builder.py` — سازندهٔ قطعیِ «فیلم‌نامه ⇐ نما». جایگزینِ استوری‌بوردِ مدل وقتی استوری‌بوردِ مدل فیلم‌نامه را نمی‌پوشاند، و در ارائه‌دهندهٔ جعلی. پایتونِ ساده: بدونِ مدل و GPU.
 - `instai/agents/studio_fake.py` — خروجیِ قطعیِ وظیفه‌های استودیو برای ارائه‌دهندهٔ متنِ جعلی (آزمون، نمایش، رایانهٔ بدونِ GPU). در جدولِ وظیفه‌های ارائه‌دهندهٔ جعلی ثبت می‌شود بی‌آنکه `providers/fake.py` عوض شود؛ خروجی با schema سازگار و به‌روشنی نمایشی است.
 - `instai/agents/studio_roles.py` — نقش‌های عاملِ استودیو: توسعه (طوفانِ ایده، پژوهشِ canon، نقشهٔ پیامد، خطِ زمانی، بایبلِ شخصیت و سریال) و پیش‌تولید (برگه‌های طراحی، انتخابِ صدا، ترجمه). همان قاعده‌های agents/roles.py.
@@ -174,6 +179,7 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/checklist.py` — فهرستِ وضعیتِ کنسول که START.bat چاپ می‌کند (python، پردازنده، رم، GPU، مدل‌ها...). فقط انگلیسی/ASCII چون کنسول ویندوز فارسی را خراب می‌کند. اجرا: `python -m instai.core.checklist [--bench-needed]`.
 - `instai/core/dbretry.py` — تلاشِ دوباره برای «database is locked» در SQLite (فقط یعنی نویسندهٔ دیگری همین لحظه مشغول است). `retry_on_lock` را روی نوشتن‌های کوتاه بگذارید؛ هرگز داخلِ `atomic()` تلاشِ دوباره نکنید.
 - `instai/core/discovery.py` — کشفِ خودکارِ آنچه روی این رایانه نصب است، بدونِ تنظیمِ مالک: ComfyUI (پوشه‌ها، راه‌انداز، پایتون، نودها، پوشه‌های مدل)، موتورهای صدای NMarketing، Piper و Ollama.
+- `instai/core/error_text.py` — یک جای واحد برای اینکه هیچ خطایی انگلیسی و خام به کاربر نرسد: سطرِ اولِ فارسی که می‌گوید چه شد و حالا چه کنی؛ متنِ فنی زیرِ آن می‌ماند.
 - `instai/core/errors.py` — یک شکلِ خطا برای کلِ API: `{"error": {"code", "message", "details"}}` با پیامِ فارسی (و انگلیسی وقتی رابط انگلیسی است). `DomainError` را بالا ببرید تا کدِ HTTP و پیامِ درست برگردد؛ پیام‌های ثابت در `MESSAGES_FA/EN`.
 - `instai/core/fa_catalog.py` — فارسی‌سازیِ متن‌های «کاتالوگ» (مدل‌ها، مجوزها، بسته‌ها، گردش‌کارها، پیام‌های ارائه‌دهنده) برای صفحه‌های فارسی: میان‌افزارِ `PersianCatalogMiddleware` پاسخ JSONِ آدرس‌های کاتالوگ را وقتی رابط فارسی است ترجمه می‌کند.
 - `instai/core/fa_catalog_data.py` — داده‌ی خالص: جفت‌های فارسیِ متن‌های انگلیسیِ کاتالوگ (نام و نقش و مجوز و یادداشتِ مدل‌ها، عنوانِ بسته‌ها و سرویس‌ها). کدی ندارد؛ `fa_catalog.py` آن را می‌خواند.
@@ -191,17 +197,19 @@ _زیرساخت: خطای یکسان، تنظیماتِ رابط، کشفِ سخ
 - `instai/core/management/commands/instai_pair.py` — فرمانِ `python manage.py instai_pair`: یک کدِ یک‌بارمصرف (۱۵ دقیقه) برای وصل کردنِ یک سیستمِ پردازش چاپ می‌کند.
 - `instai/core/management/commands/instai_site_user.py` — فرمانِ `manage.py instai_site_user --from-htpasswd`: کاربرهای فایلِ رمزِ قبلیِ nginx را (از ورودیِ استاندارد) به کاربرِ جنگو تبدیل می‌کند.
 - `instai/core/management/commands/run_worker.py` — فرمانِ `python manage.py run_worker`: کارگرِ صفِ کارها (یک خطِ GPU و چند خطِ CPU). START.bat آن را اجرا می‌کند؛ با `--once` کارهای آماده را انجام می‌دهد و می‌ایستد. پیش از شروع صبر می‌کند تا migrationهای سرور تمام شود.
+- `instai/core/memory.py` — پس دادنِ حافظهٔ بی‌کار به سیستم، برای پروسه‌های چندنخیِ صف.
 - `instai/core/migrations/0001_initial.py` — مایگریشنِ Django «0001_initial» برای برنامهٔ «core»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
 - `instai/core/migrations/__init__.py` — بستهٔ مایگریشن‌های دیتابیسِ برنامهٔ «core» (فقط فایل‌های ساخته‌شدهٔ Django؛ با `python manage.py makemigrations` ساخته می‌شوند).
 - `instai/core/model_status.py` — «چه لازم داریم / این رایانه چه دارد»: کشفِ مدل‌ها (core/discovery.py) را با فهرستِ لازمِ گردش‌کارها و بسته‌های `manifests/*.json` مقایسه می‌کند و بار (payload) صفحهٔ «مدل‌ها» و پیشنهادهای دانلودِ اختیاری را می‌سازد.
 - `instai/core/model_tests.py` — آزمونِ یک‌دکمه‌ایِ هر مدل در صفحهٔ «مدل‌ها» با نتیجهٔ ساده (قبول/هشدار/رد) و دلیل: Ollama (سرعت)، ComfyUI (یک تصویر) و موتورهای صدا. نتیجه در کارِ `models.test` می‌ماند و نمونهٔ خروجی (تصویر/صدا) به‌صورت دارایی ثبت می‌شود.
 - `instai/core/models.py` — مدل‌های دیتابیسِ برنامهٔ core: تنظیمات (`AppSetting`) و بنچمارک (`BenchmarkRun`، `BenchmarkResult`).
+- `instai/core/processing_pc.py` — «سیستمِ پردازش» از دیدِ سایتِ وصل‌شده: کدام رایانه جفت است، آخرین بار کی دیده شد و چه کارهایی از آن برمی‌آید.
 - `instai/core/runtime.py` — «همه‌چیز کجاست»: پوشه‌ها (پروژه، media، models، tools)، آدرس سرویس‌ها (Ollama، ComfyUI، موتورهای صدا) و ابزارهای بیرونی (ffmpeg، piper، ...). آدرس‌ها اول از تنظیماتِ رابط، بعد متغیرِ محیطی، بعد پیش‌فرض می‌آیند.
 - `instai/core/settings_store.py` — خواندن/نوشتنِ تنظیماتِ غیرِ مخفی در جدولِ `AppSetting` با کشِ کوتاه (کارگر یک پردازشِ جداست پس TTL کوتاه است). ترتیبِ مقدارِ مؤثر: رابط ⇐ `.env` ⇐ پیش‌فرض. رازها (کلیدها) هرگز اینجا نیستند.
 - `instai/core/site_login.py` — ورودِ سایت با کاربرهای خودِ جنگو (فقط روی سرور): صفحهٔ ورود، خروج، قفلِ حدس زدنِ رمز و نگهبانی که بی ورود چیزی نشان نمی‌دهد.
-- `instai/core/templates/instai/login.html` — (بدونِ توضیح)
-- `instai/core/templates/instai/password_box.html` — (بدونِ توضیح)
-- `instai/core/templates/instai/password_change.html` — (بدونِ توضیح)
+- `instai/core/templates/instai/login.html` — صفحهٔ ورودِ سایت (نامِ کاربری و رمزِ جنگو ادمین).
+- `instai/core/templates/instai/password_box.html` — خانهٔ رمز با دکمهٔ «نشان دادن»؛ در صفحهٔ ورود و تغییرِ رمز به کار می‌رود.
+- `instai/core/templates/instai/password_change.html` — صفحهٔ عوض کردنِ رمزِ خودِ کاربر.
 - `instai/core/urls.py` — سه آدرسِ پایهٔ سیستم: `/api/health` (سلامت و نسخه)، `/api/system/hardware` (وضعیتِ سخت‌افزار) و `/api/system/mode` (حالتِ سبکِ سرور). آدرس‌های بقیهٔ API در فایل‌های `api*.py` هستند.
 - `instai/core/views.py` — نمایش‌های پایه: سلامت، سخت‌افزار، پخشِ فایل‌های ساخته‌شده (با Range برای پرشِ ویدئو) و پوستهٔ صفحهٔ React. فراخوان: `instai/urls.py` و `core/urls.py`.
 
@@ -261,15 +269,15 @@ _داورِ GPU، مسیردهیِ کار به این رایانه/رایانه�
 - `instai/gpu/gpu_turn.py` — نوبتِ کارتِ گرافیک بینِ دو برنامه روی یک رایانه (عاملِ NMarketing و کارگرِ InstAI): هر لحظه فقط یکی کارِ سنگین می‌کند و نوبت‌ها یکی‌درمیان است.
 - `instai/gpu/guard.py` — «آیا این رایانه می‌تواند همهٔ فریم‌های یک کلیپ را وارسی کند؟»: پیدا کردنِ پایتون و مدل‌های نگهبانِ ویدیو؛ هیچ‌چیز دانلود نمی‌شود.
 - `instai/gpu/lipsync_engine.py` — موتورِ لب‌خوانی: دهانِ آدمِ داخلِ ویدیو را با صدای گوینده هماهنگ می‌کند (LatentSync 1.5 روی کارتِ ۱۲ گیگ).
-- `instai/gpu/lipsync_net/latentsync/__init__.py` — شبکهٔ لب‌خوانیِ LatentSync (ByteDance، مجوزِ Apache-2.0، https://github.com/bytedance/LatentSync).
-- `instai/gpu/lipsync_net/latentsync/attention.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/mask.png` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/mel_filters.npz` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/motion_module.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/resnet.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/unet.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/unet_blocks.py` — (بدونِ توضیح)
-- `instai/gpu/lipsync_net/latentsync/utils.py` — (بدونِ توضیح)
+- `instai/gpu/lipsync_net/latentsync/__init__.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/attention.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/mask.png` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/mel_filters.npz` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/motion_module.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/resnet.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/unet.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/unet_blocks.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
+- `instai/gpu/lipsync_net/latentsync/utils.py` — بخشی از شبکهٔ لب‌خوانیِ LatentSync (Apache-2.0، از مخزنِ سازنده؛ منطقش را عوض نکنید). استفاده: `instai/gpu/lipsync_net`.
 - `instai/gpu/multiangle_core.py` — Multi-angle video from ONE camera: the pure math (agent 2.11, feature «چندزاویه»).
 - `instai/gpu/multiangle_engine.py` — The pixels of «چندزاویه»: subject tracking, virtual cameras, the auto-edit and 2.5D camera moves (agent 2.11).
 - `instai/gpu/ollama_tune.py` — Ollama کاملاً روی GPU: اندازهٔ زمینه (num_ctx)، تعدادِ لایه‌ها و تنظیمِ کشِ KV را طوری انتخاب می‌کند که مدل‌های مالک روی کارت گرافیک بمانند؛ و دکمهٔ «اعمال تنظیمات Ollama» (Flash Attention و کشِ فشرده) را پیاده می‌کند.
@@ -414,6 +422,7 @@ _صفحهٔ محتوایی، پروفایل‌ها، فرمت‌ها و شخصی
 - `instai/pages/migrations/0004_keep_legacy_loudness.py` — مایگریشنِ Django «0004_keep_legacy_loudness» برای برنامهٔ «pages»: ساختارِ جدول‌ها را عوض می‌کند. ساخته‌شدهٔ خودکار است؛ دست نزنید و فقط با makemigrations بسازید.
 - `instai/pages/migrations/__init__.py` — بستهٔ مایگریشن‌های دیتابیسِ برنامهٔ «pages» (فقط فایل‌های ساخته‌شدهٔ Django؛ با `python manage.py makemigrations` ساخته می‌شوند).
 - `instai/pages/models.py` — مدل‌های دیتابیسِ صفحه: `SettingsProfile` (بستهٔ تنظیمِ قابلِ استفادهٔ مجدد؛ قالب‌ها `page=None`)، `ContentPage` (صفحهٔ محتوایی و پروفایل‌هایش)، `Character` و `CharacterReference`.
+- `instai/pages/presets.py` — «حالتِ تولید» صفحه: هر حالت چند تنظیمِ موجود را با هم می‌گذارد (روش‌های ساختِ مجاز، اول پیش‌نمایش، و برای «شبانه» بازهٔ ساختِ شب).
 - `instai/pages/profiles.py` — پروفایل‌های تنظیمات: شش نوعِ قابلِ استفادهٔ مجدد (هویت، بصری، صدا، تولید، انتشار، استراتژی). داده در برابرِ پیش‌فرض‌ها نرمال می‌شود (کلید ناشناخته می‌افتد، نوع‌ها درست می‌شوند) تا پروفایل همیشه کامل و امن باشد و بشود به صفحهٔ دیگر کپی کرد.
 
 ## `instai/production/`
@@ -437,6 +446,7 @@ _خطِ تولیدِ قسمت، شات‌های قهرمان، میکس، ریگ
 - `instai/production/deliveryqc.py` — سرنوشتِ «صدا»ی قسمت بلافاصله پس از مونتاژ و آنچه پنلِ کیفیت از آن می‌خواند (0.15، docs/DELIVERY.md): `after_render` بلندی را به هدفِ صفحه می‌رساند و گزارشِ پیش/پس را در منشأ ویدئو می‌گذارد؛ `audio_rows` ردیف‌های کیفیتِ صدا را می‌سازد.
 - `instai/production/depth_shots.py` — نماهایی که کلیپشان با موتورِ خودِ سیستمِ پردازش ساخته می‌شود: «عمق» (`parallax_25d`)، «مجریِ حرف‌زن» (`talking_video`) و «مجریِ سه‌بعدی» (`three_d`).
 - `instai/production/fallbacks.py` — تنزل‌های بی‌صدا را آشکار می‌کند: نمایی که فنِ برنامه‌ریزی‌شده‌اش ساخته نمی‌شود (مثلاً بدونِ ریگ یا بدونِ GPU) به تصویرِ ثابت با حرکتِ دوربین تنزل می‌کند؛ این درست است ولی مالک باید ببیند.
+- `instai/production/framing.py` — اندازهٔ نما برای مدلِ عکس: «نمای نزدیک» واقعاً نزدیک کشیده شود، نه یک آدمِ تمام‌قد با همان جمله.
 - `instai/production/guard_core.py` — «کدام تکهٔ کلیپ خراب است و با آن چه کنیم»: قانون‌های نگهبانِ همهٔ فریم‌ها و تصمیمِ تعمیر؛ پایتونِ خالص، بی Django و بی numpy.
 - `instai/production/hero.py` — نماهای قهرمان: ویدئوی Wan 2.2 از یک کیفریمِ مرجعِ تأییدشده، گذارِ فریمِ اول/آخر، ادامهٔ زنجیره‌ای، هم‌رنگ‌سازی با مرجع و کنترلِ کیفیتِ شباهت با کیفریم و برگهٔ شخصیت. همه از `gpu/compute.run_task` می‌گذرند.
 - `instai/production/lora.py` — آموزشِ اختیاریِ LoRAِ هر شخصیت (ComfyUI TrainLoraNode) با سنجشِ «پیش و پس»: مجموعهٔ آموزش = تصویرهای مرجعِ تأییدشدهٔ شخصیت، توضیح‌ها با واژهٔ فعال‌کننده؛
@@ -448,7 +458,7 @@ _خطِ تولیدِ قسمت، شات‌های قهرمان، میکس، ریگ
 - `instai/production/mixing.py` — موسیقی، فضا و افکت‌های صوتیِ قسمت: طرح‌ریزی (از تنظیمِ صدای صفحه، مکانِ صحنه‌ها و متنِ `sfx` نماها)، ساخت (موسیقی با ACE-Step و فضا/افکت با MOSS-SoundEffect از طریقِ مسیریابیِ GPU) و نشانی‌یابیِ ترک‌ها برای مونتاژ.
 - `instai/production/models.py` — مدل‌های دیتابیسِ فاز ۳/۴ (برنامهٔ production): ریگ، صدای مرجع و انتخابِ صدا، تنظیمِ تولیدِ صفحه، رندرِ نما، LoRA، مقایسهٔ مدل‌های انیمه، ترکِ میکس و بازگرفت. با کلیدِ خارجی به مدل‌های pages/story وصل‌اند و چیزی در آن‌ها عوض نمی‌کنند.
 - `instai/production/pipeline.py` — خطِ تولیدِ قسمت: «چه کم است ⇐ کدام کار بعدی اجرا شود». ایدمپوتنت و قابلِ ادامه: حالت از روی دارایی‌ها استخراج می‌شود و هر دارایی هشِ ورودی‌هایش را دارد، پس ویرایشِ یک نما فقط همان نما را از نو می‌سازد.
-- `instai/production/pose_check.py` — کی‌فریمِ هر حرکتِ ورزشی پیش از ساختِ ویدیو با راهنمایش سنجیده می‌شود؛ حالتِ غلط دوباره کشیده می‌شود.
+- `instai/production/pose_check.py` — کی‌فریمِ هر نمای آدم‌دار پیش از ساختِ ویدیو سنجیده می‌شود: حرکتِ ورزشی با راهنمایش، و هر آدمی برای دستِ اضافه؛ عکسِ غلط دوباره کشیده می‌شود.
 - `instai/production/pose_match.py` — آیا آدمِ عکس همان حالتی را دارد که راهنمای حرکت نشان می‌دهد؟
 - `instai/production/presenter_look.py` — گویندهٔ رو به دوربین کیست، چه می‌پوشد و کجا ایستاده است؟
 - `instai/production/puppet.py` — نماهای عروسکِ دوبعدی در خطِ تولید: کدام ریگ نقشِ کدام شخصیت را بازی می‌کند، برنامهٔ حرکتِ هر نما، نشانه‌های همگام‌سازیِ لب و توصیفِ صحنه‌ای که به رندرر (`instai/render/puppet`) داده می‌شود. فنِ پیش‌فرضِ شخصیت‌های تکرارشونده.
@@ -457,6 +467,7 @@ _خطِ تولیدِ قسمت، شات‌های قهرمان، میکس، ریگ
 - `instai/production/same_person.py` — همان آدم در همهٔ نماهای ورزشیِ یک قسمت (همتای ``apps/content/same_person.py`` در NM).
 - `instai/production/scheduling.py` — ریاضیِ زمان‌بندی (توابعِ خالص و آزموده): پنجره‌های رندر («فقط شب‌ها») و جایگاه‌های انتشار. همهٔ datetimeها UTCِ آگاه از منطقه‌اند و `offset_min` اختلافِ محلیِ مالک است (تهران +۲۱۰). فراخوان: production/automation.py، production/api_auto.py.
 - `instai/production/second_language.py` — فیلمِ زبانِ دوم: همان تصویرها و کلیپ‌ها، با گفتار و زیرنویسِ ترجمه‌شده (`Episode.translations`، ساختهٔ کارِ `studio.translate`).
+- `instai/production/shape.py` — شکلِ قابِ فیلم (نسبتِ تصویر): یک جای واحد برای اندازهٔ عکس، ویدیو، مونتاژ و واژه‌هایی که در دستورِ ساختِ تصویر می‌آید.
 - `instai/production/studio_plans.py` — برنامه‌های تأییدشدهٔ استودیو روی فیلم: طراحیِ صدا، گویندگی، تدوین و اصلاحِ رنگ (مرحله‌های `sound_design`، `narration`، `edit`، `grade` ِ نردبان).
 - `instai/production/voices.py` — انتخابِ صدا: برای هر شخصیت و هر زبان (fa/en) کدام موتور و صدا بگوید، و قاعده‌های رضایت برای صداهای کلون‌شده. ترتیبِ تعیین برای یک نما: `VoiceCast` ⇐ `Character.voice` (قدیمی) ⇐ پیش‌فرضِ موتور.
 
@@ -474,6 +485,7 @@ _آداپتورها: متن (Ollama، OpenAI‌سازگار، جعلی)، ComfyU
 - `instai/providers/comfy/launcher.py` — روشن کردنِ ComfyUIِ مالک وقتی کاری لازمش دارد و کسی روشنش نکرده (مثل عاملِ NMarketing با run_nvidia_gpu.bat): فرمانِ راه‌اندازی را از نصبِ کشف‌شده می‌سازد، محیطِ تمیز (بدونِ متغیرهای پنهان‌کنندهٔ GPU) می‌دهد، `--cpu` را هرگز نمی‌پذیرد و …
 - `instai/providers/comfy/templates/animegen_i2v_gguf@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/anisora_v32_i2v_gguf@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
+- `instai/providers/comfy/templates/flux2_klein_refs@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/flux_dev_fp8_beside@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/flux_dev_fp8_img2img@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
 - `instai/providers/comfy/templates/flux_dev_fp8_t2i@1.json` — الگوهای گرافِ API ی ComfyUI با نامِ `<گردش‌کار>@<نسخه>.json` (تولیدشده با `scripts/gen_comfy_templates.py`).
@@ -494,6 +506,13 @@ _آداپتورها: متن (Ollama، OpenAI‌سازگار، جعلی)، ComfyU
 - `instai/providers/registry.py` — کدام ارائه‌دهندهٔ متن وجود دارد و کدام فعال است؛ در زمانِ فراخوانی تشخیص داده می‌شود نه سخت‌کد. `get_text_provider()` را برای گرفتنِ مدلِ متنِ فعال صدا بزنید. فراخوان: agents/llm.py و core/api.py.
 - `instai/providers/remote_text.py` — مدلِ متن روی سیستمِ پردازش: سایتِ بی‌کارتِ گرافیک، متن را به‌جای Ollamaِ خودش از رایانهٔ جفت‌شده می‌خواهد.
 - `instai/providers/tts/__init__.py` — آداپتورهای گفتار (TTS): سرورِ MOSS-TTS (GPU)، Piper (CPU و آفلاین)، Pocket-TTS (دروازهٔ جعبه‌ابزارِ صدا) و Edge TTS (آنلاین) و `FakeTTS` برای آزمون. همه از رابطِ `TTSProvider.synthesize(text, out_path, ...)` پیروی می‌کنند؛
+- `instai/providers/tts/voices/mana-cc0.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-amir.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-ganji.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-ganji_adabi.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-gyro.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/piper-reza_ibrahim.wav` — نمونهٔ کوتاهِ صدای یک گویندهٔ آماده؛ موتورِ گفتار لحن و جنسِ صدا را از آن می‌گیرد. منبع و مجوز در `voices.json` همان پوشه.
+- `instai/providers/tts/voices/voices.json` — فهرستِ گوینده‌های آمادهٔ فارسی: نام، جنسیت، پروندهٔ نمونه، منبع و مجوزِ هر کدام. موتورِ گفتار (`providers/tts/moss.py`) و انتخابِ صدای شخصیت از همین می‌خوانند.
 
 ## `instai/publishing/`
 
@@ -597,9 +616,9 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 _خروجیِ ساخته‌شدهٔ رابط React (commit می‌شود تا رایانهٔ GPUدار به Node نیاز نداشته باشد)؛ دست نزنید._
 
 - `instai/static/app/.build-hash` — هشِ SHA-256 منبعِ رابط (`frontend/` و `remotion/src`) در لحظهٔ آخرین ساخت؛ `scripts/build_ui.py` با آن می‌فهمد منبع عوض شده یا نه و `tests/test_platform_version.py` تازه‌بودنش را می‌سنجد.
-- `instai/static/app/assets/RemotionPage-DPY74Ib3.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
-- `instai/static/app/assets/index-DxI1aVmG.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
-- `instai/static/app/assets/index-dMYTywvP.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
+- `instai/static/app/assets/RemotionPage-B0tDvgyS.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-0rMMEfPt.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-BAyp-apf.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
 - `instai/static/app/fonts/OFL.txt` — متنِ مجوزِ SIL Open Font License فونتِ Vazirmatn.
 - `instai/static/app/fonts/Vazirmatn-Bold.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ ضخیم (مجوزِ SIL OFL).
 - `instai/static/app/fonts/Vazirmatn-Regular.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ معمولی (مجوزِ SIL OFL).
@@ -683,6 +702,7 @@ _سرورهای صدای محلی._
 - `instai/voice_servers/asr_worker.py` — کارگرِ شنیدن (تشخیصِ گفتار) برای «گوشِ گوینده»: مدل را یک بار بار می‌کند و به هر خطِ ورودی یک پاسخ می‌دهد. در محیطِ پایتونِ faster-whisper اجرا می‌شود، نه محیطِ InstAI.
 - `instai/voice_servers/moss_sfx_server.py` — سرورِ MOSS-SoundEffect (افکت و فضای صوتی) با همان پروتکلِ `/health` + `/run`. برگرفته از Qasem.
 - `instai/voice_servers/moss_tts_server.py` — سرورِ MOSS-TTS با LoRAِ فارسی (گفتار) با همان پروتکلِ `/health` + `/run`: متن را قطعه‌قطعه با صدای مرجع می‌سازد. برگرفته از Qasem.
+- `instai/voice_servers/voice_pitch.py` — صدای مرد باید مرد بماند: زیر و بمیِ صدا را می‌سنجد و قدرتِ لایهٔ فارسیِ مدل را از روی صاحبِ صدا انتخاب می‌کند.
 
 ## `instai/voicetone/`
 
@@ -708,6 +728,7 @@ _سرورهای صدای محلی._
 - `instai/voicetone/fa_pron/render.py` — تبدیلِ `Prepared` به ورودیِ هر موتور: یک رندرکننده برای هر نوع — Piper (آوا/IPA)، Edge (SSML)، موتورهای متنی (متنِ بازنویسی‌شده): `render(prep, engine, **opts)` ⇒ `Rendered`.
 - `instai/voicetone/fa_pron/vocalize.py` — اعراب‌گذاریِ املای اصلی: «صبح» + ``sobh`` ⇐ «صُبح» (نه «سُبه»). توابع: `vocalize`، `aligns`.
 - `instai/voicetone/hear.py` — گوشِ گوینده: هر جمله بعد از گفتن شنیده و با متنش مقایسه می‌شود؛ اگر واژه‌ای درست گفته نشده بود جمله دوباره گفته می‌شود و بهترین برداشت می‌ماند.
+- `instai/voicetone/loud.py` — بلندیِ یکسان برای همهٔ جمله‌های یک فیلم: هر جمله بعد از گفته شدن به `TARGET` می‌رسد، پیش از آن‌که لحن رویش بنشیند.
 - `instai/voicetone/moss_level.py` — ترازِ روشنیِ خروجیِ MOSS: روشنیِ خامِ هر اجرا را به «روشنیِ معمولِ همان جمله» نزدیک می‌کند تا لحن روی پایهٔ ثابت بنشیند (`expected_tilt`، `level_db`).
 - `instai/voicetone/numwords.py` — عدد به کلمهٔ فارسی: اصلی، ترتیبی، اعشار، کسر و رشتهٔ ارقام. پایتونِ خالص و بدونِ وابستگی به بقیهٔ NM. توابع: `cardinal`، `ordinal`، `decimal`، `fraction`، `digits_one_by_one`.
 - `instai/voicetone/plan.py` — از «حالتِ صدا» تا «کارِ مشخص»: (۱) لایه‌های لحن (کانال ⇐ شخصیت ⇐ خطِ فیلم‌نامه ⇐ نما ⇐ نمونهٔ دستی) ادغام می‌شوند، (۲) شدت در عددهای سرعت/زیروبمی/بلندی/مکث/رنگ ضرب می‌شود (`TonePlan`)، (۳) برای هر موتورِ گفتار تقسیم می‌شود به «آنچه خودِ …
@@ -792,18 +813,21 @@ _منبعِ رابط React/TypeScript/Vite._
 - `frontend/src/components/EmotionClips.tsx` — نمونه‌های صدای «هر احساس» برای یک صدای مرجع: برای هر حالت (شاد، غمگین، ...) یک ضبطِ کوتاه از همان فرد؛ MOSS-TTS لحنِ گفتار را از نمونهٔ مرجع می‌گیرد، پس این بهترین راهِ داشتنِ احساسِ واقعی است.
 - `frontend/src/components/Fold.tsx` — کارتِ بازشونده (`Fold`) با `<details>` بومی؛ در صفحه‌های رابط برای بخش‌های کم‌اهمیت‌تر استفاده می‌شود.
 - `frontend/src/components/GpuPanel.tsx` — پنلِ کارتِ گرافیک: عددهای زنده (دما، حافظه، مصرف)، وضعیتِ Ollama و ComfyUI و بررسیِ عمیقِ «چرا GPU استفاده نمی‌شود». داده از `/api/gpu/*`.
+- `frontend/src/components/HeardLine.tsx` — یک خطِ ساده زیرِ نمونهٔ صدا: برنامه به گفتهٔ ساخته‌شده گوش داده و اگر واژه‌ای واضح شنیده نشده، همان را می‌گوید (هم‌معنای همین خط در NMarketing).
 - `frontend/src/components/Icon.tsx` — مجموعهٔ کوچکِ آیکون‌های درون‌خطی (خطیِ ۲۴×۲۴) بدونِ کتابخانهٔ آیکون. آیکونِ تازه = یک ورودی در `PATHS` و نامش در `IconName`.
 - `frontend/src/components/IdentityGuardCard.tsx` — کارتِ «هم‌خوانی با هویتِ کانال» در تبِ تولیدِ قسمت: بررسیِ قسمت با هویتِ کانال، فهرستِ موردها با دلیلِ فارسی و برای هر کدام «اصلاحِ یک‌کلیکی» (اگر ممکن است) یا «استثنا». اگر کانال هویتی ندارد هیچ‌چیز نشان نمی‌دهد.
 - `frontend/src/components/ModelTestResult.tsx` — آزمونِ یک‌دکمه‌ایِ مدل‌ها در صفحهٔ «مدل‌ها»: دکمهٔ تست، نشانِ حکم (قبول/هشدار/رد)، معیارها و نمونهٔ خروجی (تصویر/صدا). هر بار یک آزمون (قفلِ `Gate`) تا GPU درگیر نشود. داده از `/api/models/test` و کارِ `models.test`.
 - `frontend/src/components/PageCard.tsx` — کارتِ یک صفحهٔ محتوایی در فهرستِ صفحه‌ها (نام، قالب، شمارِ سریال و قسمت).
 - `frontend/src/components/PaletteEditor.tsx` — ویرایشگرِ فهرستِ رنگ‌های برند (انتخاب، افزودن، حذف) که در ویزارد و پروفایلِ بصری استفاده می‌شود.
 - `frontend/src/components/PlanEditor.tsx` — ویرایشگرِ برنامهٔ سریال (قوس‌ها و قسمت‌ها) که مدل پیشنهاد داده و مالک پیش از اعمال ویرایش می‌کند.
+- `frontend/src/components/ProcessingPc.tsx` — «سیستمِ پردازش» روی سایتِ وصل‌شده: وضعیتِ رایانه‌ای که کارهای سنگین را انجام می‌دهد و آنچه از آن برمی‌آید. جای صفحه‌هایی می‌نشیند که فقط روی خودِ آن رایانه معنا دارند (مدل‌ها، دانلود، کارت گرافیک).
 - `frontend/src/components/Shell.tsx` — پوستهٔ برنامه: نوارِ بالا، منوی کنار، نشانِ نسخه و صف، «حالتِ نمایشی»، تیره/روشن، زبان و `Outlet` که صفحهٔ فعلی را نشان می‌دهد. هر صفحه فرزندِ این مسیر است. وضعیتِ برنامه (حالتِ نمایشی، زبان) از `useApp` می‌آید.
 - `frontend/src/components/SourcesPanel.tsx` — پنلِ منبع‌های یک صفحه: فهرست، افزودنِ منبعِ دستی (عنوان، آدرس، ناشر، چکیده) و ویرایش/حذف. داده از `/api/pages/<id>/sources`.
 - `frontend/src/components/StrategyEditor.tsx` — ویرایشگرِ استراتژیِ محتوا (جایگاه، ستون‌ها، لحن، مخاطب) که مدل پیشنهاد داده و مالک پیش از اعمال ویرایش می‌کند.
 - `frontend/src/components/StylePicker.tsx` — انتخابگرِ سبک و تم با کارت‌های تصویری، جست‌وجو و فیلتر (گروه، واقع‌گرایی، مناسب‌بودن) و جزئیات؛ در ویزارد، ظاهرِ سریال و کتابخانه استفاده می‌شود. جست‌وجو بدونِ حساسیت به نیم‌فاصله/ارقام (`library.ts` همان قاعده را دارد).
 - `frontend/src/components/TonePicker.tsx` — انتخابگرِ «لحن و احساسِ صدا»: «لحن‌های آماده» (هم‌نام با NMarketing)، حالت (۱۵ حالت)، شدت (با برچسبِ کم / متوسط / زیاد)، سرعت، زیروبمی و بلندی، توضیحِ صادقانهٔ «این موتور چه چیزی را خودش انجام می‌دهد و چه چیزی بعد از ساخت اعمال می‌شود» …
 - `frontend/src/components/VersionBadge.tsx` — نشانِ نسخه در نوارِ بالا؛ با کلیک «چه خبر» (تغییراتِ نسخه) باز می‌شود. نسخه از `/api/version`. (درونِ جریانِ عادیِ نوار، نه ثابتِ روی صفحه.)
+- `frontend/src/components/VoiceSelect.tsx` — فهرستِ صداهای یک موتورِ گویندگی، به‌جای نوشتنِ شناسهٔ صدا (تنظیمِ گویندهٔ صفحه و صدای شخصیت‌ها). داده از `/api/voice-options`.
 - `frontend/src/components/domain.tsx` — اجزای مشترکِ «دامنه»: نشانِ وضعیتِ قسمت و کار، پیامِ خطای قابلِ فهم، متنِ فعالیتِ زندهٔ کار، نماهای کار (JobView) و شمارنده‌ی GPU.
 - `frontend/src/components/feedback.tsx` — بازخوردِ رابط: توست‌ها (پیام کوتاه)، پنجرهٔ تأیید (`useConfirm`) و پنجرهٔ انتخاب (`useChoose`). همهٔ صفحه‌ها از `useToast`/`useConfirm` استفاده می‌کنند؛ تأمین‌کننده در پوسته است.
 - `frontend/src/components/ui.tsx` — کتابخانهٔ کوچکِ اجزای رابط که همهٔ صفحه‌ها می‌گیرند: دکمه، لینک، نشان، اسپینر، بارگذاری/اسکلت، حالتِ خالی و خطا، کارت، سربرگ، تب، بخش‌بندی، نوارِ پیشرفت، فیلدهای فرم و ... همه RTL-سازگار و با کلاس‌های `styles.css`.
@@ -1041,7 +1065,7 @@ _سندها._
 _استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ سبک): اسکریپتِ نصب، واحدهای systemd، vhostِ nginx._
 
 - `deploy/server/README-fa.md` — سند: deploy/server — استقرارِ InstAI روی سرور (حالتِ سبک)
-- `deploy/server/instai-domain.sh` — (بدونِ توضیح)
+- `deploy/server/instai-domain.sh` — دامنهٔ سایت را روی سرور راه می‌اندازد: گواهیِ https، تنظیمِ nginx و برگشت به حالتِ قبل اگر خطایی پیش آمد.
 - `deploy/server/instai-ghosts.sh` — پاک‌سازیِ دستیِ «بازدیدکنندهٔ شبح» nm_insight (۰٫۲۵٫۴): بدونِ آرگومان فقط گزارش؛ --apply اول نسخهٔ sqlite3-backup در /root/backups می‌گیرد و می‌سنجد، بعد با کاربرِ instai حذف می‌کند.
 - `deploy/server/instai-insight-geoip.service` — کارِ systemd: به‌روزرسانیِ پایگاهِ شهر/کشورِ آی‌پی (DB-IP، حدود ۱۲۰ مگابایت).
 - `deploy/server/instai-insight-geoip.timer` — تایمرِ systemd: ماهی یک بار.
@@ -1050,8 +1074,9 @@ _استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ
 - `deploy/server/instai-insight-nightly.service` — کارِ systemd: تحلیلِ رفتارِ شبانه و پاک‌سازیِ دادهٔ قدیمیِ nm_insight.
 - `deploy/server/instai-insight-nightly.timer` — تایمرِ systemd: هر شب ساعت ۰۳:۲۰.
 - `deploy/server/instai-server.sh` — نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).
+- `deploy/server/instai-updating.html` — صفحهٔ «یک دقیقه، در حال به‌روزرسانی هستیم»: وقتی سایت دارد دوباره بالا می‌آید nginx همین را نشان می‌دهد و خودش دوباره باز می‌شود.
 - `deploy/server/instai-web.service` — واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.
-- `deploy/server/instai-worker.service` — (بدونِ توضیح)
+- `deploy/server/instai-worker.service` — سرویسِ systemd ِ کارگرِ سایت با سقفِ حافظه و پردازنده.
 - `deploy/server/instai.env.example` — الگوی `/etc/instai/instai.env` (متغیرهای محیطیِ سرور؛ راز در آن نیست، اسکریپتِ نصب کلیدِ تازه می‌سازد).
 - `deploy/server/nginx-instai.conf` — الگوی vhostِ nginx برای InstAI: https روی پورتِ جدا با ورودِ رمزدار؛ فقط همین یک بلوک اضافه می‌شود.
 
@@ -1063,6 +1088,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/__init__.py` — بستهٔ آزمون‌های pytest (بدونِ GPU، با ارائه‌دهنده‌های جعلی).
 - `tests/conftest.py` — فیکسچرهای مشترکِ آزمون‌ها: کلاینتِ API (`api`) و ابزارهای کوچکِ ساختِ داده روی دیتابیسِ موقت.
 - `tests/fakes.py` — ارائه‌دهنده‌ها و خدماتِ جعلی برای آزمون‌ها: متن، ComfyUI، صدا و رایانهٔ دوم، تا همه‌چیز بدونِ GPU و شبکه آزموده شود.
+- `tests/test_acted_shots.py` — آزمون‌های «شخصیتِ بی عروسک در نسخهٔ نهایی واقعاً حرکت می‌کند» (نمای عروسکی ⇐ کلیپِ ویدیویی از عکسِ خودِ شخصیت).
 - `tests/test_adapters.py` — آداپتورهای انتشار: بستهٔ دستی، اسکلتِ Instagram Graph و شرطِ انتشارِ خودکار.
 - `tests/test_api_sweep.py` — جاروی همهٔ آدرس‌های GET: هیچ‌کدام ۵۰۰ نمی‌دهد و شکلِ خطا یکسان است.
 - `tests/test_auto_offers.py` — دانلودِ خودکارِ پیشنهادهای اختیاری در بازهٔ شبانه.
@@ -1074,6 +1100,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_carousel.py` — آزمونِ پستِ چندعکسی (publishing/carousel.py): برگ‌های پیشنهادی همهٔ حرفِ قسمت را دارند، ویرایش می‌ماند، برگ‌ها با فارسیِ درست کشیده و به‌ترتیب دانلود می‌شوند.
 - `tests/test_chanid.py` — آزمونِ «هویتِ کانال»: شکلِ داده، تطبیقِ متنِ فارسی، ذخیرهٔ نسخه‌دار و همگام‌سازیِ لحنِ صدا، متنِ پرامپتِ تولیدکننده‌ها، جادوگر، محافظِ انحراف با اصلاحِ یک‌کلیکی و دروازهٔ تأیید، نمرهٔ ثبات، فهرستِ صادقانهٔ الگوریتم، API و گزارشِ کیفیت.
 - `tests/test_channel.py` — حالتِ کانالِ مینی‌سریال: برنامه‌ریزِ فصل، اعتبارسنجی و قالب‌ها.
+- `tests/test_character_voice.py` — آزمونِ صدای شخصیت‌ها: مرد با صدای مرد، زن با صدای زن، دو نفرِ یک گفت‌وگو با دو صدا (production/voices.suit و صداهای آمادهٔ MOSS).
 - `tests/test_choice_stories.py` — داستان‌های انتخابی: گراف، اعتبارسنجی، رندر و بسته.
 - `tests/test_coexist_voice.py` — همزیستی با NMarketing و سرورهای صدا.
 - `tests/test_connected_site.py` — «سایتِ وصل‌شده» (`INSTAI_REMOTE_GPU=1`): سرورِ بی‌کارت، با سیستمِ پردازشِ جفت‌شده. متن، عکس، موشن‌گرافیک و صدا به آن رایانه می‌رود، هیچ‌چیز روی خودِ سرور ساخته یا دانلود نمی‌شود، و خاموش بودنِ آن رایانه یعنی «صبر»، نه خطا.
@@ -1095,10 +1122,14 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_delivery_selftest.py` — خودآزمونِ تحویل (بلندی و پژواک).
 - `tests/test_delivery_table.py` — جدولِ ۹ شبکهٔ تحویل: اندازه‌ها، نسبت‌ها و ناحیه‌های امن.
 - `tests/test_depth_shots.py` — آزمونِ «عمق»، «مجریِ حرف‌زن» و «مجریِ سه‌بعدی»: کدام نما کلیپ می‌خواهد، چه چیزی به سیستمِ پردازش می‌رود، و نبودِ هر توان فیلم را متوقف نمی‌کند.
+- `tests/test_director.py` — آزمونِ کارگردانِ هنری (agents/director.py) با جواب‌های واقعیِ gemma3:12b (tests/samples/director_answers.json، ۱۴۰۵/۱۰/۰۸): هر جمله یک عکسِ ساده با همان آدم‌ها، و خطاهایی که خودِ مدل کرده بود.
 - `tests/test_discovery.py` — کشفِ خودکارِ ComfyUI، Ollama، Piper و موتورهای صدا.
 - `tests/test_docs_fa_py.py` — آزمونِ ابزارِ `scripts/docs_fa_py.py` (افزودنِ docstringِ فارسی بالای docstringِ انگلیسی): با فایل‌های ساختگی ثابت می‌کند که فقط docstring عوض می‌شود (AST بدونِ docstring یکی است)، متنِ انگلیسی می‌ماند، docstringِ فارسیِ موجود دست نمی‌خورد …
 - `tests/test_docs_tools.py` — آزمونِ ابزارهای مستندسازی (`scripts/docs_tool.py`، `scripts/check_comments_only.py`، `scripts/gen_files_doc.py`): با فایل‌های ساختگیِ کوچک ثابت می‌کند که درجِ docstring رفتارِ کد را عوض نمی‌کند و بازرسِ «فقط کامنت» هر تغییرِ واقعیِ کد را …
 - `tests/test_ear.py` — گوشِ گوینده: آنچه فرستاده می‌شود، حلقهٔ «بگو، بشنو، دوباره بگو» در خودِ رایانهٔ کارگر، و رفتار وقتی مدلِ شنیدن نصب نیست.
+- `tests/test_error_text.py` — هیچ خطای انگلیسی بدون سطرِ فارسی به کاربر نمی‌رسد.
+- `tests/test_ffmpeg_version.py` — گزینه‌های ffmpeg با نسخهٔ واقعی: نسخه‌های کهنه، تازه و ساختِ روزانه.
+- `tests/test_fix_screens.py` — آزمون‌های کوچکِ پیام‌های فارسیِ انتشار، دلیل‌های تاریخچه و گزارشِ کیفیت.
 - `tests/test_ghost_script.py` — آزمونِ اسکریپتِ پاک‌سازیِ «بازدیدکنندهٔ شبح» (`deploy/server/instai-ghosts.sh`) و ابزارِ اسکنِ توضیحِ فارسیِ TypeScript.
 - `tests/test_gpu_share.py` — اشتراکِ GPU با برنامه‌های دیگر (داور، آزادسازی).
 - `tests/test_gpu_smoke.py` — دودِ GPU: آزمون روی رایانهٔ واقعی (علامتِ gpu).
@@ -1110,8 +1141,12 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_i18n.py` — دوزبانه بودنِ رابط: هر کلید فارسی و انگلیسی دارد.
 - `tests/test_idea_bank.py` — بانکِ ایده: جست‌وجو، برچسب‌ها، شروعِ پروژه.
 - `tests/test_identity.py` — هویتِ شخصیت: قفل، استراتژی، بررسیِ ثبات.
+- `tests/test_in_bed.py` — آدمِ خوابیده: سر روی بالش و پتو تا سینه؛ بدنِ درازکشیده را مدلِ عکس خراب می‌کشید (۱۴۰۵/۱۰/۰۸).
 - `tests/test_jobs.py` — صفِ کار: برداشت، اجاره، تلاش، لغو.
 - `tests/test_ladder.py` — نردبانِ استودیو: نسخه، تأیید، کهنگی، عبورِ خودکار.
+- `tests/test_lean_join.py` — مونتاژِ آخر روی سرورِ کوچکِ سایت: همان کیفیت با حافظهٔ کمتر (`assemble._lean_encoder`)، و روی رایانهٔ خودِ مالک هیچ تغییری.
+- `tests/test_line_loudness.py` — آزمونِ بلندیِ یکسانِ جمله‌ها (voicetone/loud.py): گویندهٔ آرام و بلند به یک اندازه می‌رسند و قله بریده نمی‌شود.
+- `tests/test_memory.py` — آزمونِ پس دادنِ حافظه (core/memory.py، همان فایلِ NMarketing) و وصل بودنش به خطِ کارگر.
 - `tests/test_modest_check.py` — وارسیِ عکسِ ساخته‌شده: عکسِ بی‌لباس یک بارِ دیگر ساخته می‌شود و هیچ کاری به خاطرِ وارسی نمی‌ایستد. / The finished keyframe is looked at (parity with NM 4.56).
 - `tests/test_moss_half_precision.py` — سرورِ MOSS: محاسبه با همان دقتِ عددیِ مدل.
 - `tests/test_motion_contacts.py` — آزمونِ «راهِ تماسِ ساختگی روی صحنه نه» (instai/motion_plan/contacts.py و استفاده‌اش در role.write_plan).
@@ -1136,20 +1171,26 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_platform_version.py` — نسخه و فهرستِ تغییرات؛ ساختِ UI همگام با منبع.
 - `tests/test_post.py` — پس‌تولید: بازگرفتِ ویدئو و میکسِ صدا.
 - `tests/test_presenter_look.py` — آزمونِ «مجری کیست و کجاست»: نقش از ایدهٔ قسمت، جا از صحنه، زن یا مرد هماهنگ با صدای راوی.
+- `tests/test_presets.py` — حالتِ تولید، قفلِ پیش‌تولید و «اول پیش‌نمایش» واقعاً کاری می‌کنند.
 - `tests/test_pronounce.py` — تلفظِ فارسی در InstAI: همان لایه و واژه‌نامهٔ NM. Persian pronunciation: NMarketing's layer and lexicon.
 - `tests/test_puppet.py` — عروسکِ دوبعدی: ریگ، حرکت، همگام‌سازیِ لب، رندر.
 - `tests/test_queue_status.py` — وضعیتِ ساده‌شدهٔ صف (در حال اجرا، منتظر، زمان‌بندی).
 - `tests/test_remote_control.py` — کنترلِ عاملِ کارگر از کنسولِ همان رایانه (remote/control.py) و نوبتِ کارها در سایتِ وصل‌شده (gpu/compute.py).
 - `tests/test_remotion.py` — ویدئو با کد: زنجیرهٔ ابزار، کیت، رندر، API.
 - `tests/test_research_series.py` — جست‌وجوی سریالِ واقعی (AniList، Jikan، ویکی).
+- `tests/test_same_character.py` — آزمونِ «همان شخصیت در همهٔ صحنه‌ها»: جملهٔ ظاهر در پرامپتِ همهٔ نماها (agents/cast.py)، پیدا کردنِ عکسِ آماده و ساختن از روی آن (production/same_person.py)، و گرافِ FLUX.2 klein.
 - `tests/test_second_language.py` — آزمونِ «فیلمِ زبانِ دوم» (production/second_language.py): همان تصویرها، گفتار و زیرنویسِ ترجمه‌شده، بدونِ دست زدن به فیلمِ اصلی.
 - `tests/test_self_update.py` — به‌روزرسانیِ خودکار از GitHub (git و zip).
 - `tests/test_selftest.py` — خودآزمونِ استودیو.
 - `tests/test_server_mode_launcher.py` — آزمونی که «حالتِ سرور» (سبک + کنترل بازدید) را در یک فرایندِ pytestِ جدا اجرا می‌کند: تنظیماتِ Django یک بار خوانده می‌شود، پس برای روشن کردنِ دو متغیرِ `INSTAI_LIGHT_MODE` و `INSTAI_INSIGHT` باید فرایندِ تازه ساخت.
 - `tests/test_server_mode_off.py` — آزمونِ «روی رایانهٔ مالک هیچ‌چیز عوض نشده»: بدونِ `INSTAI_LIGHT_MODE` و `INSTAI_INSIGHT` برنامه مثلِ قبل است؛ نه ادمین، نه ردیاب، نه nm_insight، نه نوارِ حالتِ سبک، و صفِ کار و ارائه‌دهنده‌ها طبیعی کار می‌کنند.
 - `tests/test_sfx_low_memory.py` — مدلِ صدای محیط روی کارتِ ۱۲ گیگی: هر بخش فقط هنگامِ کارِ خودش روی کارت است و فقط مدتِ خواسته‌شده رمزگشایی می‌شود.
+- `tests/test_shape.py` — شکلِ قابِ صفحه در همهٔ مرحله‌ها یکی است و ۹:۱۶ مثلِ قبل مانده.
+- `tests/test_shot_size_and_hands.py` — آزمونِ «نمای نزدیک واقعاً نزدیک، دستِ سوم نه، سر از قاب بیرون نرود، و فقط چیزهایی تکان بخورند که در عکس هستند».
+- `tests/test_site_screens.py` — سایتِ وصل‌شده دربارهٔ سیستمِ پردازش راست می‌گوید (صفحه‌های مدل‌ها، سیستم و خودآزمون).
 - `tests/test_small_wins.py` — آزمونِ کارهای کوچکِ ۰٫۳۷: موسیقیِ خودِ کاربر، واضح‌سازیِ کلیپ، ویکی‌پدیای پیش‌فرض، جدول و تاریخچهٔ داستانِ انتخابی.
 - `tests/test_spelling.py` — آزمونِ اصلاحِ غلطِ یک‌حرفیِ مدل در متنِ نمایشی (instai.publishing.spelling)؛ همتای NM: apps/common/tests_spelling.py.
+- `tests/test_spoken_line.py` — فقط آنچه گفته می‌شود به گوینده و زیرنویس می‌رسد (agents/spoken.py): یادداشت، برچسب و دستورِ صحنه بیرون می‌رود.
 - `tests/test_stick_kit.py` — کیتِ آدمک چوبی: رسم، ژست، صحنه.
 - `tests/test_story_flow.py` — جریانِ داستان: سریال، قسمت، ماشینِ وضعیت.
 - `tests/test_story_templates.py` — داستان‌ها و فصل‌های آماده.
@@ -1158,16 +1199,22 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_style_library.py` — کتابخانهٔ سبک و تم.
 - `tests/test_styles.py` — سبک‌های داخلی و پرامپت‌ها (بدونِ نامِ استودیو/هنرمند).
 - `tests/test_system.py` — سیستم: سخت‌افزار، تنظیمات، بنچمارک.
+- `tests/test_times.py` — آزمونِ «ساعت همه‌جا درست است»: زمانی که سایت می‌فرستد همان لحظهٔ واقعی است، چه ساعتِ برنامه UTC باشد چه تهران.
 - `tests/test_ui_words.py` — نامِ فارسیِ واژه‌های ثابتِ رابط (رنگ، پایان، صدا ...).
 - `tests/test_units.py` — واحدهای کوچک: اعداد فارسی، اندازه‌ها و ابزارهای ساده.
 - `tests/test_video_guard.py` — نگهبانِ همهٔ فریم‌ها و تعمیرِ خودکار (همتای NM `services/tests_video_guard.py`): همتایی، هر کار با ساختگی‌ها، لغو، نبودِ توان و خطا. بی کارتِ گرافیک و شبکه.
 - `tests/test_video_motion.py` — مدلِ ویدیو باید بداند چه چیزی حرکت می‌کند (تا ۰٫۳۶٫۴ فقط پرامپتِ تصویر می‌رفت و آدم‌ها خشک می‌ماندند).
+- `tests/test_voice_pitch.py` — آزمونِ «صدای مرد مرد بماند» (`voice_servers/voice_pitch.py` و `moss_tts_server.py`) بی کارتِ گرافیک: زیر و بمیِ ساختگی، انتخابِ قدرت، دوباره‌سازی. همتای آزمونِ NM.
 - `tests/test_voicech2.py` — آزمونِ دورِ دومِ «لحنِ صدا + هویتِ کانال» (۰٫۳۰، voicech2): تطبیقِ واژهٔ کامل با پسوندِ صرفی (جنگ ≠ جنگل)، اصلاحِ یک‌کلیکیِ «بیرون از زمینه» (بازنویسیِ کپشن به سمتِ ستون‌ها)، ۴۰۰ به‌جای ۵۰۰ برای بدنهٔ آرایه‌ای، اعتبارسنجیِ سبکِ هویت با …
 - `tests/test_voices.py` — پشتهٔ صدا: موتورها، انتخابِ صدا، رضایتِ کلون.
 - `tests/test_voicetone.py` — آزمونِ «لحن و احساسِ صدا»: فهرستِ حالت‌ها و واژه‌های هم‌معنی، ادغامِ لایه‌ها، تقسیمِ کار میانِ موتور و پس‌پردازش، پس‌پردازشِ واقعیِ پروزودی با ffmpeg (اندازه‌گیریِ اثر)، نمونهٔ مرجعِ هر احساس، API و خطِ تولید.
 - `tests/test_waiting_gpu_jobs.py` — کارهای GPUِ منتظر: مدل/سرویس نیست ⇒ انتظار نه شکست.
 - `tests/test_wan_speed.py` — شتاب‌دهندهٔ درستِ Wan 2.2 در InstAI: روی رایانه‌ای که فایلش هست خودکار، روی بقیه بی‌تغییر.
 - `tests/test_workers.py` — رایانهٔ دوم: جفت‌سازی، برداشتِ کار، انتقالِ فایل.
+
+## `tests/samples/`
+
+- `tests/samples/director_answers.json` — جواب‌های واقعیِ مدلِ متن به کارگردانِ هنری؛ آزمونِ `tests/test_director.py` با همین‌ها اجرا می‌شود تا به کارتِ گرافیک نیاز نباشد.
 
 ## `tests/server_mode/`
 

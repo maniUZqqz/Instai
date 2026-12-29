@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { CharacterVoice } from '../api/types'
 import { useI18n } from '../i18n'
 import { AreaField, CheckField, SelectField, TextField } from './ui'
+import { VoiceSelect } from './VoiceSelect'
 
 export interface CharDraft {
   name: string
@@ -52,7 +53,7 @@ export function CharacterFields({ value, onChange, extended, children }: { value
               <SelectField
                 label={t('char.voice_engine')}
                 value={voice.engine ?? ''}
-                onChange={(v) => setVoice({ engine: v })}
+                onChange={(v) => setVoice({ engine: v, voice_id: '' })}
                 options={[
                   { value: '', label: t('char.voice_default') },
                   { value: 'moss', label: 'MOSS-TTS' },
@@ -60,7 +61,7 @@ export function CharacterFields({ value, onChange, extended, children }: { value
                   { value: 'fake', label: t('char.voice_fake') },
                 ]}
               />
-              <TextField label={t('char.voice_id')} ltr value={voice.voice_id ?? ''} onChange={(v) => setVoice({ voice_id: v })} />
+              <VoiceSelect label={t('char.voice_id')} engine={voice.engine ?? ''} language={voice.language || 'fa'} value={voice.voice_id ?? ''} auto={voice.auto} onChange={(v) => setVoice({ voice_id: v, ...(v && !voice.engine ? { engine: 'moss' } : {}) })} />
               <SelectField
                 label={t('char.voice_lang')}
                 value={voice.language ?? ''}
