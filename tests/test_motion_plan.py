@@ -743,6 +743,15 @@ def test_the_role_writes_a_valid_plan_through_the_provider_and_retimes_it_to_the
     assert abs(timeline.total_seconds(plan, kit) - 13.0) < 0.4 and plan["scenes"]
 
 
+def test_one_empty_scene_does_not_throw_a_good_plan_away():
+    """آزمون: تیترِ بی‌متنِ مدل کنار می‌رود و «چرخهٔ آب» می‌ماند (در سنجشِ واقعی پیش آمد)."""
+    from instai.motion_plan import role
+
+    steps = {"type": "steps", "duration": 5, "title": "چرخه آب", "steps": [{"title": "تبخیر"}, {"title": "ابر"}, {"title": "بارش"}]}
+    assert role.salvage_scenes([{"type": "kinetic_title", "duration": 2}, steps]) == [steps]
+    assert role.salvage_scenes([{"type": "kinetic_title", "duration": 2}]) == [{"type": "kinetic_title", "duration": 2}]
+
+
 def test_a_provider_that_fails_or_answers_badly_gives_the_deterministic_plan_not_an_error():
     """آزمون: a provider that fails or answers badly gives the deterministic plan not an error."""
     from instai.motion_plan import role

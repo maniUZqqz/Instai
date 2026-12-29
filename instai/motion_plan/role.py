@@ -44,6 +44,21 @@ def _fake_patch(meta: dict) -> dict:
 fake._TASKS.update({"motion_plan": _fake_plan, "motion_patch": _fake_patch})
 
 
+def salvage_scenes(scenes: list, allowed_sources=None) -> list:
+    """صحنهٔ ناقصِ مدل (مثلاً تیترِ بی‌متن) کنار می‌رود و بقیه می‌ماند؛ پیش از این یک صحنهٔ خالی کلِ طرحِ خوب را دور می‌انداخت (همتای `salvage_scenes` در NM).
+
+    Scenes that miss the field they need are dropped when a good one remains; if none is good the list comes back as it was and the caller refuses it."""
+    good = []
+    for i, sc in enumerate(scenes):
+        try:
+            specs.normalize_scene(sc, i, None, allowed_sources)
+        except specs.SpecError as e:
+            log.info("motion plan: scene %s of the model dropped (%s)", i + 1, str(e)[:120])
+            continue
+        good.append(sc)
+    return good or scenes
+
+
 def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", theme: str = "", size: str = "vertical", lang: str = "fa", series: dict | None = None,
                platform: str = "", sources=None, allowed_sources=None, provider=None, shows: str = "") -> tuple[dict, dict]:
     """⇐ `(طرح، info)`؛ طرح معتبر است و مجموعش `seconds` ثانیه (صحنه‌ها با شات دوباره زمان‌بندی می‌شوند). `shows` = آنچه استوری‌بورد خواسته نشان داده شود.
@@ -60,6 +75,7 @@ def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", th
         scenes = [s for s in (data.get("scenes") or []) if isinstance(s, dict)]
         if not scenes:
             raise AgentError("motion_plan: no scenes", errors=["no scenes"])
+        scenes = salvage_scenes(scenes, allowed_sources)
         ser = series or {}
         scenes = contacts.true_contacts(scenes, handle=str(ser.get("handle") or ""), channel=str(ser.get("channel") or ""),
                                         known=" ".join([narration, *(str(v) for v in ser.values() if isinstance(v, str)), *(str(a) for a in allowed_sources or ())]))
