@@ -334,3 +334,22 @@ def test_two_people_only_nod():
     board = _board("Main character: a cartoon man, with grey hair. A doctor examines a patient in a bright room.")
     board["scenes"][0]["shots"][0]["technique"] = "puppet_2d"
     assert motions.fill(board, {}) == 1 and board["scenes"][0]["shots"][0]["motion"] == motions.TOGETHER
+
+
+def test_the_closing_line_is_spoken():
+    """دعوتِ آخرِ فیلم‌نامه بلوکِ پایانی می‌شود، مگر آن‌که بلوکی همان را گفته باشد."""
+    from instai.agents.storyboard_builder import with_ending
+
+    script = {"blocks": [{"speaker": "Narrator", "text": "با پزشک مشورت کنید."}], "cta": "در قسمت بعدی ببینید چرا با دهان باز می‌خوابیم."}
+    assert [b["text"] for b in with_ending(script)["blocks"]] == ["با پزشک مشورت کنید.", script["cta"]] and with_ending(script)["blocks"][1]["speaker"] == "Narrator"
+    assert len(script["blocks"]) == 1
+    said = {**script, "blocks": [{"speaker": "n", "text": "در قسمت بعدی ببینید چرا با دهان باز می‌خوابیم. منتظر بمانید!"}]}
+    assert with_ending(said) is said and with_ending({"blocks": script["blocks"], "cta": ""})["blocks"] == script["blocks"]
+
+
+def test_the_wall_has_no_chart():
+    """نمودارِ روی دیوارِ مطب نمی‌ماند (حروفش بی‌معنا درمی‌آمد)؛ نموداری که موضوع است «نقاشی» می‌شود و گلدانِ کنارِ دیوار می‌ماند."""
+    from instai.agents.storyboard_builder import without_writing
+
+    assert without_writing("A doctor examines a patient's throat in a brightly lit examination room, a chart with medical diagrams on the wall behind them.") == "A doctor examines a patient's throat in a brightly lit examination room."
+    assert without_writing("The doctor points to a diagram of a nose. A plant stands against the wall.") == "The doctor points to a drawing of a nose. A plant stands against the wall."

@@ -67,6 +67,7 @@ def without_writing(prompt: str) -> str:
     from .cast import MARK
 
     text = _LEFT_WRITING.sub("", _HELD_WRITING.sub("", _SHOWN_WRITING.sub("", _QUOTED.sub("", prompt or ""))))
+    text = _DIAGRAM.sub(lambda m: "drawing" + m[1], _ON_WALL.sub("", text))
     parts = [p for p in re.split(r"(?<=[.!?])\s+", text) if p.strip(" .,!?'\"")]
     main = next((i for i, p in enumerate(parts) if not MARK.match(p)), 0)
     kept = [p for i, p in enumerate(parts) if i == main or MARK.match(p) or not _WRITING.search(p)]
@@ -78,6 +79,11 @@ _HELD_WRITING = re.compile(r",?\s*(?:and\s+)?(?:(?:is|are)\s+)?(?:holding(?: up)
                            r"(?:signs?|signboards?|banners?|posters?|placards?|billboards?|labels?|captions?)\b(?:\s*\([^)]*\))?(?:\s+(?:that|which|with|reading|saying)\b[^,.]*)?", re.I)
 #: «a screen displaying the channel logo»: صفحه می‌ماند، نشانِ ساختگی نه
 _SHOWN_WRITING = re.compile(r"\s+(?:displaying|showing|with|bearing)\s+(?:an?|the|its|his|her|their|some)\s+(?:[\w-]+\s+){0,3}(?:logos?|brand names?|text|writing|words|letters|titles?)\b", re.I)
+#: چیزِ نوشته‌دارِ دیوار که فقط زمینه است («a chart with medical diagrams on the wall behind them»)
+_ON_WALL = re.compile(r"[,;]?\s*(?:(?:and|with|while)\s+)*(?:an?|the|some|several|many)\s+(?:[\w-]+\s+){0,3}(?:charts?|diagrams?|posters?|certificates?|diplomas?|calendars?|maps?|(?:black|white|notice|bulletin)[- ]?boards?)\b"
+                      r"(?:(?!\bwall\b)[^,.;])*\b(?:on|at|against|across)\s+(?:the|a|one|its|their|his|her)\s+(?:[\w-]+\s+){0,2}walls?\b[^,.;]*", re.I)
+#: نموداری که می‌ماند «نقاشی» گفته می‌شود: از «diagram» مدل حروفِ بی‌معنا می‌ساخت
+_DIAGRAM = re.compile(r"\b(?:diagram|chart|infographic|graph)(s?)\b", re.I)
 _PUPPET = re.compile(r"\b(?:2d |cartoon |paper )?puppet(?: |-)?(?=(?:character|presenter|figure|man|woman|host)\b)|\b(cartoon |2d )?puppets?\b", re.I)
 
 
@@ -259,6 +265,17 @@ def _word_set(text: str) -> set[str]:
     """واژه‌های یک جمله برای مقایسه: بی نشانه، بی اعراب و با یک شکلِ «ی» و «ک»."""
     plain = re.sub(r"[\u064b-\u0652\u0670\u200c\u200f]", "", (text or "").replace("ي", "ی").replace("ك", "ک"))
     return set(re.findall(r"\w+", plain.lower()))
+
+
+def with_ending(script: dict) -> dict:
+    """فیلم‌نامه با دعوتِ آخر (`cta`) به‌عنوانِ بلوکِ پایانی، اگر هیچ بلوکی آن را نگفته باشد. ورودی دست نمی‌خورد.
+
+    چرا: صاحبِ صفحه دعوت را در فیلم‌نامه می‌بیند و تأیید می‌کند، ولی گفتنش به میلِ مدلِ متن بود؛ از سه استوری‌بوردِ یک فیلم‌نامه یکی بی پایان تمام شد (۱۴۰۵/۱۰/۰۸)."""
+    blocks, last = list((script or {}).get("blocks") or []), str((script or {}).get("cta") or "").strip()
+    mine = _word_set(last)
+    if not blocks or len(mine) < 3 or any(len(mine & _word_set(str(b.get("text") or ""))) >= 0.6 * len(mine) for b in blocks):
+        return script
+    return {**script, "blocks": [*blocks, {"speaker": blocks[-1].get("speaker") or "", "text": last}]}
 
 
 def restore_lines(storyboard: dict, script: dict, language: str = "fa") -> int:

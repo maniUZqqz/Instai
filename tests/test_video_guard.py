@@ -28,7 +28,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SHARED = {
     "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "e770b50745ef9e49a9e013b09c932acfe7bd1fe3b221bdc7feea306f80210d12"),
     "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "7170a467985b4751c007de2b323a34192130f6db1c74c10388b9b3d68e5091b7"),
-    "instai/production/framing.py": ("backend/services/video/framing.py", "f50f8d46b59adb2749bbf7ed4b31d88d44b109ae34f31c22de3bdf73777642f5"),
+    "instai/production/framing.py": ("backend/services/video/framing.py", "818681e2fd458e57902a4b32f8c58e0434968d0240bb1800d11cc7d45b1a7a49"),
     "instai/agents/spoken.py": ("backend/services/ai/prompts/spoken.py", "3c3a6b39f63fc5d7c537e64e2b6637cd0410b12977a5bab3a1cccd118d8c756d"),
     "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "a88a8c07710f960b5f3ff8c8a50baf970e84dd840eaf34bc2549737a8f4d1017"),
 }

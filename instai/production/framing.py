@@ -61,6 +61,26 @@ def sentence(text: str) -> str:
     return _SAY.get(size, "") + (" The arms are under the blanket." if size == "bed" and not _HANDS_ACT.search(text) else "")
 
 
+_HOLDS = re.compile(r"\b(?:holds?|holding|sips?|sipping|drinks?|drinking|reads?|reading|cradl\w+)\b", re.IGNORECASE)
+#: دست‌ها دو کارِ جدا دارند یا چیزی یک‌دستی گرفته شده
+_ONE_EACH = re.compile(r"\b(?:one|other|left|right|free) (?:hand|arm)\b|\b(?:point|wav|gestur|pour|writ|stir|reach|cut|water(?:s|ing)\b|thumb|shak|open|touch|carr)\w*", re.IGNORECASE)
+BOTH_HANDS = "both hands are at the thing they hold, and no arm rests on the table"
+
+
+def both_hands(text: str) -> bool:
+    """آیا آدمِ این صحنه فقط چیزی را گرفته (لیوان، گوشی، کتاب) و دستِ دیگرش کاری ندارد؟ آن‌وقت گفته می‌شود هر دو دست روی همان است.
+
+    سنجیده روی ۳۲ عکس با همان دانه‌ها: دستورِ خام در ۲ از ۱۱ ساعدِ سومی روی میز گذاشت، «دو بازو و دو دست» در ۱ از ۱۱، این جمله در هیچ‌کدام از ۱۰. شمارندهٔ دست آن ساعد را نمی‌بیند، چون کفِ دستش پنهان است."""
+    return bool(_HOLDS.search(text or "")) and not _ONE_EACH.search(text) and kind(text) not in ("hands", "shoulder", "bed")
+
+
+def arms(text: str) -> str:
+    """جملهٔ شمارِ دست برای نمای یک‌نفره؛ آدمِ خوابیده خالی (دست‌هایش زیرِ پتوست)."""
+    if kind(text) == "bed":
+        return ""
+    return f"One person with exactly two arms: {BOTH_HANDS}." if both_hands(text) else "One person with two arms and two hands."
+
+
 def scene(text: str) -> str:
     """متنِ صحنه بی «wide shot» وقتی آدم خوابیده است (دو اندازه در یک دستور هم‌دیگر را خنثی می‌کنند)؛ بقیهٔ متن‌ها همان."""
     if not in_bed(text):

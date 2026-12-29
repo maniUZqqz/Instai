@@ -160,7 +160,7 @@ def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Pa
         text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
     refs = [(framing.look(look, text), p) for look, p in refs]                  # شلوار و کفش در نمای نزدیک گفته نمی‌شود، وگرنه مدل تمام‌قد می‌کشد
     if len(refs) == 1:
-        who = f"The same character as in image 1{'; image 2 shows the head from nearby' if face else ''}: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}{', one person with two arms and two hands' if _HUMAN.search(refs[0][0]) else ''}."
+        who = f"The same character as in image 1{'; image 2 shows the head from nearby' if face else ''}: the same face, the same hair, the same clothes in the same colours. It is {refs[0][0]}{', one person with two arms and two hands' + (': ' + framing.BOTH_HANDS if framing.both_hands(text) else '') if _HUMAN.search(refs[0][0]) else ''}."
         paths += [face] if face else []
     else:
         who = " ".join(f"Image {n} shows {' and '.join(look for look, q in refs if q == p)}." for n, p in enumerate(paths, 1)) + " The same characters: the same faces, the same hair, the same clothes in the same colours."
@@ -184,6 +184,17 @@ def one_hand(everyone: list) -> bool:
     return (any(cast_of(s) for s in everyone) and store.effective("image_workflow") == store.DEFAULTS["image_workflow"][1] and compute.workflow_available(BY_REFERENCE))
 
 
+def one_body(text: str) -> str:
+    """جملهٔ شمارِ دست برای نمای یک‌نفره؛ نمای بی‌آدم، چندنفره، نمای دست یا وصفِ حیوان ⇐ خالی."""
+    from instai.agents.cast import _SEVERAL
+
+    from . import framing
+
+    alone = framing._SOMEBODY.search(text or "") and not _SEVERAL.search(text) and framing.kind(text) not in ("hands", "shoulder")
+    said = framing.arms(text) if alone else ""                       # بی این جمله مدل گاهی ساعدِ سومی روی میز می‌گذاشت
+    return said + " " if said else ""
+
+
 def from_text(shot, base_inputs: dict) -> tuple[str, dict, dict, str]:
     """ورودی‌های عکسی که مرجع ندارد (عکسِ اولِ شخصیت، یا نمای بی‌شخصیتِ همان فیلم) با همان مدلِ بقیه؛ همان شکلِ ``hero.keyframe_inputs``."""
     from . import framing
@@ -193,7 +204,7 @@ def from_text(shot, base_inputs: dict) -> tuple[str, dict, dict, str]:
         text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
     size_of_shot = framing.sentence(text)
     who = "" if not looks else f"One character is in the picture: {framing.look(looks[0], text)}. " if len(looks) == 1 else "The characters in the picture: " + "; ".join(framing.look(x, text) for x in looks) + ". "
-    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who}{framing.scene(text.strip())}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{one_body(' '.join([*looks, text]))}{who}{framing.scene(text.strip())}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
     return BY_REFERENCE, inputs, {}, "drawn by the model of the character's other pictures"
 
 

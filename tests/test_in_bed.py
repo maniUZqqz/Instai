@@ -37,3 +37,20 @@ def test_the_movement_is_calm():
     assert calm("A ripple passes through the wall, the woman nods shakily and smiles, her hands tremble") == "the woman nods and smiles"
     assert calm("The man's hands tremble.") == "The man's hands tremble."
     assert calm("The farmer pours water on the soil; the water shines.") == "The farmer pours water on the soil; the water shines."
+
+
+@pytest.mark.parametrize("text, said", [("A young woman sits at a desk. She holds a mug of tea.", True), ("A doctor examines a patient.", False), ("A vase on a table.", False),
+                                        ("Close-up of the hands of a woman.", False), ("A couple walks in a park.", False), ("A cat sleeps on a sofa.", False)])
+def test_one_person_has_two_arms(text, said):
+    """شمارِ دست فقط برای نمای یک‌نفره گفته می‌شود."""
+    from instai.production import same_person
+
+    assert bool(same_person.one_body(text)) is said
+
+
+def test_both_hands_are_at_the_cup():
+    """چیزی در دست دارد و کارِ دیگری نمی‌کند ⇐ هر دو دست روی همان؛ اشاره، نوشتن یا یک‌دستی ⇐ فقط شمارِ دست؛ خوابیده ⇐ هیچ."""
+    assert framing.both_hands("She holds a steaming mug of tea.") and framing.BOTH_HANDS in framing.arms("A man reads a book.")
+    for text in ("He holds a cup in one hand and waves.", "She holds a pen and writes.", "A man walks in a park.", "The doctor holds a stethoscope and points to a chart."):
+        assert framing.arms(text) == "One person with two arms and two hands."
+    assert framing.arms("A man is sleeping in his bed, holding a pillow.") == ""

@@ -13,7 +13,7 @@ from typing import Any
 from . import cast, motions, pictures, schemas
 from .runner import AgentResult, call_json
 from .spoken import clean_line
-from .storyboard_builder import CHEAPEST_FIRST, actors_in_pictures, let_people_move, natural, plain_picture, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, spell_out, vary_framing, without_technique, without_writing, words
+from .storyboard_builder import CHEAPEST_FIRST, actors_in_pictures, let_people_move, natural, plain_picture, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, spell_out, vary_framing, with_ending, without_technique, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -330,6 +330,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
     if allowed:
         system += f"\nAllowed techniques for this page: {allowed}."
+    script = with_ending(script)                         # دعوتِ آخر هم گفته می‌شود
     if script.get("blocks"):                             # یادداشت و دستورِ صحنه به استوری‌بوردنویس هم داده نمی‌شود
         script = {**script, "blocks": [{**b, "text": line} for b in script["blocks"] for line in [clean_line(b.get("text"), str(b.get("speaker") or ""))] if line]}
         meta = {**meta, "script": script}
