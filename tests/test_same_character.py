@@ -245,3 +245,50 @@ def test_no_written_words_are_asked_of_the_picture_model(prompt, clean):
     from instai.agents.storyboard_builder import without_writing
 
     assert without_writing(prompt) == clean
+
+
+@pytest.mark.django_db(transaction=True)
+def test_characters_of_an_old_draft_do_not_pile_up(api, worker):
+    """آزمون: شخصیتی که فقط در پیش‌نویسِ قبلیِ استوری‌بورد بود برداشته می‌شود؛ شخصیتِ دستیِ صاحبِ صفحه، شخصیتِ ویرایش‌شده و آن که در صحنه‌ای هست می‌ماند."""
+    from instai.identity.service import ensure_lock
+    from instai.pages.models import Character
+    from instai.story.models import Episode
+    from tests.test_pipeline_e2e import build_episode
+
+    page, _sid, ep_id = build_episode(api, worker)
+    ep = Episode.objects.get(pk=ep_id)
+    p = ep.series.page
+    names = ("پیش‌نویس", "ویرایش‌شده", "در صحنه")
+    cast.remember(p, [{"name": n, "look": f"{LOOK} number {i}", "shots": [1]} for i, n in enumerate(names)])
+    mine = Character.objects.create(page=p, name="دستی", appearance=LOOK)
+    ensure_lock(mine)
+    rows = {n: Character.objects.get(page=p, name=n) for n in names}
+    Character.objects.filter(pk=rows["ویرایش‌شده"].pk).update(role="مجری")
+    rows["در صحنه"].scenes.add(ep.scenes.first())
+    assert rows["در صحنه"].pk in cast.drafts_of(ep)
+    assert cast.forget({mine.pk, *(r.pk for r in rows.values())}) == 1
+    left = set(Character.objects.filter(page=p).values_list("name", flat=True))
+    assert "پیش‌نویس" not in left and {"ویرایش‌شده", "در صحنه", "دستی"} <= left
+
+
+def test_a_film_with_a_character_is_drawn_by_one_model(monkeypatch):
+    """آزمون: در فیلمِ شخصیت‌دار عکسِ اول هم با همان مدلِ بقیه کشیده می‌شود (بی عکسِ مرجع، چهار گام)؛ فیلمِ بی‌شخصیت، مدلِ آماده‌نشده و مدلِ برگزیدهٔ صاحبِ برنامه دست نمی‌خورد."""
+    from instai.core import settings_store as store
+    from instai.gpu import compute
+    from instai.providers.comfy.workflows import get_workflow
+
+    ready, chosen = {"on": True}, {"id": store.DEFAULTS["image_workflow"][1]}
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: ready["on"])
+    monkeypatch.setattr(store, "effective", lambda key, *a, **k: chosen["id"])
+    one = NS(pk=1, image_prompt=f"Main character: {LOOK}. The man waves in a garden.", technique="puppet_2d")
+    plain = NS(pk=2, image_prompt="A lamp on a table.", technique="still_kenburns")
+    assert same_person.one_hand([plain, one]) and not same_person.one_hand([plain])
+    chosen["id"] = "another_model"
+    assert not same_person.one_hand([one])
+    chosen["id"], ready["on"] = store.DEFAULTS["image_workflow"][1], False
+    assert not same_person.one_hand([one])
+    wid, inputs, files, _note = same_person.from_text(one, {"prompt": one.image_prompt + ", soft pastel", "negative_prompt": "x", "seed": 3, "steps": 20, "width": 832, "height": 1472})
+    assert wid == same_person.BY_REFERENCE and not files and "Main character" not in inputs["prompt"] and "pink shirt" in inputs["prompt"] and "steps" not in inputs
+    g = get_workflow(wid).build(inputs)
+    assert not [n for n in g.values() if n["class_type"] in ("LoadImage", "ReferenceLatent")] and g["7"]["inputs"]["steps"] == 4
+    assert g["6"]["inputs"]["positive"] == ["4", 0] and g["6"]["inputs"]["negative"] == ["5", 0]

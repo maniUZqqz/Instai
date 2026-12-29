@@ -177,14 +177,45 @@ def known(page) -> dict[str, str]:
     return {r.character.name: look for r in rows for look in [clean_look(r.anchor)] if look}
 
 
+#: یادداشتِ هویتی که خودِ استوری‌بورد ساخته؛ فقط همین‌ها بعداً خودکار برداشته می‌شوند
+AUTO_NOTE = "ساختهٔ استوری‌بورد"
+
+
+def drafts_of(ep) -> set[int]:
+    """شناسهٔ شخصیت‌هایی که استوری‌بوردِ فعلیِ این قسمت دارد (پیش از نوشتنِ استوری‌بوردِ تازه گرفته می‌شود)."""
+    from instai.pages.models import Character
+
+    return set(Character.objects.filter(scenes__episode=ep).values_list("pk", flat=True))
+
+
+def forget(ids: set[int]) -> int:
+    """شخصیت‌های پیش‌نویسِ قبلی که در هیچ صحنه‌ای نمانده‌اند برداشته می‌شوند؛ هر استوری‌بوردِ تازه دو سه نامِ دیگر به فهرستِ «شخصیت‌ها» اضافه می‌کرد.
+
+    فقط آنچه خودِ برنامه ساخته (AUTO_NOTE) و هیچ دستی به آن نخورده: قفل، تأیید، متن، صدا، عکس، برگه یا LoRA ندارد. خروجی: چند شخصیت رفت."""
+    from instai.pages.models import Character
+
+    gone = 0
+    for c in Character.objects.filter(pk__in=ids, scenes__isnull=True, approved=False, lock__status="draft", lock__source="manual", lock__notes=AUTO_NOTE).select_related("lock"):
+        touched = c.appearance.strip() != c.lock.anchor.strip() or any((c.role, c.profile, c.personality, c.abilities, c.motivations, c.voice)) or c.lock.refs or c.lock.stick
+        if not touched and not any(getattr(c, rel).exists() for rel in ("references", "rigs", "voice_refs", "voice_casts", "loras", "design_sheets", "consistency_checks")):
+            c.delete()
+            gone += 1
+    return gone
+
+
 def remember(page, cast: list[dict]) -> None:
     """شخصیت‌های تازه را در صفحه می‌سازد و جملهٔ ظاهر را در هویتِ پیش‌نویسشان می‌گذارد؛ شخصیتِ آماده و هویتِ قفل‌شده دست نمی‌خورد."""
     from instai.identity.service import ensure_lock
     from instai.pages.models import Character
 
     for c in cast:
-        row = Character.objects.filter(page=page, name=c["name"]).first() or Character.objects.create(page=page, name=c["name"], appearance=c["look"], is_original=True)
+        row = Character.objects.filter(page=page, name=c["name"]).first()
+        new = row is None
+        row = row or Character.objects.create(page=page, name=c["name"], appearance=c["look"], is_original=True)
         lock = ensure_lock(row)
+        if new and not lock.notes:
+            lock.notes = AUTO_NOTE
+            lock.save(update_fields=["notes", "updated_at"])
         if lock.status != "locked" and lock.source != "stick" and not clean_look(lock.anchor):
             lock.anchor = c["look"]
             lock.save(update_fields=["anchor", "updated_at"])

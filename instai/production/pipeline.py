@@ -460,6 +460,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         if not shots:
             return {"generated": len(stick), "stick": len(stick)}
     own_model = style_workflow(ep) if engine != "placeholder" else ""
+    hand = engine != "placeholder" and same_person.one_hand(services.all_shots(ep))
     if engine != "placeholder":
         from instai.gpu import compute
         from instai.providers.comfy.workflows import get_workflow
@@ -499,6 +500,8 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                     refs, face = same_person.near(ctx, same_person.references(shot, services.all_shots(ep), lambda s: drawn.get(s.pk), ep),
                                                   [drawn.get(s.pk) for s in services.all_shots(ep) if len(same_person.cast_of(s)) > 1])
                     again = same_person.by_reference(shot, refs, base, face)
+                if not again and not use_wid and not talk and hand:
+                    again = same_person.from_text(shot, base)      # عکسِ اولِ شخصیت و نماهای بی‌شخصیتِ همین فیلم هم با همان مدل: یک دستِ نقاشی در کلِ فیلم
                 if again:                                   # شخصیتِ داستان: از روی عکسِ آمادهٔ خودش، تا در همهٔ نماها همان بماند
                     use_wid, inputs, files, note = again
                 use_wid = use_wid or ("" if shot.technique in depth_shots.TALK_TECHNIQUES else own_model) or wid      # مجری آدمِ واقعی یا سه‌بعدی است، نه انیمه

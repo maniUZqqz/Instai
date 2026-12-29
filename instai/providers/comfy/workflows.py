@@ -463,7 +463,7 @@ def _klein_prune(graph: dict, data: dict) -> dict:
 
 WORKFLOWS["flux2_klein_refs"] = WorkflowSpec(
     id="flux2_klein_refs", version=1, kind="image", title="FLUX.2 klein 4B FP8 - the same characters in a new scene, from up to three finished pictures (4 steps)",
-    input_schema=WORKFLOWS["qwen_image_edit_multiref"].input_schema, defaults={"seed": None, "steps": 4, "width": 832, "height": 1472},
+    input_schema={**WORKFLOWS["qwen_image_edit_multiref"].input_schema, "required": ["prompt"]},      # بی عکس هم کار می‌کند: عکسِ اولِ شخصیت با همین مدل defaults={"seed": None, "steps": 4, "width": 832, "height": 1472},
     bindings={"prompt": [("4", "text")], "image": [("20", "image")], "image2": [("30", "image")], "image3": [("40", "image")], "seed": [("8", "noise_seed")], "steps": [("7", "steps")],
               "width": [("7", "width"), ("10", "width")], "height": [("7", "height"), ("10", "height")], "filename_prefix": [("13", "filename_prefix")]},
     required_nodes=["UNETLoader", "CLIPLoader", "VAELoader", "CLIPTextEncode", "ConditioningZeroOut", "LoadImage", "ImageScaleToTotalPixels", "VAEEncode", "ReferenceLatent", "CFGGuider",
@@ -471,4 +471,4 @@ WORKFLOWS["flux2_klein_refs"] = WorkflowSpec(
     required_models=[("UNETLoader", "unet_name", "flux-2-klein-4b-fp8.safetensors"), ("CLIPLoader", "clip_name", "qwen_3_4b_fp8_mixed.safetensors"), ("VAELoader", "vae_name", "flux2-vae.safetensors")],
     vram_gb=10, licence="Apache-2.0 (FLUX.2 klein 4B, Qwen3 4B text encoder, FLUX.2 VAE)", licence_status="verified", expected_seconds=45, estimate_source="measured", post_build=_klein_prune,
     notes="Core nodes only. Measured on the RTX 3060 (2026-12-28): 28-50 s a picture at 768x1344 when the model is loaded; a cartoon character kept its face, hair and clothes in 5 of 5 new scenes. "
-          "Used by instai/production/same_person.py and by locked identities (identity/service.py). NOT for drawing a checked body movement from its guide: it drew a third arm or leg in both squats; there it only changes the head of the finished picture.")
+          "Without a picture it draws from the text alone (the first picture of a character, so the whole film has one hand). Used by instai/production/same_person.py and by locked identities (identity/service.py). NOT for drawing a checked body movement from its guide: it drew a third arm or leg in both squats; there it only changes the head of the finished picture.")

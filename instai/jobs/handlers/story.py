@@ -189,8 +189,10 @@ def storyboard(ctx):
         res, info = roles.storyboarder(meta, provider=prov)
     for n in res.notes:
         ctx.log(n, "warning" if info["fallback"] else "info")
+    before = cast.drafts_of(ep)
     cast.remember(page, info["cast"])                       # پیش از ذخیره: صحنه‌ها به همین شخصیت‌ها وصل می‌شوند
     services.save_storyboard(ep, res.data, note="generated" + (" (fallback)" if info["fallback"] else ""))
+    cast.forget(before)                                     # شخصیتِ پیش‌نویسِ قبلی که دیگر در هیچ صحنه‌ای نیست
     motion = 0
     try:                                    # the motion-graphics shots get a first scene plan from their narration at once (no model; the owner sees it in the storyboard; production writes it again when the speech is known)
         from instai.motion_plan import shots as motion_shots

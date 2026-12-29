@@ -174,6 +174,29 @@ def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Pa
     return BY_REFERENCE, inputs, files, "the same character as in an earlier picture"
 
 
+def one_hand(everyone: list) -> bool:
+    """آیا همهٔ عکس‌های این قسمت با FLUX.2 klein کشیده شوند؟ بله اگر داستان شخصیتِ ثابت دارد، مدل روی رایانه‌ای آماده است و صاحبِ برنامه مدلِ دیگری برنگزیده.
+
+    چرا: عکسِ اولِ شخصیت را FLUX.1 می‌کشید و بقیه را klein از روی همان؛ در یک فیلم صحنهٔ اول سه‌بعدی و صحنه‌های بعد نقاشیِ تخت بود (۱۴۰۵/۱۰/۰۸)."""
+    from instai.core import settings_store as store
+    from instai.gpu import compute
+
+    return (any(cast_of(s) for s in everyone) and store.effective("image_workflow") == store.DEFAULTS["image_workflow"][1] and compute.workflow_available(BY_REFERENCE))
+
+
+def from_text(shot, base_inputs: dict) -> tuple[str, dict, dict, str]:
+    """ورودی‌های عکسی که مرجع ندارد (عکسِ اولِ شخصیت، یا نمای بی‌شخصیتِ همان فیلم) با همان مدلِ بقیه؛ همان شکلِ ``hero.keyframe_inputs``."""
+    from . import framing
+
+    text, looks = base_inputs["prompt"], cast_of(shot)
+    for look in looks:
+        text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
+    size_of_shot = framing.sentence(text)
+    who = "" if not looks else f"One character is in the picture: {framing.look(looks[0], text)}. " if len(looks) == 1 else "The characters in the picture: " + "; ".join(framing.look(x, text) for x in looks) + ". "
+    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who}{text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    return BY_REFERENCE, inputs, {}, "drawn by the model of the character's other pictures"
+
+
 def waves(shots: list, everyone: list, picture_of) -> list[list]:
     """ترتیبِ ساخت: اول نمای نخستِ هر آدم و همهٔ نماهای دیگر، بعد نماهای بعدیِ همان آدم‌ها (که به عکسِ آماده نیاز دارند).
 
