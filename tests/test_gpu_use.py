@@ -5,6 +5,7 @@ per-chunk idle timeout, retry policy, plain Persian errors, a model that fits th
 Everything runs against in-process fake Ollama / ComfyUI servers; the GPU is faked by patching nvidia-smi's reader."""
 from __future__ import annotations
 
+import json
 import os
 import subprocess
 import sys
@@ -561,7 +562,9 @@ def test_torch_probe_reads_the_json_line(monkeypatch):
     real = gpu_diag.PROBE_CODE
     monkeypatch.undo()
     out = subprocess.run([sys.executable, "-c", real], capture_output=True, text=True).stdout
-    assert out.startswith("INSTAI_PROBE ") and "error" in out, "the probe code itself runs (this venv has no torch: it reports the import error)"
+    assert out.startswith("INSTAI_PROBE "), "the probe code itself runs"
+    said = json.loads(out.split(" ", 1)[1])                         # with torch in this venv: its version; without: the import error
+    assert ("available" in said and said.get("torch")) or "error" in said
 
 
 def test_gpu_endpoints(api, gpu):

@@ -65,6 +65,11 @@ server {
     access_log /www/wwwlogs/instai-domain.log;
     error_log  /www/wwwlogs/instai-domain.error.log;
 
+    # while InstAI restarts: a calm page that opens the site again by itself, not nginx's English "502 Bad Gateway"
+    # (InstAI's own 503 answers are left alone: proxy_intercept_errors is off)
+    error_page 502 503 504 /instai-updating.html;
+    location = /instai-updating.html { internal; root /etc/instai-web/updating; add_header Cache-Control "no-store" always; }
+
     # the paired processing PC sends its files here (a clip can be 100 MB); it is let in by its own token, not by the login page
     location /api/worker/ {
         client_max_body_size 600m;

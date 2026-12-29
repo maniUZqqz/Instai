@@ -31,6 +31,7 @@ SHARED = {
     "instai/production/framing.py": ("backend/services/video/framing.py", "818681e2fd458e57902a4b32f8c58e0434968d0240bb1800d11cc7d45b1a7a49"),
     "instai/agents/spoken.py": ("backend/services/ai/prompts/spoken.py", "3c3a6b39f63fc5d7c537e64e2b6637cd0410b12977a5bab3a1cccd118d8c756d"),
     "instai/core/memory.py": ("backend/apps/common/memory.py", "33b7c3ddf662cc1258f2e3fe257fba9d1b9912ed76abd05b5744744282da6311"),
+    "instai/voice_servers/voice_pitch.py": ("processing/audio/voice_pitch.py", "efcb174f0a91d100484abd53b7e40ee49e994523b2cbffddc0df924ea01aa9df"),
     "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "a88a8c07710f960b5f3ff8c8a50baf970e84dd840eaf34bc2549737a8f4d1017"),
 }
 

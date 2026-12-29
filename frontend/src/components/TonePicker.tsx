@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import { useJobRunner, useLightMode, useQuery } from '../hooks'
 import { useI18n } from '../i18n'
 import { ErrorText, JobView } from './domain'
+import { HeardLine, type Heard } from './HeardLine'
 import { AreaField, Badge, Button, Notice } from './ui'
 
 /** یک لحنِ کامل یا جزئی (کلیدِ نیامده = ارث از لایهٔ بالاتر). */
@@ -38,6 +39,7 @@ interface ToneHow {
 /** نامِ نمایشیِ موتورها در توضیحِ «خودکار» (نامِ خاص؛ ترجمه نمی‌شود). */
 const ENGINE_NAME: Record<string, string> = { moss: 'MOSS-TTS', piper: 'Piper' }
 interface PreviewResult {
+  heard?: Heard | null
   url: string
   engine: string
   seconds: number
@@ -182,6 +184,7 @@ export function TonePicker({ value, onChange, inherit, title, engine = 'auto', l
         {res && (
           <div className="stack-sm" data-testid="tone-sample">
             <audio controls src={res.url} aria-label={t('vt.sample_audio')} style={{ width: '100%' }} />
+            <HeardLine heard={res.heard} />
             {res.tone && Object.keys(res.tone.applied).length > 0 && <p className="small muted">{t('vt.applied')}: {words(Object.keys(res.tone.applied).filter((k) => WORD[k]))}</p>}
             {res.tone && Object.keys(res.tone.skipped).length > 0 && <Notice tone="warn">{t('vt.skipped')}</Notice>}
             {res.tone?.reference && <p className="small muted">{t('vt.clip_of', { e: emoName(res.tone.reference.emotion) })}{res.tone.reference.exact ? '' : ` ${t('vt.clip_similar')}`}</p>}

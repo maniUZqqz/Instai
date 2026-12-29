@@ -16,6 +16,10 @@ The model is a zero-shot cloner: the voice always comes from the reference clip 
 shop's own cloned voice). Following the LoRA's serving notes: Persian digits become words, long text is cut
 into ~12 s utterances, each utterance starts with "، " (the model swallows a cold first word otherwise), and
 generation is capped at 1200 tokens (~90 s) per utterance.
+
+صدای مرد (۱۴۰۵/۱۰/۰۸): لایهٔ فارسی با قدرتِ کامل هر مرجعِ مردی را زنانه می‌کرد. حالا لایه جدا از مدل می‌ماند (نه ادغام‌شده) و قدرتش برای هر درخواست از روی
+زیر و بمیِ خودِ مرجع انتخاب می‌شود؛ بعد خروجی سنجیده می‌شود و اگر زنانه بود با قدرتِ کمتر دوباره ساخته می‌شود (voice_pitch.py). پاسخ `pitch`، `reference_pitch`،
+`strength` و `same_person` را هم دارد؛ `strength` در درخواست، انتخابِ خودکار را عوض می‌کند.
 Not exercised on real hardware by the site's tests (they use --fake); first real run: watch logs\service-moss.log.
 """
 import contextlib
@@ -24,6 +28,7 @@ import random
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import voice_pitch  # noqa: E402
 from _common import Worker, WorkerError, serve  # noqa: E402
 
 SR = 24000
@@ -66,7 +71,10 @@ class MossTTS(Worker):
             os.environ.get("NM_MOSS_CODEC_DTYPE", ""), torch.float32 if (not cuda or total_mb >= 20000) else dtype)
 
         model = MossTTSRealtime.from_pretrained(base, torch_dtype=dtype, attn_implementation="sdpa" if cuda else "eager")
-        model = PeftModel.from_pretrained(model, lora).merge_and_unload().to(device).eval()
+        # not merged: the strength of the Persian layer is chosen per request (a man's voice needs less of it, voice_pitch.py)
+        model = PeftModel.from_pretrained(model, lora).to(device).eval().base_model.model
+        self.layers = [(m, dict(m.scaling)) for m in model.modules() if isinstance(getattr(m, "scaling", None), dict)]
+        self.strength, self.pitches = 1.0, {}
         tokenizer = AutoTokenizer.from_pretrained(base)
         codec = AutoModel.from_pretrained(codec_dir, trust_remote_code=True, torch_dtype=codec_dtype).eval().to(device)
 
@@ -111,6 +119,26 @@ class MossTTS(Worker):
         self.device_name = device
         self.device = "%s %s (codec %s)" % (device, str(dtype).replace("torch.", ""), str(codec_dtype).replace("torch.", ""))
 
+    def _persian_layer(self, strength):
+        """قدرتِ لایهٔ فارسی را می‌گذارد (۰ = خاموش، ۱ = همان که سازنده داده)."""
+        if strength != self.strength:
+            for layer, was in self.layers:
+                for name, value in was.items():
+                    layer.scaling[name] = value * strength
+            self.strength = strength
+
+    def _reference_pitch(self, path):
+        """زیر و بمیِ صدای مرجع (هرتز)؛ برای هر فایل یک بار سنجیده می‌شود. فایلِ خواندنی نبود ⇒ ۰ (یعنی «نمی‌دانم»، قدرتِ کامل)."""
+        st = os.stat(path)
+        key = (os.path.abspath(path), st.st_size, int(st.st_mtime))
+        if key not in self.pitches:
+            try:
+                data, sr = self.sf.read(path, dtype="float32", always_2d=True)
+                self.pitches[key] = voice_pitch.pitch(data.mean(1), sr)
+            except Exception:  # noqa: BLE001 - the measure must never stop a narration
+                self.pitches[key] = 0.0
+        return self.pitches[key]
+
     def _pieces(self, text):
         """متن را نرمال و به تکه‌های مناسبِ مدل می‌شکند."""
         pieces = [p.strip() for p in self.chunk(self.normalize(text.strip())) if p.strip()]
@@ -136,20 +164,27 @@ class MossTTS(Worker):
                       repetition_window=50, device=self.device_name)
         pieces = self._pieces(text)
         gap = torch.zeros(int(float(body.get("gap", 0.3)) * SR))
-        parts = []
-        with torch.inference_mode(), self.amp():
-            for piece in pieces:
-                result = self.inferencer.generate(text=[piece], reference_audio_path=[ref], **params)
-                tokens = torch.tensor(result[0]).to(self.device_name)
-                w = self.codec.decode(tokens.permute(1, 0), chunk_duration=8)["audio"][0].detach().float().cpu()
-                parts += [w if w.ndim == 1 else w.reshape(-1), gap]
-        wav = torch.cat(parts[:-1]).clamp(-1, 1).numpy() if parts else self.np.zeros(1, dtype="float32")
+
+        def make(strength):
+            """یک برداشت با این قدرتِ لایهٔ فارسی: (wav، زیر و بمی)."""
+            self._persian_layer(strength)
+            parts = []
+            with torch.inference_mode(), self.amp():
+                for piece in pieces:
+                    result = self.inferencer.generate(text=[piece], reference_audio_path=[ref], **params)
+                    tokens = torch.tensor(result[0]).to(self.device_name)
+                    w = self.codec.decode(tokens.permute(1, 0), chunk_duration=8)["audio"][0].detach().float().cpu()
+                    parts += [w if w.ndim == 1 else w.reshape(-1), gap]
+            wav = torch.cat(parts[:-1]).clamp(-1, 1).numpy() if parts else self.np.zeros(1, dtype="float32")
+            return wav, voice_pitch.pitch(wav, SR)
+
+        wav, voice = voice_pitch.keep_the_person(make, self._reference_pitch(ref), body.get("strength"))
         out = body["out"]
         os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
         self.sf.write(out, wav, SR, subtype="PCM_16")
         if self.device_name == "cuda":
             torch.cuda.empty_cache()
-        return {"ok": True, "seconds": round(len(wav) / SR, 2), "chunks": len(pieces), "sample_rate": SR}
+        return {"ok": True, "seconds": round(len(wav) / SR, 2), "chunks": len(pieces), "sample_rate": SR, **voice}
 
     def fake_run(self, body):
         """صدای ساختگی (متنِ خالی ⇐ خطا)."""

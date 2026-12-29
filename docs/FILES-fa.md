@@ -616,9 +616,9 @@ _ساختِ فایل: مونتاژ، دوربین، کپشن، عروسک، آد
 _خروجیِ ساخته‌شدهٔ رابط React (commit می‌شود تا رایانهٔ GPUدار به Node نیاز نداشته باشد)؛ دست نزنید._
 
 - `instai/static/app/.build-hash` — هشِ SHA-256 منبعِ رابط (`frontend/` و `remotion/src`) در لحظهٔ آخرین ساخت؛ `scripts/build_ui.py` با آن می‌فهمد منبع عوض شده یا نه و `tests/test_platform_version.py` تازه‌بودنش را می‌سنجد.
-- `instai/static/app/assets/RemotionPage-ScU-OOlE.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
-- `instai/static/app/assets/index-CaoAIbFW.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
-- `instai/static/app/assets/index-DxI1aVmG.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/RemotionPage-B0tDvgyS.js` — تکهٔ جاوااسکریپتِ صفحهٔ پیش‌نمایشِ Remotion که فقط با رفتن به همان صفحه بار می‌شود (جدا از بستهٔ اصلی)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-0rMMEfPt.css` — سبکِ ساخته‌شدهٔ رابط (از `frontend/src/styles.css` و `frontend/src/lab/lab.css`)؛ نامش هشِ محتوا دارد.
+- `instai/static/app/assets/index-BAyp-apf.js` — بستهٔ اصلیِ جاوااسکریپتِ رابط (کدِ همهٔ صفحه‌ها، ساخته‌شده از `frontend/src`)؛ نامش هشِ محتوا دارد و در هر ساخت عوض می‌شود.
 - `instai/static/app/fonts/OFL.txt` — متنِ مجوزِ SIL Open Font License فونتِ Vazirmatn.
 - `instai/static/app/fonts/Vazirmatn-Bold.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ ضخیم (مجوزِ SIL OFL).
 - `instai/static/app/fonts/Vazirmatn-Regular.woff2` — فونتِ فارسیِ Vazirmatn، وزنِ معمولی (مجوزِ SIL OFL).
@@ -702,6 +702,7 @@ _سرورهای صدای محلی._
 - `instai/voice_servers/asr_worker.py` — کارگرِ شنیدن (تشخیصِ گفتار) برای «گوشِ گوینده»: مدل را یک بار بار می‌کند و به هر خطِ ورودی یک پاسخ می‌دهد. در محیطِ پایتونِ faster-whisper اجرا می‌شود، نه محیطِ InstAI.
 - `instai/voice_servers/moss_sfx_server.py` — سرورِ MOSS-SoundEffect (افکت و فضای صوتی) با همان پروتکلِ `/health` + `/run`. برگرفته از Qasem.
 - `instai/voice_servers/moss_tts_server.py` — سرورِ MOSS-TTS با LoRAِ فارسی (گفتار) با همان پروتکلِ `/health` + `/run`: متن را قطعه‌قطعه با صدای مرجع می‌سازد. برگرفته از Qasem.
+- `instai/voice_servers/voice_pitch.py` — صدای مرد باید مرد بماند: زیر و بمیِ صدا را می‌سنجد و قدرتِ لایهٔ فارسیِ مدل را از روی صاحبِ صدا انتخاب می‌کند.
 
 ## `instai/voicetone/`
 
@@ -812,6 +813,7 @@ _منبعِ رابط React/TypeScript/Vite._
 - `frontend/src/components/EmotionClips.tsx` — نمونه‌های صدای «هر احساس» برای یک صدای مرجع: برای هر حالت (شاد، غمگین، ...) یک ضبطِ کوتاه از همان فرد؛ MOSS-TTS لحنِ گفتار را از نمونهٔ مرجع می‌گیرد، پس این بهترین راهِ داشتنِ احساسِ واقعی است.
 - `frontend/src/components/Fold.tsx` — کارتِ بازشونده (`Fold`) با `<details>` بومی؛ در صفحه‌های رابط برای بخش‌های کم‌اهمیت‌تر استفاده می‌شود.
 - `frontend/src/components/GpuPanel.tsx` — پنلِ کارتِ گرافیک: عددهای زنده (دما، حافظه، مصرف)، وضعیتِ Ollama و ComfyUI و بررسیِ عمیقِ «چرا GPU استفاده نمی‌شود». داده از `/api/gpu/*`.
+- `frontend/src/components/HeardLine.tsx` — یک خطِ ساده زیرِ نمونهٔ صدا: برنامه به گفتهٔ ساخته‌شده گوش داده و اگر واژه‌ای واضح شنیده نشده، همان را می‌گوید (هم‌معنای همین خط در NMarketing).
 - `frontend/src/components/Icon.tsx` — مجموعهٔ کوچکِ آیکون‌های درون‌خطی (خطیِ ۲۴×۲۴) بدونِ کتابخانهٔ آیکون. آیکونِ تازه = یک ورودی در `PATHS` و نامش در `IconName`.
 - `frontend/src/components/IdentityGuardCard.tsx` — کارتِ «هم‌خوانی با هویتِ کانال» در تبِ تولیدِ قسمت: بررسیِ قسمت با هویتِ کانال، فهرستِ موردها با دلیلِ فارسی و برای هر کدام «اصلاحِ یک‌کلیکی» (اگر ممکن است) یا «استثنا». اگر کانال هویتی ندارد هیچ‌چیز نشان نمی‌دهد.
 - `frontend/src/components/ModelTestResult.tsx` — آزمونِ یک‌دکمه‌ایِ مدل‌ها در صفحهٔ «مدل‌ها»: دکمهٔ تست، نشانِ حکم (قبول/هشدار/رد)، معیارها و نمونهٔ خروجی (تصویر/صدا). هر بار یک آزمون (قفلِ `Gate`) تا GPU درگیر نشود. داده از `/api/models/test` و کارِ `models.test`.
@@ -1072,6 +1074,7 @@ _استقرارِ InstAI روی سرورِ لینوکسیِ کوچک (حالتِ
 - `deploy/server/instai-insight-nightly.service` — کارِ systemd: تحلیلِ رفتارِ شبانه و پاک‌سازیِ دادهٔ قدیمیِ nm_insight.
 - `deploy/server/instai-insight-nightly.timer` — تایمرِ systemd: هر شب ساعت ۰۳:۲۰.
 - `deploy/server/instai-server.sh` — نصب و به‌روزرسانیِ InstAI روی سرورِ لینوکسیِ مشترک (حالتِ سبک): کاربر، محیط مجازی، systemd، nginx با رمز، فایلِ رمزها؛ یک اسکریپتِ تکرارپذیر (install/update/start/stop/status).
+- `deploy/server/instai-updating.html` — صفحهٔ «یک دقیقه، در حال به‌روزرسانی هستیم»: وقتی سایت دارد دوباره بالا می‌آید nginx همین را نشان می‌دهد و خودش دوباره باز می‌شود.
 - `deploy/server/instai-web.service` — واحدِ systemd سرورِ وب (حالتِ سبک) با سقفِ حافظه و پردازنده و کاربرِ جدا.
 - `deploy/server/instai-worker.service` — سرویسِ systemd ِ کارگرِ سایت با سقفِ حافظه و پردازنده.
 - `deploy/server/instai.env.example` — الگوی `/etc/instai/instai.env` (متغیرهای محیطیِ سرور؛ راز در آن نیست، اسکریپتِ نصب کلیدِ تازه می‌سازد).
@@ -1141,6 +1144,7 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_in_bed.py` — آدمِ خوابیده: سر روی بالش و پتو تا سینه؛ بدنِ درازکشیده را مدلِ عکس خراب می‌کشید (۱۴۰۵/۱۰/۰۸).
 - `tests/test_jobs.py` — صفِ کار: برداشت، اجاره، تلاش، لغو.
 - `tests/test_ladder.py` — نردبانِ استودیو: نسخه، تأیید، کهنگی، عبورِ خودکار.
+- `tests/test_lean_join.py` — مونتاژِ آخر روی سرورِ کوچکِ سایت: همان کیفیت با حافظهٔ کمتر (`assemble._lean_encoder`)، و روی رایانهٔ خودِ مالک هیچ تغییری.
 - `tests/test_line_loudness.py` — آزمونِ بلندیِ یکسانِ جمله‌ها (voicetone/loud.py): گویندهٔ آرام و بلند به یک اندازه می‌رسند و قله بریده نمی‌شود.
 - `tests/test_memory.py` — آزمونِ پس دادنِ حافظه (core/memory.py، همان فایلِ NMarketing) و وصل بودنش به خطِ کارگر.
 - `tests/test_modest_check.py` — وارسیِ عکسِ ساخته‌شده: عکسِ بی‌لباس یک بارِ دیگر ساخته می‌شود و هیچ کاری به خاطرِ وارسی نمی‌ایستد. / The finished keyframe is looked at (parity with NM 4.56).
@@ -1195,10 +1199,12 @@ _آزمون‌های pytest (بدونِ GPU)._
 - `tests/test_style_library.py` — کتابخانهٔ سبک و تم.
 - `tests/test_styles.py` — سبک‌های داخلی و پرامپت‌ها (بدونِ نامِ استودیو/هنرمند).
 - `tests/test_system.py` — سیستم: سخت‌افزار، تنظیمات، بنچمارک.
+- `tests/test_times.py` — آزمونِ «ساعت همه‌جا درست است»: زمانی که سایت می‌فرستد همان لحظهٔ واقعی است، چه ساعتِ برنامه UTC باشد چه تهران.
 - `tests/test_ui_words.py` — نامِ فارسیِ واژه‌های ثابتِ رابط (رنگ، پایان، صدا ...).
 - `tests/test_units.py` — واحدهای کوچک: اعداد فارسی، اندازه‌ها و ابزارهای ساده.
 - `tests/test_video_guard.py` — نگهبانِ همهٔ فریم‌ها و تعمیرِ خودکار (همتای NM `services/tests_video_guard.py`): همتایی، هر کار با ساختگی‌ها، لغو، نبودِ توان و خطا. بی کارتِ گرافیک و شبکه.
 - `tests/test_video_motion.py` — مدلِ ویدیو باید بداند چه چیزی حرکت می‌کند (تا ۰٫۳۶٫۴ فقط پرامپتِ تصویر می‌رفت و آدم‌ها خشک می‌ماندند).
+- `tests/test_voice_pitch.py` — آزمونِ «صدای مرد مرد بماند» (`voice_servers/voice_pitch.py` و `moss_tts_server.py`) بی کارتِ گرافیک: زیر و بمیِ ساختگی، انتخابِ قدرت، دوباره‌سازی. همتای آزمونِ NM.
 - `tests/test_voicech2.py` — آزمونِ دورِ دومِ «لحنِ صدا + هویتِ کانال» (۰٫۳۰، voicech2): تطبیقِ واژهٔ کامل با پسوندِ صرفی (جنگ ≠ جنگل)، اصلاحِ یک‌کلیکیِ «بیرون از زمینه» (بازنویسیِ کپشن به سمتِ ستون‌ها)، ۴۰۰ به‌جای ۵۰۰ برای بدنهٔ آرایه‌ای، اعتبارسنجیِ سبکِ هویت با …
 - `tests/test_voices.py` — پشتهٔ صدا: موتورها، انتخابِ صدا، رضایتِ کلون.
 - `tests/test_voicetone.py` — آزمونِ «لحن و احساسِ صدا»: فهرستِ حالت‌ها و واژه‌های هم‌معنی، ادغامِ لایه‌ها، تقسیمِ کار میانِ موتور و پس‌پردازش، پس‌پردازشِ واقعیِ پروزودی با ffmpeg (اندازه‌گیریِ اثر)، نمونهٔ مرجعِ هر احساس، API و خطِ تولید.

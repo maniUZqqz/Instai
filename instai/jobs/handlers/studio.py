@@ -76,8 +76,9 @@ def voice_preview(ctx):
         prov["tone"] = res.tone
     a = asset_storage.register(tmp, f"previews/voice-{ctx.job.pk}.wav", kind="audio", role="other", provenance=prov)
     pipeline._cleanup(tmp.parent)
+    heard = getattr(res, "heard", None) or None      # برنامه خودش به گفته گوش داده است (voicetone/ear.py)؛ صفحه واژه‌های ناواضح را می‌گوید
     return {"asset_id": a.pk, "url": a.url, "engine": res.engine, "licence": res.licence, "seconds": round(res.seconds, 2),
-            "tone": getattr(res, "tone", None)}
+            "tone": getattr(res, "tone", None), "heard": {"wrong": list(heard.get("wrong") or []), "takes": heard.get("takes") or 1} if heard else None}
 
 
 # further handlers register themselves from their own modules (imported by handlers/__init__)

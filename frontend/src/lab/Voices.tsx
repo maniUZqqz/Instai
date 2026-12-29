@@ -11,6 +11,7 @@ import type { CharacterVoices, EngineInfo, EnginesPayload, VoicePreviewResult, V
 import { fileToBase64, licenceTone, PageCharacterPicker } from './shared'
 import { TonePicker, type ToneValue } from '../components/TonePicker'
 import { EmotionClips } from '../components/EmotionClips'
+import { HeardLine } from '../components/HeardLine'
 import { useI18n } from '../i18n'
 import { useL } from './useL'
 import type { LabKey } from './i18n'
@@ -206,6 +207,7 @@ function CastCard({ lang, payload, cast, refs, characterId, onChanged }: {
         {res && (
           <div className="stack-sm" data-testid={`preview-${lang}`}>
             <audio controls src={res.url} aria-label={s('vc.preview_audio')} style={{ width: '100%' }} />
+            <HeardLine heard={res.heard} />
             <div className="row">
               <Badge tone={licenceTone(res.licence.commercial)}>{res.licence.badge}</Badge>
               <span className="small muted ltr">{res.engine}</span>

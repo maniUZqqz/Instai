@@ -205,8 +205,18 @@ def caption_segments(shots: list[ShotSpec], timeline: list[dict]) -> list[dict]:
 
 #: روی سرورِ کوچک هیچ‌وقت بیشتر از این تعداد کلیپ با هم باز نمی‌شود (هر کلیپِ بازِ ۱۰۸۰×۱۹۲۰ حدودِ ۷۰ مگابایت است)
 JOIN_AT_ONCE = 4
-#: همان ffmpeg با حافظهٔ کمتر: خواندن و فیلترِ یک‌رشته‌ای و نگاهِ کوتاه‌ترِ کدگذار؛ (پیش از همه، پیش از هر ورودیِ ویدیو، برای کدگذار)
-_LEAN = (["-filter_threads", "1", "-filter_complex_threads", "1"], ["-threads", "1"], ["-threads", "2", "-x264-params", "rc-lookahead=20:sync-lookahead=0"])
+#: همان ffmpeg با حافظهٔ کمتر: خواندن و فیلترِ یک‌رشته‌ای؛ (پیش از همه، پیش از هر ورودیِ ویدیو). کدگذار: `_lean_encoder`
+_LEAN = (["-filter_threads", "1", "-filter_complex_threads", "1"], ["-threads", "1"])
+
+
+def _lean_encoder(opts: RenderOptions) -> list[str]:
+    """گزینه‌های کدگذارِ مونتاژِ آخر روی سرورِ کوچک (بعد از گزینه‌های معمول می‌آید و جای آن‌ها را می‌گیرد).
+
+    اندازه‌گیری (۱۴۰۵/۱۰/۰۸، فیلمِ ۱۰۸۰×۱۹۲۰): «medium، crf 20، دو رشته» ۲۸۷ مگابایت و VMAF ۸۹٫۲؛ «faster، crf 17، یک رشته، نگاهِ ۸ فریمی» ۱۸۶ مگابایت و VMAF ۸۹٫۲ با
+    حجمِ ۲۳ در صد بیشتر. روی سرورِ سایت همان مونتاژِ قبلی حافظهٔ آزاد را به ۱۳۶ مگابایت رسانده بود. یک رشته یعنی هستهٔ دیگر برای سایت می‌ماند."""
+    if opts.mode != "final":
+        return ["-threads", "1"]
+    return ["-preset", "faster", "-crf", str(max(1, opts.crf - 3)), "-threads", "1", "-x264-params", "rc-lookahead=8:sync-lookahead=0"]
 
 
 def small_machine() -> bool:
@@ -243,7 +253,7 @@ def join_in_groups(clips: list[Path], pieces: list[dict], opts: RenderOptions, w
     چرا (۱۴۰۵/۱۰/۰۸): مونتاژِ ۸ نمای ۱۰۸۰×۱۹۲۰ روی سرورِ سایت ۶۴۰ مگابایت گرفت و سیستم آن را بست («ffmpeg failed» بی هیچ توضیحی). این راه همان فیلم را با یک‌سومِ حافظه
     می‌سازد و برای فیلمِ بلندتر هم بیشتر نمی‌شود. تکه‌ها با کیفیتِ بالا (crf 12) نوشته و بعد از مونتاژ با پوشهٔ کار پاک می‌شوند.
     ورودی: کلیپ‌ها و {duration، overlap_next، grade} ِ هر کدام؛ خروجی: همان دو فهرست، کوتاه‌تر (هر تکه مدتِ خودش و گذارِ بعد از خودش را دارد)."""
-    first, reading, _enc = _LEAN
+    first, reading = _LEAN
     level = 0
     while len(clips) > JOIN_AT_ONCE:
         new_clips, new_pieces = [], []
@@ -260,7 +270,7 @@ def join_in_groups(clips: list[Path], pieces: list[dict], opts: RenderOptions, w
             args = list(first)
             for c in some:
                 args += [*reading, "-i", str(c)]
-            ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[vout]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-threads", "2", "-pix_fmt", "yuv420p",
+            ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[vout]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-threads", "1", "-pix_fmt", "yuv420p",
                         "-r", str(opts.fps), "-t", f"{seconds:.3f}", str(out)], ctx=ctx, cwd=workdir)
             new_clips.append(out)
             new_pieces.append({"duration": seconds, "overlap_next": group[-1]["overlap_next"], "grade": ""})
@@ -408,7 +418,7 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
         args += ["-i", t["file"]]
     total = total_duration(timeline)
     args += [*ffmpeg.filter_complex_args(script), "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", opts.preset,
-             "-crf", str(opts.crf), *(_LEAN[2] if lean else []), "-pix_fmt", "yuv420p", "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+             "-crf", str(opts.crf), *(_lean_encoder(opts) if lean else []), "-pix_fmt", "yuv420p", "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
              "-movflags", "+faststart", "-t", f"{total:.3f}", str(out_path)]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg.run(args, ctx=ctx, cwd=workdir, expected_sec=total, on_progress=on_progress)

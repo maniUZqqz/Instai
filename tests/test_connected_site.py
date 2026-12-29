@@ -296,5 +296,7 @@ def test_the_server_files_agree():
     for name in ("nginx-instai.conf", "instai-domain.sh"):
         block = (d / name).read_text(encoding="utf-8").split("location /api/worker/ {")[1].split("}")[0]
         assert "client_max_body_size 600m" in block and "proxy_request_buffering off" in block and "X-Real-IP" in block
+        assert "error_page 502 503 504 /instai-updating.html;" in (d / name).read_text(encoding="utf-8")
     script = (d / "instai-server.sh").read_text(encoding="utf-8")
     assert "INSTAI_REMOTE_GPU=1" in script and "instai-worker.service" in script and "cmd_disconnect" in script
+    assert "$WEBC/updating" in script and "در حال به‌روزرسانی" in (d / "instai-updating.html").read_text(encoding="utf-8")

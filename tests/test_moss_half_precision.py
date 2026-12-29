@@ -59,12 +59,19 @@ def _load_server(monkeypatch, tmp_path, cuda: bool):
     class Model:
         """مدلِ ساختگی: همهٔ متدهای بارگذاری خودش را برمی‌گردانند."""
 
+        scaling = {"default": 2.0}
+
         @classmethod
         def from_pretrained(cls, *a, **k):
             return cls()
 
-        def merge_and_unload(self):
-            return self
+        @property
+        def base_model(self):
+            """لایهٔ فارسی جدا می‌ماند تا شدتش برای هر درخواست تنظیم شود؛ سرور خودِ مدل را از این راه برمی‌دارد."""
+            return types.SimpleNamespace(model=self)
+
+        def modules(self):
+            return [self]
 
         def to(self, *_a):
             return self

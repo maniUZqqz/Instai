@@ -185,6 +185,7 @@ export interface CharacterVoices {
 
 export interface VoicePreviewResult {
   asset_id: number
+  heard?: { wrong: string[]; takes: number } | null
   url: string
   engine: string
   seconds: number

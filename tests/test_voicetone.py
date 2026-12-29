@@ -667,6 +667,23 @@ def test_voice_preview_with_a_tone(api, worker, ffmpeg_available):
     assert plain["tone"] is None or plain["tone"]["applied"] == {}
 
 
+def test_voice_preview_says_what_was_heard(api, worker, ffmpeg_available, monkeypatch):
+    """آزمون: «نمونه»ی صدا (صدای کلون‌شده هم) می‌گوید برنامه کدام واژه‌ها را واضح نشنید؛ بی‌مدلِ شنیدن چیزی نمی‌گوید."""
+    from instai.voicetone import speak
+
+    body = {"engine": "fake", "language": "fa", "text": "چرم طبیعی آب را جذب می‌کند"}
+    assert finish(api, worker, api.post("/api/voices/preview", body, format="json"))["result"]["heard"] is None
+    real = speak.speak_line
+
+    def with_ear(*a, **k):
+        res = real(*a, **k)
+        res.heard = {"takes": 3, "score": 0.96, "wrong": ["جذب"], "heard": "چرم طبیعی آب را جزد می کند"}
+        return res
+
+    monkeypatch.setattr(speak, "speak_line", with_ear)
+    assert finish(api, worker, api.post("/api/voices/preview", body, format="json"))["result"]["heard"] == {"wrong": ["جذب"], "takes": 3}
+
+
 # ------------------------------------------------------------------ the production pipeline
 
 def test_pipeline_narration_follows_channel_tone_and_keeps_old_hashes(api, worker, ffmpeg_available):
