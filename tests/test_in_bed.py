@@ -28,3 +28,12 @@ def test_klein_keeps_its_defaults():
     from instai.providers.comfy.workflows import get_workflow
 
     assert get_workflow("flux2_klein_refs").defaults == {"seed": None, "steps": 4, "width": 832, "height": 1472}
+
+
+def test_the_movement_is_calm():
+    """لرزش، عرق و دیوارِ موج‌دار از جملهٔ حرکت می‌رود؛ برگ می‌لرزد و کارِ اصلی می‌ماند."""
+    calm = framing.calm
+    assert calm("The man raises his finger slowly, a subtle twitch in his hand. A leaf trembles in the pot.") == "The man raises his finger slowly. A leaf trembles in the pot."
+    assert calm("A ripple passes through the wall, the woman nods shakily and smiles, her hands tremble") == "the woman nods and smiles"
+    assert calm("The man's hands tremble.") == "The man's hands tremble."
+    assert calm("The farmer pours water on the soil; the water shines.") == "The farmer pours water on the soil; the water shines."

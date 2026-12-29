@@ -66,19 +66,15 @@ _LIGHT = re.compile(r"\b(?:sun(?:light|beams?|rays?|set|rise)?|rays?|light(?:ing
 _SOMEBODY = re.compile(r"\b(?:\w*wom[ae]n|\w*m[ae]n|person|people|girl|boy|child|he|she)\b", re.I)
 
 
-#: لرزش و عرق که کسی نخواسته (مدلِ ویدیو از آن بدنِ لرزان می‌سازد) و چیزِ سفتی که تکان بخورد
-_UNREST = re.compile(r"\b(?:tremors?|twitch\w*|quiver\w*|shiver\w*|sweat\w*|shimmer\w*|vibrat\w*|puffs? of (?:air|breath)|visible breath)\b|\b(?:hands?|fingers?|arms?|legs?|body|head|lips?|shoulders?|eyelids?)\b[^,;]*\btrembl\w*", re.I)
-_SOLID = r"(?:walls?|floors?|ceilings?|tables?|desks?|bench(?:es)?|chairs?|signs?|buildings?|houses?|paint|shel(?:f|ves)|furniture|bed|frame|mirror|street|road|roof)"
-_SOLID_MOVES = re.compile(rf"\b(?:ripples?|waves?|pulses?)\b[^,;]*\b{_SOLID}\b|^(?:and\s+)?(?:an?\s+|the\s+)?(?:[a-z-]+\s+){{0,3}}{_SOLID}(?:['’]s\s+[a-z]+)?\s+(?:[a-z]+ly\s+)?(?:rippl|sway|puls|shift|mov|wobbl|bend|breath|flow|glow|expand|tilt|rock)\w*", re.I)
-
-
 def grounded(said: str, picture: str) -> str:
     """جملهٔ حرکت بی تکه‌هایی که چیزی را می‌آورند که در متنِ عکس نیست، و در نمای آدم‌دار بی تغییرِ نور. کارِ اصلی (تکهٔ اول) چنین باشد ⇐ خالی، تا جملهٔ پیش‌فرض بیاید."""
+    from instai.production import framing
+
     somebody = bool(_SOMEBODY.search(picture or ""))
 
     def made_up(part: str) -> bool:
         """آیا این تکه چیزی را نام می‌برد که عکس ندارد، یا نورِ روی آدم را عوض می‌کند؟"""
-        if _UNREST.search(part) or _SOLID_MOVES.search(part) or (somebody and _LIGHT.search(part)):
+        if framing.restless(part) or (somebody and _LIGHT.search(part)):
             return True
         for things, proof in _THINGS.items():
             for word in re.findall(rf"\b(?:{things})\b", part, re.I):
@@ -86,7 +82,7 @@ def grounded(said: str, picture: str) -> str:
                     return True
         return False
 
-    said = re.sub(r"\s+(?:shakily|tremulously|jerkily)\b", "", said)
+    said = framing.SHAKY.sub("", said)
     parts = [p for p in re.split(r"\s*[,;]\s*|(?<=[.!?])\s+", said) if p]
     if not parts or made_up(parts[0]):
         return ""

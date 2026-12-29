@@ -292,3 +292,26 @@ def test_solid_things_and_trembling_stay_out_of_the_movement():
         "The person's shoulders slump further as they inhale"
     assert grounded("The man raises his finger steadily towards the plant, a subtle twitch in his hand as he maintains eye contact, and a faint shimmer reflects off the paint", picture) == "The man raises his finger steadily towards the plant"
     assert grounded("The man at the desk nods slowly, a single leaf trembles in the pot", picture) == "The man at the desk nods slowly, a single leaf trembles in the pot"
+
+
+def test_people_who_act_become_video():
+    """از هر سه نمای آدم‌دار دو تا زنده است؛ نمای چندنفره، شیء و موشن‌گرافیک همان می‌ماند و بی مدلِ ویدیو چیزی عوض نمی‌شود."""
+    from instai.agents.storyboard_builder import let_people_move
+
+    texts = ("A young woman holds a bunny on a sofa.", "A man sits at a table in a cafe.", "A man drinks tea by a window.", "A vase on a table.", "A doctor talks to a patient; two people smile.", "A girl reads a book.")
+    board = _board(*texts)
+    shots = board["scenes"][0]["shots"]
+    for s in shots:
+        s["technique"] = "still_kenburns"
+    assert let_people_move(board, ["still_kenburns"]) == 0
+    assert let_people_move(board, ["still_kenburns", "puppet_2d", "wan_i2v"]) == 4
+    assert [s["technique"] == "puppet_2d" for s in shots] == [True, True, True, False, False, True] or [s["technique"] for s in shots][3:5] == ["still_kenburns"] * 2
+
+
+def test_a_picture_has_no_lines_and_no_copied_style():
+    """خط و پیکانِ دورِ آدم و واژه‌های سبک که از ورودی کپی شده‌اند از وصف می‌روند."""
+    from instai.agents.storyboard_builder import plain_picture
+
+    assert plain_picture("A person sleeping with their mouth open, with lines emanating from their mouth pointing towards medical symbols (sleep apnea). A lamp is on.") == "A person sleeping with their mouth open. A lamp is on."
+    assert plain_picture("Close-up of the woman, her expression serious, in a clinic. modern anime style, clean line art, soft bloom", "modern anime style, clean line art, soft bloom, airy") == \
+        "Close-up of the woman, her expression serious, in a clinic."

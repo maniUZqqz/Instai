@@ -196,6 +196,46 @@ def actors_in_pictures(storyboard: dict, allowed: list[str] | None = None) -> in
     return done
 
 
+def let_people_move(storyboard: dict, allowed: list[str] | None = None) -> int:
+    """نمای یک آدمِ در حالِ کار که فقط «عکس با حرکتِ دوربین» است ویدیو می‌شود، تا از هر سه نمای آدم‌دار دو تا زنده باشد (درجا). خروجی: چند نما.
+
+    چرا: مدلِ متن گاهی یک نما از هشت را ویدیو می‌کرد و بقیهٔ فیلم اسلایدِ آدم‌های خشک بود (۱۴۰۵/۱۰/۰۸). پیش‌نمایش همچنان عکس است و سریع؛ نمای چندنفره عکس می‌ماند، چون بدن‌ها در ویدیو به هم می‌روند."""
+    from . import moves
+    from .cast import _SEVERAL
+
+    can = [x for x in ("puppet_2d", "wan_i2v") if x in (allowed or [])]
+    if not can:
+        return 0
+    people = moving = done = 0
+    for s in (sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])):
+        text = s.get("image_prompt") or ""
+        if s.get("technique") == "motion_graphics" or not _ACTOR.search(text) or moves.guide_for(text) is not None:
+            continue
+        people += 1
+        if s.get("technique") in ("still_kenburns", "parallax_25d") and moving < people * 0.67 and not _SEVERAL.search(text):
+            s["technique"] = can[0]
+            done += 1
+        moving += s.get("technique") not in ("still_kenburns", "parallax_25d")
+    return done
+
+
+#: خط و پیکان و نشانه‌ای که دورِ آدم خواسته شده؛ در عکس خطِ بی‌معنی می‌شود
+_DRAWN_LINES = re.compile(r",?\s*\bwith\s+(?:[a-z-]+\s+){0,2}(?:lines|arrows|labels|symbols)\b[^.]*", re.I)
+
+
+def plain_picture(prompt: str, style: str = "") -> str:
+    """وصفِ عکس بی خط و پیکان و بی واژه‌های سبک که مدل از ورودی کپی کرده (سبک جدا افزوده می‌شود)."""
+    known = {p.strip(" .").lower() for p in re.split(r"[,.]", style or "") if len(p.strip(" .")) > 3}
+    text = _DRAWN_LINES.sub("", prompt or "")
+    out = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        parts = [p for p in re.split(r"\s*,\s*", sentence) if p.strip(" .").lower() not in known]
+        if parts:
+            out.append(", ".join(parts))
+    text = " ".join(out).strip()
+    return text if len(text.split()) >= 5 else (prompt or "")
+
+
 _SAME = re.compile(r"^\s*(?:the\s+|exactly\s+)?same\s+(?:as\s+(?:above|before|(?:in\s+)?(?:the\s+)?(?:previous|last|first)\b[^.]*)|(?:scene|picture|shot|image|setting)(?:\s+as\s+(?:above|before|(?:the\s+)?previous\b[^.]*))?)\s*[.,;:]?\s*", re.I)
 
 

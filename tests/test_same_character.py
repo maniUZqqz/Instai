@@ -317,3 +317,15 @@ def test_the_removed_look_leaves_a_clean_sentence():
     from instai.agents import cast
 
     assert cast.without_own_look("A friendly, animated doctor with white hair and mint-green glasses sits at a desk.") == "A friendly, animated doctor with mint-green glasses sits at a desk."
+
+
+def test_a_woman_never_gets_the_look_of_a_man():
+    """ظاهرِ ثبت‌شدهٔ مرد روی «a young woman» نمی‌نشیند، حتی اگر مدل همان نام را گفته باشد."""
+    from instai.agents import cast
+
+    look = "a cartoon person, with a round face, short dark hair, clean-shaven, wearing grey pajamas"
+    board = {"scenes": [{"shots": [{"image_prompt": "A young woman sleeps on a sofa.", "technique": "still_kenburns"}, {"image_prompt": "A man sits on his bed.", "technique": "still_kenburns"},
+                                   {"image_prompt": "The person yawns in the bedroom.", "technique": "still_kenburns"}]}]}
+    cast.apply(board, [{"name": "sleeper", "called": [], "short": "the person", "look": look, "shots": [1, 2, 3]}], {"sleeper": cast.settle(look, [])})
+    texts = [s["image_prompt"] for s in board["scenes"][0]["shots"]]
+    assert texts[0] == "A young woman sleeps on a sofa." and all(t.startswith("Main character: a cartoon man,") for t in texts[1:])

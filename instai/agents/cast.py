@@ -90,8 +90,20 @@ def settle(look: str, texts: list[str]) -> str:
         return look
     said = " ".join(texts)
     she, he = (len(re.findall(rf"\b(?:{w})\b", said, re.I)) for w in ("she|her|hers|herself|woman|lady", "he|him|his|himself|man"))
-    noun = "man" if re.search(r"\b(?:clean-shaven|beard\w*|moustache|mustache)\b", look, re.I) else "woman" if she > he else "man" if he > she else ""
+    noun = "man" if _BEARD.search(look) else "woman" if she > he else "man" if he > she else ""
     return _PERSONLIKE.sub(lambda m: m[1] + noun, look, count=1) if noun else look
+
+
+_BEARD = re.compile(r"\b(?:clean-shaven|beard\w*|moustache|mustache)\b", re.I)
+
+
+def same_kind(look: str, text: str) -> bool:
+    """آیا این ظاهر می‌تواند آدمِ همین وصف باشد؟ وصفی که فقط از زن می‌گوید ظاهرِ مرد نمی‌گیرد و برعکس (نشانه‌ای نبود ⇐ بله)."""
+    male, female = bool(_MALE.search(look) or _BEARD.search(look)), bool(_FEMALE.search(look))
+    if male == female:
+        return True
+    man, woman = bool(_MALE.search(text)), bool(_FEMALE.search(text))
+    return man == woman or man == male
 
 
 def one_gender(text: str, look: str) -> str:
@@ -169,6 +181,9 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
         cast.append({"fixed": name in known, "name": name, "look": look, "called": [name, *[str(c) for c in p.get("called") or []]], "short": short if short.startswith("the ") else f"the {short}", "shots": seen})
     for n, shot in enumerate(shots, 1):
         there = [c for c in cast if n in c["shots"]]
+        for c in [c for c in there if not same_kind(c["look"], shot.get("image_prompt") or "")]:        # «a young woman» ظاهرِ مردِ ثبت‌شده را نمی‌گیرد
+            c["shots"].remove(n)
+            there.remove(c)
         here = in_picture(shot.get("image_prompt") or "", there)[:len(MARKS)]
         for c in there:
             if c not in here:
@@ -194,7 +209,7 @@ def fix(storyboard: dict, meta: dict, provider=None) -> list[dict]:
         return []
     from .storyboard_builder import no_puppets
 
-    known = {k: no_puppets(v, meta.get("script")) for k, v in (meta.get("known_looks") or {}).items()}
+    known = {k: settle(no_puppets(v, meta.get("script")), []) for k, v in (meta.get("known_looks") or {}).items()}
     speakers = list(dict.fromkeys(str(s.get("speaker") or "").strip() for s in shots if s.get("speaker")))
     lines = [f"{n}. {s.get('image_prompt') or ''}" + (f" (speaker: {s['speaker']})" if s.get("speaker") else "") for n, s in enumerate(shots, 1)]
     user = "Speakers: " + (", ".join(speakers) or "none") + ("\nCharacters whose look is already fixed (list them with these names when they are visible): " + "; ".join(f"{k} = {v}" for k, v in known.items())

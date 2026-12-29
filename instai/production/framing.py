@@ -4,7 +4,7 @@
 شخصیت همیشه شلوار و کفش را می‌گفت و مدل برای نشان دادنشان عقب می‌رفت. در نمای تمام‌قد دست‌های آویزانِ عکسِ مرجع هم کنارِ دست‌های مشغول می‌آمد: مردِ چهاردست.
 چطور: اندازهٔ نما از متنِ صحنه خوانده می‌شود (``kind``)، یک جملهٔ روشن برایش ساخته می‌شود (``sentence``) و لباسی که در این قاب دیده نمی‌شود از ظاهر برداشته می‌شود (``look``).
 آدمِ خوابیده (``bed``): بدنِ درازکشیده را مدل کوتاه، کج یا با دست و پای اضافه می‌کشید؛ فقط سر روی بالش و پتو تا سینه خواسته می‌شود. سنجیده روی ۱۶ عکس: خام از ۸ عکس ۵ تا بدنِ خراب، با این جمله هر ۸ تا سالم.
-که صدا می‌زند: ``same_person`` (ساختِ شخصیتِ آماده در صحنهٔ تازه) و سازندهٔ دستورِ ویدیو (``gentle``). این فایل در NM و InstAI بایت‌به‌بایت یکی است: اول در NM عوض کنید.
+که صدا می‌زند: ``same_person`` (ساختِ شخصیتِ آماده در صحنهٔ تازه) و سازندهٔ دستورِ ویدیو (``gentle``، ``calm``). این فایل در NM و InstAI بایت‌به‌بایت یکی است: اول در NM عوض کنید.
 """
 from __future__ import annotations
 
@@ -95,3 +95,27 @@ def gentle(motion: str, text: str) -> str:
     if kind(text) in ("hands", "shoulder") or KEEP_HEAD in motion or not _SOMEBODY.search(text or "") or _ONLY_HANDS.search(text or ""):
         return motion
     return f"{motion.rstrip(' .')}, {KEEP_HEAD}"
+
+
+#: لرزش و عرق که کسی نخواسته (مدلِ ویدیو از آن بدنِ لرزان می‌سازد) و چیزِ سفتی که تکان بخورد
+_UNREST = re.compile(r"\b(?:tremors?|twitch\w*|quiver\w*|shiver\w*|sweat\w*|shimmer\w*|vibrat\w*|puffs? of (?:air|breath)|visible breath)\b|\b(?:hands?|fingers?|arms?|legs?|body|head|lips?|shoulders?|eyelids?)\b[^,;]*\btrembl\w*", re.I)
+_SOLID = r"(?:walls?|floors?|ceilings?|tables?|desks?|bench(?:es)?|chairs?|signs?|buildings?|houses?|paint|shel(?:f|ves)|furniture|bed|frame|mirror|street|road|roof)"
+_SOLID_MOVES = re.compile(rf"\b(?:ripples?|waves?|pulses?)\b[^,;]*\b{_SOLID}\b|^(?:and\s+)?(?:an?\s+|the\s+)?(?:[a-z-]+\s+){{0,3}}{_SOLID}(?:['’]s\s+[a-z]+)?\s+(?:[a-z]+ly\s+)?(?:rippl|sway|puls|shift|mov|wobbl|bend|breath|flow|glow|expand|tilt|rock)\w*", re.I)
+SHAKY = re.compile(r"\s+(?:shakily|tremulously|jerkily)\b", re.IGNORECASE)
+
+
+def restless(part: str) -> bool:
+    """آیا این تکه از جملهٔ حرکت لرزش، پرش یا عرقِ بدن می‌خواهد یا دیوار و میز را تکان می‌دهد؟"""
+    return bool(_UNREST.search(part) or _SOLID_MOVES.search(part))
+
+
+def calm(motion: str) -> str:
+    """جملهٔ حرکتِ یک صحنهٔ آدم‌دار بی تکه‌های ``restless``؛ اگر چیزی نماند همان جمله. «دستش آرام بالا می‌آید، انگشتش می‌لرزد» ⇐ «دستش آرام بالا می‌آید»."""
+    kept = ""
+    for n, part in enumerate(parts := re.split(r"(\s*[,;]\s*|(?<=[.!?])\s+)", SHAKY.sub("", motion or ""))):
+        if n % 2 == 0 and part and not restless(part):
+            kept += (parts[n - 1] if n and kept else "") + part
+        elif n % 2 == 0 and part[-1:] in (".", "!") and kept and kept[-1] not in ".!?":
+            kept += "."                                                  # پایانِ جمله با تکهٔ برداشته نرود
+    kept = re.sub(r"\s*[,;]\s*$", "", kept).strip()
+    return kept if len(kept.split()) >= 4 else (motion or "")
