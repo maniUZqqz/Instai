@@ -13,7 +13,7 @@ import logging
 import math
 import shutil
 import subprocess
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import camera, captions, enhance, ffmpeg, subtitles
@@ -47,6 +47,7 @@ class ShotSpec:
     smooth: bool = True                   # finishing pass may add in-between frames to a generated clip; False = a style with few frames on purpose
     pause: float = 0.0                    # extra seconds of quiet after the narration (an approved narration plan; negative = a tighter cut)
     grade: str = ""                       # ffmpeg colour chain of this shot (an approved grade plan)
+    written: bool = False                 # the picture itself shows these words (a motion-graphics scene): not burned in a second time, still in the .srt file
     words: list | None = None             # [{w, s, e}] real word times in seconds from the start of `audio` (a recogniser / the voice engine gave them); None = estimated
 
 
@@ -367,10 +368,13 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
     if opts.subtitles:
         cfg = captions.normalize_config(opts.captions)
         position = str((opts.subtitle_style or {}).get("position") or "bottom")
-        cap = captions.plan(caption_segments(shots, timeline), cfg, opts.width, opts.height, look=opts.caption_look, language=opts.language,
-                            platform=opts.platform, position=position if position in ("top", "middle", "bottom") else "bottom")
+        place = {"look": opts.caption_look, "language": opts.language, "platform": opts.platform, "position": position if position in ("top", "middle", "bottom") else "bottom"}
+        burned = [replace(s, subtitle="") if s.written else s for s in shots]      # نمایی که خودش جمله را نوشته، زیرنویسِ دوم نمی‌گیرد
+        cap = captions.plan(caption_segments(burned, timeline), cfg, opts.width, opts.height, **place)
+        if any(s.written for s in shots):                                          # پروندهٔ زیرنویس کامل می‌ماند (دسترس‌پذیری، یوتیوب)
+            cap["srt"] = captions.plan(caption_segments(shots, timeline), cfg, opts.width, opts.height, **place)["srt"]
         if cfg["mode"] == "burned" and captions.PRESETS[cfg["preset"]].get("legacy"):
-            legacy_cues = build_cues(shots, timeline)             # the plain look InstAI always had: its own cue splitting and ASS
+            legacy_cues = build_cues(burned, timeline)            # the plain look InstAI always had: its own cue splitting and ASS
     has_subs = bool(cap["ass"]) or bool(legacy_cues)
     if cap["ass"]:
         (workdir / "sub.ass").write_text(cap["ass"], encoding="utf-8")

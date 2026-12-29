@@ -97,7 +97,7 @@ _add("title", "کارت قسمت", "Episode card", "scene",
 _add("list", "نکته‌های کلیدی (فهرست)", "Key points (list)", "scene", {"title": S(100), "items": L(6, 120), "numbered": B},
      {"type": "list", "duration": 7, "title": "سه نکتهٔ مهم", "items": ["نکتهٔ اول", "نکتهٔ دوم", "نکتهٔ سوم"], "numbered": True},
      {"type": "list", "duration": 7, "title": "Three key points", "items": ["First point", "Second point", "Third point"], "numbered": True},
-     need=("items",), read=("title", "items"), use="فهرست مراحل نکته مزیت خلاصه list steps takeaways key points summary", about="titled list of short lines (numbered or bullets)",
+     need=("items",), read=("title", "items"), use="فهرست فهرستِ مراحل نکته اشتباه مزیت خلاصه list steps mistakes takeaways key points summary", about="titled list of short lines (numbered or bullets)",
      dur=(4, 7, 11), desc_fa="نکته‌های کلیدی یک قسمت توضیحی به‌صورت فهرست شمارهٔ‌دار.", desc_en="The key takeaways of an explainer as a numbered list.")
 _add("quote", "نقل‌قول", "Quote", "scene", {"text": S(320), "author": S(80)},
      {"type": "quote", "duration": 5, "text": "جمله‌ای که می‌ارزد به یاد بماند.", "author": "نام گوینده"},
@@ -145,7 +145,7 @@ _add("before_after", "قبل و بعد (تقسیم‌شونده)", "Before / aft
      {"title": S(100), "before": S(140), "after": S(140), "before_label": S(24), "after_label": S(24), "before_image": REF, "after_image": REF},
      {"type": "before_after", "duration": 6, "title": "اگر چنین می‌شد؟", "before": "دنیای امروز", "after": "دنیای دیگر", "before_label": "واقعیت", "after_label": "اگر…"},
      {"type": "before_after", "duration": 6, "title": "What if?", "before": "The world today", "after": "Another world", "before_label": "Reality", "after_label": "What if"},
-     need=("before", "after"), read=("title", "before", "after", "before_label", "after_label"), use="قبل بعد اگر چه می‌شد تفاوت before after what if split reveal",
+     need=("before", "after"), read=("title", "before", "after", "before_label", "after_label"), use="قبل بعد اگر چه می‌شد تفاوت مقایسه مقایسهٔ دو روش درست غلط before after compare comparison versus what if split reveal",
      about="wipe-split before/after with optional images", dur=(4, 6, 8), desc_fa="دو نیمه که با یک جاروی نوری عوض می‌شوند؛ برای قسمت‌های «اگر چنین می‌شد؟».",
      desc_en="Two halves swapped by a light wipe; for «what if» episodes.")
 _add("countdown", "شمارش معکوس (پریمیر)", "Countdown (premiere)", "data", {"label": S(100), "from": I(1, 10), "finish_text": S(40)},
@@ -175,7 +175,7 @@ _add("checklist", "چک‌لیست تیک‌دار", "Checklist", "text", {"titl
 _add("steps", "مراحل / خط زمان", "Steps / timeline", "text", {"title": S(100), "steps": O(5, title=S(60), text=S(120)), "layout": E("horizontal", "vertical")},
      {"type": "steps", "duration": 7, "title": "چهار گام", "steps": [{"title": "پرسش"}, {"title": "بررسی"}, {"title": "آزمایش"}, {"title": "نتیجه"}]},
      {"type": "steps", "duration": 7, "title": "Four steps", "steps": [{"title": "Ask"}, {"title": "Look"}, {"title": "Test"}, {"title": "Conclude"}]},
-     need=("steps",), read=("title", "steps"), items="steps", use="مراحل گام روند خط زمان timeline steps process how it works", about="numbered steps connected by a line; steps=[{title,text?}] up to 5",
+     need=("steps",), read=("title", "steps"), items="steps", use="مراحل مرحله گام قدم روند چرخه دستور طرز خط زمان timeline steps process cycle recipe how it works", about="numbered steps connected by a line; steps=[{title,text?}] up to 5",
      dur=(5, 7, 10), desc_fa="مرحله‌های شماره‌دار که با یک خط به هم وصل‌اند.", desc_en="Numbered steps joined by a line.")
 _add("captions", "زیرنویس کلمه‌به‌کلمه", "Word-by-word captions", "text", {"title": S(60), "text": S(300), "size": N(30, 120)},
      {"type": "captions", "duration": 5, "text": "این جمله کلمه به کلمه زیرنویس می‌شود"},

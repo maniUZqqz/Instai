@@ -20,6 +20,7 @@ from . import colors, components, motionlib
 MAX_PROMPT_CHARS = 9500
 MAX_COMPONENTS = 8
 MAX_IDEA_CHARS = 1800
+MAX_SHOWS_CHARS = 400
 CORE = ("kinetic_title", "list", "stat")      # always offered: a headline, a list and a number fit nearly every explainer shot
 
 GUIDE = """You are a motion-graphics DIRECTOR for one SHOT of an animated episode. You do not draw video: you write a SCENE PLAN (JSON) that assembles READY-MADE components and sets their numbers.
@@ -92,7 +93,7 @@ def pick_components(idea: str, *, limit: int = MAX_COMPONENTS, must=("kinetic_ti
         if score > 0 and cid not in out and len(out) < limit - len(core):
             out.append(cid)
     for cid in core:                                            # then the general-purpose pieces every explainer needs
-        if len(out) < limit:
+        if len(out) < limit and cid not in out:                 # one that was already asked for by its words is not listed twice
             out.append(cid)
     for score, cid in scored:                                   # then whatever else fits, up to 6 pieces for variety
         if len(out) >= min(limit, 6):
@@ -192,12 +193,14 @@ def patch_schema() -> dict:
 # ───────────────────────────────────────────── the prompt that makes a plan
 
 def build_prompt(narration: str, *, kit: dict, size: str = "vertical", lang: str = "fa", seconds: float = 6.0, series: dict | None = None, platform: str = "",
-                 ids: list | None = None) -> dict:
-    """⇐ `{system, user, schema, ids, chars}` پرامپتِ کامل.
+                 ids: list | None = None, shows: str = "") -> dict:
+    """⇐ `{system, user, schema, ids, chars}` پرامپتِ کامل. `shows` = آنچه استوری‌بورد گفته این نما نشان بدهد («سه قدم: …»)؛ شکلِ صحنه را تعیین می‌کند، نه متنِ تازه.
 
-    => {system, user, schema, ids, chars}. ids = the components allowed (default: pick_components)."""
+    => {system, user, schema, ids, chars}. ids = the components allowed (default: pick_components). shows = what the storyboard wants this shot to SHOW: it chooses
+    the FORM of the scene (steps, a list, a comparison); without it the model saw only the spoken line and wrote that same line on the screen."""
     narration = (narration or "").strip()[:MAX_IDEA_CHARS]
-    ids = [i for i in (ids or pick_components(narration)) if i in components.COMPONENTS][:MAX_COMPONENTS]
+    shows = " ".join((shows or "").split())[:MAX_SHOWS_CHARS]
+    ids = [i for i in (ids or pick_components(f"{shows}\n{narration}" if shows else narration)) if i in components.COMPONENTS][:MAX_COMPONENTS]
     ex = _examples_for(ids)
     plat = platform or motionlib.DEFAULT_PLATFORM.get(size, "")
     safe = motionlib.platform_safe(plat)
@@ -216,6 +219,9 @@ def build_prompt(narration: str, *, kit: dict, size: str = "vertical", lang: str
                                 f"title «{ser.get('episode_title')}»" if ser.get("episode_title") else "",
                                 ("characters " + ", ".join(ser.get("characters") or [])) if ser.get("characters") else "") if x)
     user = (f"Episode: {who or '-'}.\nNarration of this shot (the on-screen text must come from it):\n{narration}")
+    if shows:
+        user += (f"\n\nWhat the storyboard wants this shot to SHOW (choose the component that draws exactly this; its short words may be used on screen, a number or a claim "
+                 f"only when the narration says it too):\n{shows}")
     if len(system) + len(user) > MAX_PROMPT_CHARS:           # the bound: the examples and then the last components go first
         ex = ex[:1]
         ids = ids[:6]

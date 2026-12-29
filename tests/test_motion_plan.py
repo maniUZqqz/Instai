@@ -697,6 +697,36 @@ def test_the_components_a_request_asks_for_are_offered():
     assert "bar_chart" in promptkit.pick_components("مقایسه ۳ گزینه با نمودار میله 40 و 65 و 90")
     assert "countdown" in promptkit.pick_components("countdown to the premiere")
     assert promptkit.pick_components("")[:1] == ["kinetic_title"]
+    for idea in ("فهرستِ سه اشتباه", "یک قاشق، ۱ لیتر آب، سه قدم", "list of numbers 40 65"):
+        ids = promptkit.pick_components(idea)
+        assert len(ids) == len(set(ids)), ("هیچ مؤلفه‌ای دو بار به مدل داده نمی‌شود", ids)
+
+
+def test_what_the_storyboard_wants_to_show_reaches_the_planner_and_picks_the_form():
+    """آزمون: خواستهٔ استوری‌بورد («سه قدم») به نویسندهٔ نمودار می‌رسد؛ پیش از این فقط جملهٔ گوینده را می‌دید و همان را روی صفحه می‌نوشت."""
+    from instai.motion_plan import promptkit
+    from instai.remotion import kit as kitmod
+
+    kit = kitmod.style_kit("modern_tv_anime")
+    said = "یک قاشق مایعِ ظرفشویی، یک لیتر آبِ ولرم، و یک آب‌پاش."
+    want = "سه قدم: ۱) یک قاشق مایعِ ظرفشویی ۲) یک لیتر آبِ ولرم ۳) آب‌پاش"
+    p = promptkit.build_prompt(said, kit=kit, lang="fa", seconds=7, shows=want)
+    assert want in p["user"] and said in p["user"] and "steps" in p["ids"]
+    plain = promptkit.build_prompt(said, kit=kit, lang="fa", seconds=7)
+    assert "SHOW" not in plain["user"]
+    long = promptkit.build_prompt("آب " * 4000, kit=kit, lang="fa", seconds=12, shows="قدم " * 900)
+    assert long["chars"] <= promptkit.MAX_PROMPT_CHARS + 600
+
+
+def test_a_diagram_that_already_writes_the_sentence_gets_no_second_subtitle():
+    """آزمون: نمودارِ سه قدم همان جمله را نشان می‌دهد؛ زیرنویسِ حک‌شده تکرارش نمی‌کند. تیتری که فقط یک واژه دارد زیرنویس را نگه می‌دارد."""
+    from instai.motion_plan import shots
+
+    said = "یک قاشق مایعِ ظرفشویی، یک لیتر آبِ ولرم، و یک آب‌پاش."
+    steps = {"scenes": [{"type": "steps", "title": "محلولِ ضدِ شته", "narration": said, "steps": [{"title": "یک قاشق مایع ظرفشویی"}, {"title": "یک لیتر آب ولرم"}, {"title": "یک آبپاش"}]}]}
+    assert shots.already_written(steps, said)
+    assert not shots.already_written({"scenes": [{"type": "kinetic_title", "text": "محلولِ ضدِ شته", "narration": said}]}, said)
+    assert not shots.already_written({}, said) and not shots.already_written(steps, "")
 
 
 # ------------------------------------------------------------------ the roles (the fake provider answers)

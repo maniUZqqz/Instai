@@ -314,7 +314,8 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "character). Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
         "in English, consistent with the visual style and the character appearance. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
         "over the shoulder, close-up of hands or of the one object the line talks about), and always name a real place with two or three things in it; never a plain or "
-        "simple background; never signs, labels, posters or any written words in the picture. For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
+        "simple background; never signs, labels, posters or any written words in the picture. A person in the picture does ONE plain action that a single still photo can show: say what the hand holds and which thing it touches or points at; never an action that needs two containers, happens under or behind something, or only makes sense as a change over time. "
+        "For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
         "English words that say what MOVES, starting from that picture: first the one action step by step, then a small living detail (breath, cloth, "
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
     if allowed:

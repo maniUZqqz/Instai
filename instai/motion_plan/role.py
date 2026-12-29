@@ -45,16 +45,16 @@ fake._TASKS.update({"motion_plan": _fake_plan, "motion_patch": _fake_patch})
 
 
 def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", theme: str = "", size: str = "vertical", lang: str = "fa", series: dict | None = None,
-               platform: str = "", sources=None, allowed_sources=None, provider=None) -> tuple[dict, dict]:
-    """⇐ `(طرح، info)`؛ طرح معتبر است و مجموعش `seconds` ثانیه (صحنه‌ها با شات دوباره زمان‌بندی می‌شوند).
+               platform: str = "", sources=None, allowed_sources=None, provider=None, shows: str = "") -> tuple[dict, dict]:
+    """⇐ `(طرح، info)`؛ طرح معتبر است و مجموعش `seconds` ثانیه (صحنه‌ها با شات دوباره زمان‌بندی می‌شوند). `shows` = آنچه استوری‌بورد خواسته نشان داده شود.
 
     => (plan, info). The plan is validated and its total is `seconds` long (the scenes are re-timed to the shot). info = {origin: 'ai'|'fallback', why?: str, model?, attempts?}.
     A provider that cannot answer (Ollama off, model missing, the answer unusable after the retries) gives the deterministic plan: never an error."""
     ids = None
-    meta = {"narration": narration, "seconds": seconds, "lang": lang, "style": style, "theme": theme, "size": size, "series": series or {}, "platform": platform,
+    meta = {"narration": narration, "shows": shows, "seconds": seconds, "lang": lang, "style": style, "theme": theme, "size": size, "series": series or {}, "platform": platform,
             "sources": sources, "kit": kit}
     try:
-        prompt = promptkit.build_prompt(narration, kit=kit, size=size, lang=lang, seconds=seconds, series=series, platform=platform, ids=ids)
+        prompt = promptkit.build_prompt(narration, kit=kit, size=size, lang=lang, seconds=seconds, series=series, platform=platform, ids=ids, shows=shows)
         res = call_json("motion_plan", prompt["schema"], system=prompt["system"], user=prompt["user"], meta=meta, provider=provider, max_tokens=1500, temperature=0.5)
         data = res.data
         scenes = [s for s in (data.get("scenes") or []) if isinstance(s, dict)]

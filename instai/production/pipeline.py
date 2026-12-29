@@ -811,8 +811,17 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             video=str(asset_storage.storage.path_for(clip.path)) if (clip and (mode == FINAL or s.technique == "motion_graphics")) else None, layers=layers, camera=s.camera or {},
             technique=s.technique, transition="cut" if last else studio_plans.transition(s, ep),
             smooth=smooth, audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
-            subtitle=second_language.text_of(s, ep, lang) if lang else s.narration, puppet=puppet_scene, words=(nar.provenance or {}).get("words") if nar else None))
+            subtitle=second_language.text_of(s, ep, lang) if lang else s.narration, puppet=puppet_scene,
+            written=bool(clip and not lang and s.technique == "motion_graphics" and _diagram_says_it(s)), words=(nar.provenance or {}).get("words") if nar else None))
     return specs, notes, fallbacks
+
+
+def _diagram_says_it(shot) -> bool:
+    """آیا نمودارِ این نما خودش بیشترِ جملهٔ گوینده را روی صفحه نوشته است (پس زیرنویسِ حک‌شده تکراری می‌شود)؟"""
+    from instai.motion_plan import shots as motion
+
+    plan = motion.latest_plan(shot)
+    return bool(plan and motion.already_written(plan.spec, shot.narration))
 
 
 def step_assemble(ctx, ep: Episode, mode: str, lang: str = "") -> dict:

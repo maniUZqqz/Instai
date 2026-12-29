@@ -257,3 +257,20 @@ def test_the_plain_subtitle_is_readable_and_clear_of_the_platform_buttons():
     assert style(1080, 1920, "story")[3] < bottom and style(1920, 1080)[3] >= int(0.12 * 1080)
     assert style(1080, 1920, position="top")[3] >= safezones.ZONES["reels"]["margins"]["top"] * 1920
     assert style(540, 960)[0] == round(size / 2) or abs(style(540, 960)[0] - size / 2) <= 1      # پیش‌نمایش و نسخهٔ نهایی یک شکل‌اند
+
+
+@pytest.mark.parametrize("preset", ["", "pop"])
+def test_a_shot_that_writes_its_own_words_is_not_burned_twice_but_stays_in_the_srt(tmp_path, monkeypatch, preset):
+    """آزمون: نمایی که خودش جمله را نوشته زیرنویسِ حک‌شده نمی‌گیرد، ولی در پروندهٔ زیرنویس می‌ماند."""
+    from instai.render import assemble as asm
+    from instai.render import captions
+
+    monkeypatch.setattr(asm.ffmpeg, "run", lambda *a, **k: None)
+    shots = [asm.ShotSpec(key="1", duration=4.0, subtitle="یک قاشق مایع", written=True), asm.ShotSpec(key="2", duration=4.0, subtitle="برگ را بشویید")]
+    config = dict(captions.DEFAULT_CONFIG)
+    if preset:
+        config["preset"] = next(k for k, v in captions.PRESETS.items() if not v.get("legacy"))
+    out = asm.assemble(shots, [tmp_path / "a.mp4", tmp_path / "b.mp4"], asm.RenderOptions(captions=config), tmp_path / "o.mp4", tmp_path / "w")
+    burned, soft = (tmp_path / "w" / "sub.ass").read_text(encoding="utf-8"), Path(out["srt"]).read_text(encoding="utf-8-sig")
+    assert "قاشق" not in burned and "بشویید" in burned
+    assert "قاشق" in soft and "بشویید" in soft
