@@ -31,7 +31,7 @@ SYSTEM = (
     "- short: a short noun phrase without a name, for example \"the man\", \"the old woman\", \"the cat\";\n"
     "- look: ONE English phrase that starts with \"a\" or \"an\" and fixes this individual for the whole film: what it is (say \"cartoon man\" when the pictures are drawn), age, face, hair colour and "
     "length, beard or moustache or clean-shaven, what is on the head (write \"bare head\" when it is a man and nothing is said), then EVERY piece of clothing with its colour, down to the trousers and the "
-    "shoes. Keep everything the descriptions already say about them and decide the rest yourself. No name, no action, no place, no feelings in it;\n"
+    "shoes. Keep everything the descriptions already say about them and decide the rest yourself: always a concrete age (\"about 35 years old\", never \"indeterminate\") and a concrete hair style and colour; bald only when a description says so. No name, no action, no place, no feelings in it;\n"
     "- shots: the numbers of ALL pictures in which they are visible, also when a description only shows them in the background.\n"
     "People are Iranians of today in ordinary modern clothes unless the story says otherwise: never a turban, a keffiyeh or a long robe that the story does not ask for; an Iranian woman wears a neat "
     "headscarf and modest clothes. Do not list crowds, single hands, products, plants, places or anybody who is seen only once. When nobody recurs the list is empty.")
@@ -49,9 +49,13 @@ def _own_way(shot: dict) -> bool:
     return shot.get("technique") == "motion_graphics" or moves.guide_for(shot.get("image_prompt") or "") is not None
 
 
+_VAGUE = re.compile(r",?\s*\b(?:(?:of\s+)?(?:an?\s+)?(?:indeterminate|unspecified|unknown|undefined|ambiguous|unclear)\s+(?:age|gender|hair(?: colou?r)?|ethnicity)|(?:age|gender)\s+(?:is\s+)?(?:indeterminate|unspecified|unknown|unclear))\b", re.I)
+
+
 def clean_look(look: str) -> str:
     """جملهٔ ظاهر، یک‌دست: بی نقطهٔ پایان و بی نقطهٔ میانی (نقطه مرزِ جملهٔ بعدیِ پرامپت است)، حداکثر ۶۰ واژه؛ ناقابل ⇐ خالی."""
     text = re.sub(r"\s+", " ", (look or "").replace(".", ",")).strip(" ,;:")
+    text = _VAGUE.sub("", text).strip(" ,;:")                                 # «indeterminate age» چیزی را ثابت نمی‌کند
     words = text.split()
     if len(words) < 6 or _PERSIAN.search(text) or not re.match(r"(?:an?|two|three) ", text, re.I):
         return ""

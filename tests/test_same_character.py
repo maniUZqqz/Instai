@@ -292,3 +292,9 @@ def test_a_film_with_a_character_is_drawn_by_one_model(monkeypatch):
     g = get_workflow(wid).build(inputs)
     assert not [n for n in g.values() if n["class_type"] in ("LoadImage", "ReferenceLatent")] and g["7"]["inputs"]["steps"] == 4
     assert g["6"]["inputs"]["positive"] == ["4", 0] and g["6"]["inputs"]["negative"] == ["5", 0]
+
+
+def test_a_vague_look_is_cleaned():
+    """آزمون: «indeterminate age» از جملهٔ ظاهر می‌رود و بقیه می‌ماند."""
+    assert cast.clean_look("a cartoon man, indeterminate age, a round face, short black hair, a blue waistcoat, dark trousers") == "a cartoon man, a round face, short black hair, a blue waistcoat, dark trousers"
+    assert cast.clean_look("a woman of unknown age, a blue scarf, a long green tunic and white shoes").startswith("a woman, a blue scarf")

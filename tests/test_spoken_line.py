@@ -229,3 +229,15 @@ def test_no_made_up_logo_on_a_screen():
     from instai.agents.storyboard_builder import without_writing as w
 
     assert w("The character waves, standing in front of a screen displaying the channel logo. The scene is a studio.") == "The character waves, standing in front of a screen. The scene is a studio."
+
+
+def test_a_shot_with_an_actor_is_a_picture():
+    """نمای موشن‌گرافیک که شخصیت در آن کاری می‌کند تصویر می‌شود؛ نمودار و نشانه همان می‌ماند."""
+    from instai.agents.storyboard_builder import actors_in_pictures
+
+    board = _board("The character sits at a desk.", "The cartoon character looks concerned while pointing to a diagram.", "Three icons: a person sneezing, a mask, a nose.", "A stylized graphic depicting a person with allergies.")
+    shots = board["scenes"][0]["shots"]
+    for s in shots[1:]:
+        s["technique"] = "motion_graphics"
+    assert actors_in_pictures(board) == 1
+    assert [s["technique"] for s in shots] == ["puppet_2d", "puppet_2d", "motion_graphics", "motion_graphics"]

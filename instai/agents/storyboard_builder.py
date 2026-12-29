@@ -139,6 +139,27 @@ def vary_framing(storyboard: dict) -> int:
     return done
 
 
+_ACTOR = re.compile(r"\b(?:the|a|an)\s+(?:[a-z-]+\s+){0,2}(?:character|man|woman|boy|girl|presenter|host|narrator|doctor|pharmacist)\s+(?:is\s+|then\s+|slowly\s+|gently\s+)?"
+                    r"(?:point|look|sit|stand|hold|smil|observ|walk|gestur|wink|demonstrat|lean|wav|nod|explain|show|talk|turn|hand|open|tak|giv)[a-z]*\b", re.I)
+
+
+def actors_in_pictures(storyboard: dict, allowed: list[str] | None = None) -> int:
+    """نمای «موشن‌گرافیک» که در وصفش شخصیت کاری می‌کند تصویر می‌شود (درجا). خروجی: چند نما.
+
+    چرا: موتورِ موشن‌گرافیک نوشته، نشانه و نمودار می‌کشد، نه آدم؛ مدل نوشته بود «شخصیت به نمودار اشاره می‌کند» و شخصیت از نیمِ فیلم گم می‌شد (۱۴۰۵/۱۰/۰۸)."""
+    shots = [sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])]
+    used = [s.get("technique") for s in shots if s.get("technique") and s.get("technique") != "motion_graphics"]
+    picture = max(set(used), key=used.count) if used else next((x for x in allowed or [] if x != "motion_graphics"), "")
+    if not picture:
+        return 0
+    done = 0
+    for s in shots:
+        if s.get("technique") == "motion_graphics" and _ACTOR.search(s.get("image_prompt") or ""):
+            s["technique"] = picture
+            done += 1
+    return done
+
+
 def _word_set(text: str) -> set[str]:
     """واژه‌های یک جمله برای مقایسه: بی نشانه، بی اعراب و با یک شکلِ «ی» و «ک»."""
     plain = re.sub(r"[\u064b-\u0652\u0670\u200c\u200f]", "", (text or "").replace("ي", "ی").replace("ك", "ک"))
