@@ -281,12 +281,13 @@ def snapshot(ep: Episode, kind: str, note: str = "") -> None:
 def save_script(ep: Episode, script: dict, *, note: str = "", checks: dict | None = None) -> Episode:
     """فیلم‌نامه را (با بازرسی‌ها) ذخیره و نسخه می‌گیرد."""
     from instai.agents.roles import reading_stats
+    from instai.agents.spoken import clean_line
 
     if ep.script:
         snapshot(ep, "script", note or "before replace")
     blocks = []
     for i, b in enumerate(script.get("blocks", []), 1):
-        blocks.append({"id": i, "speaker": str(b.get("speaker", "")), "text": str(b.get("text", "")).strip(), "emotion": b.get("emotion", "")})
+        blocks.append({"id": i, "speaker": str(b.get("speaker", "")), "text": clean_line(b.get("text"), str(b.get("speaker") or "")), "emotion": b.get("emotion", "")})
     script = {**script, "blocks": [b for b in blocks if b["text"]]}
     ep.script = script
     lang = script.get("language") or ep.series.page.language
@@ -316,6 +317,7 @@ def save_storyboard(ep: Episode, sb: dict, *, note: str = "") -> Episode:
     """صحنه‌ها/شات‌های قسمت را با `sb` جایگزین می‌کند (استوری‌بوردِ قدیمی به‌صورتِ نسخه می‌ماند).
 
     Replace the episode's scenes/shots with `sb` (the old storyboard is kept as a version)."""
+    from instai.agents.spoken import clean_line
     from instai.voicetone import catalog as tone_catalog
 
     snapshot(ep, "storyboard", note or "before replace")
@@ -330,7 +332,7 @@ def save_storyboard(ep: Episode, sb: dict, *, note: str = "") -> Episode:
             est = costs.shot_estimate(sh["technique"], float(sh["duration_sec"]), "final")
             Shot.objects.create(scene=scene, index=hi, description=sh.get("description", ""), image_prompt=sh.get("image_prompt", ""), motion=sh.get("motion") or "",
                                 negative_prompt=neg, technique=sh["technique"], camera=sh.get("camera") or {},
-                                duration_sec=float(sh["duration_sec"]), narration=sh.get("narration", ""), speaker=sh.get("speaker", ""),
+                                duration_sec=float(sh["duration_sec"]), narration=clean_line(sh.get("narration"), str(sh.get("speaker") or "")), speaker=sh.get("speaker", ""),
                                 sfx=sh.get("sfx", ""), transition=sh.get("transition") or "cut", est_gpu_seconds=est["gpu_seconds"],
                                 tone=tone_catalog.normalize_tone(sh.get("tone"), partial=True), status="ready")
     refresh_estimate(ep)
@@ -355,11 +357,14 @@ def update_shot(shot: Shot, data: dict) -> Shot:
     Edit one shot. Only this shot becomes stale (its asset hash changes); approval is cleared."""
     allowed = {"description", "image_prompt", "motion", "negative_prompt", "technique", "camera", "duration_sec", "narration", "speaker", "sfx",
                "transition", "seed", "tone"}
+    from instai.agents.spoken import clean_line
     from instai.assets.models import Asset
     from instai.voicetone import catalog as tone_catalog
 
     changed: set[str] = set()
     for k, v in data.items():
+        if k == "narration":                              # یادداشتِ داخلِ [ ] گفته نمی‌شود و در زیرنویس هم نمی‌آید
+            v = clean_line(v, str(data.get("speaker") or shot.speaker or ""))
         if k == "tone":                                   # this shot's voice-tone override (partial; {} = inherit)
             v = tone_catalog.normalize_tone(v, partial=True)
         if k in allowed and getattr(shot, k) != v:

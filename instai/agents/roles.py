@@ -12,6 +12,7 @@ from typing import Any
 
 from . import cast, motions, schemas
 from .runner import AgentResult, call_json
+from .spoken import clean_line
 from .storyboard_builder import CHEAPEST_FIRST, rhythm, shots_from_script, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
@@ -188,7 +189,9 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
         f"\nWrite ONE episode script of about {target} seconds of narration (about {int(target * wps)} words total at {wps} words/second). "
         "Start with a strong hook in the first block, keep sentences short and speakable, end with the episode's cliffhanger/CTA. "
         "'blocks' are consecutive spoken lines; 'speaker' is a character name or the narrator. Stay consistent with the continuity memory "
-        "and the content rules. For explainers use only the given research claims; label contested ones; do not invent facts or sources.")
+        "and the content rules. For explainers use only the given research claims; when experts still disagree about one, say so inside the sentence in plain spoken words; "
+        "do not invent facts or sources, and without research claims never say that research, studies or experts have shown something. "
+        "'text' holds ONLY the words that are spoken aloud: no notes, no brackets, no stage directions, no speaker name.")
     if promised:                       # «سه عادت» قول است: خودِ عادت‌ها گفته می‌شوند، نه فقط تعریف از صفحه
         system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»; advice removes one concrete reason why people fail at exactly this subject, it is never something only good in general), and list "
                    f"exactly those {promised} items in 'points'.")
@@ -220,6 +223,11 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
     res = call_json("script", schemas.SCRIPT, system=system, user=user, meta=meta, provider=provider, max_tokens=4000, semantic=semantic)
     res.data.setdefault("language", lang[:2])
     _say_moves(res.data, checked)
+    for b in res.data["blocks"]:                       # یادداشت و دستورِ صحنه گفته نمی‌شود (agents/spoken.py)
+        b["text"] = clean_line(b.get("text"), str(b.get("speaker") or ""))
+    res.data["blocks"] = [b for b in res.data["blocks"] if b["text"]] or res.data["blocks"][:1]
+    if res.data.get("hook"):
+        res.data["hook"] = clean_line(res.data["hook"])
     for i, b in enumerate(res.data["blocks"], 1):
         b["id"] = i
     return res
@@ -293,8 +301,8 @@ def normalize_storyboard(sb: dict, allowed: list[str]) -> dict:
             sh.setdefault("camera", {"move": "zoom_in", "intensity": 0.5})
             if "move" not in sh["camera"]:
                 sh["camera"]["move"] = "zoom_in"
-            sh.setdefault("narration", "")
             sh.setdefault("speaker", "")
+            sh["narration"] = clean_line(sh.get("narration"), str(sh.get("speaker") or ""))
     return sb
 
 
@@ -312,7 +320,9 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "wan_flf (transitions), talking_video (one real person looks into the camera and SPEAKS this shot's narration with their own mouth: for a greeting, a promise or the "
         "call to action, at most two per episode; image_prompt first says who the person is, then the place), three_d (the same talking presenter as a stylised 3D "
         "character). Shots are 2-8 seconds; image_prompt describes ONE vertical 9:16 frame, "
-        "in English, consistent with the visual style and the character appearance. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
+        "in English, consistent with the visual style and the character appearance. It draws exactly what this line TALKS ABOUT: the person, the thing and the action that the line names, "
+        "in the place where that happens in real life, so that somebody who watches without sound understands the line; never scenery, a city sight or a public place that the line does not "
+        "talk about. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
         "over the shoulder, close-up of hands or of the one object the line talks about), and always name a real place with two or three things in it; never a plain or "
         "simple background; never signs, labels, posters or any written words in the picture. A person in the picture does ONE plain action that a single still photo can show: say what the hand holds and which thing it touches or points at; never an action that needs two containers, happens under or behind something, or only makes sense as a change over time. "
         "For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
