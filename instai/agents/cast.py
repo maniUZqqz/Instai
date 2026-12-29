@@ -72,6 +72,38 @@ def write_in(prompt: str, looks: list[tuple[str, list[str], str]]) -> str:
     return " ".join(f"{MARKS[i]}{look}." for i, (look, _c, _s) in enumerate(looks)) + " " + text
 
 
+#: وصفی که خودش بیش از یک نفر را نشان می‌دهد
+_SEVERAL = re.compile(r"\b(?:two|three|both|several|together|each other|another|second|couple|pair|family|people|men|women|children|friends|customers|others)\b"
+                      r"|\b(?:man|woman|boy|girl|person|character|cat|dog|he|she|him|her)\b[^.]*\b(?:and|with|to|at|behind|beside|next to|facing|toward|towards|hands?|gives?|greets?|helps?|shows?)\s+(?:an?|the|his|her)\s+(?:[a-z-]+\s+){0,3}"
+                      r"(?:man|woman|boy|girl|person|character|customer|doctor|pharmacist|mother|father|son|daughter|friend|neighbou?r|wife|husband|cat|dog)\b", re.I)
+
+
+def in_picture(text: str, here: list[dict]) -> list[dict]:
+    """از شخصیت‌هایی که مدل برای این نما گفته فقط آن‌ها که در وصفِ خودِ نما جا دارند: وصفِ یک‌نفره یک نفر می‌گیرد.
+
+    چرا: شخصیتِ پیش‌نویسِ قبلیِ همان قسمت («pharmacist») در هر نما کنارِ شخصیتِ اصلی نوشته می‌شد و مدلِ عکس دو نفر می‌کشید (۱۴۰۵/۱۰/۰۸). ترتیبِ انتخاب: نامش آمده، بعد واژهٔ کوتاهش («the man»)، بعد کسی که در نماهای بیشتری است."""
+    if len(here) < 2:
+        return here
+    def said(words: str) -> bool:
+        """این نام یا واژه در وصف آمده؟"""
+        return len(words) > 1 and re.search(rf"(?<!\w){re.escape(words)}(?!\w)", text, re.I) is not None
+
+    def word(c: dict) -> str:
+        """واژه‌ای که وصف با آن از او حرف می‌زند: نامش، وگرنه واژهٔ کوتاهش («man»)؛ هیچ‌کدام ⇐ خالی."""
+        return next((n.lower() for n in [*c["called"], c["short"].removeprefix("the ")] if said(n)), "")
+
+    there = [c for c in here if word(c)]
+    if _SEVERAL.search(text):
+        return there or here
+    apart = []                                                                # «the man» و «the cat» هر دو در یک وصف: واقعاً دو نفرند؛ «character» داخلِ «cartoon character» نه
+    for c in sorted(there, key=lambda c: -len(word(c))):
+        if not any(word(c) in word(k) for k in apart):
+            apart.append(c)
+    if len(apart) > 1:
+        return [c for c in here if c in apart]
+    return apart or [max(here, key=lambda c: len(c["shots"]))]
+
+
 def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = None) -> list[dict]:
     """جملهٔ ظاهر را در نماهای هر شخصیت می‌نویسد (درجا). known: نام ⇐ ظاهرِ ثبت‌شدهٔ قسمت‌های قبل، که بر حرفِ تازهٔ مدل مقدم است. خروجی: شخصیت‌هایی که نشستند، [{name, look, shots}]."""
     shots, known = _prompts(storyboard), known or {}
@@ -84,9 +116,14 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
             continue
         cast.append({"name": name, "look": look, "called": [name, *[str(c) for c in p.get("called") or []]], "short": short if short.startswith("the ") else f"the {short}", "shots": seen})
     for n, shot in enumerate(shots, 1):
-        here = [(c["look"], c["called"], c["short"]) for c in cast if n in c["shots"]][:len(MARKS)]
+        there = [c for c in cast if n in c["shots"]]
+        here = in_picture(shot.get("image_prompt") or "", there)[:len(MARKS)]
+        for c in there:
+            if c not in here:
+                c["shots"].remove(n)
         if here:
-            shot["image_prompt"] = write_in(shot.get("image_prompt") or "", here)
+            shot["image_prompt"] = write_in(shot.get("image_prompt") or "", [(c["look"], c["called"], c["short"]) for c in here])
+    cast = [c for c in cast if c["shots"]]
     for scene in storyboard.get("scenes", []):                       # صفحهٔ استوری‌بورد شخصیت‌های هر صحنه را نشان می‌دهد
         ids = {id(sh) for sh in scene.get("shots", [])}
         names = [c["name"] for c in cast if any(id(shots[n - 1]) in ids for n in c["shots"])]
@@ -99,7 +136,9 @@ def fix(storyboard: dict, meta: dict, provider=None) -> list[dict]:
     shots = _prompts(storyboard)
     if sum(1 for s in shots if not _own_way(s)) < 2:
         return []
-    known = meta.get("known_looks") or {}
+    from .storyboard_builder import no_puppets
+
+    known = {k: no_puppets(v, meta.get("script")) for k, v in (meta.get("known_looks") or {}).items()}
     speakers = list(dict.fromkeys(str(s.get("speaker") or "").strip() for s in shots if s.get("speaker")))
     lines = [f"{n}. {s.get('image_prompt') or ''}" + (f" (speaker: {s['speaker']})" if s.get("speaker") else "") for n, s in enumerate(shots, 1)]
     user = "Speakers: " + (", ".join(speakers) or "none") + ("\nCharacters whose look is already fixed (list them with these names when they are visible): " + "; ".join(f"{k} = {v}" for k, v in known.items())

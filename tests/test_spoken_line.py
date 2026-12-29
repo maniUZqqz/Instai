@@ -94,3 +94,55 @@ def test_a_character_called_character_does_not_double_the_article():
 
     got = write_in("The character points to the bed.", [("a cartoon man with short hair, a blue shirt and black shoes", ["character"], "the character")])
     assert "the the" not in got.lower() and got.endswith("points to the bed.")
+
+
+# ------------------------------------------------------------------ یک نفر در نمای یک‌نفره؛ نامِ فن در وصفِ عکس نه
+
+def _board(*prompts):
+    """استوری‌بوردِ کوچک با این وصف‌ها."""
+    return {"scenes": [{"characters": [], "shots": [{"image_prompt": p, "technique": "puppet_2d"} for p in prompts]}]}
+
+
+MAIN = "a cartoon man with large eyes, a round face, wearing a blue waistcoat and black shoes"
+DOCTOR = "a middle-aged man with a kind face, short dark hair, wearing a white coat and black shoes"
+
+
+def test_a_picture_of_one_person_gets_one_look():
+    """شخصیتِ پیش‌نویسِ قبلی در نمایی که یک نفر دارد نوشته نمی‌شود؛ نمایی که واقعاً دو نفر دارد هر دو را می‌گیرد."""
+    from instai.agents import cast
+
+    board = _board("The cartoon character sits at a wooden desk in a library.", "The cartoon character leans forward and looks at the viewer.",
+                   "The cartoon character talks to a pharmacist behind the counter.")
+    people = [{"name": "Host", "called": [], "short": "the cartoon character", "look": MAIN, "shots": [1, 2, 3]},
+              {"name": "pharmacist", "called": ["pharmacist"], "short": "the man", "look": DOCTOR, "shots": [1, 2, 3]}]
+    out = cast.apply(board, people, {"pharmacist": DOCTOR})
+    shots = board["scenes"][0]["shots"]
+    assert ["Second character" in s["image_prompt"] for s in shots] == [False, False, True]
+    assert all(s["image_prompt"].startswith("Main character: a cartoon man") for s in shots)
+    assert {c["name"]: c["shots"] for c in out} == {"Host": [1, 2, 3], "pharmacist": [3]}
+
+
+def test_the_named_one_wins_when_only_one_fits():
+    """وقتی یک جا هست، کسی می‌ماند که نامش در وصف آمده."""
+    from instai.agents import cast
+
+    board = _board("The pharmacist arranges boxes on a shelf.", "The pharmacist smiles.", "The cartoon character waves.", "The cartoon character sits.")
+    people = [{"name": "Host", "called": [], "short": "the cartoon character", "look": MAIN, "shots": [1, 2, 3, 4]},
+              {"name": "pharmacist", "called": ["pharmacist"], "short": "the man", "look": DOCTOR, "shots": [1, 2]}]
+    cast.apply(board, people)
+    shots = board["scenes"][0]["shots"]
+    assert "white coat" in shots[0]["image_prompt"] and "waistcoat" not in shots[0]["image_prompt"]
+    assert "waistcoat" in shots[2]["image_prompt"]
+
+
+def test_no_technique_name_in_a_picture():
+    """نامِ فن و اثرِ تدوین از وصفِ عکس می‌رود؛ وصفِ معمولی دست نمی‌خورد."""
+    from instai.agents.storyboard_builder import without_technique as w
+
+    assert w("Still Ken Burns effect on a vintage illustration of a person asleep.") == "A vintage illustration of a person asleep."
+    assert w("Motion graphics: Three icons appear one after another.") == "Three icons appear one after another."
+    assert w("wan_i2v: A quick, stylized animation of sleeping people.") == "A quick, stylized animation of sleeping people."
+    assert w("A bedroom at night, with a slow Ken Burns zoom.") == "A bedroom at night."
+    for plain in ("A person lying in bed with a blocked nose.", "Slow morning light over a garden.", "Still water in a glass on the table."):
+        assert w(plain) == plain
+    assert w("Ken Burns effect") == "Ken Burns effect"

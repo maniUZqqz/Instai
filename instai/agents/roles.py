@@ -13,7 +13,7 @@ from typing import Any
 from . import cast, motions, pictures, schemas
 from .runner import AgentResult, call_json
 from .spoken import clean_line
-from .storyboard_builder import CHEAPEST_FIRST, no_puppets, rhythm, shots_from_script, without_writing, words
+from .storyboard_builder import CHEAPEST_FIRST, no_puppets, rhythm, shots_from_script, without_technique, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -324,7 +324,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "in the place where that happens in real life, so that somebody who watches without sound understands the line; never scenery, a city sight or a public place that the line does not "
         "talk about. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
         "over the shoulder, close-up of hands or of the one object the line talks about), and always name a real place with two or three things in it; never a plain or "
-        "simple background; never signs, labels, posters or any written words in the picture. A person in the picture does ONE plain action that a single still photo can show: say what the hand holds and which thing it touches or points at; never an action that needs two containers, happens under or behind something, or only makes sense as a change over time. "
+        "simple background; never signs, labels, posters or any written words in the picture, and never a book page, a document, a chart or a screen as the subject (its writing comes out as gibberish): show the thing itself. Do not write the name of a technique or an editing effect in the description. A person in the picture does ONE plain action that a single still photo can show: say what the hand holds and which thing it touches or points at; never an action that needs two containers, happens under or behind something, or only makes sense as a change over time. "
         "For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
         "English words that say what MOVES, starting from that picture: first the one action step by step, then a small living detail (breath, cloth, "
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
@@ -359,6 +359,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
     info["pictures_written"] = pictures.fill(res.data, meta, provider)             # وصفِ فارسیِ عکس (استوری‌بوردِ یدکی) را مدلِ عکس نمی‌فهمد
     for sc in res.data.get("scenes", []):
         for sh in sc.get("shots", []):
+            sh["image_prompt"] = without_technique(sh.get("image_prompt") or "")
             if sh.get("technique") != "motion_graphics":
                 sh["image_prompt"] = no_puppets(without_writing(sh.get("image_prompt") or ""), script)      # تابلو و خط در عکس همیشه درهم درمی‌آید
     info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها

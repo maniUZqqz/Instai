@@ -79,6 +79,21 @@ _HELD_WRITING = re.compile(r",?\s*(?:and\s+)?(?:(?:is|are)\s+)?(?:holding(?: up)
 _PUPPET = re.compile(r"\b(?:2d |cartoon |paper )?puppet(?: |-)?(?=(?:character|presenter|figure|man|woman|host)\b)|\b(cartoon |2d )?puppets?\b", re.I)
 
 
+#: نامِ فن‌های خودِ برنامه و اثرِ تدوین؛ مدلِ عکس «Ken Burns» را نامِ یک آدم یا نوشته می‌فهمد
+_TECHNIQUE = re.compile(r"^\s*(?:(?:still_kenburns|parallax_25d|puppet_2d|wan_i2v|wan_flf|motion_graphics|talking_head|whiteboard)\b\s*(?:shot|scene)?\s*[:\-–—,.]?\s*"
+                        r"|(?:a\s+)?(?:still\s+|slow\s+|gentle\s+|subtle\s+)*(?:image\s+with\s+(?:a\s+)?)?ken\s*burns(?:\s+(?:effect|style|shot|pan|zoom|still|image))*\s*(?:on|of|over|across|showing|[:\-–—,])?\s*"
+                        r"|motion[ -]graphics?(?:\s+(?:scene|shot|animation))?\s*[:\-–—]\s*)+", re.I)
+_TECHNIQUE_IN = re.compile(r"[,;]?\s*(?:with|using|in)\s+(?:a\s+|the\s+)?(?:slow\s+|gentle\s+|subtle\s+)*ken\s*burns(?:\s+(?:effect|style|pan|zoom))*", re.I)
+
+
+def without_technique(prompt: str) -> str:
+    """وصفِ عکس بی نامِ فن: «Still Ken Burns effect on a vintage illustration …» ⇐ «A vintage illustration …». ورودی و خروجی: پرامپتِ انگلیسی؛ اگر جز نامِ فن چیزی نبوده همان می‌ماند."""
+    text = _TECHNIQUE_IN.sub("", _TECHNIQUE.sub("", prompt or "")).strip()
+    if len(text.split()) < 3:
+        return prompt or ""
+    return text[0].upper() + text[1:]
+
+
 def no_puppets(prompt: str, script: dict | None = None) -> str:
     """«puppet» نامِ یک فن در این برنامه است، نه چیزی که باید کشیده شود: مدلِ متن آن را در وصفِ عکس می‌نوشت و مجری عروسکِ خیمه‌شب‌بازی می‌شد. داستانی که خودش دربارهٔ عروسک است دست نمی‌خورد."""
     story = " ".join(str(b.get("text") or "") for b in (script or {}).get("blocks") or []) + str((script or {}).get("title") or "")
