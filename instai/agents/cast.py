@@ -29,7 +29,7 @@ SYSTEM = (
     "- name: the name the story uses for them, spelled as in the speaker list when it is there;\n"
     "- called: every exact wording the descriptions use for this individual when they use a NAME, copied letter by letter (for example \"Agha Mortaza\", \"agha mortaza\"); [] when no name is used;\n"
     "- short: a short noun phrase without a name, for example \"the man\", \"the old woman\", \"the cat\";\n"
-    "- look: ONE English phrase that starts with \"a\" or \"an\" and fixes this individual for the whole film: what it is (say \"cartoon man\" when the pictures are drawn), age, face, hair colour and "
+    "- look: ONE English phrase that starts with \"a\" or \"an\" and fixes this individual for the whole film: what it is (a man, a woman, a boy, a girl or the kind of animal, never just \"person\"; say \"cartoon man\" when the pictures are drawn), age, face, hair colour and "
     "length, beard or moustache or clean-shaven, what is on the head (write \"bare head\" when it is a man and nothing is said), then EVERY piece of clothing with its colour, down to the trousers and the "
     "shoes. Keep everything the descriptions already say about them and decide the rest yourself: always a concrete age (\"about 35 years old\", never \"indeterminate\") and a concrete hair style and colour; bald only when a description says so. No name, no action, no place, no feelings in it;\n"
     "- shots: the numbers of ALL pictures in which they are visible, also when a description only shows them in the background.\n"
@@ -71,9 +71,41 @@ _OWN_LOOK = re.compile(rf",?\s*\b(?:with|has|having)\s+(?:an?\s+)?(?:[a-z-]+,?\s
 
 def without_own_look(prompt: str) -> str:
     """مو، چشم و لباسی که وصفِ این نما خودش گفته برمی‌دارد: ظاهرِ ثبت‌شدهٔ شخصیت پیشِ آن نوشته می‌شود و دو حرفِ ناهمخوان («no hair» و «pink hair») چهره را در هر نما عوض می‌کند."""
-    text = re.sub(r"\s+", " ", _OWN_LOOK.sub(" ", prompt or "")).strip()
+    def out(m: re.Match) -> str:
+        """جای خالیِ تکهٔ برداشته؛ «with white hair and green glasses» ⇐ «with green glasses»."""
+        return " with " if re.match(r"\s*and\s+(?:an?\s+)?[a-z-]+", m.string[m.end():], re.I) and re.match(r",?\s*(?:with|has|having)\b", m[0], re.I) and not re.match(rf"\s*and\s+(?:(?:is|she|he|the|they)\b|{_DOES})", m.string[m.end():], re.I) else " "
+
+    text = re.sub(r"\bwith\s+and\s+", "with ", re.sub(r"\s+", " ", _OWN_LOOK.sub(out, prompt or ""))).strip()
     text = re.sub(r"\s+([,.])", r"\1", text)
     return text if len(text.split()) >= 5 else (prompt or "")
+
+
+_PERSONLIKE = re.compile(r"^(an?\s+(?:[a-z-]+,?\s+){0,2}?)(?:person|character|figure|human|individual|adult)\b", re.I)
+_MALE, _FEMALE = re.compile(r"\b(?:m[ae]n|boys?|male|gentleman|father|grandfather)\b", re.I), re.compile(r"\b(?:wom[ae]n|girls?|female|lady|mother|grandmother)\b", re.I)
+
+
+def settle(look: str, texts: list[str]) -> str:
+    """«a cartoon person» ⇐ «a cartoon man» یا «a cartoon woman»: از ریش و «clean-shaven» ِ خودِ ظاهر، وگرنه از ضمیرهای وصفِ نماها؛ نشانه‌ای نبود ⇐ همان. «person» را مدلِ عکس در هر نما جورِ دیگری می‌کشید."""
+    if not _PERSONLIKE.match(look) or _MALE.search(look) or _FEMALE.search(look):
+        return look
+    said = " ".join(texts)
+    she, he = (len(re.findall(rf"\b(?:{w})\b", said, re.I)) for w in ("she|her|hers|herself|woman|lady", "he|him|his|himself|man"))
+    noun = "man" if re.search(r"\b(?:clean-shaven|beard\w*|moustache|mustache)\b", look, re.I) else "woman" if she > he else "man" if he > she else ""
+    return _PERSONLIKE.sub(lambda m: m[1] + noun, look, count=1) if noun else look
+
+
+def one_gender(text: str, look: str) -> str:
+    """ضمیرهای وصفِ یک نمای یک‌نفره با ظاهرِ همان آدم یکی می‌شود («her mouth» برای مرد ⇐ «his mouth»)."""
+    male, female = bool(_MALE.search(look)), bool(_FEMALE.search(look))
+    if male == female:
+        return text
+    if male:
+        swap = [(r"she", "he"), (r"herself", "himself"), (r"hers", "his"), (r"her(?=\s+[a-z])(?!\s+(?:and|to|in|on|at|with|as|while|from|by)\b)", "his"), (r"her", "him")]
+    else:
+        swap = [(r"he", "she"), (r"himself", "herself"), (r"his", "her"), (r"him", "her")]
+    for a, b in swap:
+        text = re.sub(rf"\b{a}\b" if not a.endswith(")") else rf"\b{a}", lambda m, w=b: w.capitalize() if m[0][0].isupper() else w, text, flags=re.I)
+    return text
 
 
 def write_in(prompt: str, looks: list[tuple[str, list[str], str]]) -> str:
@@ -130,6 +162,8 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
         name, short = str(p.get("name") or "").strip()[:120], re.sub(r"[^a-z ]", "", str(p.get("short") or "").lower()).strip() or "the character"
         look = known.get(name) or clean_look(str(p.get("look") or ""))
         seen = sorted({int(n) for n in p.get("shots") or [] if isinstance(n, (int, float)) and 1 <= int(n) <= len(shots) and not _own_way(shots[int(n) - 1])})
+        if look and name not in known:
+            look = settle(look, [shots[n - 1].get("image_prompt") or "" for n in seen])
         if not name or not look or (len(seen) < 2 and not (seen and name in known)) or any(c["name"] == name or c["look"] == look for c in cast):
             continue
         cast.append({"fixed": name in known, "name": name, "look": look, "called": [name, *[str(c) for c in p.get("called") or []]], "short": short if short.startswith("the ") else f"the {short}", "shots": seen})
@@ -142,6 +176,8 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
         if here:
             if len(here) == 1 and here[0]["fixed"]:                         # ظاهرش از پیش معلوم است: حرفِ تازهٔ این نما دربارهٔ مو و لباس می‌رود
                 shot["image_prompt"] = without_own_look(shot.get("image_prompt") or "")
+            if len(here) == 1 and not _SEVERAL.search(shot.get("image_prompt") or ""):
+                shot["image_prompt"] = one_gender(shot.get("image_prompt") or "", here[0]["look"])
             shot["image_prompt"] = write_in(shot.get("image_prompt") or "", [(c["look"], c["called"], c["short"]) for c in here])
     cast = [c for c in cast if c["shots"]]
     for scene in storyboard.get("scenes", []):                       # صفحهٔ استوری‌بورد شخصیت‌های هر صحنه را نشان می‌دهد

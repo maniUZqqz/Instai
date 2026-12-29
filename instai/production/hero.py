@@ -160,6 +160,9 @@ def keyframe_inputs(shot, ep, base_inputs: dict, files: dict, found=None) -> tup
     sheet, _ = reference_sheet(shot, ep) if shot.technique in HERO_TECHNIQUES else (None, None)
     wid = reference_workflow() if sheet else None
     if not sheet or not wid:
+        from . import framing
+
+        base_inputs = {**base_inputs, "prompt": framing.bed(base_inputs["prompt"])}              # آدمِ خوابیده: سر روی بالش و پتو تا سینه
         return "", base_inputs, files, ("no approved character sheet: the keyframe comes from the prompt only" if shot.technique in HERO_TECHNIQUES else "")
     prompt = base_inputs["prompt"] + ", keep exactly the same character design, face, hair and outfit as in the reference image"
     inputs = {"prompt": prompt, "image": "@input:ref.png", "seed": base_inputs.get("seed"), "negative_prompt": base_inputs.get("negative_prompt", "")}

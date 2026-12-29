@@ -13,7 +13,7 @@ from typing import Any
 from . import cast, motions, pictures, schemas
 from .runner import AgentResult, call_json
 from .spoken import clean_line
-from .storyboard_builder import CHEAPEST_FIRST, actors_in_pictures, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, spell_out, vary_framing, without_technique, without_writing, words
+from .storyboard_builder import CHEAPEST_FIRST, actors_in_pictures, natural, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, spell_out, vary_framing, without_technique, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -324,7 +324,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "in the place where that happens in real life, so that somebody who watches without sound understands the line; never scenery, a city sight or a public place that the line does not "
         "talk about. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
         "over the shoulder, close-up of hands or of the one object the line talks about), and always name a real place with two or three things in it; never a plain or "
-        "simple background; every picture is drawn on its own by a painter who sees no other picture, so never write \"same as above\" or \"the same room\": describe the person and the place again; never signs, labels, posters or any written words in the picture, and never a book page, a document, a chart or a screen as the subject (its writing comes out as gibberish): show the thing itself. Do not write the name of a technique or an editing effect in the description. A person in the picture does ONE plain action that a single still photo can show: say what the hand holds and which thing it touches or points at; never an action that needs two containers, happens under or behind something, or only makes sense as a change over time. "
+        "simple background; every picture is drawn on its own by a painter who sees no other picture, so never write \"same as above\" or \"the same room\": describe the person and the place again; never signs, labels, posters or any written words in the picture, and never a book page, a document, a chart or a screen as the subject (its writing comes out as gibberish): show the thing itself. Do not write the name of a technique or an editing effect in the description. A person in the picture does ONE plain action that a single still photo can show: say what the hand holds and which thing it touches or points at; never an action that needs two containers, happens under or behind something, or only makes sense as a change over time. People look like real people: the colours of the page belong to clothes, objects and light, never to hair or skin. Show people, things and places, not a bare organ of the body unless the line itself is about that organ, and nothing disgusting. "
         "For every puppet_2d, wan_i2v or wan_flf shot also write 'motion': 12 to 35 "
         "English words that say what MOVES, starting from that picture: first the one action step by step, then a small living detail (breath, cloth, "
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
@@ -367,7 +367,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
             if sh.get("motion"):
                 sh["motion"] = no_puppets(without_writing(sh["motion"]), script)
             if sh.get("technique") != "motion_graphics":
-                sh["image_prompt"] = no_puppets(without_writing(sh.get("image_prompt") or ""), script)      # تابلو و خط در عکس همیشه درهم درمی‌آید
+                sh["image_prompt"] = natural(no_puppets(without_writing(sh.get("image_prompt") or ""), script), script)      # تابلو و خط در عکس همیشه درهم درمی‌آید
     info["framed"] = vary_framing(res.data)                        # تمام‌قد، نیم‌تنه، چهره؛ نه نُه قابِ یک‌شکل
     info["cast"] = cast.fix(res.data, meta, provider)             # همان شخصیت، همان ظاهر در همهٔ نماها
     info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")

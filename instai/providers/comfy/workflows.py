@@ -463,7 +463,8 @@ def _klein_prune(graph: dict, data: dict) -> dict:
 
 WORKFLOWS["flux2_klein_refs"] = WorkflowSpec(
     id="flux2_klein_refs", version=1, kind="image", title="FLUX.2 klein 4B FP8 - the same characters in a new scene, from up to three finished pictures (4 steps)",
-    input_schema={**WORKFLOWS["qwen_image_edit_multiref"].input_schema, "required": ["prompt"]},      # بی عکس هم کار می‌کند: عکسِ اولِ شخصیت با همین مدل defaults={"seed": None, "steps": 4, "width": 832, "height": 1472},
+    input_schema={**WORKFLOWS["qwen_image_edit_multiref"].input_schema, "required": ["prompt"]},      # بی عکس هم کار می‌کند: عکسِ اولِ شخصیت با همین مدل
+    defaults={"seed": None, "steps": 4, "width": 832, "height": 1472},
     bindings={"prompt": [("4", "text")], "image": [("20", "image")], "image2": [("30", "image")], "image3": [("40", "image")], "seed": [("8", "noise_seed")], "steps": [("7", "steps")],
               "width": [("7", "width"), ("10", "width")], "height": [("7", "height"), ("10", "height")], "filename_prefix": [("13", "filename_prefix")]},
     required_nodes=["UNETLoader", "CLIPLoader", "VAELoader", "CLIPTextEncode", "ConditioningZeroOut", "LoadImage", "ImageScaleToTotalPixels", "VAEEncode", "ReferenceLatent", "CFGGuider",

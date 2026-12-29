@@ -165,7 +165,7 @@ def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Pa
     else:
         who = " ".join(f"Image {n} shows {' and '.join(look for look, q in refs if q == p)}." for n, p in enumerate(paths, 1)) + " The same characters: the same faces, the same hair, the same clothes in the same colours."
     size_of_shot = framing.sentence(text)
-    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who} Now in a new scene in another place, in the body position of this scene, with the same picture style: {text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who} Now in a new scene in another place, in the body position of this scene, with the same picture style: {framing.scene(text.strip())}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
     files = {}
     for n, p in enumerate(paths, 1):
         name = "ref.png" if n == 1 else f"ref{n}.png"
@@ -193,7 +193,7 @@ def from_text(shot, base_inputs: dict) -> tuple[str, dict, dict, str]:
         text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
     size_of_shot = framing.sentence(text)
     who = "" if not looks else f"One character is in the picture: {framing.look(looks[0], text)}. " if len(looks) == 1 else "The characters in the picture: " + "; ".join(framing.look(x, text) for x in looks) + ". "
-    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who}{text.strip()}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
+    inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{who}{framing.scene(text.strip())}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}
     return BY_REFERENCE, inputs, {}, "drawn by the model of the character's other pictures"
 
 

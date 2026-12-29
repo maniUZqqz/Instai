@@ -270,3 +270,25 @@ def test_a_drawing_of_people_is_not_motion_graphics():
     shots[4]["technique"] = "still_kenburns"
     assert actors_in_pictures(board, ["motion_graphics", "still_kenburns", "puppet_2d"]) == 2
     assert [s["technique"] for s in shots] == ["puppet_2d", "still_kenburns", "motion_graphics", "motion_graphics", "still_kenburns"]
+
+
+def test_people_have_natural_hair_and_no_fluids():
+    """رنگِ صفحه روی مو و پوستِ آدم نمی‌نشیند و مایعِ بینی کشیده نمی‌شود؛ داستانِ موی صورتی همان می‌ماند."""
+    from instai.agents.storyboard_builder import natural
+
+    assert natural("A close-up of a worried face with pink hair, looking concerned.") == "A close-up of a worried face with dark hair, looking concerned."
+    assert natural("A woman with bright pink long hair and mint-green eyes sits by a pink wall.") == "A woman with dark long hair and mint-green eyes sits by a pink wall."
+    assert natural("A person is sleeping comfortably with their mouth open, while a cartoon nose is visibly blocked with a lavender-colored mucus. The person is lying in bed.") == \
+        "A person is sleeping comfortably with their mouth open. The person is lying in bed."
+    assert natural("A girl with pink hair smiles.", {"blocks": [{"text": "سارا موهای صورتی دارد."}]}) == "A girl with pink hair smiles."
+
+
+def test_solid_things_and_trembling_stay_out_of_the_movement():
+    """دیوار موج نمی‌خورد، دست نمی‌لرزد؛ برگ می‌تواند بلرزد."""
+    from instai.agents.motions import grounded
+
+    picture = "Waist-up shot. A person sits on a chair in a doctor's office with a mint-green wall and a potted plant."
+    assert grounded("The person's shoulders slump further as they inhale shakily, a faint sheen of sweat appearing on their forehead, and a ripple passes through the mint-green wall's surface", picture) == \
+        "The person's shoulders slump further as they inhale"
+    assert grounded("The man raises his finger steadily towards the plant, a subtle twitch in his hand as he maintains eye contact, and a faint shimmer reflects off the paint", picture) == "The man raises his finger steadily towards the plant"
+    assert grounded("The man at the desk nods slowly, a single leaf trembles in the pot", picture) == "The man at the desk nods slowly, a single leaf trembles in the pot"

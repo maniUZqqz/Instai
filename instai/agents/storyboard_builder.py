@@ -107,6 +107,32 @@ def no_puppets(prompt: str, script: dict | None = None) -> str:
     return re.sub(r"\bcartoon cartoon\b", "cartoon", _PUPPET.sub(lambda m: "cartoon " if m.group(0).endswith((" ", "-")) else "cartoon character", prompt or ""), flags=re.I)
 
 
+#: رنگِ صفحه روی مو و پوستِ آدم («with pink hair»، «lavender skin»)
+_UNREAL = r"(?:pink|lavender|lilac|mint(?:[- ]green)?|purple|violet|blue|green|turquoise|teal|magenta|coral|cyan)"
+_ODD_BODY = re.compile(rf"\b(?:(?:bright|light|pale|soft|vivid|pastel|dark|deep)[ -])?{_UNREAL}(?:[- ](?:colou?red|tinted|hued))?((?:[ ,]+(?:short|long|curly|wavy|straight|messy|neat|flowing|tousled)){{0,3}})\s+(hair|curls|skin|beard|eyebrows)\b", re.I)
+#: ترشحِ بدن؛ در هیچ عکسی خوشایند نیست
+_FLUIDS = re.compile(r"\b(?:mucus|snot|phlegm|pus|vomit|saliva|drool\w*|blood(?:y|ied)?)\b", re.I)
+
+
+def natural(prompt: str, script: dict | None = None) -> str:
+    """وصفِ آدم، طبیعی: رنگِ صفحه از مو و پوست برداشته می‌شود و تکه‌ای که ترشحِ بدن را نشان می‌دهد می‌رود.
+
+    چرا: به مدلِ متن رنگ‌های صفحه (صورتی، بنفشِ روشن، سبزِ نعنایی) گفته شده بود و او آدم را با موی صورتی و بینیِ پر از مایعِ بنفش وصف کرد (۱۴۰۵/۱۰/۰۸). داستانی که خودش از موی رنگی می‌گوید دست نمی‌خورد."""
+    story = " ".join(str(b.get("text") or "") for b in (script or {}).get("blocks") or []) + str((script or {}).get("title") or "")
+    text = prompt or ""
+    if not re.search(r"مو\S{0,4}\s+(?:\S+\s+)?(?:صورتی|آبی|سبز|بنفش|رنگی|فیروزه|یاسی)|رنگِ? ?مو|پری|جادوگر|هیولا|(?:pink|blue|green|purple) hair", story, re.I):
+        text = _ODD_BODY.sub(lambda m: ("natural " if m[2].lower() == "skin" else f"dark{m[1]} ") + m[2], text)
+    if not _FLUIDS.search(text):
+        return text
+    kept = []
+    for sentence in re.split(r"(?<=[.!?])\s+", text):
+        parts = [x for x in re.split(r"\s*[,;]\s+", sentence) if not _FLUIDS.search(x)]
+        if parts:
+            kept.append(", ".join(parts).rstrip(" .") + ".")
+    clean = " ".join(kept)
+    return clean if len(clean.split()) >= 5 else text
+
+
 #: کاری که بی پا و زمین فهمیده نمی‌شود؛ قابِ نیم‌تنه برایش نه
 _WHOLE_BODY = re.compile(r"\b(?:walk|run|jump|kneel|squat|crouch|danc|climb|ride|riding|cycl|exercis|stretch|lies|lying|lie down|asleep|sleep|feet|foot|legs?|shoes?|floor|whole body|bed)\w*", re.I)
 _FACE_ONLY = re.compile(r"\b(?:wink|smil|frown|blink|laugh|nod|shakes? (?:his|her|their) head|expression|looks? (?:directly|concerned|worried|surprised|relieved|sad|happy|confused|at the (?:viewer|camera)))\w*", re.I)

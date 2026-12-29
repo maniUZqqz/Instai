@@ -298,3 +298,22 @@ def test_a_vague_look_is_cleaned():
     """آزمون: «indeterminate age» از جملهٔ ظاهر می‌رود و بقیه می‌ماند."""
     assert cast.clean_look("a cartoon man, indeterminate age, a round face, short black hair, a blue waistcoat, dark trousers") == "a cartoon man, a round face, short black hair, a blue waistcoat, dark trousers"
     assert cast.clean_look("a woman of unknown age, a blue scarf, a long green tunic and white shoes").startswith("a woman, a blue scarf")
+
+
+def test_a_person_is_a_man_or_a_woman():
+    """«a cartoon person» به یک مرد یا زن قطعی می‌شود و ضمیرهای وصف با او یکی."""
+    from instai.agents import cast
+
+    assert cast.settle("a cartoon person, with a round face, clean-shaven, in grey pajamas", ["her mouth slightly open"]).startswith("a cartoon man,")
+    assert cast.settle("a cartoon person, with a round face, in grey pajamas", ["She smiles.", "her mouth"]).startswith("a cartoon woman,")
+    assert cast.settle("a grey cat with white paws and a red collar", ["She sleeps."]) == "a grey cat with white paws and a red collar"
+    assert cast.one_gender("She is lying in bed, her mouth open. A lamp stands beside her.", "a cartoon man, about 30") == "He is lying in bed, his mouth open. A lamp stands beside him."
+    assert cast.one_gender("He holds his cup.", "a woman in a green coat") == "She holds her cup."
+    assert cast.one_gender("She smiles.", "a grey cat") == "She smiles."
+
+
+def test_the_removed_look_leaves_a_clean_sentence():
+    """بعد از برداشتنِ مو «doctor and mint-green glasses» نمی‌ماند."""
+    from instai.agents import cast
+
+    assert cast.without_own_look("A friendly, animated doctor with white hair and mint-green glasses sits at a desk.") == "A friendly, animated doctor with mint-green glasses sits at a desk."

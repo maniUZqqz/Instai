@@ -105,6 +105,7 @@ def test_a_picture_with_a_third_hand_is_drawn_again(monkeypatch, tmp_path, setti
                         "style_workflow": lambda e: "", "style_negative": lambda e: "", "style_steps": lambda e: 20, "page_of": lambda e: None}.items():
         monkeypatch.setattr(pipeline, name, value)
     monkeypatch.setattr(pipeline.settings_store, "effective", lambda k: "flux")
+    monkeypatch.setattr(pipeline.services, "all_shots", lambda e: [shot])
     monkeypatch.setattr(pipeline.asset_storage, "register", lambda path, rel, **kw: got.update(data=Path(path).read_bytes(), prov=kw["provenance"]))
     monkeypatch.setattr("instai.identity.stickshots.applies", lambda s, e: False)
     monkeypatch.setattr("instai.providers.comfy.workflows.get_workflow", lambda w: NS(build=dict, expected_seconds=1, provenance=lambda i: {"seed": i["seed"]}))
