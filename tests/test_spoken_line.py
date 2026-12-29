@@ -36,3 +36,11 @@ def test_the_storyboard_never_carries_a_note_into_the_narration():
 
     sb = normalize_storyboard({"scenes": [{"shots": [{"technique": "still_kenburns", "duration_sec": 4, "narration": "بخوابید. [ادعا: بی‌منبع]"}]}]}, [])
     assert sb["scenes"][0]["shots"][0]["narration"] == "بخوابید."
+
+
+def test_a_note_in_an_old_script_does_not_make_the_storyboard_look_incomplete():
+    """آزمون: فیلم‌نامهٔ قدیمی که یادداشت دارد پوششِ استوری‌بورد را کم نشان نمی‌دهد (مدل بیهوده سه بار دوباره می‌نوشت)."""
+    from instai.agents.roles import coverage
+
+    script = {"blocks": [{"id": 1, "speaker": "", "text": "شب‌ها زود بخوابید. [ادعا: این موضوع هنوز محلِ بحثِ پژوهشگران است و باید بیشتر بررسی شود]"}]}
+    assert coverage(script, {"scenes": [{"shots": [{"narration": "شب‌ها زود بخوابید."}]}]}) == 1.0

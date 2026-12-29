@@ -272,7 +272,7 @@ def _norm(s: str) -> list[str]:
 
 def coverage(script: dict, storyboard: dict) -> float:
     """چند درصد از کلماتِ گفته‌شدهٔ فیلم‌نامه در متنِ نماهای استوری‌بورد پوشش داده شده است."""
-    spoken = _norm(" ".join(b.get("text", "") for b in script.get("blocks", [])))
+    spoken = _norm(" ".join(clean_line(b.get("text"), str(b.get("speaker") or "")) for b in script.get("blocks", [])))     # فیلم‌نامهٔ قدیمی شاید هنوز یادداشت داشته باشد
     if not spoken:
         return 1.0
     sb = _norm(" ".join(sh.get("narration", "") for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])))
@@ -330,6 +330,9 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "leaves, steam), last one gentle camera move. Do not describe the picture again in it.")
     if allowed:
         system += f"\nAllowed techniques for this page: {allowed}."
+    if script.get("blocks"):                             # یادداشت و دستورِ صحنه به استوری‌بوردنویس هم داده نمی‌شود
+        script = {**script, "blocks": [{**b, "text": line} for b in script["blocks"] for line in [clean_line(b.get("text"), str(b.get("speaker") or ""))] if line]}
+        meta = {**meta, "script": script}
     user = "Storyboard input:\n" + _j({k: meta.get(k) for k in ("script", "characters", "visual_style", "format", "duration_sec") if meta.get(k)})
 
     def semantic(d: dict) -> list[str]:
