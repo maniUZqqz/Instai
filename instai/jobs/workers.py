@@ -104,12 +104,16 @@ def authenticate(token: str) -> WorkerNode | None:
 
 def hello(w: WorkerNode, data: dict, address: str) -> None:
     """اطلاعاتِ معرفی‌شدهٔ کارگر (GPU، VRAM، توان‌ها، مدل‌ها، آخرین دیدار) را روی ردیفش می‌نویسد."""
+    if data.get("fresh"):
+        # برنامهٔ کارگر تازه روشن شده: کاری که پیش از خاموشی دستش بود دیگر جایی اجرا نمی‌شود؛ مهلتش همین حالا تمام می‌شود تا دو دقیقه بی‌دلیل منتظر نماند
+        # a worker that has just started has no task in hand: what it was doing before is given back now, not after the lease
+        RemoteTask.objects.filter(worker=w, status=RemoteTask.RUNNING).update(lease_expires=timezone.now() - timedelta(seconds=1))
     gpu = data.get("gpu") or {}
     WorkerNode.objects.filter(pk=w.pk).update(
         last_seen=timezone.now(), address=address[:80], gpu_name=str(gpu.get("name") or data.get("gpu_name") or "")[:120],
         vram_total_mb=int(gpu.get("total_mb") or data.get("vram_total_mb") or 0), vram_free_mb=int(gpu.get("free_mb") or data.get("vram_free_mb") or 0),
         capabilities=[str(c)[:60] for c in (data.get("caps") or [])][:80], models_info=data.get("models") or {},
-        info={**(w.info or {}), **(data.get("info") or {})},
+        info={**(w.info or {}), **(data.get("info") or {}), **({"stats": data["stats"]} if isinstance(data.get("stats"), dict) else {})},
         measured={**(w.measured or {}), **{k: v for k, v in (data.get("measured") or {}).items() if k != "avg"}})
 
 
@@ -154,13 +158,13 @@ def progress(t: RemoteTask, w: WorkerNode, fraction: float, text: str) -> bool:
     return RemoteTask.objects.filter(pk=t.pk, cancel_requested=True).exists()
 
 
-def finish(t: RemoteTask, w: WorkerNode, ok: bool, error: str, retryable: bool, result: dict, seconds: float | None) -> bool:
-    """پایانِ یک کارِ راه‌دور را ثبت می‌کند (موفق، لغو یا ناموفق)؛ True اگر ردیف به‌روز شد."""
+def finish(t: RemoteTask, w: WorkerNode, ok: bool, error: str, retryable: bool, result: dict, seconds: float | None, code: str = "") -> bool:
+    """پایانِ یک کارِ راه‌دور را ثبت می‌کند (موفق، لغو یا ناموفق)؛ True اگر ردیف به‌روز شد. code="worker_paused": صاحبِ آن رایانه مکث زد و کار پس داده شد."""
     now = timezone.now()
     cancelled = RemoteTask.objects.filter(pk=t.pk, cancel_requested=True).exists()
     status = RemoteTask.SUCCEEDED if ok else (RemoteTask.CANCELLED if cancelled else RemoteTask.FAILED)
     n = RemoteTask.objects.filter(pk=t.pk, status=RemoteTask.RUNNING, worker=w).update(
-        status=status, error=str(error)[:2000], retryable=bool(retryable), result=result or {}, finished_at=now, lease_expires=None, progress=1.0 if ok else F("progress"),
+        status=status, error=str(error)[:2000], retryable=bool(retryable), error_code=code if code == "worker_paused" else "", result=result or {}, finished_at=now, lease_expires=None, progress=1.0 if ok else F("progress"),
         seconds=seconds if seconds is not None else (now - t.started_at).total_seconds() if t.started_at else None)
     # a worker may already be on its next task while the files of this one were still arriving: clear the mark only when it is about this task
     WorkerNode.objects.filter(pk=w.pk, current_task=t.pk).update(current_task=None)

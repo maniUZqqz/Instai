@@ -20,6 +20,7 @@ import json
 import time
 from pathlib import Path
 
+from django.conf import settings
 from django.http import FileResponse, Http404, JsonResponse
 from django.urls import path
 from django.utils import timezone
@@ -58,7 +59,9 @@ def lock_safe(view):
 
 
 def _client(request) -> str:
-    """نشانیِ IPِ درخواست‌دهنده (برای محدودیتِ تلاش‌های ناموفقِ جفت‌سازی)."""
+    """نشانیِ IPِ درخواست‌دهنده (برای محدودیتِ تلاش‌های ناموفقِ جفت‌سازی)؛ روی سرور پشتِ nginx است و نشانیِ واقعی در X-Real-IP می‌آید."""
+    if getattr(settings, "LIGHT_MODE", False) and request.META.get("HTTP_X_REAL_IP"):
+        return request.META["HTTP_X_REAL_IP"]
     return request.META.get("REMOTE_ADDR", "?")
 
 
@@ -251,7 +254,7 @@ def task_finish(request, pk: int):
         if missing:
             ok, d["error"], d["retryable"] = False, "outputs missing on the main PC: " + ", ".join(missing[:3]), True
     done = workers.finish(t, w, ok, str(d.get("error") or ""), bool(d.get("retryable", True)), d.get("result") if isinstance(d.get("result"), dict) else {},
-                          float(d["seconds"]) if d.get("seconds") is not None else None)
+                          float(d["seconds"]) if d.get("seconds") is not None else None, code=str(d.get("code") or ""))
     return JsonResponse({"ok": done})
 
 

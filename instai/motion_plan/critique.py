@@ -76,9 +76,15 @@ def vision_provider():
     forced = registry._OVERRIDE
     if forced is not None:
         return forced
-    from instai.core import settings_store
+    from instai.core import lightmode, settings_store
     from instai.providers.ollama import OllamaProvider
 
+    if lightmode.is_connected():
+        from instai.providers import remote_text
+
+        if model := remote_text.vision_model():
+            return remote_text.RemoteTextProvider(model)
+        raise ProviderError("no vision model on the processing PC right now", retryable=False, code="no_vision_model", fa="سیستمِ پردازش الان مدلِ بینایی ندارد یا خاموش است؛ بازبینی با قاعده‌ها کار می‌کند.")
     url = str(settings_store.effective("ollama_url"))
     probe = OllamaProvider(url, "x")
     h = probe.health()

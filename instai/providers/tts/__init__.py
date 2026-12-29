@@ -277,7 +277,14 @@ class MossTTS(TTSProvider):
         return [{"id": "lora", "label": "Persian LoRA default voice", "gender": "female", "language": language}]
 
     def available(self) -> tuple[bool, str]:
-        """سرور را با `/health` می‌سنجد؛ آماده، یا نصب‌شده و در لحظهٔ نیاز روشن می‌شود، یا راهنمای نصب."""
+        """سرور را با `/health` می‌سنجد؛ آماده، یا نصب‌شده و در لحظهٔ نیاز روشن می‌شود، یا راهنمای نصب. «سایتِ وصل‌شده» از سیستمِ پردازش می‌پرسد."""
+        from instai.core import lightmode
+
+        if lightmode.is_connected():
+            from instai.gpu import compute
+
+            ok = compute.paired_can("voice:moss")
+            return ok, "on the processing PC" if ok else "no paired processing PC has MOSS-TTS"
         try:
             j = requests.get(self.url + "/health", timeout=2).json()
             if j.get("status") == "ready":

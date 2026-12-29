@@ -65,6 +65,22 @@ server {
     access_log /www/wwwlogs/instai-domain.log;
     error_log  /www/wwwlogs/instai-domain.error.log;
 
+    # the paired processing PC sends its files here (a clip can be 100 MB); it is let in by its own token, not by the login page
+    location /api/worker/ {
+        client_max_body_size 600m;
+        client_body_timeout 300s;
+        proxy_request_buffering off;
+        proxy_pass http://127.0.0.1:$INTPORT;
+        proxy_set_header Host \$http_host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+
     location / {
         proxy_pass http://127.0.0.1:$INTPORT;
         proxy_set_header Host \$http_host;

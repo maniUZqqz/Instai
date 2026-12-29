@@ -25,9 +25,13 @@ from django.utils.http import url_has_allowed_host_and_scheme, urlencode
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_protect
 
+from . import lightmode
+
 #: این همه رمزِ غلط از یک نشانی ⇒ قفل برای LOCK_S ثانیه. رمزِ ساده فقط با همین قفل امن می‌ماند
 TRIES, LOCK_S = 8, 600
 #: بی ورود باز است: خودِ ورود، و سلامت برای اسکریپتِ نصب و پایش
+#: عاملِ سیستمِ پردازش کاربر نیست: این مسیرها فقط با توکنِ خودش (یا کدِ یک‌بارمصرفِ جفت‌سازی) جواب می‌دهند: ``jobs/worker_api._auth``
+WORKER_API = "/api/worker/"
 OPEN = ("/login/", "/logout/", "/api/health", "/favicon.ico", "/robots.txt")
 #: سرآیندِ Basic (اسکریپت‌ها) تا این‌قدر دوباره سنجیده نمی‌شود؛ سنجشِ رمز عمداً کند است
 _BASIC_S = 300
@@ -144,7 +148,7 @@ class SiteLoginMiddleware:
 
     def __call__(self, request):
         """یا درخواست را ادامه می‌دهد یا به ورود می‌فرستد."""
-        if not enabled() or request.path in OPEN:
+        if not enabled() or request.path in OPEN or (lightmode.is_connected() and request.path.startswith(WORKER_API)):
             return self.get_response(request)
         if not request.user.is_authenticated:
             user = _from_basic(request)

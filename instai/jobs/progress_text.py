@@ -43,6 +43,7 @@ RULES: list[tuple[re.Pattern, str]] = [(re.compile(rx), fa) for rx, fa in [
     (r"^card (\d+)/(\d+)$", "کارتِ {0} از {1}"),
     (r"^(\d+)/(\d+) clips$", "{0} کلیپ از {1}"),
     (r"^ComfyUI (\d+)s$", "ComfyUI، {0} ثانیه"),
+    (r"^writing the text$", "نوشتنِ متن"),
     (r"^speaking with (.+)$", "ساختِ صدا با {0}"),
     (r"^take (\d+) heard (\d+)%$", "برداشتِ {0} شنیده شد: {1}٪ درست"),
     (r"^generating with (.+)$", "ساخت با {0}"),

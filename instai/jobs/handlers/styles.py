@@ -17,7 +17,7 @@ from instai.providers.base import ProviderError
 from instai.styles import library, previews
 from instai.styles.models import StylePreview
 
-_WAIT_CODES = ("worker_offline", "worker_lost", "comfy_down", "gpu_busy", "ollama_down")
+_WAIT_CODES = ("worker_offline", "worker_lost", "worker_paused", "comfy_down", "gpu_busy", "ollama_down")
 
 
 def _resource(payload: dict) -> str:

@@ -118,10 +118,10 @@ def monitor(request):
     recent = Job.objects.filter(status__in=[Job.SUCCEEDED, Job.FAILED, Job.CANCELLED]).select_related(*rel).order_by("-finished_at", "-id")[:30]
     workers = [{"name": w.name, "pid": w.pid, "alive": bool(w.last_seen and now - w.last_seen < timedelta(seconds=30)), "last_seen": w.last_seen,
                 "current_jobs": w.current_jobs, "info": w.info, "tick_errors": tick_errors_of(w)} for w in Worker.objects.all()]
-    gpu = hardware.gpu_status()
+    gpu = hardware.shown_gpu()
     holder = Job.objects.filter(status=Job.RUNNING, resource="gpu").first()
     return Response({"active": JobSerializer(active, many=True).data, "recent": JobSerializer(recent, many=True).data, "workers": workers,
-                     "gpu": gpu, "gpu_holder": holder.pk if holder else None,
+                     "gpu": gpu, "gpu_note": "" if gpu else hardware.gpu_note(), "gpu_holder": holder.pk if holder else None,
                      "gpu_busy_reason": holder.waiting_reason if holder else "",
                      "worker_alive": any(w["alive"] for w in workers)})
 

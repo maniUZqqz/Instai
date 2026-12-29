@@ -18,6 +18,8 @@ import time
 from contextlib import contextmanager
 from typing import Callable
 
+from . import gpu_turn
+
 log = logging.getLogger("instai.gpu")
 
 # VRAM that may stay in use by others (desktop compositor etc.) before we consider the GPU "busy": max(abs, fraction of total)
@@ -73,15 +75,17 @@ class GPUArbiter:
     """داور: یک قفلِ کلی، خروجی‌دادنِ مدل‌های دیگر و انتظار تا آزاد شدنِ کارت."""
 
     def __init__(self, probe: Callable[[], dict | None] | None = None, unloaders: dict[str, Callable[[], None]] | None = None,
-                 poll: float = 5.0, ours: Callable[[], int] | None = None):
-        """تابعِ سنجشِ GPU، تابع‌های خارج‌کننده، مدلِ «مالِ خودمان» و فاصلهٔ سرکشی را می‌گیرد (برای آزمون قابلِ تزریق است)."""
+                 poll: float = 5.0, ours: Callable[[], int] | None = None, turn=None):
+        """تابعِ سنجشِ GPU، تابع‌های خارج‌کننده، مدلِ «مالِ خودمان» و فاصلهٔ سرکشی را می‌گیرد (برای آزمون قابلِ تزریق است). `turn`: نوبتِ کارت با برنامه‌های دیگرِ همین رایانه (`gpu_turn.Turn`)."""
         self._lock = threading.Lock()
+        self.turn = turn
         self._probe = probe
         self._unloaders = unloaders
         self._ours = ours
         self.poll = poll
         self.holder: int | None = None   # job id currently holding the GPU
         self.busy_reason = ""
+        self._left: tuple[str, int] | None = None      # what our last job left on the card: (occupant, MB in use when it ended)
 
     @property
     def busy(self) -> bool:
@@ -136,6 +140,8 @@ class GPUArbiter:
                     fn()
                 except Exception as e:  # noqa: BLE001 - unloading is best effort
                     log.warning("unload %s failed: %s", name, e)
+        if self._left is not None and self._left[0] != occupant:
+            self._left = None                       # those models were just sent away: what is on the card from now on is somebody else's
 
     def unload_other_llms(self, keep: str | None) -> None:
         """مدلِ Ollamaی دیگری که هنوز در حافظه است (از کارِ قبلی مانده یا برنامهٔ دیگری بار کرده) VRAM می‌خورد؛ خالی‌اش می‌کند.
@@ -176,7 +182,9 @@ class GPUArbiter:
                 mb += int(dev["torch_vram_total"] / 1048576) + 600  # + the CUDA context
         except Exception:  # noqa: BLE001
             pass
-        return mb
+        from instai.providers.audio import services
+
+        return mb + services.our_vram_mb()
 
     def foreign_load_mb(self) -> int:
         """VRAMِ برنامه‌های دیگر.
@@ -185,13 +193,16 @@ class GPUArbiter:
         g = self.probe()
         if not g or g.get("used_mb") is None:
             return 0
-        other = max(0, g["used_mb"] - self.our_load_mb())
+        # ComfyUI از ۰٫۲۰ مدل را بیرون از حسابِ torch نگه می‌دارد: ۱۰ گیگ در کارت بود و خودش ۶۴ مگابایت می‌گفت، پس عکسِ دوم منتظرِ مدلِ عکسِ اول می‌ماند. برای همین آنچه در پایانِ
+        # کارِ خودمان در کارت بود هم «مالِ ما» حساب می‌شود، تا وقتی که خودمان بیرونش کنیم.
+        ours = max(self.our_load_mb(), self._left[1] if self._left else 0)
+        other = max(0, g["used_mb"] - ours)
         limit = max(BUSY_ABS_MB, int((g.get("total_mb") or 0) * BUSY_FRACTION))
         return other if other > limit else 0
 
     def wait_until_free(self, ctx, timeout: float = 7200) -> None:
         """تا وقتی برنامهٔ دیگری از کارت استفاده می‌کند منتظر می‌ماند (و دلیل را به کار نشان می‌دهد)؛ بعد از `timeout` خطای قابلِ‌تلاشِ gpu_busy."""
-        t0 = time.time()
+        t0, asked = time.time(), 0.0
         while True:
             used = self.foreign_load_mb()
             if not used:
@@ -201,12 +212,54 @@ class GPUArbiter:
                 return
             self.busy_reason = f"GPU busy: another program uses {used / 1024:.1f} GB of VRAM"
             ctx.waiting(self.busy_reason)
+            if self.turn is not None:
+                self.turn.need_room()          # the neighbour may hold a model it does not use right now
+            if time.time() - asked > 60:       # ComfyUI may still hold the model of an earlier job (ours before a restart, or the neighbour's)
+                asked = time.time()
+                self._let_go_of_leftovers()
             ctx.check()
             if time.time() - t0 > timeout:
                 from instai.providers.base import ProviderError
 
                 raise ProviderError("The GPU stayed busy (used by another program); try again later.", retryable=True, code="gpu_busy")
             ctx.sleep(self.poll)
+
+    def _let_go_of_leftovers(self) -> None:
+        """اگر ComfyUI بی‌کار است مدل‌های مانده در حافظه‌اش را رها می‌کند؛ کارِ در حالِ اجرای کسی دست نمی‌خورد."""
+        if self._probe is not None:                    # tests inject their own card
+            return
+        try:
+            from instai.core import runtime
+            from instai.providers.comfy.client import ComfyClient
+
+            c = ComfyClient(runtime.comfyui_url())
+            if c.is_up() and c.queue_busy() is False:
+                c.free()
+        except Exception as e:  # noqa: BLE001 - best effort
+            log.warning("could not free ComfyUI: %s", e)
+
+    @staticmethod
+    def _not_our_turn(ctx, who: str) -> None:
+        """هنگامِ انتظار برای نوبت: دلیل را به کار نشان می‌دهد و اگر کار لغو شده باشد انتظار را می‌شکند."""
+        ctx.waiting("GPU busy: " + ({"nm": "NMarketing"}.get(who, who) or "another program") + " is using the card; ours is the next turn")
+        ctx.check()
+
+    def make_room(self, idle_s: float = 90.0) -> bool:
+        """برنامهٔ همسایه جا می‌خواهد، یا موتورِ صدا مدتی بی‌کار مانده: اگر خودمان کاری در دست نداریم سرورهای صدا بسته می‌شوند. True اگر چیزی بسته شد.
+
+        Called every few seconds by the worker of a processing PC (remote/agent.py)."""
+        from instai.providers.audio import services
+
+        if not services.our_vram_mb() or not self._lock.acquire(blocking=False):
+            return False
+        try:
+            if self.turn is not None and self.turn.others_need_room():
+                services.unload_voice()
+            else:
+                services.MANAGER.reap_idle(idle_s)
+        finally:
+            self._lock.release()
+        return not services.our_vram_mb()
 
     @contextmanager
     def hold(self, ctx, occupant: str = "llm", model: str | None = None):
@@ -218,6 +271,8 @@ class GPUArbiter:
             ctx.check()
         try:
             # from here the lock is ours: whatever fails (even the first database write) it must be given back
+            if self.turn is not None:
+                self.turn.take(lambda who: self._not_our_turn(ctx, who))
             ctx.waiting("")
             self.holder = ctx.job.pk
             lease = Lease(self, ctx)
@@ -227,10 +282,15 @@ class GPUArbiter:
                 yield lease
             finally:
                 secs = lease.stop()
+                g = self.probe()
+                if g and g.get("used_mb") is not None and lease.occupant:
+                    self._left = (lease.occupant, int(g["used_mb"]))
                 ctx.add_gpu_seconds(secs, lease.peak_mb)
         finally:
             self.holder = None
+            if self.turn is not None:
+                self.turn.give()
             self._lock.release()
 
 
-ARBITER = GPUArbiter()
+ARBITER = GPUArbiter(turn=gpu_turn.Turn("instai"))

@@ -275,7 +275,14 @@ def missing_clips(ep: Episode) -> list[Shot]:
 # ------------------------------------------------------------------ orchestration
 
 def _enqueue_step(ep: Episode, kind: str, mode: str, digest: str, title: str, estimated: float | None = None) -> Job:
-    """یک گامِ تولید را با کلیدِ ایدمپوتنت (قسمت، گام، حالت، هش) در صف می‌گذارد تا تکراری ساخته نشود."""
+    """یک گامِ تولید را با کلیدِ ایدمپوتنت (قسمت، گام، حالت، هش) در صف می‌گذارد تا تکراری ساخته نشود.
+
+    عکس‌ها و گفتار هم‌زمان جلو می‌روند: وقتی گفتار تمام می‌شود بخشی از عکس‌ها آماده است و هشِ «عکس‌های مانده» عوض شده؛ کارِ عکسی که همین حالا در راه است همان
+    مانده‌ها را هم می‌سازد، پس کارِ دوم ساخته نمی‌شود (پیش‌تر همان عکس‌ها دو بار به کارتِ گرافیک می‌رفتند). پایانِ آن کار دوباره `advance` را صدا می‌زند و هر چه باز کم باشد آن‌جا به صف می‌رود."""
+    if kind in ("prod.keyframes", "prod.tts"):
+        going = Job.objects.filter(episode=ep, kind=kind, payload__mode=mode, status__in=(Job.QUEUED, Job.RUNNING), cancel_requested=False).order_by("pk").first()
+        if going is not None:
+            return going
     key = f"ep{ep.pk}:{kind}:{mode}:{digest}"
     job = queue.enqueue(kind, {"episode_id": ep.pk, "mode": mode}, episode=ep, page=page_of(ep), idempotency_key=key, title=title,
                         estimated_sec=estimated)

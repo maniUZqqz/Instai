@@ -12,6 +12,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RLM = "‏"  # right-to-left mark: forces an RTL paragraph even when a line starts with a number or Latin word
+LRM = "\u200e"  # left-to-right mark: a subtitle in another language keeps its last mark on the right
+_RTL_LETTERS = re.compile("[\u0590-\u08ff\ufb1d-\ufdff\ufe70-\ufefc]")
 MAX_WORDS, MAX_CHARS = 7, 38
 
 
@@ -60,6 +62,16 @@ def make_cues(text: str, start: float, duration: float) -> list[Cue]:
     return cues
 
 
+#: فیلدِ Encoding ِ سبک: با ‎-1 خودِ libass جهتِ هر خط را از اولین نویسه (همان RLM) می‌گیرد؛ با هر عددِ دیگر پایهٔ خط چپ‌به‌راست است و نقطه و «!» ِ آخرِ جمله سرِ جمله می‌افتد.
+#: libass: Encoding -1 = the base direction comes from the first strong character (the RLM below); any other value = left to right, which put a sentence's last mark in front of it
+AUTO_DIRECTION = -1
+
+
+def _mark(text: str) -> str:
+    """نشانهٔ جهتِ یک خط: خطی که حرفِ فارسی یا عربی دارد راست‌به‌چپ است (حتی با شروعِ عدد یا واژهٔ لاتین)؛ زیرنویسِ زبان‌های دیگر چپ‌به‌راست می‌ماند."""
+    return RLM if _RTL_LETTERS.search(text or "") else LRM
+
+
 def _ts(sec: float) -> str:
     """ثانیه را به زمانِ ASS (`H:MM:SS.cc`) می‌نویسد."""
     cs = int(round(sec * 100))
@@ -91,9 +103,9 @@ def build_ass(cues: list[Cue], width: int, height: int, style: dict | None = Non
         "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, "
         "ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
         f"Style: Default,{font},{size:.0f},{_ass_color(style.get('color', '#FFFFFF'))},&H000000FF,{_ass_color(style.get('outline', '#000000'))},"
-        f"&H64000000,-1,0,0,0,100,100,0,0,1,{max(2, size / 14):.1f},0,{align},{int(width * 0.06)},{int(width * 0.06)},{int(height * margin_v)},1\n\n"
+        f"&H64000000,-1,0,0,0,100,100,0,0,1,{max(2, size / 14):.1f},0,{align},{int(width * 0.06)},{int(width * 0.06)},{int(height * margin_v)},{AUTO_DIRECTION}\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n")
-    lines = [f"Dialogue: 0,{_ts(c.start)},{_ts(c.end)},Default,,0,0,0,,{RLM}{_esc(c.text)}" for c in cues]
+    lines = [f"Dialogue: 0,{_ts(c.start)},{_ts(c.end)},Default,,0,0,0,,{_mark(c.text)}{_esc(c.text)}" for c in cues]
     return head + "\n".join(lines) + "\n"
 
 

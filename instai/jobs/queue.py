@@ -29,13 +29,14 @@ BACKOFF_BASE = 20  # seconds; retry n waits BACKOFF_BASE * 2**(n-1), capped
 BACKOFF_MAX = 900
 
 # ProviderError codes that mean "the computer or service is not there (yet)" and NOT "the work is wrong": the job waits.
-WAIT_CODES = frozenset({"worker_offline", "worker_lost", "ollama_down", "comfy_down", "gpu_busy", "remotion_setup"})
+WAIT_CODES = frozenset({"worker_offline", "worker_lost", "worker_paused", "ollama_down", "comfy_down", "gpu_busy", "remotion_setup"})
 MAX_LOST_FREE = 5              # worker-process deaths that do not cost an attempt, per job
 WAIT_DELAY_FIRST = 15          # seconds before a waiting job looks again; grows to WAIT_DELAY_MAX
 WAIT_DELAY_MAX = 60
 WAIT_TEXT_FA = {
     "worker_offline": "رایانهٔ دوم (B) خاموش یا بدون ارتباط است؛ کار می‌ماند و همین که روشن شد خودش انجام می‌شود.",
     "worker_lost": "ارتباط با رایانهٔ دوم (B) وسط کار قطع شد؛ کار به صف برگشت (تلاشی از آن کم نشد) و با برگشتن رایانه ادامه می‌یابد.",
+    "worker_paused": "رایانهٔ پردازش را صاحبش موقتاً نگه داشته است (مکث)؛ کار می‌ماند و با «ادامه» خودش انجام می‌شود.",
     "ollama_down": "Ollama روشن نیست؛ کار منتظر می‌ماند. Ollama را روشن کنید تا خودش ادامه دهد.",
     "comfy_down": "ComfyUI روشن نیست و InstAI نتوانست روشنش کند؛ کار منتظر می‌ماند. ComfyUI را روشن کنید یا پوشهٔ آن را در صفحهٔ «مدل‌ها» بدهید.",
     "gpu_busy": "برنامهٔ دیگری از حافظهٔ کارت گرافیک استفاده می‌کند؛ کار منتظر آزاد شدن آن می‌ماند.",
@@ -44,6 +45,7 @@ WAIT_TEXT_FA = {
 WAIT_TEXT_EN = {
     "worker_offline": "The second PC (B) is off or unreachable; the job waits and runs by itself when it is back.",
     "worker_lost": "The connection to the second PC (B) broke mid-job; the job went back to the queue (no attempt used) and continues when it is back.",
+    "worker_paused": "The processing PC is paused by its owner; the job waits and runs by itself when it is resumed.",
     "ollama_down": "Ollama is not running; the job waits. Start Ollama and it continues by itself.",
     "comfy_down": "ComfyUI is not running and InstAI could not start it; the job waits.",
     "gpu_busy": "Another program is using the graphics card; the job waits for it to be released.",
@@ -80,6 +82,7 @@ def enqueue(kind: str, payload: dict | None = None, *, resource: str | None = No
     from instai.core import lightmode
 
     lightmode.refuse()      # light server mode: nobody would ever run the job
+    lightmode.refuse_kind(kind)
     from .registry import HANDLERS, default_resource, default_timeout, load_handlers
 
     if kind not in HANDLERS:
@@ -300,7 +303,7 @@ def defer(job: Job, reason: str, code: str, *, delay: float | None = None, run_a
 
 
 @retry_on_lock
-def wake_waiting(codes=("worker_offline", "worker_lost")) -> int:
+def wake_waiting(codes=("worker_offline", "worker_lost", "worker_paused")) -> int:
     """یک رایانه تازه برگشته: کارهای منتظرش را بیدار می‌کند.
 
     A computer just came back: the jobs waiting for it look again now instead of after their pause."""

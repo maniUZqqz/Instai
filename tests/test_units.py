@@ -229,3 +229,14 @@ def test_licence_table_is_honest_about_what_is_verified():
     assert by["flux-dev"]["decision"] is True and by["flux-dev"]["commercial"] == "conditional"
     assert "not audited" in by["anisora"]["verified"] and "licence line only" in by["animegen"]["verified"]      # read on 2026-10-28, never audited
     assert "NOT verified" in licences.markdown() and "OWNER DECISION" in licences.markdown() and "WARNING" in licences.markdown()
+
+
+def test_the_last_mark_of_a_subtitle_stays_at_the_end_of_the_sentence():
+    """آزمون: جهتِ پایهٔ خطِ زیرنویس را خودِ متن می‌گوید؛ نقطه و «!» ِ آخرِ جملهٔ فارسی سرِ جمله نمی‌افتد و زیرنویسِ انگلیسی هم چپ‌به‌راست می‌ماند."""
+    from instai.render import subtitles as sub
+
+    ass = sub.build_ass([sub.Cue(0, 1, "نباید خیس باشه!"), sub.Cue(1, 2, "NM یک ابزار است."), sub.Cue(2, 3, "Hello world!")], 360, 640)
+    style = next(x for x in ass.splitlines() if x.startswith("Style: "))
+    assert style.endswith(",-1")                                # libass: any other Encoding makes every line left to right
+    marks = [x.split(",,", 2)[-1][0] for x in ass.splitlines() if x.startswith("Dialogue: ")]
+    assert marks == [sub.RLM, sub.RLM, sub.LRM]

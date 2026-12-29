@@ -150,3 +150,22 @@ def test_final_mode_is_full_size_and_approval_flow(api, worker, ffmpeg_available
     z = zipfile.ZipFile(storage.path_for(Asset.objects.get(pk=j["result"]["package_asset_id"]).path))
     assert {"caption.txt", "hashtags.txt", "README.txt", "cover.png"} <= set(z.namelist())
     assert any(n.endswith(".mp4") for n in z.namelist())
+
+
+def test_pictures_already_on_their_way_are_not_queued_a_second_time(api, worker):
+    """آزمون: گفتار که تمام شد و عکس‌ها هنوز در راه‌اند، کارِ عکسِ دوم ساخته نمی‌شود؛ کارِ لغوشده جای کارِ تازه را نمی‌گیرد."""
+    from instai.jobs.models import Job
+    from instai.production import pipeline
+    from instai.story.models import Episode, Shot
+
+    _, _, ep_id = build_episode(api, worker)
+    ep = Episode.objects.get(pk=ep_id)
+    first = next(j for j in pipeline.start(ep, "preview") if j.kind == "prod.keyframes")
+    Job.objects.filter(pk=first.pk).update(status=Job.RUNNING)
+    shot = Shot.objects.filter(scene__episode=ep).first()
+    Shot.objects.filter(pk=shot.pk).update(image_prompt=shot.image_prompt + ", at dusk")        # another set of missing pictures: another digest
+    again = next(j for j in pipeline.advance(ep, "preview") if j.kind == "prod.keyframes")
+    assert again.pk == first.pk and Job.objects.filter(kind="prod.keyframes").count() == 1
+    Job.objects.filter(pk=first.pk).update(cancel_requested=True)
+    fresh = next(j for j in pipeline.advance(ep, "preview") if j.kind == "prod.keyframes")
+    assert fresh.pk != first.pk

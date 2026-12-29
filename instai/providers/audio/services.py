@@ -233,6 +233,12 @@ class ServiceManager:
 MANAGER = ServiceManager()
 
 
+def our_vram_mb() -> int:
+    """حافظهٔ کارتی که سرورهای صدای همین برنامه گرفته‌اند (برآوردِ `SERVICES`): داور باید آن را از «برنامهٔ دیگر» جدا کند. پیش از این، جملهٔ دومِ گفتار منتظرِ خالی شدنِ
+    همان موتوری می‌ماند که قرار بود بخواندش."""
+    return sum(int(SERVICES[k].get("vram_mb") or 0) for k in list(MANAGER.procs) if k in SERVICES and MANAGER.running(k))
+
+
 def unload_voice() -> None:
     """قلابِ داور: سرورهای صدایی را که این پردازه شروع کرده متوقف می‌کند.
 

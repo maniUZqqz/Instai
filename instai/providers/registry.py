@@ -12,6 +12,7 @@ from .base import TextProvider
 from .fake import FakeProvider
 from .ollama import OllamaProvider
 from .openai_compat import OpenAICompatProvider
+from .remote_text import RemoteTextProvider
 
 _OVERRIDE: TextProvider | None = None
 
@@ -32,6 +33,8 @@ def build_provider(name: str) -> TextProvider:
     if name == "openai":
         return OpenAICompatProvider(settings_store.effective("openai_base_url"), settings_store.effective("openai_model"),
                                     settings_store.effective("openai_json_mode"))
+    if lightmode.is_connected():                             # این سرور کارت ندارد: مدلِ متن روی سیستمِ پردازش است
+        return RemoteTextProvider(settings_store.effective("ollama_model"))
     return OllamaProvider(settings_store.effective("ollama_url"), settings_store.effective("ollama_model"))
 
 

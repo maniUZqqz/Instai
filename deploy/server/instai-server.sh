@@ -7,6 +7,8 @@
 #   INSTAI_SRC=/path/to/git/checkout  INSTAI_PUBLIC_HOST=<server address>  bash instai-server.sh install
 #   INSTAI_SRC=/path/to/git/checkout  bash instai-server.sh update     # deploys the committed HEAD of INSTAI_SRC
 #   bash instai-server.sh status | stop | start
+#   bash instai-server.sh connect [--code]     # the site starts making things on a paired processing PC; --code prints a one-time pairing code
+#   bash instai-server.sh disconnect           # back to light mode (view and edit only); the pairing stays
 #
 # What it makes (nothing else on the server is touched):
 #   user instai | /opt/instai-app (code, read-only for instai) | /opt/instai-venv | /var/lib/instai (data) | /etc/instai (env) | /etc/instai-web (tls)
@@ -20,6 +22,7 @@ DATA=/var/lib/instai
 CONF=/etc/instai
 WEBC=/etc/instai-web      # what nginx must read (its worker runs as another user): the password file and the certificate
 ENVF=$CONF/instai.env
+REMOTE=$CONF/remote.env   # exists = the site is connected to a processing PC (docs/SERVER-LIGHT-fa.md, 2b)
 CRED=/root/instai-credentials.txt
 SRC=${INSTAI_SRC:-}
 PUBHOST=${INSTAI_PUBLIC_HOST:-}
@@ -53,7 +56,7 @@ free_mb() { df --output=avail -BM "$1" | tail -1 | tr -dc '0-9'; }
 
 # run manage.py as the instai user with the same environment the service has
 # فارسی: دستورِ manage.py را با کاربرِ instai و همان محیطِ سرویس اجرا می‌کند.
-manage() { runuser -u instai -- bash -c "set -a; . $ENVF; set +a; export PYTHONPYCACHEPREFIX=$DATA/pycache; cd $APP && $VENV/bin/python manage.py $*"; }
+manage() { runuser -u instai -- bash -c "set -a; . $ENVF; [ -f $REMOTE ] && . $REMOTE; set +a; export PYTHONPYCACHEPREFIX=$DATA/pycache; cd $APP && $VENV/bin/python manage.py $*"; }
 
 # فارسی: اگر فضای آزادِ /opt کمتر از MIN_FREE_MB باشد خطا می‌دهد (دیسکِ سرور تنگ است).
 check_disk() {
@@ -157,7 +160,7 @@ make_tls() {
 # فارسی: واحدهای systemd را نصب می‌کند؛ تایمرِ GeoIPِ خودِ InstAI فقط وقتی می‌ماند که فایلِ مشترک نیست.
 install_units() {
   local u
-  for u in instai-web.service instai-insight-minutely.service instai-insight-minutely.timer instai-insight-nightly.service \
+  for u in instai-web.service instai-worker.service instai-insight-minutely.service instai-insight-minutely.timer instai-insight-nightly.service \
            instai-insight-nightly.timer instai-insight-geoip.service instai-insight-geoip.timer; do
     install -m 644 "$APP/deploy/server/$u" /etc/systemd/system/$u
   done
@@ -217,6 +220,25 @@ check_gate() {
   systemctl stop instai-web.service; die "the site answered $c without a login (expected 401); the service was stopped"
 }
 
+# the switch of the connected site: one small file of its own, read by the web and the worker service
+# فارسی: سایت را به سیستمِ پردازش وصل می‌کند: کلید را می‌نویسد، سایت و کارگر را بالا می‌آورد؛ با --code کدِ جفت‌سازی هم چاپ می‌شود. نشد ⇐ برمی‌گردد.
+cmd_connect() {
+  need_root
+  printf '%s\n' "# InstAI is connected to a processing PC (written by instai-server.sh connect; 'disconnect' removes it)" "INSTAI_REMOTE_GPU=1" > "$REMOTE"; chmod 644 "$REMOTE"
+  install_units
+  systemctl restart instai-web.service
+  if ! (wait_healthy; check_gate); then rm -f "$REMOTE"; systemctl restart instai-web.service; die "the connected mode did not start; the site is in light mode again"; fi
+  systemctl enable --now instai-worker.service; systemctl restart instai-worker.service
+  say "connected mode on"
+  if [ "${1:-}" = --code ]; then manage instai_pair; fi
+}
+
+# فارسی: به حالتِ سبک برمی‌گردد (فقط دیدن و ویرایش)؛ کارهای صف و جفت‌سازی می‌مانند.
+cmd_disconnect() {
+  need_root; systemctl disable --now instai-worker.service 2>/dev/null || true
+  rm -f "$REMOTE"; systemctl restart instai-web.service; wait_healthy; check_gate; say "light mode again"
+}
+
 # فارسی: نصبِ کامل: کاربر، کد، محیط، تنظیمات، migrate، رمزها، گواهی، سرویس‌ها، nginx.
 cmd_install() {
   need_root; check_disk; make_user; deploy_code; make_venv; write_env
@@ -243,6 +265,7 @@ cmd_update() {
   if [ -s "$SHARED_GEOIP" ]; then systemctl disable --now instai-insight-geoip.timer >/dev/null 2>&1 || true; fi
   systemctl restart instai-web.service
   wait_healthy
+  if [ -f "$REMOTE" ]; then systemctl enable instai-worker.service 2>/dev/null; systemctl restart instai-worker.service; fi
   web_dir
   install_nginx
   bash "$APP/deploy/server/instai-domain.sh" --refresh
@@ -254,8 +277,10 @@ cmd_update() {
 case "${1:-}" in
   install) cmd_install ;;
   update) cmd_update ;;
-  start) need_root; systemctl start instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer; [ -s "$SHARED_GEOIP" ] || systemctl start instai-insight-geoip.timer ;;
-  stop) need_root; systemctl stop instai-insight-minutely.timer instai-insight-nightly.timer instai-web.service; systemctl stop instai-insight-geoip.timer 2>/dev/null || true ;;
-  status) systemctl --no-pager status instai-web.service | head -12; systemctl list-timers 'instai-*' --no-pager ;;
-  *) echo "usage: INSTAI_SRC=... INSTAI_PUBLIC_HOST=... $0 install|update|start|stop|status"; exit 2 ;;
+  connect) cmd_connect "${2:-}" ;;
+  disconnect) cmd_disconnect ;;
+  start) need_root; if [ -f "$REMOTE" ]; then systemctl start instai-worker.service; fi; systemctl start instai-web.service instai-insight-minutely.timer instai-insight-nightly.timer; [ -s "$SHARED_GEOIP" ] || systemctl start instai-insight-geoip.timer ;;
+  stop) need_root; systemctl stop instai-worker.service 2>/dev/null || true; systemctl stop instai-insight-minutely.timer instai-insight-nightly.timer instai-web.service; systemctl stop instai-insight-geoip.timer 2>/dev/null || true ;;
+  status) systemctl --no-pager status instai-web.service | head -12; if [ -f "$REMOTE" ]; then systemctl --no-pager status instai-worker.service | head -12; fi; systemctl list-timers 'instai-*' --no-pager ;;
+  *) echo "usage: INSTAI_SRC=... INSTAI_PUBLIC_HOST=... $0 install|update|connect [--code]|disconnect|start|stop|status"; exit 2 ;;
 esac

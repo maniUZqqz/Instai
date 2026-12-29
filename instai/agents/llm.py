@@ -11,12 +11,13 @@ from __future__ import annotations
 
 import logging
 
-from instai.core import settings_store
+from instai.core import lightmode, settings_store
 from instai.providers import registry
 from instai.providers.base import LLMResult, ProviderError, TextProvider
 from instai.providers.fake import FakeProvider
 from instai.providers.ollama import OllamaProvider
 from instai.providers.openai_compat import OpenAICompatProvider
+from instai.providers.remote_text import RemoteTextProvider
 
 log = logging.getLogger("instai.llm")
 
@@ -122,6 +123,8 @@ def _build(provider: str, model: str, task: str) -> TextProvider:
     if provider == "openai":
         return OpenAICompatProvider(settings_store.effective("openai_base_url"), model or settings_store.effective("openai_model"),
                                     settings_store.effective("openai_json_mode"))
+    if lightmode.is_connected():
+        return RemoteTextProvider(model or _default_ollama_model("", task))
     url = settings_store.effective("ollama_url")
     model = model or _default_ollama_model(url, task)
     return OllamaProvider(url, model)
@@ -135,7 +138,7 @@ def _default_ollama_model(url: str, task: str) -> str:
     if group_of(task) != "translate":
         return chosen
     try:
-        models = OllamaProvider(url, chosen).list_models()
+        models = (RemoteTextProvider(chosen) if lightmode.is_connected() else OllamaProvider(url, chosen)).list_models()
     except Exception:  # noqa: BLE001
         return chosen
     for m in models:
@@ -179,6 +182,8 @@ def resource_for(page, task: str) -> str:
     if forced is not None:
         return forced.resource
     prov = llm_spec(page, task)["primary"]["provider"] or registry.active_provider_name()
+    if prov == "ollama" and lightmode.is_connected():
+        return RemoteTextProvider.resource                   # منتظرِ شبکه است، نه کارتِ این سرور
     return {"ollama": "gpu", "openai": "net", "fake": "cpu"}.get(prov, "gpu")
 
 

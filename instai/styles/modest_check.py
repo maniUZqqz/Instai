@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import base64
 import io
-import json
 import logging
 import re
 from pathlib import Path
@@ -60,11 +59,11 @@ def problems(answer: dict) -> list[str]:
 
 def ask_vision(image: Path) -> dict | None:
     """از مدلِ بیناییِ نصب‌شده می‌پرسد؛ None اگر نبود یا جواب نداد. / Ask the installed vision model; None when it cannot answer."""
-    import requests
     from PIL import Image
 
     from instai.core import settings_store
     from instai.identity.check import _vision_model
+    from instai.providers.remote_text import chat_json
 
     url = str(settings_store.effective("ollama_url"))
     model = _vision_model(url)
@@ -75,11 +74,7 @@ def ask_vision(image: Path) -> dict | None:
         im.thumbnail((896, 896))
         buf = io.BytesIO()
         im.save(buf, "JPEG", quality=85)
-    body = {"model": model, "stream": False, "format": "json", "options": {"temperature": 0.1},
-            "messages": [{"role": "user", "content": PROMPT, "images": [base64.b64encode(buf.getvalue()).decode()]}]}
-    r = requests.post(url.rstrip("/") + "/api/chat", json=body, timeout=300)
-    r.raise_for_status()
-    return json.loads(r.json()["message"]["content"])
+    return chat_json(url, model, PROMPT, [base64.b64encode(buf.getvalue()).decode()])
 
 
 def check(image: Path, prompt: str, ask=ask_vision) -> list[str] | None:

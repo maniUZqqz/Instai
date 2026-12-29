@@ -14,6 +14,7 @@ import sys
 import time
 from pathlib import Path
 
+from instai.core import lightmode
 from instai.jobs.registry import handler
 from instai.providers.base import ProviderError
 
@@ -79,7 +80,9 @@ def setup(ctx):
 def kick_setup() -> None:
     """راه‌اندازی را جدا از فرایند شروع می‌کند (تکرارپذیر است و قفل می‌گیرد).
 
-    Start the setup detached (it is idempotent and takes a lock: two calls do not run twice)."""
+    Start the setup detached (it is idempotent and takes a lock: two calls do not run twice). Never on the server: it belongs on the processing PC."""
+    if lightmode.is_connected():
+        return
     try:
         subprocess.Popen([sys.executable, str(ROOT / "scripts" / "setup_remotion.py"), "--background"], cwd=str(ROOT), stdout=subprocess.DEVNULL,
                          stderr=subprocess.DEVNULL, stdin=subprocess.DEVNULL, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
@@ -101,12 +104,42 @@ def require_toolchain() -> dict:
     return st
 
 
+def _remote_renderer(ctx, spec: dict, *, work: Path, label: str, timeout: int) -> dict:
+    """`run_renderer` برای «سایتِ وصل‌شده»: مشخصات به رایانهٔ پردازش می‌رود و فایل‌ها همان‌جایی می‌نشینند که فراخوان انتظار دارد."""
+    import shutil
+
+    from instai.gpu import compute
+
+    work.mkdir(parents=True, exist_ok=True)
+    package = work / "spec.json"
+    package.write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
+    res = compute.run_task(ctx, "remotion.run", {"label": label, "timeout": timeout}, inputs={"spec.json": package}, timeout=timeout + 600)
+    try:
+        dest = Path(spec["qa"]["out_dir"]) if spec.get("qa") else Path(spec["out"]).parent
+        dest.mkdir(parents=True, exist_ok=True)
+        for f in res.files:
+            shutil.move(str(f), dest / f.name)
+        listing = dest / "results.json"
+        if spec.get("qa") and listing.is_file():                  # the picture paths in it are those of the other PC
+            data = json.loads(listing.read_text(encoding="utf-8"))
+            for item in data:
+                for s in item.get("shots") or []:
+                    if s.get("image"):
+                        s["image"] = str(dest / re.split(r"[\\/]", s["image"])[-1])
+            listing.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        return res.result.get("done") or {}
+    finally:
+        res.cleanup()
+
+
 def run_renderer(ctx, st: dict, spec: dict, *, work: Path, label: str = "", base: float = 0.2, timeout: int = 2 * 3600) -> dict:
     """`render.mjs` را روی مشخصاتِ یک کار (ویدئو، تصویر یا دستهٔ QA) اجرا و رویدادهایش را دنبال می‌کند.
 
     Run `render.mjs` on a job spec (a video, a still, or a QA batch) and follow its events. => the `done` event. A failure is a ProviderError with a Persian line."""
     from instai.remotion import toolchain
 
+    if lightmode.is_connected():
+        return _remote_renderer(ctx, spec, work=work, label=label, timeout=timeout)
     node, browser = st["node"], st["browser"]
     spec = {"browser": browser["path"], "chrome_mode": browser["mode"], "hw_accel": True, "bundle_dir": str(toolchain.work_dir() / "bundles"), **spec}
     work.mkdir(parents=True, exist_ok=True)

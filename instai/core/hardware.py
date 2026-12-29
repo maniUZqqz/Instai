@@ -171,6 +171,36 @@ def gpu_status() -> dict | None:
     return gpu
 
 
+def shown_gpu() -> dict | None:
+    """کارتی که رابط نشان می‌دهد: کارتِ همین رایانه، یا در «سایتِ وصل‌شده» کارتِ سیستمِ پردازشِ روشن (همان شکلِ `gpu_status`). خاموش ⇐ None."""
+    from . import lightmode
+
+    if not lightmode.is_connected():
+        return gpu_status()
+    from instai.gpu.compute import online_workers
+
+    w = next((w for w in online_workers() if w.vram_total_mb), None)
+    if w is None:
+        return None
+    said = (w.info or {}).get("stats") or {}
+    used = said.get("vram_used_mb") if said.get("vram_used_mb") is not None else max(0, w.vram_total_mb - w.vram_free_mb)
+    return {"name": f"{w.gpu_name} ({w.name})", "total_mb": w.vram_total_mb, "used_mb": used, "free_mb": w.vram_total_mb - used, "driver": "",
+            "utilization": said.get("gpu_util"), "temperature": said.get("gpu_temp"), "processes": []}
+
+
+def gpu_note() -> str:
+    """جملهٔ جای «کارت گرافیک پیدا نشد» در «سایتِ وصل‌شده» (زبانِ رابط فارسی است)؛ جای دیگر خالی (رابط جملهٔ خودش را می‌گوید)."""
+    from . import lightmode
+
+    if not lightmode.is_connected():
+        return ""
+    from instai.jobs.models import WorkerNode
+
+    if WorkerNode.objects.filter(enabled=True).exists():
+        return "سیستمِ پردازش الان خاموش یا بی‌ارتباط است؛ کارها در صف می‌مانند و با روشن شدنش خودشان انجام می‌شوند."
+    return "هنوز سیستمِ پردازشی به سایت وصل نشده است؛ از «آزمایشگاه ⇐ کارگرها» کدِ اتصال بگیرید."
+
+
 def node_stats() -> dict:
     """آنچه یک رایانهٔ پردازشی برای گزارش دربارهٔ خودش می‌گوید: بارِ GPU، دما، VRAM، RAM و فضای خالیِ پوشهٔ داده.
 

@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import base64
 import io
-import json
 from pathlib import Path
 
 from PIL import Image
@@ -127,10 +126,12 @@ def _vision_model(url: str) -> str:
     """نامِ مدلِ بیناییِ نصب‌شده در Ollama که واقعاً عکس می‌بیند و روی این رایانه جا می‌شود، یا رشتهٔ خالی.
 
     The installed vision model to use: it must really read pictures and fit this PC (`ollama_fit.pick_vision`), or ""."""
-    from instai.core import hardware
-    from instai.providers import ollama_fit
+    from instai.core import hardware, lightmode
+    from instai.providers import ollama_fit, remote_text
     from instai.providers.ollama import OllamaProvider
 
+    if lightmode.is_connected():
+        return remote_text.vision_model()
     try:
         prov = OllamaProvider(url, "x")
         vram = prov._vram_mb()
@@ -144,17 +145,13 @@ def vision_call(sheet: Path, image: Path, name: str, url: str, model: str) -> di
     """از مدلِ بینایی می‌پرسد.
 
     Ask the vision model; {"same": bool, "score": 0-10, "differences": [str]} or None when it cannot answer."""
-    import requests
+    from instai.providers.remote_text import chat_json
 
     prompt = (f"Image 1 is the approved model sheet of the character '{name}'. Image 2 is a new picture. Is the character in image 2 the same character "
               "(same face/head shape, hair, outfit, colours, proportions) as on the sheet? Reply ONLY with JSON: "
               '{"same": true|false, "score": 0-10, "differences": ["short English phrases"]}')
-    body = {"model": model, "stream": False, "format": "json", "options": {"temperature": 0.1},
-            "messages": [{"role": "user", "content": prompt, "images": [_b64_png(sheet), _b64_png(image)]}]}
     try:
-        r = requests.post(url.rstrip("/") + "/api/chat", json=body, timeout=300)
-        r.raise_for_status()
-        data = json.loads(r.json()["message"]["content"])
+        data = chat_json(url, model, prompt, [_b64_png(sheet), _b64_png(image)])
         return {"same": bool(data.get("same")), "score": float(data.get("score", 0)), "differences": [str(x)[:120] for x in (data.get("differences") or [])][:5]}
     except Exception:  # noqa: BLE001 - a vision model that fails is "not run"
         return None

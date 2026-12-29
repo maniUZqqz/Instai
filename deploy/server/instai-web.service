@@ -11,6 +11,7 @@ User=instai
 Group=instai
 WorkingDirectory=/opt/instai-app
 EnvironmentFile=/etc/instai/instai.env
+EnvironmentFile=-/etc/instai/remote.env
 Environment=PYTHONUNBUFFERED=1
 Environment=PYTHONPYCACHEPREFIX=/var/lib/instai/pycache
 ExecStart=/opt/instai-venv/bin/python -m instai.serve

@@ -112,3 +112,12 @@ def test_off_means_no_gate(web, settings):
     settings.SITE_LOGIN = False
     assert web.get("/api/pages").status_code == 200
     assert b"session.js" not in web.get("/", **HTML).content
+
+
+def test_the_processing_pc_passes_with_its_own_token_only(web, settings):
+    """عاملِ سیستمِ پردازش کاربر نیست: فقط وقتی سایت وصل است به مسیرِ خودش می‌رسد و آن‌جا هم بی توکن ۴۰۱ است؛ بقیهٔ سایت بسته می‌ماند."""
+    assert web.post("/api/worker/hello", {}, content_type="application/json").json()["error"]["code"] == "login_required"
+    settings.REMOTE_GPU = True
+    r = web.post("/api/worker/hello", {}, content_type="application/json")
+    assert r.status_code == 401 and r.json()["error"]["code"] != "login_required"
+    assert web.get("/api/pages").status_code == 401 and web.get("/api/workers").status_code == 401
