@@ -189,8 +189,10 @@ def actors_in_pictures(storyboard: dict, allowed: list[str] | None = None) -> in
         text = s.get("image_prompt") or ""
         if s.get("technique") != "motion_graphics" or not text.strip():
             continue
-        actor = bool(_ACTOR.search(text))
-        if actor or not _GRAPHIC.search(text):
+        actor, drawn = _ACTOR.search(text), _GRAPHIC.search(text)
+        if actor and drawn and drawn.start() < actor.start():                # «نمودارِ مجرای هوا، و پزشکی که نشانش می‌دهد»: موضوع خودِ نمودار است و در عکس نوشته‌اش درهم می‌شد
+            continue
+        if actor or not drawn:
             s["technique"] = moving if actor else can[0]
             done += 1
     return done

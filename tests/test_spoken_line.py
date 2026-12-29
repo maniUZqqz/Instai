@@ -315,3 +315,22 @@ def test_a_picture_has_no_lines_and_no_copied_style():
     assert plain_picture("A person sleeping with their mouth open, with lines emanating from their mouth pointing towards medical symbols (sleep apnea). A lamp is on.") == "A person sleeping with their mouth open. A lamp is on."
     assert plain_picture("Close-up of the woman, her expression serious, in a clinic. modern anime style, clean line art, soft bloom", "modern anime style, clean line art, soft bloom, airy") == \
         "Close-up of the woman, her expression serious, in a clinic."
+
+
+def test_a_diagram_with_a_doctor_beside_it_stays_a_diagram():
+    """نمودار که موضوعِ نماست موشن‌گرافیک می‌ماند، حتی اگر پزشکی کنارش باشد؛ کسی که خودش موضوع است تصویر می‌شود."""
+    from instai.agents.storyboard_builder import actors_in_pictures
+
+    board = _board("A stylized diagram illustrating the airways, a doctor pointing at the diagram.", "The doctor smiles while pointing to a diagram.", "A bench.")
+    shots = board["scenes"][0]["shots"]
+    shots[0]["technique"] = shots[1]["technique"] = "motion_graphics"
+    assert actors_in_pictures(board, ["puppet_2d"]) == 1 and shots[0]["technique"] == "motion_graphics"
+
+
+def test_two_people_only_nod():
+    """نمای چندنفره حرکتِ آمادهٔ آرام می‌گیرد و از مدل پرسیده نمی‌شود."""
+    from instai.agents import motions
+
+    board = _board("Main character: a cartoon man, with grey hair. A doctor examines a patient in a bright room.")
+    board["scenes"][0]["shots"][0]["technique"] = "puppet_2d"
+    assert motions.fill(board, {}) == 1 and board["scenes"][0]["shots"][0]["motion"] == motions.TOGETHER

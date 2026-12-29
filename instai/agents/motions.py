@@ -15,7 +15,7 @@ import logging
 import re
 
 from . import schemas
-from .cast import MARK
+from .cast import _SEVERAL, MARK
 from .runner import AgentError, call_json
 
 log = logging.getLogger("instai.motions")
@@ -23,6 +23,8 @@ log = logging.getLogger("instai.motions")
 #: فن‌هایی که در نسخهٔ نهایی ویدیو می‌شوند (نمای عروسکی وقتی شخصیتش عروسک ندارد: `hero.acted`)
 MOVING = ("puppet_2d", "wan_i2v", "wan_flf")
 _PERSIAN = re.compile("[\u0600-\u06ff]")
+#: جملهٔ ظاهرِ شخصیت سرِ پرامپت
+MARK_OF = re.compile(r"(?:Main|Second|Third) character: [^.]*\.\s*")
 
 SYSTEM = (
     "You direct the movement of short clips. A video model starts from each numbered picture and turns it into 4 to 6 seconds of video. For EVERY picture write 'motion': 12 to 30 English words that say "
@@ -31,6 +33,10 @@ SYSTEM = (
     "Rules, because the video model breaks bodies otherwise: nobody walks away, turns around, sits down or stands up; hands keep holding what they hold and never pick up or put down anything new; both feet "
     "stay where they are; nobody talks; nothing appears, disappears or changes shape; with a person in the picture the light and the colours stay as they are. Only what a camera can see: no smells, sounds or feelings, and steam only over something hot; nobody trembles, twitches or sweats, and solid things (walls, floors, furniture, signs) never move. A picture without a person: only light, air, water, leaves or steam move. "
     "Say 'the man', 'the woman' or 'the cat', never a name. Do not describe the picture, the clothes or the place again, and never mention the camera.")
+
+
+#: نمای چندنفره: کارِ دستِ یکی روی تنِ دیگری جایی است که مدلِ ویدیو دو بدن را در هم می‌برد
+TOGETHER = "The people stay where they are and breathe calmly, one of them nods slowly while the other listens, their hands keep still"
 
 
 def _open(shot: dict) -> bool:
@@ -95,6 +101,14 @@ def fill(storyboard: dict, meta: dict, provider=None) -> int:
     shots = [sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", []) if _open(sh)]
     if not shots:
         return 0
+    done = 0
+    for s in shots:
+        if _SEVERAL.search(MARK_OF.sub("", s.get("image_prompt") or "")):
+            s["motion"] = TOGETHER
+            done += 1
+    shots = [s for s in shots if not s.get("motion")]
+    if not shots:
+        return done
     lines = []
     for n, s in enumerate(shots, 1):
         sentences = re.split(r"(?<=[.!?])\s+", s.get("image_prompt") or s.get("description") or "")
@@ -104,8 +118,7 @@ def fill(storyboard: dict, meta: dict, provider=None) -> int:
                         provider=provider, max_tokens=1800, max_attempts=2, temperature=0.3)
     except AgentError as e:
         log.warning("the movement of the shots could not be written: %s", e)
-        return 0
-    done = 0
+        return done
     for row in res.data.get("motions") or []:
         n, said = int(row.get("shot") or 0), clean(str(row.get("motion") or ""))
         said = grounded(said, shots[n - 1].get("image_prompt") or "") if 1 <= n <= len(shots) else ""

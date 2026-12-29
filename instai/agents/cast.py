@@ -136,8 +136,8 @@ def write_in(prompt: str, looks: list[tuple[str, list[str], str]]) -> str:
 
 #: وصفی که خودش بیش از یک نفر را نشان می‌دهد
 _SEVERAL = re.compile(r"\b(?:two|three|both|several|together|each other|another|second|couple|pair|family|people|men|women|children|friends|customers|others)\b"
-                      r"|\b(?:man|woman|boy|girl|person|character|cat|dog|he|she|him|her)\b[^.]*\b(?:and|with|to|at|behind|beside|next to|facing|toward|towards|hands?|gives?|greets?|helps?|shows?)\s+(?:an?|the|his|her)\s+(?:[a-z-]+\s+){0,3}"
-                      r"(?:man|woman|boy|girl|person|character|customer|doctor|pharmacist|mother|father|son|daughter|friend|neighbou?r|wife|husband|cat|dog)\b", re.I)
+                      r"|\b(?:man|woman|boy|girl|person|character|doctor|nurse|teacher|farmer|seller|mother|father|cat|dog|he|she|him|her)\b[^.]*\b(?:and|with|to|at|behind|beside|next to|facing|toward|towards|hands?|gives?|greets?|helps?|shows?|examin\w*|treat\w*|feed\w*|hug\w*|holds?|holding|teach\w*)\s+(?:an?|the|his|her)\s+(?:[a-z-]+\s+){0,3}"
+                      r"(?:man|woman|boy|girl|person|character|customer|doctor|patient|baby|pharmacist|mother|father|son|daughter|friend|neighbou?r|wife|husband|cat|dog)\b", re.I)
 
 
 def in_picture(text: str, here: list[dict]) -> list[dict]:
@@ -202,6 +202,52 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
     return [{k: c[k] for k in ("name", "look", "shots")} for c in cast]
 
 
+_NOUN = r"(woman|man|girl|boy|doctor|farmer|gardener|teacher|presenter|host|chef|nurse|mother|father|grandmother|grandfather|character|cat|dog)"
+#: «the same woman»، «the woman from the beginning»، «the woman reappears»: وصف خودش می‌گوید آدمِ یک نمای پیش است
+_AGAIN = re.compile(rf"\bthe same (?:[a-z-]+,?\s+){{0,3}}{_NOUN}\b|\bthe (?:[a-z-]+,?\s+){{0,3}}{_NOUN} (?:from (?:the )?(?:beginning|introduction|intro|start|opening|first|earlier|before|previous)|(?:re-?appears|returns|is back|again)\b|(?:is )?now\b)", re.I)
+
+
+def linked(storyboard: dict) -> list[dict]:
+    """آدم‌هایی که خودِ وصف‌ها می‌گویند در چند نما یکی‌اند: [{noun, shots}]. نمای اول آن است که همین واژه را با «a» آورده."""
+    shots, out = _prompts(storyboard), {}
+    for n, s in enumerate(shots, 1):
+        m = None if _own_way(s) else _AGAIN.search(s.get("image_prompt") or "")
+        if not m:
+            continue
+        noun = next(g for g in m.groups() if g).lower()
+        first = next((k for k, e in enumerate(shots[:n - 1], 1) if not _own_way(e) and re.search(rf"\ban? (?:[a-z-]+,?\s+){{0,4}}{noun}\b", e.get("image_prompt") or "", re.I)), None)
+        if first:
+            out.setdefault((noun, first), {first}).add(n)
+    return [{"noun": noun, "shots": sorted(ns)} for (noun, _first), ns in out.items()]
+
+
+def _look_from(text: str, noun: str, drawn: bool) -> str:
+    """ظاهرِ یدکی از خودِ وصفِ نمای اول («A friendly, young woman with short, wavy brown hair sits …»)؛ لباسِ ساده را برنامه می‌گذارد تا در همهٔ نماها یکی باشد."""
+    m = re.search(rf"\ban? ((?:[a-z-]+,?\s+){{0,4}}){noun}\b(\s+(?:with|in|wearing)\s+[^.]*?)?(?=\s+{_DOES}|\s*[.;]|$)", text, re.I)
+    said = (m[2] or "").strip(" ,") if m else ""
+    age = next((a for w, a in (("young", "about 28 years old"), ("old", "about 65 years old"), ("elderly", "about 70 years old"), ("middle-aged", "about 48 years old")) if m and w in m[1].lower()), "about 35 years old")
+    clothes = "" if re.search(r"\b(?:wearing|dressed|shirt|coat|dress|sweater|jacket|apron)\b", said, re.I) else ", wearing a plain cream sweater, dark blue trousers and white shoes"
+    hair = "" if re.search(r"\bhair|bald|headscarf|scarf\b", said, re.I) else ", with neat dark brown hair"
+    return clean_look(f"a {'cartoon ' if drawn else ''}{noun}, {age}{', ' + said if said else ''}{hair}{clothes}")
+
+
+def add_linked(storyboard: dict, people: list[dict], groups: list[dict], drawn: bool) -> list[dict]:
+    """آدمِ «همان زن» که مدل در فهرستش نیاورده به فهرست می‌آید؛ آن که آورده، نماهایش کامل می‌شود (درجا در people)."""
+    shots = _prompts(storyboard)
+    for g in groups:
+        mine = [p for p in people if len(set(g["shots"]) & {int(n) for n in p.get("shots") or [] if isinstance(n, (int, float))}) >= 1
+                and same_kind(str(p.get("look") or ""), f"a {g['noun']}") and re.search(rf"\b{g['noun']}\b", f"{p.get('look')} {p.get('short')} {p.get('name')}", re.I)]
+        if mine:
+            mine[0]["shots"] = sorted({int(n) for n in mine[0].get("shots") or [] if isinstance(n, (int, float))} | set(g["shots"]))
+            continue
+        look = _look_from(shots[g["shots"][0] - 1].get("image_prompt") or "", g["noun"], drawn)
+        if look and g["noun"] != "character":
+            for p in people:                                                  # کسی که اشتباهی در نماهای او نوشته شده کنار می‌رود
+                p["shots"] = [n for n in p.get("shots") or [] if n not in g["shots"]]
+            people.append({"name": g["noun"], "called": [], "short": f"the {g['noun']}", "look": look, "shots": list(g["shots"])})
+    return people
+
+
 def fix(storyboard: dict, meta: dict, provider=None) -> list[dict]:
     """شخصیت‌های تکراریِ استوری‌بورد را پیدا و ظاهرشان را یکی می‌کند. meta['known_looks']: نام ⇐ ظاهرِ قبلی. هرگز کارِ استوری‌بورد را خراب نمی‌کند."""
     shots = _prompts(storyboard)
@@ -214,10 +260,16 @@ def fix(storyboard: dict, meta: dict, provider=None) -> list[dict]:
     lines = [f"{n}. {s.get('image_prompt') or ''}" + (f" (speaker: {s['speaker']})" if s.get("speaker") else "") for n, s in enumerate(shots, 1)]
     user = "Speakers: " + (", ".join(speakers) or "none") + ("\nCharacters whose look is already fixed (list them with these names when they are visible): " + "; ".join(f"{k} = {v}" for k, v in known.items())
                                                              if known else "") + "\nPictures:\n" + "\n".join(lines)
+    groups = linked(storyboard)
+    if groups:
+        user += "\nThe descriptions themselves say that these pictures show one and the same person, so list that person: " + "; ".join(f"the {g['noun']} in pictures {', '.join(map(str, g['shots']))}" for g in groups)
+    drawn = bool(re.search(r"cartoon|anime|illustrat|drawn|drawing|comic|2d|3d|puppet|pixar|vector|paint", f"{meta.get('visual_style') or ''} " + " ".join(s.get("image_prompt") or "" for s in shots), re.I))
     try:
         res = call_json("cast", schemas.CAST, system=SYSTEM, user=user, meta={k: v for k, v in meta.items() if k != "identity_brief"}, provider=provider, max_tokens=1800, max_attempts=2, temperature=0.2)
-        return apply(storyboard, res.data.get("people") or [], known)
+        return apply(storyboard, add_linked(storyboard, list(res.data.get("people") or []), groups, drawn), known)
     except AgentError as e:
+        if groups:
+            return apply(storyboard, add_linked(storyboard, [], groups, drawn), known)
         log.warning("the looks of the characters could not be fixed: %s", e)
         return []
 

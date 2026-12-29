@@ -329,3 +329,25 @@ def test_a_woman_never_gets_the_look_of_a_man():
     cast.apply(board, [{"name": "sleeper", "called": [], "short": "the person", "look": look, "shots": [1, 2, 3]}], {"sleeper": cast.settle(look, [])})
     texts = [s["image_prompt"] for s in board["scenes"][0]["shots"]]
     assert texts[0] == "A young woman sleeps on a sofa." and all(t.startswith("Main character: a cartoon man,") for t in texts[1:])
+
+
+def test_the_same_woman_is_one_woman():
+    """«the same woman» و «the woman from the beginning» یک نفر می‌شوند، حتی اگر مدل او را در فهرست نیاورد؛ مردِ پارک جداست."""
+    from instai.agents import cast
+
+    def board():
+        """چهار نما: زن، همان زن، یک مرد، همان زن از نو."""
+        return {"scenes": [{"shots": [{"technique": "puppet_2d", "image_prompt": t} for t in (
+            "A friendly, young woman with short, wavy brown hair sits at a wooden desk. She holds a mug.", "Waist-up shot of the same woman, looking at the camera.",
+            "A young man with glasses sits on a park bench.", "The friendly, young woman from the beginning sits at her desk.")]}]}
+
+    b = board()
+    assert cast.linked(b) == [{"noun": "woman", "shots": [1, 2, 4]}]
+    wrong = [{"name": "sleeper", "called": [], "short": "the man", "look": "a cartoon man, about 30 years old, with short dark hair", "shots": [2, 3]}]
+    people = cast.add_linked(b, wrong, cast.linked(b), True)
+    assert [p["shots"] for p in people] == [[3], [1, 2, 4]] and people[1]["look"].startswith("a cartoon woman, about 28 years old, with short, wavy brown hair, wearing")
+    cast.apply(b, people)
+    texts = [s["image_prompt"] for s in b["scenes"][0]["shots"]]
+    assert all(t.startswith("Main character: a cartoon woman,") for t in (texts[0], texts[1], texts[3])) and "woman" not in texts[2]
+    found = [{"name": "Host", "called": [], "short": "the woman", "look": "a cartoon woman, with short brown hair, in a red dress", "shots": [1]}]
+    assert cast.add_linked(board(), found, cast.linked(board()), True)[0]["shots"] == [1, 2, 4]
