@@ -298,7 +298,7 @@ function GraphMap({ nodes, layout, sel, onSel, errNodes }: { nodes: Node[]; layo
   const xy = (id: string) => ({ x: PAD + (pos[id]?.[0] ?? 0) * CW, y: PAD + (pos[id]?.[1] ?? 0) * RH })
   return (
     <div style={{ overflowX: 'auto' }} dir="ltr">
-      <svg width={W} height={H} role="img" aria-label={lang === 'en' ? 'Story map' : 'نقشهٔ داستان'}>
+      <svg width={W} height={H} role="img" aria-label={L('نقشهٔ داستان', 'Story map')}>
         <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#78829a" /></marker></defs>
         {nodes.flatMap((nd) => nd.choices.map((c, i) => {
           if (!pos[c.to]) return null
