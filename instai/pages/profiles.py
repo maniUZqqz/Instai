@@ -8,6 +8,7 @@ import copy
 from typing import Any
 
 from instai.voicetone import catalog as tone_catalog
+from instai.production import shape
 
 KINDS = ["identity", "strategy", "visual", "audio", "production", "publishing"]
 
@@ -49,7 +50,7 @@ DEFAULTS: dict[str, dict[str, Any]] = {
 LLM_PROVIDERS = ["", "fake", "ollama", "openai"]
 LLM_GROUPS = ["strategy", "brainstorm", "research", "bible", "script", "translate"]
 ENUMS = {
-    ("visual", "aspect_ratio"): ["9:16", "1:1", "16:9", "4:5"],
+    ("visual", "aspect_ratio"): list(shape.ASPECTS),
     ("visual", "realism"): ["realistic", "semi_realistic", "anime_like", "anime", "cartoon", "cartoon_3d", "graphic", "stylized_art"],
     ("production", "preset"): ["preview", "balanced", "quality", "overnight"],
     ("audio", "narration_engine"): ["auto", "moss", "piper", "pocket", "edge", "fake"],

@@ -28,6 +28,7 @@ from instai.styles import library
 from . import animatic as animatic_mod
 from . import preprod, services
 from .models import Idea, ResearchDoc, SeriesBible
+from instai.production import shape
 
 LANGS = ("fa", "en")
 
@@ -486,7 +487,7 @@ def design_image_job(ctx):
     sheet = DesignSheet.objects.select_related("episode__series__page", "page").get(pk=ctx.payload["sheet_id"])
     page = sheet.page
     comp = library.compose_for_series(sheet.episode.series) if sheet.episode_id else library.compose_for_page(page)    # the look in force for that episode
-    w, h = (1024, 704) if sheet.kind in ("character", "expression", "prop") else (576, 1024)
+    w, h = (1024, 704) if sheet.kind in ("character", "expression", "prop") else shape.sheet_size(shape.of_page(page))
     sheet.status, sheet.last_error = "generating", ""
     sheet.save(update_fields=["status", "last_error", "updated_at"])
     seed = int(ctx.payload.get("seed") or (sheet.pk * 7919) % (2 ** 31))

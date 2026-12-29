@@ -269,7 +269,7 @@ def test_the_networks_catalogue_and_the_targets_api(api, tmp_path, ffmpeg_availa
     page, ep, video, pub = build(tmp_path)
     cat = api.get("/api/delivery/networks").json()
     assert [n["key"] for n in cat["networks"]] == list(delivery.KEYS) and [p["key"] for p in cat["loudness_profiles"]] == ["social", "messenger", "broadcast"]
-    assert cat["rerender_aspects"] == ["9:16"] and cat["legacy"]["instagram"] == "ig_reel"
+    assert cat["rerender_aspects"] == ["9:16", "1:1", "16:9"] and cat["legacy"]["instagram"] == "ig_reel"
     r = api.post(f"/api/pages/{page.pk}/targets", {"platform": "yt_shorts"}, format="json")
     assert r.status_code == 201 and r.json()["network"] == "yt_shorts" and r.json()["network_fa"] == "شورتسِ یوتیوب"
     assert api.post(f"/api/pages/{page.pk}/targets", {"platform": "myspace"}, format="json").status_code == 400
@@ -288,7 +288,7 @@ def test_the_delivery_endpoint_plans_the_package_and_checks_a_draft_caption(api,
     page, ep, video, pub = build(tmp_path, targets=[("ig_reel", True, ""), ("yt_wide", True, "")], caption="متن درست.", tags=("سریال_کوتاه",))
     d = api.get(f"/api/publications/{pub.pk}/delivery").json()
     by = {n["key"]: n for n in d["networks"]}
-    assert by["ig_reel"]["status"] == "ready" and by["yt_wide"]["status"] == "needs_aspect" and by["yt_wide"]["offers"] == ["fit_blur"] and d["no_targets"] is False
+    assert by["ig_reel"]["status"] == "ready" and by["yt_wide"]["status"] == "needs_aspect" and by["yt_wide"]["offers"] == ["rerender", "fit_blur"] and d["no_targets"] is False
     assert d["source"]["aspect"] == "9:16" and d["source"]["loudness_lufs"] is not None and d["page_lufs"] == -14.0 and d["lint"] == []
     draft = api.post(f"/api/publications/{pub.pk}/delivery", {"caption": "۶۰۰٬۰۰ تومان", "hashtags": ["سریالکوتاه"]}, format="json").json()
     assert [w["code"] for w in draft["lint"]] == ["broken_number", "glued_hashtag"] and draft["hashtags"]["changed"] == ["سریالکوتاه"] and draft["hashtags"]["repaired"] == ["سریال_کوتاه"]

@@ -98,7 +98,7 @@ def build_ass(cues: list[Cue], width: int, height: int, style: dict | None = Non
     `size` اندازهٔ خودِ حرف روی قابِ ۱۹۲۰ است، مثلِ سبک‌های دیگر (`titles_ass`). پیش‌تر همان عدد به ASS داده می‌شد که اندازهٔ «سطر» است: ۶۴ حرفی با اندازهٔ ۳۷ می‌ساخت و
     حاشیهٔ ۹ درصدیِ پایین آن را زیرِ نوشته‌ها و دکمه‌های ریلز می‌برد."""
     style = style or {}
-    em = int(style.get("size") or 64) * height / 1920
+    em = int(style.get("size") or 64) * height / (1920 if height > width else 1440)      # قابِ افقی و مربع کوتاه‌تر است: با همان نسبت حرف ریز می‌شد
     font = "Vazirmatn" if style.get("font") in (None, "", "Tahoma", "Vazirmatn") else style["font"]
     pos = style.get("position", "bottom")
     size = em * (titles_ass.FONTS["vazir"]["line"] if font == "Vazirmatn" else 1.2)

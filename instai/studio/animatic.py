@@ -26,6 +26,7 @@ from instai.story import services as story_services
 from instai.story.models import Episode
 
 from . import preprod
+from instai.production import shape
 
 log = logging.getLogger("instai.studio.animatic")
 
@@ -43,7 +44,7 @@ def build(ctx, ep: Episode) -> dict:
         raise DomainError("not_ready", "ابتدا استوری‌بورد را بسازید.", message_en="Build the storyboard first.")
     page = ep.series.page
     prod, vis, aud = page.profile("production"), page.profile("visual"), page.profile("audio")
-    opts = asm.RenderOptions.for_mode("preview", final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"],
+    opts = asm.RenderOptions.for_mode("preview", final_height=prod["final_height"], preview_height=prod["preview_height"], fps=prod["fps"], aspect=shape.of_page(page),
                                       subtitle_style=vis["subtitle"], target_lufs=float(aud["target_lufs"]))
     lang = page.language
     work = Path(tempfile.mkdtemp(prefix="animatic-", dir=settings.MEDIA_ROOT))
@@ -61,7 +62,7 @@ def build(ctx, ep: Episode) -> dict:
                 image = str(asset_storage.storage.path_for(kf.path))
                 stills["keyframes"] += 1
             else:
-                image = str(make_placeholder(work / f"still{i:03d}.png", 448, 800, f"{shot.scene.index}.{shot.index}", seed=f"animatic-{ep.pk}-{shot.pk}"))
+                image = str(make_placeholder(work / f"still{i:03d}.png", *shape.keyframe_size(shape.of_page(page), "preview"), f"{shot.scene.index}.{shot.index}", seed=f"animatic-{ep.pk}-{shot.pk}"))
                 stills["placeholders"] += 1
             audio, audio_dur, duration = None, 0.0, float(shot.duration_sec)
             text = shot.narration.strip()

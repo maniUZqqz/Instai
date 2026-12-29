@@ -1409,7 +1409,8 @@ button.state-step:hover {
 }
 .thumb {
   width: 100%;
-  aspect-ratio: 9 / 16;
+  aspect-ratio: auto 9 / 16;   /* شکلِ خودِ عکس (مربع و افقی بریده نشود)؛ تا بار شدن، عمودی */
+  height: auto;
   object-fit: cover;
   border-radius: var(--radius-sm);
   background: var(--surface-3);
@@ -1911,7 +1912,7 @@ a.skip-link:focus {
 .animatic-video {
   inline-size: 100%;
   max-inline-size: 360px;
-  aspect-ratio: 9 / 16;
+  aspect-ratio: auto 9 / 16;
   max-block-size: 70vh;
   background: #000;
   border-radius: var(--radius-sm);

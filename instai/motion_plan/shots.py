@@ -69,7 +69,7 @@ def kit_of_episode(ep) -> dict:
 def render_size(ep) -> str:
     """اندازه‌ای که مونتاژ در آن رندر می‌کند (از RenderOptions پیروی می‌کند).
 
-    The size the assembly renders in (it follows RenderOptions: today always 9:16)."""
+    The size the assembly renders in (it follows RenderOptions, so the page's frame shape)."""
     from instai.production import pipeline
 
     o = pipeline.render_options(ep, pipeline.FINAL)
@@ -102,7 +102,7 @@ def render_scale(ep, mode: str) -> float:
     from instai.production import pipeline
 
     o = pipeline.render_options(ep, mode)
-    target = max(o.width, o.height) / 1920.0
+    target = o.height / 1920.0 if o.height > o.width else min(o.width, o.height) / 1080.0      # ضلعِ کوتاهِ هر ترکیب ۱۰۸۰ است
     sizes = list(motionlib.SIZES.values())
     for cand in (round(target * 120) / 120, round(target * 4) / 4, 0.5):
         if cand >= 0.25 and all(float(w * cand).is_integer() and float(h * cand).is_integer() and int(w * cand) % 2 == 0 and int(h * cand) % 2 == 0 for w, h in sizes):
