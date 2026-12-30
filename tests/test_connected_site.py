@@ -300,3 +300,44 @@ def test_the_server_files_agree():
     script = (d / "instai-server.sh").read_text(encoding="utf-8")
     assert "INSTAI_REMOTE_GPU=1" in script and "instai-worker.service" in script and "cmd_disconnect" in script
     assert "$WEBC/updating" in script and "در حال به‌روزرسانی" in (d / "instai-updating.html").read_text(encoding="utf-8")
+
+
+def test_a_tool_that_does_not_answer_for_a_moment_makes_the_job_wait(monkeypatch):
+    """Ollama وسطِ بار کردنِ مدل یک لحظه از گزارش افتاد: کار صبر می‌کند؛ ۱۴۰۵/۱۰/۰۹ یک استوری‌برد برای همیشه رد شد.
+    ابزاری که یک ربع برنگشته دیگر نیست و خطا روشن گفته می‌شود."""
+    import time
+
+    from instai.jobs import queue, workers
+    from instai.jobs.models import WorkerNode
+
+    ctx = job_ctx()
+    monkeypatch.setattr("instai.jobs.context.current", lambda: ctx)
+    ask = [{"role": "user", "content": "سلام"}]
+    w = pc(online=True)
+    full = list(WorkerNode.objects.get(pk=w.pk).capabilities)
+    workers.hello(WorkerNode.objects.get(pk=w.pk), {"caps": [c for c in full if not c.startswith("text:")], "models": {}}, "10.0.0.2")
+    now = WorkerNode.objects.get(pk=w.pk)
+    assert "text:ollama" not in now.capabilities and "text:ollama" in now.info["had"]
+    with pytest.raises(ProviderError) as wait:
+        remote_text.RemoteTextProvider().generate(ask)
+    assert queue.wait_code_of(wait.value) == "worker_offline"
+    had = {c: time.time() - workers.FADES_SECONDS - 1 for c in now.info["had"]}
+    WorkerNode.objects.filter(pk=w.pk).update(info={**now.info, "had": had})
+    with pytest.raises(ProviderError) as gone:
+        remote_text.RemoteTextProvider().generate(ask)
+    assert gone.value.code == "not_ready"
+    workers.hello(WorkerNode.objects.get(pk=w.pk), {"caps": full, "models": {}}, "10.0.0.2")
+    assert WorkerNode.objects.get(pk=w.pk).info["had"] == {}
+
+
+def test_a_slow_answer_of_ollama_is_not_no_model(monkeypatch):
+    """جوابِ دیر = همان مدل‌های چند دقیقه پیش؛ برنامهٔ بسته = هیچ."""
+    from instai.gpu import capabilities
+
+    said = [{"models": ["gemma3:12b"], "default": "gemma3:12b", "vision": "gemma3:12b"},
+            {"models": [], "default": "", "vision": "", "late": True}, {"models": [], "default": "", "vision": ""}]
+    monkeypatch.setattr(capabilities, "_TEXT_SEEN", {"at": 0.0, "value": None})
+    monkeypatch.setattr(capabilities, "_ask_text_models", lambda: said.pop(0))
+    assert capabilities.text_models()["models"] == ["gemma3:12b"]
+    assert capabilities.text_models() == {"models": ["gemma3:12b"], "default": "gemma3:12b", "vision": "gemma3:12b"}
+    assert capabilities.text_models() == {"models": [], "default": "", "vision": ""}

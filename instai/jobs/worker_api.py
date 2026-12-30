@@ -8,15 +8,19 @@ Auth: `Authorization: Worker <token>` (token from pairing). Pairing itself is au
   POST /api/worker/pair                       {code, name, info}                    -> {token, worker}
   POST /api/worker/hello                      {gpu, caps, models, info, measured}   -> {protocol, worker}
   POST /api/worker/claim                      {caps, free_mb, wait}                 -> {task | null}   (long poll, <= 20 s)
-  GET  /api/worker/tasks/<id>/inputs/<name>                                         -> file
+  GET  /api/worker/tasks/<id>/inputs/<name>   (Range: bytes=N-)                     -> file, or the rest of it (206)
   POST /api/worker/tasks/<id>/progress        {progress, text}                      -> {cancel}
   PUT  /api/worker/tasks/<id>/outputs/<name>  (raw body)                            -> {ok, size}
+  PUT  .../outputs/<name>?offset=N&total=T    (one piece; X-Content-SHA256 of the whole file)  -> {ok, size, complete}; 409: ask again
+  GET  /api/worker/tasks/<id>/outputs/<name>                                        -> {size, complete}: how much of it has arrived
   POST /api/worker/tasks/<id>/finish          {ok, error, retryable, result, seconds}
 """
 from __future__ import annotations
 
+import glob
 import hashlib
 import json
+import re
 import time
 from pathlib import Path
 
@@ -37,6 +41,8 @@ from . import workers
 from .models import RemoteTask, WorkerNode
 
 MAX_UPLOAD = 4 * 1024 ** 3
+#: بزرگ‌ترین تکه‌ای که در حافظه نگه داشته می‌شود (تکهٔ کارگر ۸ مگابایت است) / largest piece kept in memory
+MAX_PIECE = 16 << 20
 
 
 def lock_safe(view):
@@ -150,7 +156,13 @@ def claim(request):
     if d.get("caps") is not None or d.get("free_mb") is not None:
         WorkerNode.objects.filter(pk=w.pk).update(**({"vram_free_mb": int(d["free_mb"])} if d.get("free_mb") is not None else {}))
         if isinstance(d.get("caps"), list):
-            WorkerNode.objects.filter(pk=w.pk).update(capabilities=[str(c)[:60] for c in d["caps"]][:80])
+            caps = workers.clean_caps(d["caps"])
+            if caps != (w.capabilities or []):
+                WorkerNode.objects.filter(pk=w.pk).update(capabilities=caps, info={**(w.info or {}), "had": workers.just_had(w, caps)})
+                if set(caps) - set(w.capabilities or []):          # ابزاری برگشت: کارهای منتظر همین حالا دوباره نگاه می‌کنند
+                    from instai.jobs import queue
+
+                    queue.wake_waiting()
         w.refresh_from_db()
     from instai.ops import report
 
@@ -180,15 +192,25 @@ def _task(request, pk: int):
 
 @csrf_exempt
 def task_input(request, pk: int, name: str):
-    """GET /api/worker/tasks/<id>/inputs/<name> ⇐ فایلِ ورودیِ کار را برای کارگر می‌فرستد."""
+    """GET /api/worker/tasks/<id>/inputs/<name> ⇐ فایلِ ورودیِ کار را برای کارگر می‌فرستد؛ با `Range: bytes=N-` فقط ادامهٔ آن را (۲۰۶)."""
     w, t, err = _task(request, pk)
     if err:
         return err
     f = task_dir(t.pk) / "in" / Path(name).name
     if not f.is_file():
         raise Http404()
-    resp = FileResponse(open(f, "rb"), content_type="application/octet-stream")
-    resp["Content-Length"] = str(f.stat().st_size)
+    size, asked = f.stat().st_size, re.fullmatch(r"bytes=(\d+)-", request.headers.get("Range") or "")
+    start = int(asked[1]) if asked else 0
+    if asked and start >= size:
+        resp = _error("bad_range", "nothing after that byte", 416)
+        resp["Content-Range"] = f"bytes */{size}"
+        return resp
+    fh = open(f, "rb")
+    fh.seek(start)
+    resp = FileResponse(fh, content_type="application/octet-stream", status=206 if asked else 200)
+    resp["Content-Length"] = str(size - start)
+    if asked:
+        resp["Content-Range"] = f"bytes {start}-{size - 1}/{size}"
     return resp
 
 
@@ -206,17 +228,20 @@ def task_progress(request, pk: int):
 
 @csrf_exempt
 def task_output(request, pk: int, name: str):
-    """PUT /api/worker/tasks/<id>/outputs/<name> ⇐ فایلِ خروجی را از کارگر می‌گیرد (حداکثر `MAX_UPLOAD`، با کنترلِ checksum)."""
+    """PUT /api/worker/tasks/<id>/outputs/<name> ⇐ فایلِ خروجی را از کارگر می‌گیرد (حداکثر `MAX_UPLOAD`، با کنترلِ checksum)، یک‌جا یا تکه‌تکه
+    (`?offset=N&total=T`). GET ⇐ می‌گوید چقدرش رسیده، تا کارگر بعد از قطعیِ خط از همان‌جا ادامه دهد."""
     w, t, err = _task(request, pk)
     if err:
         return err
-    if request.method not in ("PUT", "POST"):
-        return _error("method_not_allowed", "PUT only", 405)
+    if request.method not in ("PUT", "POST", "GET"):
+        return _error("method_not_allowed", "PUT or GET only", 405)
     name = Path(name).name
     if not name or name.startswith("."):
         return _error("bad_name", "bad file name", 400)
     out = task_dir(t.pk) / "out"
     out.mkdir(parents=True, exist_ok=True)
+    if request.method == "GET" or "offset" in request.GET:
+        return _output_piece(request, out, name)
     part = out / (name + ".part")
     size, h = 0, hashlib.sha256()
     with open(part, "wb") as fh:
@@ -237,6 +262,53 @@ def task_output(request, pk: int, name: str):
         return _error("checksum_mismatch", "the upload was corrupted; send it again", 422)
     part.replace(out / name)
     return JsonResponse({"ok": True, "size": size, "sha256": h.hexdigest()})
+
+
+def _output_piece(request, out: Path, name: str):
+    """یک تکهٔ فایلِ خروجی، یا (GET) این‌که چقدرش رسیده. تکه اول کامل خوانده می‌شود و بعد نوشته، پس تکهٔ نیمه‌کارهٔ خطِ قطع‌شده فایل را خراب نمی‌کند.
+
+    نامِ فایلِ نیمه چکیدهٔ کلِ فایل را دارد، تا تکه‌های دو بارِ جداگانهٔ همان کار با هم قاطی نشوند. جایِ نادرست ⇒ ۴۰۹؛ چکیدهٔ نادرست در پایان ⇒ ۴۲۲ و از اول."""
+    sha = (request.headers.get("X-Content-SHA256") or "").lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", sha):
+        return _error("checksum_missing", "X-Content-SHA256 of the whole file is needed", 400)
+    part = out / f"{name}.{sha[:16]}.part"
+    have = part.stat().st_size if part.exists() else 0
+    if request.method == "GET":
+        done = not have and (out / name).is_file() and _sha_of(out / name) == sha
+        return JsonResponse({"size": (out / name).stat().st_size if done else have, "complete": done})
+    try:
+        offset, total = int(request.GET["offset"]), int(request.GET.get("total") or 0)
+    except ValueError:
+        return _error("bad_offset", "offset and total are numbers", 400)
+    if total <= 0 or total > MAX_UPLOAD:
+        return _error("too_large", "bad total size", 413)
+    piece = request.read(MAX_PIECE + 1)
+    if not piece or len(piece) > MAX_PIECE or offset + len(piece) > total or len(piece) != int(request.headers.get("Content-Length") or 0):
+        return _error("bad_piece", "the piece is broken; send it again", 400)
+    have = part.stat().st_size if part.exists() else 0
+    if offset != have:
+        return _error("wrong_offset", f"{have} bytes have arrived", 409)
+    with open(part, "ab") as fh:
+        fh.write(piece)
+    have += len(piece)
+    if have < total:
+        return JsonResponse({"ok": True, "size": have, "complete": False})
+    if _sha_of(part) != sha:
+        part.unlink(missing_ok=True)
+        return _error("checksum_mismatch", "the upload was corrupted; send it again", 422)
+    part.replace(out / name)
+    for left in out.glob(f"{glob.escape(name)}.*.part"):       # an earlier attempt of the same task
+        left.unlink(missing_ok=True)
+    return JsonResponse({"ok": True, "size": have, "complete": True, "sha256": sha})
+
+
+def _sha_of(path: Path) -> str:
+    """چکیدهٔ sha256 ِ یک فایل (تکه‌تکه خوانده می‌شود)."""
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 @csrf_exempt

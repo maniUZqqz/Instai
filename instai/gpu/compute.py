@@ -168,17 +168,32 @@ def waiting_workers(needs: list[str], vram_mb: int) -> list:
     """رایانه‌های کارگرِ جفت‌شده و فعال که می‌توانند این کار را بکنند ولی الان خاموش‌اند (بر پایهٔ آنچه آخرین بار گزارش دادند).
 
     Paired, enabled worker PCs that could do this task but are offline right now (judged by what they reported the last time they were
-    online). The job waits for them instead of failing."""
+    online), or that are on and lost the tool only a few minutes ago (`blinking`). The job waits for them instead of failing."""
     from instai.jobs.models import WorkerNode
 
     out = []
     for w in WorkerNode.objects.filter(enabled=True):
-        if not all(n in (w.capabilities or []) for n in needs):
+        gone = blinking(w)
+        if not all(n in (w.capabilities or []) or n in gone for n in needs):
             continue
         if vram_mb and w.vram_total_mb and w.vram_total_mb < vram_mb:
             continue
-        out.append(w)
-    return [w for w in out if is_paused(w) or not (w.last_seen and (timezone.now() - w.last_seen).total_seconds() < ONLINE_SECONDS)]
+        if any(n in gone for n in needs) or is_paused(w) or not is_online(w):
+            out.append(w)
+    return out
+
+
+def is_online(w) -> bool:
+    """آیا این کارگر همین تازگی پیام داده است؟"""
+    return bool(w.last_seen) and (timezone.now() - w.last_seen).total_seconds() < ONLINE_SECONDS
+
+
+def blinking(w) -> set[str]:
+    """توان‌هایی که تا چند دقیقه پیش روی این رایانه بود و حالا گزارش نمی‌شود (jobs/workers.just_had)؛ مثلاً مدلِ متن وسطِ بار شدن."""
+    from instai.jobs.workers import FADES_SECONDS
+
+    now = time.time()
+    return {c for c, t in ((w.info or {}).get("had") or {}).items() if now - float(t) < FADES_SECONDS and c not in (w.capabilities or [])}
 
 
 def is_paused(w) -> bool:
@@ -353,6 +368,25 @@ def _send(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str, Path
     return t, d
 
 
+def wait_for_absent(needs: list[str], vram_mb: int = 0) -> None:
+    """اگر رایانه‌ای که این کار را بلد است فقط الان نیست (خاموش، بی‌ارتباط، مکث، یا ابزارش یک لحظه بی‌جواب)، کار به صفِ انتظار برمی‌گردد؛ وگرنه هیچ.
+
+    Send the job back to wait when a paired PC that can do this is only away for now; returns when there is no such PC at all."""
+    gone = waiting_workers(needs, vram_mb)
+    held = [w for w in gone if is_paused(w)]
+    if held:                                  # صاحبِ آن رایانه «مکث» زده: کار می‌ماند تا «ادامه» بزند / held on its own console
+        raise ProviderError(f"worker PC {', '.join(w.name for w in held)} is paused", retryable=True, code="worker_paused",
+                            fa=f"رایانهٔ «{'، '.join(w.name for w in held)}» را صاحبش موقتاً نگه داشته است (مکث)؛ کار می‌ماند و با «ادامه» خودش انجام می‌شود.")
+    blink = [w for w in gone if is_online(w)]
+    if blink:                                 # روشن است ولی همان ابزار یک لحظه جواب نمی‌دهد: چند دقیقه صبر، نه ردِ همیشگی
+        raise ProviderError(f"waiting for a tool on worker PC {', '.join(w.name for w in blink)}", retryable=True, code="worker_offline",
+                            fa=f"ابزارِ این کار روی رایانهٔ «{'، '.join(w.name for w in blink)}» همین الان جواب نمی‌دهد؛ کار می‌ماند و همین که جواب داد خودش انجام می‌شود.")
+    if gone:                                  # a paired PC that can do it is off: wait for it, never fail because of that
+        names = "، ".join(w.name for w in gone)
+        raise ProviderError(f"waiting for worker PC {', '.join(w.name for w in gone)} (offline)", retryable=True, code="worker_offline",
+                            fa=f"رایانهٔ «{names}» خاموش یا بدون ارتباط است؛ کار می‌ماند و همین که روشن شد خودش انجام می‌شود.")
+
+
 def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str, Path] | None, needs: list[str], vram_mb: int,
                 timeout: float) -> TaskResult:
     """کار را به‌صورت `RemoteTask` برای کارگر می‌گذارد، ورودی‌ها را آماده می‌کند، پیشرفتش را دنبال می‌کند و خروجی‌ها را می‌گیرد؛ قطعِ ضربانِ کارگر ⇐
@@ -418,7 +452,8 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
         ctx.add_gpu_seconds(secs)                                    # GPU time of a worker counts against the job (and the weekly budget)
     keep = Path(tempfile.mkdtemp(prefix="task-", dir=tasks_root()))
     for f in (d / "out").iterdir():
-        shutil.move(str(f), keep / f.name)
+        if not f.name.endswith(".part"):                             # half a file an earlier attempt could not finish sending
+            shutil.move(str(f), keep / f.name)
     shutil.rmtree(d, ignore_errors=True)
     return TaskResult(sorted(p for p in keep.iterdir() if p.is_file()), t.result or {}, cand.name, secs, _dir=keep)
 
@@ -459,15 +494,8 @@ def _run_task(ctx, token: int, kind: str, payload: dict, inputs, needs: list[str
                 _RESERVED[pick.name] = _RESERVED.get(pick.name, 0) + 1
                 _WAITING.pop(token, None)
         if not cands:
-            gone = waiting_workers(needs, vram) if remote_ok else []
-            held = [w for w in gone if is_paused(w)]
-            if held:                                  # صاحبِ آن رایانه «مکث» زده: کار می‌ماند تا «ادامه» بزند / held on its own console
-                raise ProviderError(f"worker PC {', '.join(w.name for w in held)} is paused", retryable=True, code="worker_paused",
-                                    fa=f"رایانهٔ «{'، '.join(w.name for w in held)}» را صاحبش موقتاً نگه داشته است (مکث)؛ کار می‌ماند و با «ادامه» خودش انجام می‌شود.")
-            if gone:                                  # a paired PC that can do it is off: wait for it, never fail because of that
-                names = "، ".join(w.name for w in gone)
-                raise ProviderError(f"waiting for worker PC {', '.join(w.name for w in gone)} (offline)", retryable=True, code="worker_offline",
-                                    fa=f"رایانهٔ «{names}» خاموش یا بدون ارتباط است؛ کار می‌ماند و همین که روشن شد خودش انجام می‌شود.")
+            if remote_ok:
+                wait_for_absent(needs, vram)
             if not tried:
                 raise ProviderError("No PC can run this task (missing: " + ", ".join(needs or [kind]) + "). Check ComfyUI / the voice models on this PC or the worker.",
                                     retryable=False, code="not_ready")

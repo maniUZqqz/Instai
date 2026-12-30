@@ -82,3 +82,15 @@ def test_a_model_number_is_not_a_person():
     for text in ("A sprinkler, model CUDU23, on a table", "A valve with a female threaded outlet and a male thread"):
         assert modest_people(text) == text
     assert "fully clothed" in modest_people("A model in a park")
+
+
+def test_the_verb_stays_with_the_reader():
+    """وسطِ حرف زدن با «شما» فعل سوم‌شخص نمی‌شود؛ جمله‌ای که فاعل دارد دست نمی‌خورد (کپشنِ واقعیِ چغر، ۱۴۰۵/۱۰/۰۹)."""
+    from instai.publishing import fa_register
+
+    bad = "چغر به شما کمک می‌کند تا یک برنامهٔ منظم داشته باشید. با ایجاد عادت‌های درست و رعایت نظم روزانه، به اهداف ورزشی خود نزدیک‌تر خواهند شد. برای شروع، یک برنامه بسازید!"
+    assert fa_register.reader_verb(bad) == bad.replace("خواهند شد", "خواهید شد")
+    assert fa_register.unify({"a": bad})["a"] == bad.replace("خواهند شد", "خواهید شد")
+    for good in ("برنامه به شما کمک می‌کند. ورزشکارها با تمرین، به اهداف خود نزدیک‌تر خواهند شد.", "به شما کمک می‌کند. با این روش کاربران به هدف خود خواهند رسید.",
+                 "شما برنامه می‌سازید. در باشگاه، اعضا به هدف خود خواهند رسید.", "بدون هدف، تمرین‌ها بی‌نتیجه خواهند بود."):
+        assert fa_register.reader_verb(good) == good

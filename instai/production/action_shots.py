@@ -63,6 +63,12 @@ def available() -> bool:
     return compute.workflow_available(WORKFLOW) and bool(compute.candidates("image.action", {}, needs=[engines.ACTION], vram_mb=0))
 
 
+def wait_if_away() -> None:
+    """رایانه‌ای که نمای اکشن را بلد است فقط الان در دسترس نیست ⇐ کار منتظر می‌ماند (`compute.wait_for_absent`)."""
+    compute.wait_for_absent([f"comfy:{WORKFLOW}"])
+    compute.wait_for_absent([engines.ACTION])
+
+
 def beats(seconds: float, rival: bool) -> list[dict]:
     """طولِ نما ⇐ ضرب‌ها [{"name", "seconds"}] به ترتیب. نمای کوتاه فقط جهش و ضربه است؛ هرچه بلندتر، نگاه، رویارویی و آرامشِ بعد هم می‌آید. جمعِ ثانیه‌ها درست همان طولِ نماست."""
     seconds = max(1.6, float(seconds))

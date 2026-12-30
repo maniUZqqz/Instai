@@ -362,3 +362,34 @@ def test_in_a_story_nobody_looks_into_the_camera():
     assert not director.bad_pictures(one) and director.bad_pictures(one, tale=True)
     giant = [_p("P1 looks up at a gigantic floating stone gate above the town")]
     assert director.bad_pictures(giant) and not director.bad_pictures(giant, tale=True)
+
+
+def test_a_story_happens_in_one_place_and_its_fight_too():
+    """آزمون: همان جوابِ واقعیِ مدل برای «آخرین چراغ»: قهرمان در «آپارتمان با فرش»، چشم‌ها در «برجِ سنگی» و نبرد کنارِ «حوض با گلِ پژمرده» نوشته شده بود؛ همه باید در یک خیابان باشند."""
+    from instai.agents import fights
+
+    street = "a dark city street at night with one burning streetlight"
+    answer = {"people": [{"id": "P1", "persian_name": "کاوه", "look": "a young man with messy black hair, a long navy blue coat and black boots", "home": "a small, cluttered apartment with a worn Persian rug and a stack of books"},
+                         {"id": "P2", "persian_name": "دیو", "look": DEMON, "home": "empty"}, {"id": "P3", "persian_name": "نگهبان", "look": "a tall woman with a dark green chador", "home": street}],
+              "moments": ["P2 looms over the dark city", "P1 leaps towards the demon with a glowing fist", "The single streetlight keeps burning on the empty wet street"],
+              "pictures": [{"shot": i + 1, "means": m, "who": w, "size": "wide", "place": "", "picture": p, "persian": "ک"} for i, (p, w, m) in enumerate((
+                  ("A wide view of a deserted dark city street at night, all windows dark", [], "The silent city."),
+                  ("Kaveh stands in the middle of the street and clenches both fists", ["P1"], "Only Kaveh can push back the shadows."),
+                  ("The face of P2 with four glowing white eyes, claws stretched out. Speed lines and impact flashes surround it.", ["P2"], "The demon has come."),
+                  ("P1, mid-air, delivers a powerful blue-energy punch towards the demon", ["P1"], "The light remains on."),
+                  ("A pair of piercing eyes opens at the far end of the street behind P3", ["P3"], "Other eyes open.")))]}
+    shots = [{"narration": n, "speaker": "", "technique": t, "image_prompt": p, "description": ""} for n, t, p in (
+        ("شهرِ خاموش.", "still_kenburns", ""), ("فقط کاوه می‌تواند.", "wan_i2v", ""), ("دیو آمده.", "parallax_25d", ""),
+        ("کاوه جلوی او می‌ایستد.", "action", "Kaave, with a determined face, charging towards the demon, near a fountain with a single, wilting rose."),
+        ("ضربهٔ آخر را می‌زند!", "wan_i2v", "Kaave lunging with his blue fist, delivering the final blow to the demon. An explosion of blue energy, illuminating a nearby antique shop with dusty displays."),
+        ("چراغ روشن می‌ماند.", "wan_i2v", ""), ("چشم‌های دیگری باز می‌شوند.", "wan_i2v", ""))]
+    meta = {"language": "fa", "script": {"title": "آخرین چراغ"}, "visual_style": "anime", "narrator_gender": "male", "known_looks": {}, "page_people": {}, "format": "anime_whatif", "allowed_techniques": ["action", "wan_i2v", "still_kenburns"]}
+    said, board = Said([answer]), {"scenes": [{"title": "s", "shots": shots}]}
+    people = director.direct(board, meta, said)
+    director.settle_cast(board, people, meta)
+    fights.settle(board, meta["allowed_techniques"])
+    every = " ".join(s["image_prompt"] for s in shots)
+    assert not any(w in every.lower() for w in ("apartment", "rug", "empty.", "fountain", "antique", "kaave", "kaveh", "speed", "a empty")), every
+    assert shots[3]["technique"] == shots[4]["technique"] == "action" and fights.place(shots[3]["image_prompt"]) == street == fights.place(shots[4]["image_prompt"])
+    assert "punch" not in shots[5]["image_prompt"] and shots[5]["technique"] != "action" and "streetlight" in shots[5]["image_prompt"]      # جملهٔ بعد از نبرد نتیجه را نشان می‌دهد
+    assert "shows the fight again" in str(said.questions[1]) and "exactly the same words for everybody" in str(said.questions[0])

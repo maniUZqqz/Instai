@@ -159,11 +159,43 @@ class AgentCtx:
 #: (connect and each piece sent, the answer after the last piece): a half-hour wait kept the card idle whenever Wi-Fi dropped right after the body.
 SEND_TIMEOUT = (30, 150)
 SEND_LATER_MB = 4
-#: خط که قطع شد، فایل و نتیجهٔ کار این‌قدر دوباره فرستاده می‌شود (ثانیه)؛ کمتر از `jobs/workers.LEASE_SECONDS` تا کار هنوز مالِ ما باشد
-#: how long a finished file or answer is offered again while the line is down (shorter than the lease of the main PC)
-PATIENCE = 540
+#: خط که قطع شد، فایل و نتیجهٔ کار این‌قدر دوباره فرستاده می‌شود (ثانیه). به سایت هم گفته می‌شود (`hello`: `patience`) تا اگر دستگاهِ دیگری نیست همین‌قدر
+#: منتظر بماند (`jobs/workers.extra_wait`)؛ سایتِ قدیمی یا کاری که به دیگری رسیده جوابِ «نه» می‌دهد و بعد از چهار بار رها می‌شود.
+#: how long a finished file or answer is offered again while the line is down; the main PC is told, and waits as long when nobody else can do the task
+PATIENCE = 2400
+#: بزرگ‌ترین و کوچک‌ترین تکهٔ یک فایل در راهِ سایت (بایت): خطِ سالم فایلِ کوچک‌تر از CHUNK را یک‌جا می‌فرستد، خطِ ضعیف تکه‌تکه (``Pace``)
+#: largest and smallest piece of a file on its way to the main PC
+CHUNK, SMALLEST = 8 << 20, 64 << 10
 #: how many finished tasks may be sending at the same time; with more, the line is the bottleneck and new work would only fill the disk
 SEND_SLOTS = 2
+
+
+class Pace:
+    """اندازهٔ تکه‌ای که همین خط از پسش برمی‌آید: هر قطعی یک‌چهارم، هر رسیدنِ کامل دو برابر (همتای NM ``processing/outbox.Pace``).
+
+    ۱۴۰۵/۱۰/۰۹: خطی که ۴۰٪ بسته‌هایش گم می‌شد هیچ فایلِ یک‌جایی را نمی‌رساند، ولی تکهٔ ۶۴ کیلوبایتی از آن رد می‌شود و تکهٔ رسیده دوباره نمی‌رود.
+
+    The piece size this line can carry: a quarter after every break, double after every full piece that arrived."""
+
+    def __init__(self) -> None:
+        """با تکهٔ بزرگ شروع می‌شود؛ خطِ سالم هیچ فرقی نمی‌بیند."""
+        self.size, self.weak = CHUNK, False
+
+    def good(self, sent: int) -> None:
+        """این تکه رسید. ورودی: چند بایت بود."""
+        if sent >= self.size:
+            self.size = min(CHUNK, self.size * 2)
+        if self.size >= CHUNK:
+            self.weak = False
+
+    def bad(self) -> None:
+        """خط وسطِ ارسال قطع شد."""
+        self.weak, self.size = True, max(SMALLEST, self.size // 4)
+
+    @staticmethod
+    def timeout(size: int) -> tuple[int, int]:
+        """مهلتِ یک تکه (وصل شدن، جواب) به ثانیه: کوتاه برای تکهٔ کوچک تا قطعیِ بی‌صدا زود فهمیده شود."""
+        return 30, min(SEND_TIMEOUT[1], 20 + int(size) // 3000)
 
 
 class Agent:
@@ -179,6 +211,7 @@ class Agent:
         self.last_hello = 0.0
         self.done = 0
         self._sending = threading.Semaphore(SEND_SLOTS)      # finished tasks whose files are still on the way (see `_send_later`)
+        self.pace = Pace()                                   # the piece size the line carries right now, learned from every file sent
         self.shipper = LogShipper()
         logging.getLogger().addHandler(self.shipper)
         self.control = Control(Path(data_dir), getattr(server, "base", ""), read_version())      # now.json / control.json: the console of this PC sees and holds the worker
@@ -220,7 +253,7 @@ class Agent:
         lines = self.shipper.take()
         body = {"fresh": not self.last_hello, "gpu": gpu, "caps": cap["caps"], "models": cap["models"], "stats": hardware.node_stats(), "log": lines,
                 "info": {"agent": VERSION, "instai": read_version(), "os": platform.platform(), "python": platform.python_version(),
-                         "host": socket.gethostname(), "gpu_name": cap["gpu_name"], "paused": self.control.paused()}}
+                         "host": socket.gethostname(), "gpu_name": cap["gpu_name"], "paused": self.control.paused(), "patience": PATIENCE}}
         try:
             r = self.server.call("POST", "/api/worker/hello", json_body=body, timeout=60)
         except ConnectionError:
@@ -234,24 +267,38 @@ class Agent:
 
     # ---- one task
     def download_inputs(self, task: dict, in_dir: Path) -> None:
-        """فایل‌های ورودیِ کار را از رایانهٔ اصلی می‌گیرد و در `in/` می‌گذارد."""
+        """فایل‌های ورودیِ کار را از رایانهٔ اصلی می‌گیرد و در `in/` می‌گذارد. قطعیِ وسطِ راه از همان بایت ادامه پیدا می‌کند (`Range`)؛
+        تا وقتی چیزی می‌رسد مهلت از نو شمرده می‌شود. / A broken download goes on from the byte it reached."""
         in_dir.mkdir(parents=True, exist_ok=True)
         for f in task["inputs"]:
             tmp = in_dir / (f["name"] + ".part")
-            for wait in self._tries(f"could not download input {f['name']}"):
+            tries, best = self._tries(f"could not download input {f['name']}"), 0
+            while True:
+                wait = next(tries)
+                have = tmp.stat().st_size if tmp.exists() else 0
                 try:
-                    r = self.server.call("GET", f"/api/worker/tasks/{task['id']}/inputs/{f['name']}", timeout=120, stream=True)
-                    if r.status_code != 200:
+                    r = self.server.call("GET", f"/api/worker/tasks/{task['id']}/inputs/{f['name']}", headers={"Range": f"bytes={have}-"} if have else None,
+                                         timeout=(30, 60), stream=True)
+                    if r.status_code not in (200, 206):
+                        if r.status_code == 416:                         # nothing comes after what we have: start over
+                            tmp.unlink(missing_ok=True)
                         raise ConnectionError(f"HTTP {r.status_code}")
-                    with open(tmp, "wb") as fh:
-                        for chunk in r.iter_content(1 << 20):
+                    with open(tmp, "ab" if r.status_code == 206 else "wb") as fh:
+                        for chunk in r.iter_content(1 << 16):
                             fh.write(chunk)
-                    if f.get("size") and tmp.stat().st_size != f["size"]:
+                    size = tmp.stat().st_size
+                    if f.get("size") and size != f["size"]:
+                        if size > f["size"]:
+                            tmp.unlink()
                         raise ConnectionError("truncated download")
                     tmp.replace(in_dir / f["name"])
                     break
-                except ConnectionError as e:
-                    wait(str(e))
+                except (ConnectionError, requests.RequestException) as e:      # the second: the line broke while the body was read
+                    now = tmp.stat().st_size if tmp.exists() else 0
+                    if now > best:
+                        tries, best = self._tries(f"could not download input {f['name']}"), now
+                        wait = next(tries)
+                    wait(str(e) if isinstance(e, ConnectionError) else type(e).__name__)
 
     @staticmethod
     def _tries(what: str):
@@ -263,7 +310,7 @@ class Agent:
         def wait(why: str) -> None:
             """صبر تا دورِ بعد، یا پایان."""
             nonlocal said_no, rounds
-            said_no, rounds = said_no + why.startswith(("HTTP ", "truncated")), rounds + 1
+            said_no, rounds = said_no + why.startswith(("HTTP 4", "truncated")), rounds + 1      # 502 and 503: the site is restarting, not refusing
             if said_no >= 4 or time.monotonic() - start > PATIENCE:
                 raise RuntimeError(f"{what}: {why}")
             time.sleep(min(20, 3 * rounds))
@@ -281,18 +328,59 @@ class Agent:
             with open(f, "rb") as fh:
                 for chunk in iter(lambda: fh.read(1 << 20), b""):
                     h.update(chunk)
-            for wait in Agent._tries(f"could not upload {f.name}"):
-                try:
-                    with open(f, "rb") as fh:
-                        r = self.server.call("PUT", f"/api/worker/tasks/{task_id}/outputs/{f.name}", data=fh, headers={"X-Content-SHA256": h.hexdigest()},
-                                             timeout=SEND_TIMEOUT)
-                    if r.status_code == 200:
-                        break
-                    wait(f"HTTP {r.status_code} {r.text[:80]}")
-                except ConnectionError as e:
-                    wait(str(e))
+            Agent._send_file(self.server, f"/api/worker/tasks/{task_id}/outputs/{f.name}", f, h.hexdigest(), getattr(self, "pace", None) or Pace())
             names.append(f.name)
         return names
+
+    @staticmethod
+    def _send_file(server, path: str, f: Path, sha: str, pace: Pace) -> None:
+        """یک فایل را می‌رساند: روی خطِ سالم فایلِ کوچک یک‌جا می‌رود؛ فایلِ بزرگ یا خطِ ضعیف تکه‌تکه، و بعد از هر قطعی اول می‌پرسد چقدرش رسیده.
+
+        ورودی: مشتریِ سرور، نشانیِ خروجی، فایل، چکیدهٔ کلِ فایل و گامِ خط. هر تکهٔ رسیده مهلت را از نو می‌شمارد؛ نرسید ⇒ RuntimeError.
+        سایتِ قدیمی که «چقدر رسیده؟» را نمی‌شناسد (۴۰۵) مثلِ قبل فایل را یک‌جا می‌گیرد.
+
+        Whole when the file is small and the line is healthy, otherwise in pieces that continue where the last one arrived."""
+        total, head, what = f.stat().st_size, {"X-Content-SHA256": sha}, f"could not upload {f.name}"
+        tries, old, have = Agent._tries(what), False, None
+        wait = next(tries)
+        while True:
+            try:
+                if old or (have is None and total <= pace.size and not pace.weak):
+                    with open(f, "rb") as fh:
+                        r = server.call("PUT", path, data=fh, headers=head, timeout=SEND_TIMEOUT)
+                    if r.status_code == 200:
+                        return
+                elif have is None:
+                    r = server.call("GET", path, headers=head, timeout=30)
+                    if r.status_code == 200:
+                        got = r.json()
+                        if got.get("complete"):                          # only the answer had been lost
+                            return
+                        have = int(got.get("size") or 0)
+                        continue
+                    if r.status_code == 405:
+                        old = True
+                        continue
+                else:
+                    with open(f, "rb") as fh:
+                        fh.seek(have)
+                        piece = fh.read(pace.size)
+                    r = server.call("PUT", f"{path}?offset={have}&total={total}", data=piece, headers=head, timeout=pace.timeout(len(piece)))
+                    if r.status_code == 200:
+                        pace.good(len(piece))
+                        have += len(piece)
+                        if have >= total:
+                            return
+                        tries = Agent._tries(what)
+                        wait = next(tries)
+                        continue
+                    have = None                                          # it knows better what has arrived
+                why = f"HTTP {r.status_code} {r.text[:80]}"
+            except (ConnectionError, ValueError) as e:
+                pace.bad()
+                have, why = None, str(e)
+            wait(why)
+            wait = next(tries)
 
     def execute(self, task: dict) -> None:
         """یک کار را اجرا می‌کند (ورودی ⇐ executor ⇐ خروجی ⇐ گزارشِ پایان)؛ خطای «سرویس نیست» قابلِ تلاش گزارش می‌شود."""
@@ -325,7 +413,7 @@ class Agent:
             self.set_progress(0.97, "uploading results")
             worked = round(time.time() - t0, 2)
             size_mb = sum(f.stat().st_size for f in out_dir.iterdir() if f.is_file()) / 1e6
-            if size_mb > SEND_LATER_MB and self._sending.acquire(blocking=False):
+            if (size_mb > SEND_LATER_MB or self.pace.weak) and self._sending.acquire(blocking=False):      # over a weak line even a small file may take minutes
                 self.control.ended(True)
                 threading.Thread(target=self._send_later, args=(task, work, result, worked, size_mb), daemon=True).start()
                 return

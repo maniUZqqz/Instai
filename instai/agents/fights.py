@@ -9,7 +9,7 @@ import re
 #: کاری که در نمای اکشن می‌گذرد. ورزش کردن اکشن نیست (``moves.guide_for`` پیش از این پرسیده می‌شود)
 _BATTLE = r"fight(?:s|ing)?|battl(?:e|es|ing)|duel(?:s|ling)?|combat|showdown|sword\s+fight|attack(?:s|ing|ed)?|energy\s+(?:blast|beam|attack)"
 _HITS = (r"punch(?:es|ing)?|kick(?:s|ing)?|strik(?:es|ing)|clash(?:es|ing)?|slash(?:es|ing)?|smash(?:es|ing)?|knock(?:s|ing)?\s+(?:back|down|out)|charg(?:es|ing)\s+(?:at|towards?|into)|"
-         r"leap(?:s|ing)?\s+(?:at|towards?)|unleash(?:es|ing)?")
+         r"leap(?:s|ing)?\s+(?:at|towards?)|unleash(?:es|ing)?|lung(?:es?|ing)|(?:final|mighty|powerful|heavy|crushing)\s+blow")
 FIGHT, _FULL = re.compile(rf"\b(?:{_BATTLE}|{_HITS})\b", re.I), re.compile(rf"\b(?:{_BATTLE})\b", re.I)
 #: «به توپ لگد می‌زند»، «به کیسهٔ بوکس مشت می‌زند»: ورزش است، نه نبرد
 _SPORT = re.compile(r"\b(?:balls?|football|soccer|punching\s+bag|heavy\s+bag|sandbag|boxing\s+bag|training|exercis\w+|workout|warm-?up|coach|trainer|fighting\s+(?:cancer|illness|disease|a\s+cold))\b", re.I)
@@ -20,6 +20,7 @@ _FOE = re.compile(rf"\b(?:an?|the|his|her|their|its|one|(two|three|several))\s+(
 _HERO = re.compile(r"\b((?:an?|the)\s+(?:[a-z][\w-]*\s+){0,6}?(?:m[ae]n|wom[ae]n|boy|girl|hero|heroine|teenager|student|swords(?:man|woman)|athlete|boxer|person)\b(?:\s+(?:with|in|wearing)\s+[^.;]{4,160})?)", re.I)
 _PLACE = re.compile(r"\b(?:in|on|at|inside|above|across|through|over)\s+((?:an?|the)\s+(?:(?!(?:at|in|on|with|and|of)\b)[a-z][\w-]*\s+){0,6}?(?:street|city|town|village|forest|desert|field|rooftop|roof|bridge|temple|arena|ring|gym|stadium|mountains?|valley|beach|"
                     r"shore|sea|sky|castle|palace|hall|alley|square|road|harbou?r|station|tunnel|cave|ruins|courtyard|garden|room|warehouse|factory|school|yard|park|canyon|cliff|river|lake|snow|storm)\b[^.;]{0,90})", re.I)
+_STAGE = re.compile(r"\bThe place is ([^.]{4,200})\.")
 #: واژه‌های این نقاشی‌ها که سبزند ⇒ زمینهٔ بریدن سرخابی می‌شود
 GREEN = re.compile(r"\b(?:green|emerald|olive|jade|teal|turquoise|lime|goblin|orc|leaf|leaves|plant|vines?|moss|frog|lizard|crocodile|snake)\b", re.I)
 ANYWHERE = "a wide empty street of a ruined city at night, broken walls on both sides, a pale moon behind storm clouds"
@@ -62,7 +63,10 @@ def rival(text: str) -> str:
 
 
 def place(text: str) -> str:
-    """جای نبرد از وصف؛ نبود ⇒ خالی."""
+    """جای نبرد از وصف؛ نبود ⇒ خالی. «The place is …» را ``director`` برای نماهای داستان می‌نویسد."""
+    said = _STAGE.search(text or "")
+    if said:
+        return said[1].strip(" ,")
     m = _PLACE.search(text or "")
     return re.split(r",|\s+(?:while|as|who|with\s+(?:his|her|their|both))\s", m[1])[0].strip(" ,") if m else ""
 

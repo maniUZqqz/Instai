@@ -129,9 +129,35 @@ def to_written(text) -> str:
     return "".join(out + [_convert(text[pos:])])
 
 
+#: فعلِ آیندهٔ سوم‌شخصِ جمع: «نزدیک‌تر خواهند شد»
+_WILL = re.compile(r"(?<!\w)(ن?)خواهند(?= (?:شد|کرد|داشت|بود|یافت|رسید|برد|گرفت|ساخت|دید|توانست)(?!\w))")
+_PREP = re.compile(r"\s*(?:و )?(?:با|به|برای|در|از|پس از|بعد از|بدون|همراه)(?!\w)")
+#: جمعی که می‌تواند فاعل باشد («کاربران»، «ورزشکارها»)؛ پس از حرفِ اضافه یا با «ی» اضافه فاعل نیست
+_WHO = re.compile(r"(?<!\w)(?:[\w" + Z + r"]{2,}(?:ان|ها)|مردم|همه|بسیاری|آنان|کسانی|افراد|اعضا)(?!\w)")
+
+
+def reader_verb(text) -> str:
+    """«… به شما کمک می‌کند. با تمرین، به اهدافِ خود نزدیک‌تر خواهند شد» ⇒ «خواهید شد». ورودی/خروجی: str.
+
+    چرا (۱۴۰۵/۱۰/۰۹، کپشنِ واقعیِ چغر): مدل وسطِ حرف زدن با خواننده، فعل را سوم‌شخص نوشت. فقط وقتی عوض می‌شود که جمله «خود» دارد، هیچ
+    بندش فاعل ندارد (همه با حرفِ اضافه شروع می‌شوند) و جملهٔ پیشین خواننده را «شما» صدا زده؛ «ورزشکارها … نزدیک‌تر خواهند شد» درست است و می‌ماند."""
+    parts = re.split(r"(?<=[.!؟?\n])", str(text or ""))
+    for i, part in enumerate(parts):
+        m = _WILL.search(part)
+        before = next((p for p in reversed(parts[:i]) if p.strip()), "")
+        if not m or not _PLURAL_YOU.search(before):
+            continue
+        clauses = re.split(r"[،,]", part[:m.start()])
+        if re.search(r"(?<!\w)خود(?!\w)", clauses[-1]) and all(_PREP.match(c) for c in clauses) and not _WHO.search(clauses[-1]):
+            parts[i] = _WILL.sub(r"\1خواهید", part)
+    return "".join(parts)
+
+
 def unify(fields: dict) -> dict:
-    """اگر متن‌های این مجموعه دولحنه‌اند همه را معیار می‌کند، وگرنه همان را پس می‌دهد. ورودی/خروجی: {کلید: متن}."""
-    return {k: to_written(v) for k, v in fields.items()} if mixed(*fields.values()) else fields
+    """اگر متن‌های این مجموعه دولحنه‌اند همه را معیار می‌کند، وگرنه همان را پس می‌دهد؛ فعلِ خواننده (`reader_verb`) در هر حال درست می‌شود. ورودی/خروجی: {کلید: متن}."""
+    two = mixed(*fields.values())
+    out = {k: reader_verb(to_written(v) if two else v) for k, v in fields.items()}
+    return fields if out == fields else out
 
 
 # ── آغازِ کپشن و بازهٔ عددی (همتای ``apps/content/caption_rules.py`` در NMarketing؛ اصلاحِ یکی ⇒ اصلاحِ دیگری)
