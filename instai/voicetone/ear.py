@@ -89,6 +89,19 @@ def check_for(text: str, language: str = "fa") -> dict | None:
     return {"want": want, "alts": [t for t in dict.fromkeys(alts) if t and t != text], "takes": 3 if len(want) <= 240 else 2 if len(want) <= 700 else 1}
 
 
+def clock_of(result: dict | None) -> list[dict]:
+    """زمانِ هر واژه از پاسخِ کارِ گفتار: [{w, s, e}] به ثانیه؛ گرهِ قدیمی یا بی‌مدل ⇒ []. The time of every word, from a task's result."""
+    out = []
+    for row in (result or {}).get("words") or []:
+        try:
+            s, e, w = float(row["s"]), float(row["e"]), str(row["w"]).strip()[:80]
+        except (TypeError, ValueError, KeyError):
+            continue
+        if w and 0 <= s <= e < 3600:
+            out.append({"w": w, "s": round(s, 2), "e": round(e, 2)})
+    return out[:4000]
+
+
 def heard_of(result: dict | None) -> dict | None:
     """نتیجهٔ شنیدن از پاسخِ کار (گرهِ قدیمی یا بی‌مدل ⇒ None). What was heard, from a task's result."""
     row = (result or {}).get("heard")

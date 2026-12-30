@@ -55,6 +55,9 @@ T = {
     "head_tilt": 10.0,        # سرِ خم‌تر از این، خودِ حرکت است (کششِ گردن)
     "head_off": 15.0,         # و این‌قدر صاف شدنش یعنی حرکت نگه داشته نشد
     "head_gone": 0.35,        # اطمینانِ بینی کمتر از این: چهره دیگر در قاب نیست
+    "near_face": 0.15,        # پهنای چهره دستِ‌کم این سهمِ قاب: نمای نزدیک
+    "side_edge": 0.04,        # کادرِ چهره نزدیک‌تر از این سهم به کنارِ قاب: صورت بریده است
+    "side_move": 0.12,        # و وسطِ چهره دستِ‌کم این سهم از جای اولش دور شده
     "hold_off": 45.0,         # همان برای دست و پا در حرکت‌های «نگه دارید»
     "new_frames": 6,          # جانوری که دستِ‌کم این‌قدر فریم بماند «تازه آمده» است
     "object_conf": 0.45,
@@ -281,6 +284,30 @@ def head_flags(track: dict, height, count: int = 0) -> dict:
     return out
 
 
+def aside_flags(frames: list, width) -> dict:
+    """گوینده‌ای که از نزدیک دیده می‌شد و وسطِ کلیپ از کنارِ قاب بیرون می‌لغزد. خروجی: {فریم: شدت}.
+
+    چرا (۱۴۰۵/۱۰/۱۰): در «دفترچهٔ سینا» دوربین در دو ثانیهٔ آخر به پهلو رفت و صورتِ گوینده بریده شد؛ ``head_flags`` فقط لبهٔ بالا را می‌دید. از روی کادرِ چهره، نه
+    نقطه‌های تن: در نمای خیلی نزدیک موتور گاهی دیگر «آدم» نمی‌بیند ولی چهره را تا لبهٔ قاب دنبال می‌کند. فقط چهرهٔ بزرگ (``near_face`` از پهنای قاب): آدمی که در
+    نمای باز از قاب می‌گذرد کارِ خودِ صحنه است. بیرون یعنی کادرِ چهره به کنارِ قاب چسبیده و وسطش دستِ‌کم ``side_move`` جابه‌جا شده؛ چهره‌ای که بعد از آن دیگر پیدا
+    نیست هم بیرون است، ولی پشت کردن به دوربین نه."""
+    seen = [[f["box"] for f in frame.get("faces") or [] if f.get("box")] for frame in frames]
+    start = next((max(row, key=lambda b: b[2] - b[0]) for row in seen[:8] if row), None)
+    low, high = T["side_edge"] * (width or 0), (1 - T["side_edge"]) * (width or 0)
+    if not start or not width or start[2] - start[0] < T["near_face"] * width or start[0] < low or start[2] > high:
+        return {}
+    middle = at = (start[0] + start[2]) / 2
+    out, gone = {}, False
+    for i, row in enumerate(seen):
+        face = min(row, key=lambda b: abs((b[0] + b[2]) / 2 - at), default=None)
+        if face and abs((face[0] + face[2]) / 2 - at) < 0.25 * width:
+            at = (face[0] + face[2]) / 2
+            gone = (face[0] < low or face[2] > high) and abs(at - middle) > T["side_move"] * width
+        if gone:
+            out[i] = 0.9
+    return out
+
+
 def hands_flags(frames: list) -> dict:
     """دستِ سومی که وسطِ کلیپ پیدا می‌شود. خروجی: {فریم: شدت}.
 
@@ -360,6 +387,7 @@ def analyze(observations: dict, *, allow_people: bool = True, acting=None, hold:
         add(hold_flags(max(people, key=len)), POSE, lambda n: f"حالتِ {n or 'بدن'} نگه داشته نمی‌شود", least=8)
     if people:
         add(head_flags(max(people, key=len), observations.get("height"), len(frames)), HEAD, lambda _n: "سرِ آدم از قاب بیرون می‌رود", least=6)
+    add(aside_flags(frames, observations.get("width")), HEAD, lambda _n: "صورت از کنارِ قاب بیرون می‌رود", least=6)
     add(hands_flags(frames), MORE, lambda _n: "یک دستِ اضافه دیده می‌شود", least=8)
     for track in people:
         if len(track) < 8:
@@ -426,7 +454,7 @@ def plan_repair(report: dict, *, need_seconds: float = 0.0, rebuilds: int = 0, r
     if at_start and at_end:
         return Plan(REGENERATE, 0, n - 1, reason_fa=f"سر و ته خراب است ({what}) ⇒ کلِ نما از نو", kinds=kinds)
     if POSE in kinds or HEAD in kinds:                   # آن‌سوی بازه هم حالتِ غلط یا چهرهٔ دیگری است؛ لنگرِ سالمی برای وصله نیست
-        why = "حرکت تا آخر نگه داشته نشد" if POSE in kinds else "سر از قاب بیرون رفت و چهرهٔ برگشته همان آدم نیست"
+        why = "حرکت تا آخر نگه داشته نشد" if POSE in kinds else "سر از قاب بیرون رفت"
         return Plan(REGENERATE, 0, n - 1, reason_fa=f"{why} ({what}) ⇒ کلِ نما از نو", kinds=kinds)
     start, end = max(1, start), min(n - 2, end)          # بازسازی دو لنگرِ سالم می‌خواهد: یکی پیش، یکی پس
     if at_start or at_end:

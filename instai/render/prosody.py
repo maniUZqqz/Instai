@@ -185,10 +185,12 @@ def silent_runs(data: np.ndarray, sr: int, *, min_sec: float = SILENCE_MIN_SEC) 
     return runs
 
 
-def stretch_pauses(data: np.ndarray, sr: int, scale: float) -> tuple[np.ndarray, int]:
+def stretch_pauses(data: np.ndarray, sr: int, scale: float, marks: list | None = None) -> tuple[np.ndarray, int]:
     """سکوت‌های «میانِ» گفتار را `scale` برابر می‌کند (سرِ فایل و ته‌اش دست نمی‌خورد). برمی‌گرداند: (صدای تازه، تعدادِ مکثِ تغییرکرده).
 
-    Scale the silences INSIDE the speech by `scale` (the head and tail are untouched). Returns (new audio, number of pauses changed)."""
+    `marks`: فهرستی که سرِ هر مکث (ثانیهٔ پیش، ثانیهٔ پس) در آن نوشته می‌شود تا زمانِ واژه‌ها هم جابه‌جا شود (`moved`).
+
+    Scale the silences INSIDE the speech by `scale` (the head and tail are untouched). Returns (new audio, number of pauses changed); `marks` collects (old, new) seconds."""
     lo, hi = LIMITS["pause_scale"]
     scale = max(lo, min(hi, scale))
     if abs(scale - 1.0) < 0.02 or len(data) < sr * 0.5:
@@ -197,7 +199,7 @@ def stretch_pauses(data: np.ndarray, sr: int, scale: float) -> tuple[np.ndarray,
     if not runs:
         return data, 0
     keep = int(sr * SILENCE_KEEP_SEC)
-    parts, pos, changed = [], 0, 0
+    parts, pos, changed, grown = [], 0, 0, 0
     for a, b in runs:
         inner_a, inner_b = a + keep, b - keep
         if inner_b - inner_a < int(sr * 0.04):
@@ -210,10 +212,20 @@ def stretch_pauses(data: np.ndarray, sr: int, scale: float) -> tuple[np.ndarray,
         else:
             half = new_len // 2
             parts.append(np.concatenate([inner[:half], inner[len(inner) - (new_len - half):]]))
+        if marks is not None:
+            marks += [(inner_a / sr, (inner_a + grown) / sr), (inner_b / sr, (inner_b + grown + new_len - len(inner)) / sr)]
+        grown += new_len - len(inner)
         pos = inner_b
         changed += 1
     parts.append(data[pos:])
     return np.concatenate(parts).astype(np.float32), changed
+
+
+def moved(t: float, info: dict) -> float:
+    """ثانیهٔ `t` ِ صدای خام بعد از لحن کجاست؟ `info` خروجیِ `process` است (مکث‌های کش‌آمده با `marks`، سرعت با `rate`). Where second `t` of the raw audio is after the tone."""
+    old, new = zip((0.0, 0.0), *(info.get("marks") or []))
+    t = t + new[-1] - old[-1] if t >= old[-1] else float(np.interp(t, old, new))
+    return round(max(0.0, t) * float(info.get("rate") or 1.0), 3)
 
 
 # ------------------------------------------------------------------ measuring
@@ -436,7 +448,7 @@ def process(src: Path, dst: Path, plan: dict | None, *, bright_level=None) -> di
         stage = data
         n_pauses = 0
         if abs(plan.get("pause_scale", 1.0) - 1.0) >= 0.02:
-            stage, n_pauses = stretch_pauses(data, sr, plan["pause_scale"])
+            stage, n_pauses = stretch_pauses(data, sr, plan["pause_scale"], out.setdefault("marks", []))
             if n_pauses:
                 out["applied"]["pause_scale"] = round(plan["pause_scale"], 2)
                 out["applied"]["pauses_changed"] = n_pauses
@@ -485,6 +497,7 @@ def process(src: Path, dst: Path, plan: dict | None, *, bright_level=None) -> di
         try:
             d2, sr2 = read_wav(dst)
             out["seconds_after"] = round(len(d2) / sr2, 3)
+            out["rate"] = out["seconds_after"] / (len(stage) / sr) if len(stage) else 1.0
         except Exception:  # noqa: BLE001
             out["seconds_after"] = None
     finally:

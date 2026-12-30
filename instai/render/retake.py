@@ -27,7 +27,8 @@ from PIL import Image, ImageChops, ImageStat
 from . import colormatch, colour, ffmpeg
 
 MIN_SECONDS, MAX_SECONDS = 0.4, 10.0
-BLEND = 3                          # frames cross-blended at each seam
+BLEND = 3                          # frames cross-blended at each seam (only where nothing has moved, see `same_place`)
+GHOST = 24                         # 0-255: from this difference on, two dissolved frames show double lines
 AUDIO_MODES = ("keep", "mute", "replace", "cut")
 
 
@@ -107,13 +108,19 @@ def extract_frames(video: Path, first: int, count: int, folder: Path) -> list[Pa
     return sorted(folder.glob("f*.png"))
 
 
-def reference_between(before_png: Path, after_png: Path, out_png: Path) -> Path:
-    """مرجعِ رنگِ تکه.
+def same_place(a: Image.Image, b: Image.Image) -> bool:
+    """آیا دو فریم آن‌قدر روی هم می‌افتند که محو کردنشان در هم شبح نسازد؟
 
-    The colour reference of the piece: the average of the two boundary frames."""
-    a, b = Image.open(before_png).convert("RGB"), Image.open(after_png).convert("RGB").resize(Image.open(before_png).size)
-    Image.blend(a, b, 0.5).save(out_png)
-    return out_png
+    محو کردنِ فریمِ قدیم و تازه وقتی دوربین یا آدم جابه‌جا شده خطِ دوتایی می‌سازد (نمای ۲۰۳ «دفترچهٔ سینا»، ۱۴۰۵/۱۰/۱۰). معیار: نیم‌درصدِ پراختلاف‌ترین
+    نقطه‌ها (روشنایی، نصفِ اندازه) کمتر از `GHOST` باشد. همتای NM: `regen/stitch.same_place`."""
+    size = (max(2, b.width // 2), max(2, b.height // 2))
+    hist = ImageChops.difference(a.convert("L").resize(size, Image.BILINEAR), b.convert("L").resize(size, Image.BILINEAR)).histogram()
+    left = size[0] * size[1] * 0.005
+    for value in range(255, -1, -1):
+        left -= hist[value]
+        if left < 0:
+            return value < GHOST
+    return True
 
 
 def fit_piece(piece: Path, plan: Plan, source: Path, out: Path, *, blend: int = BLEND, edge: int = 0, ctx=None) -> Path:
@@ -141,6 +148,7 @@ def fit_piece(piece: Path, plan: Plan, source: Path, out: Path, *, blend: int = 
                             "-vf", look, "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", *tags, str(out)], stdin=subprocess.PIPE, stderr=subprocess.PIPE,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     written = 0
+    still = {"head": True, "tail": True}                    # one moved frame ends the dissolve of that seam: mixing on and off would flicker
     try:
         for raw_i, fr in enumerate(colormatch.read_frames(fitted, w, h)):
             i = raw_i - edge
@@ -148,13 +156,16 @@ def fit_piece(piece: Path, plan: Plan, source: Path, out: Path, *, blend: int = 
                 continue
             if i >= n:
                 break
+            old, wgt, side = None, 1.0, "head" if i < len(head) else "tail"
             if i < len(head):                               # at the start the original still dominates, then the new footage takes over
-                wgt = (i + 1) / (k + 1)
-                fr = Image.blend(Image.open(head[i]).convert("RGB").resize((w, h)), fr, wgt)
+                old, wgt = head[i], (i + 1) / (k + 1)
             elif i >= n - len(tail):
                 j = i - (n - len(tail))
-                wgt = 1 - (j + 1) / (k + 1)
-                fr = Image.blend(Image.open(tail[j]).convert("RGB").resize((w, h)), fr, wgt)
+                old, wgt = tail[j], 1 - (j + 1) / (k + 1)
+            if old:
+                old = Image.open(old).convert("RGB").resize((w, h))
+                still[side] = still[side] and same_place(old, fr)
+                fr = Image.blend(old, fr, wgt) if still[side] else fr               # something moved: the piece already starts and ends on the good frames, a dissolve would only show double lines
             enc.stdin.write(fr.tobytes())
             written += 1
         enc.stdin.close()

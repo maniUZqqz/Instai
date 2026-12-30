@@ -697,7 +697,7 @@ def _speak(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, tone: d
         r = TTSResult(out, float(res.result.get("seconds") or 0.0), "moss", str(res.result.get("voice") or ""), int(res.result.get("sample_rate") or 24000),
                       float(res.result.get("render_seconds") or res.seconds))
         r.device = res.device
-        r.heard = ear.heard_of(res.result)
+        r.heard, r.clock = ear.heard_of(res.result), ear.clock_of(res.result)
         return r
     if tts.resource == "gpu":
         from instai.gpu.arbiter import ARBITER

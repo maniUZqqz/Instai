@@ -8,7 +8,7 @@
 بخش‌ها:
     sound(text)            متن ⇐ زنجیرهٔ آوایی (س/ص/ث یکی، ت/ط یکی، ع و همزه و نیم‌فاصله هیچ)
     compare(want, heard)   {"score": ۰ تا ۱، "wrong": [واژه‌هایی که شنیده نشدند]}
-    Ear                    فرایندِ تشخیصِ گفتار که مدل را یک بار بار می‌کند و چند جمله را پشتِ هم می‌شنود؛ بی‌کار بماند خودش بسته می‌شود
+    Ear                    فرایندِ تشخیصِ گفتار که مدل را یک بار بار می‌کند و چند جمله را پشتِ هم می‌شنود؛ بی‌کار بماند خودش بسته می‌شود؛ `clock` زمانِ هر واژه را می‌دهد (زیرنویس)
     speak_checked(...)     حلقهٔ «بگو، بشنو، اگر غلط بود دوباره بگو»
     person_strength(take)  قدرتِ لایهٔ فارسیِ MOSS برای صدای یک شخص در برداشتِ چندم
 
@@ -216,27 +216,37 @@ class Ear:
         except (OSError, subprocess.SubprocessError):
             pass
 
-    def hear(self, path, language="fa"):
-        """متنی که از فایلِ صدا شنیده می‌شود، یا None (نصب نیست، خراب شد، دیر کرد)."""
+    def _ask(self, question):
+        """یک پرسش از کارگر (dict) و جوابش (dict)، یا None (نصب نیست، خراب شد، دیر کرد)."""
         with self.lock:
             self.used = time.time()
             try:
                 if (self.proc is None or self.proc.poll() is not None) and not self._start():
                     return None
                 self.lines = []
-                self.proc.stdin.write(json.dumps({"file": str(path), "language": language}, ensure_ascii=True) + "\n")
+                self.proc.stdin.write(json.dumps(question, ensure_ascii=True) + "\n")
                 self.proc.stdin.flush()
                 line = self._wait(self.hear_s)
                 if line is None:
                     self.stop()
                     return None
                 row = json.loads(line[len("HEARD "):])
-                return None if row.get("error") else str(row.get("text") or "")
+                return None if row.get("error") else row
             except (OSError, ValueError):
                 self.stop()
                 return None
             finally:
                 self.used = time.time()
+
+    def hear(self, path, language="fa"):
+        """متنی که از فایلِ صدا شنیده می‌شود، یا None (نصب نیست، خراب شد، دیر کرد)."""
+        row = self._ask({"file": str(path), "language": language})
+        return None if row is None else str(row.get("text") or "")
+
+    def clock(self, path, language="fa"):
+        """زمانِ هر واژهٔ یک ضبط برای زیرنویس: [{"w": واژه، "s": شروع، "e": پایان}] به ثانیه؛ نشد ⇒ [] (زیرنویس مثلِ پیش زمان را برآورد می‌کند)."""
+        row = self._ask({"file": str(path), "language": language, "words": True}) or {}
+        return [w for w in row.get("words") or [] if isinstance(w, dict) and w.get("w")]
 
 
 def word_error(heard, want):
@@ -251,11 +261,12 @@ def person_strength(take=None):
     return PERSON_ONCE if take is None else PERSON_TAKES[min(max(0, int(take)), len(PERSON_TAKES) - 1)]
 
 
-def speak_checked(say, hear, want, out, *, texts, seed=None, takes=3, good=GOOD, progress=None):
+def speak_checked(say, hear, want, out, *, texts, seed=None, takes=3, good=GOOD, progress=None, clock=None):
     """بگو، بشنو، و اگر واژه‌ای غلط بود دوباره بگو؛ بهترین برداشت در `out` می‌ماند.
 
     say(text, seed, path): صدا را در path می‌سازد. hear(path): متنِ شنیده‌شده یا None. want: متنی که باید شنیده شود (بی اعراب).
     texts: نوشته‌های ممکنِ همین جمله برای موتور، به ترتیبِ ترجیح (با اعراب، بی اعراب)؛ هر برداشت یکی را می‌آزماید.
+    clock(path): زمانِ واژه‌های برداشتی که ماند (`Ear.clock`)؛ جدا از شنیدن پرسیده می‌شود، چون شنیدنِ با زمان کمی کم‌دقت‌تر است. نتیجه در کلیدِ `words` می‌آید.
     خروجی: {"takes", "score", "wrong", "heard", "text"}؛ `score` = None یعنی شنیدن ممکن نبود و همان برداشتِ اول ماند."""
     texts = [t for i, t in enumerate(texts) if t and t not in texts[:i]] or [want]
     takes = max(1, min(MAX_TAKES, int(takes or 1)))
@@ -289,4 +300,5 @@ def speak_checked(say, hear, want, out, *, texts, seed=None, takes=3, good=GOOD,
         extra = "%s-take%d%s" % (base, k, ext)
         if os.path.isfile(extra):
             os.remove(extra)
-    return {"takes": n + 1, "score": best["score"], "wrong": best["wrong"], "heard": best["heard"], "text": best["text"]}
+    words = clock(out) if clock else []
+    return {"takes": n + 1, "score": best["score"], "wrong": best["wrong"], "heard": best["heard"], "text": best["text"], **({"words": words} if words else {})}

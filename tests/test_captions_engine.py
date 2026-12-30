@@ -205,6 +205,14 @@ def test_the_fonts_are_bundled_with_their_licence_and_libass_finds_them_by_their
 
 # ------------------------------------------------------------------ word times: estimated or real
 
+def test_heard_words_find_the_written_ones_by_sound():
+    """«۸» را «هشت» و «می‌خوابید» را «می خوابید» می‌شنود: هر واژه روی زمانِ خودش می‌نشیند، نه روی برآورد."""
+    heard = [{"w": w, "s": s, "e": s + 0.4} for w, s in (("شب", 0.2), ("ها", 0.6), ("هشت", 1.5), ("ساعت", 2.0), ("می", 3.0), ("خوابید", 3.2))]
+    w, info = captions.shot_words("شب‌ها ۸ ساعت می‌خوابید", 10.0, 4.0, heard)
+    assert info == {"estimated": False, "words": 4, "aligned": 4}
+    assert [round(x["s"] - 10, 2) for x in w] == [0.2, 1.5, 2.0, 3.0] and [x["w"] for x in w] == ["شب‌ها", "۸", "ساعت", "می‌خوابید"]
+
+
 def test_estimated_words_cover_the_narration_in_reading_order_and_breathe_at_full_stops():
     """آزمون: estimated words cover the narration in reading order and breathe at full stops."""
     text = "این یک جمله است. جملهٔ دوم کمی بلندتر از اولی است، و تمام می‌شود."

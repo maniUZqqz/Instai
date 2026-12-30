@@ -63,6 +63,17 @@ def unbranded(text: str) -> str:
     return _SPORTY.sub(lambda m: f"plain {m.group(1) or ''}{m.group(2)}", str(text or ""))
 
 
+def worded(text: str) -> str:
+    """همان متن با واژه‌هایی که ``modest_people`` هم عوض می‌کند (برهنگی، پوست، لباسِ ورزشیِ نشان‌دار)، بی جملهٔ «لباسِ کامل». / The word changes of `modest_people` alone.
+
+    چرا (۱۴۰۵/۱۰/۱۰): ``same_person`` جملهٔ ظاهرِ شخصیت را از دستور برمی‌دارد، چون عکسش هست. دستور «plain black trousers» شده بود و جملهٔ ظاهر هنوز «black training trousers» بود؛
+    پیدا نمی‌شد، شلوار و کفش در دستور می‌ماند و نمای «کمر به بالا» تمام‌قد کشیده می‌شد. پس هر دو از همین یک راه می‌گذرند."""
+    if not enabled():
+        return str(text or "")
+    text = _BARE.sub("", str(text or ""))
+    return unbranded(re.sub(r"\s+([,.;])", r"\1", re.sub(r"(?:,\s*){2,}", ", ", _SKIN.sub("", text))).strip())
+
+
 def modest_people(prompt: str) -> str:
     """اگر پرامپت آدم دارد «لباسِ کامل» را می‌افزاید و واژه‌های برهنگی را برمی‌دارد؛ بی‌آدم ⇒ بی‌تغییر. / Dress the people of a prompt."""
     text = str(prompt or "")
@@ -71,7 +82,7 @@ def modest_people(prompt: str) -> str:
     text = _BARE.sub("", text)
     if not _PERSON.search(_people_only(text)):
         return text
-    text = unbranded(re.sub(r"\s+([,.;])", r"\1", re.sub(r"(?:,\s*){2,}", ", ", _SKIN.sub("", text))).strip())
+    text = worded(text)
     if "fully clothed" in text.lower():
         return text
     if not _DRESSED.search(text) and _ATHLETE.search(text):    # an athlete with no clothes named is drawn bare-chested, so the clothes are said right after the person

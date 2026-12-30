@@ -34,6 +34,7 @@ import functools
 
 from django.db import OperationalError
 
+from instai.core import pieces
 from instai.core.dbretry import call_with_retry, is_lock_error
 from instai.gpu.compute import task_dir
 from instai.remote import packing
@@ -288,14 +289,13 @@ def _output_piece(request, out: Path, name: str):
     if total <= 0 or total > MAX_UPLOAD:
         return _error("too_large", "bad total size", 413)
     piece = request.read(MAX_PIECE + 1)
-    if not piece or len(piece) > MAX_PIECE or offset + len(piece) > total or len(piece) != int(request.headers.get("Content-Length") or 0):
+    if (not piece and offset != total) or len(piece) > MAX_PIECE or offset + len(piece) > total or len(piece) != int(request.headers.get("Content-Length") or 0):
         return _error("bad_piece", "the piece is broken; send it again", 400)
-    have = part.stat().st_size if part.exists() else 0
-    if offset != have:
+    if not offset and not part.exists() and (out / name).is_file() and _sha_of(out / name) == sha:
+        return JsonResponse({"ok": True, "size": total, "complete": True, "sha256": sha})      # it had arrived; only the site's answer was lost
+    put, have = pieces.add(part, offset, piece)                # measured and written under one lock: a piece that was sent twice is written once
+    if not put:
         return _error("wrong_offset", f"{have} bytes have arrived", 409)
-    with open(part, "ab") as fh:
-        fh.write(piece)
-    have += len(piece)
     if have < total:
         return JsonResponse({"ok": True, "size": have, "complete": False})
     if _sha_of(part) != sha:

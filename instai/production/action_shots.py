@@ -26,6 +26,8 @@ TECHNIQUES = ("action",)
 WORKFLOW = "flux2_klein_refs"
 #: با هر تغییری در شکلِ نقاشی‌ها یا موتور یکی بالا می‌رود تا کلیپ‌ها از نو ساخته شوند
 RECIPE = 1
+#: شمارهٔ خودِ کلیپ: فقط نقاشی‌هایی که متنشان عوض شده از نو کشیده می‌شوند، ولی کلیپ حتماً از نو. ۲: پس‌زمینهٔ نبرد بی‌آدم شد
+CUT = 2
 CEL, SOUND = "action_cel", "action_sound"
 KEYS = {"green": "bright green", "magenta": "bright magenta"}
 LINE = "high-budget action animation key frame, dynamic pose, confident line art with varied line weight, hard two-tone cel shading, strong rim light, deep contrast, no text, no watermark"
@@ -42,8 +44,8 @@ ROLES = {
     "back": ((832, 1216), "sheet", "Full body seen from behind: standing with the back to the viewer, head turned slightly to the side, clothes blowing to the right, one fist closed. {alone}."),
     "foe": ((1088, 1088), "", "{foe}, looming and roaring, leaning forward to the left with both arms raised, seen from a low angle, whole upper body. {alone}."),
     "foe_hit": ((1088, 1088), "foe", "The same opponent as in image 1, the same head, the same body, the same colours. Now hit in the face and thrown backwards to the right, head snapped back, arms flung out. {alone}."),
-    "place": ((1088, 1088), "", "Background painting without any person or creature: {place}, low camera angle, strong perspective towards the horizon, dramatic sky."),
-    "after": ((832, 1472), "", "Background painting without any person or creature: {place}, right after a battle, a crater in the ground in front, drifting smoke, the clouds opening with the first pale light, wide low angle."),
+    "place": ((1088, 1088), "", "Background painting of a deserted place: {place}, low camera angle, strong perspective towards the horizon, dramatic sky."),
+    "after": ((832, 1472), "", "Background painting of a deserted place: {place}, a crater in the ground in front, drifting smoke, the clouds opening with the first pale light, wide low angle."),
 }
 #: ضرب ⇐ نقاشی‌هایش (حریف اگر نباشد نقاشی‌اش هم خواسته نمی‌شود)
 NEEDS = {"stare": ("stare",), "face_off": ("foe", "back", "place"), "charge": ("charge", "place"), "dash": ("fly", "place"), "strike": ("strike", "place"),
@@ -109,11 +111,15 @@ def drawings(scene: dict, plan: list[dict]) -> list[str]:
 
 def prompt_of(role: str, scene: dict, style: str) -> str:
     """وصفِ یک نقاشی برای مدلِ عکس (سبکِ صفحه در آخر)."""
+    from instai.styles import empty_place
     from instai.styles.modest import modest_people
 
     text = ROLES[role][2].format(who=scene["who"], foe=scene["foe"], place=scene["place"], alone=ALONE.format(key=KEYS[scene["key"]]))
     text = (SAME if ROLES[role][1] == "sheet" else "") + text
-    glow = "" if role in ("place", "after") else f" Rim light in the colour {fights.name_of(scene['rival' if role.startswith('foe') else 'colour'])}."
+    if role in ("place", "after"):
+        # «ژستِ پویا» و «بی آدم» در متن، خودش آدم می‌آورد: در «آخرین چراغ» مردِ غریبه‌ای جای دیو پشتِ قهرمان ایستاد (۱۴۰۵/۱۰/۱۰)
+        return f"{text} {', '.join(x for x in (empty_place.DESERTED, empty_place.style(style), empty_place.style(LINE)) if x)}"
+    glow = f" Rim light in the colour {fights.name_of(scene['rival' if role.startswith('foe') else 'colour'])}."
     return modest_people(f"{text}{glow} {', '.join(x for x in (style, LINE) if x)}")
 
 
@@ -174,7 +180,7 @@ def style_of(ep) -> str:
 def hash_parts(shot, ep, seconds: float) -> list:
     """آنچه اگر عوض شود کلیپِ اکشن از نو ساخته می‌شود."""
     scene = scene_of(shot)
-    return [RECIPE, scene, beats(seconds, bool(scene["foe"])), style_of(ep)]
+    return [RECIPE, CUT, scene, beats(seconds, bool(scene["foe"])), style_of(ep)]
 
 
 def frame_of(ep) -> tuple[int, int, float]:
