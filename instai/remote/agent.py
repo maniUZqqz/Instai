@@ -29,6 +29,7 @@ import requests
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "instai.settings")
 os.environ.setdefault("INSTAI_WORKER_MODE", "1")           # no database on this PC: settings come from .env only
 
+from instai.remote import packing  # noqa: E402
 from instai.remote.control import Control, OnlyOne  # noqa: E402 - standard library only
 from instai.version import read_version  # noqa: E402
 
@@ -179,10 +180,18 @@ class Pace:
 
     def __init__(self) -> None:
         """با تکهٔ بزرگ شروع می‌شود؛ خطِ سالم هیچ فرقی نمی‌بیند."""
-        self.size, self.weak = CHUNK, False
+        self.size, self.weak, self.rate = CHUNK, False, 0.0
 
-    def good(self, sent: int) -> None:
-        """این تکه رسید. ورودی: چند بایت بود."""
+    @property
+    def slow(self) -> bool:
+        """خط تنگ است (قطع می‌شود یا کمتر از ``packing.SLOW_RATE`` می‌برد)؟ آن‌وقت عکس کوچک‌شده می‌رود."""
+        return self.weak or 0 < self.rate < packing.SLOW_RATE
+
+    def good(self, sent: int, seconds: float = 0.0) -> None:
+        """این تکه رسید. ورودی: چند بایت بود و چند ثانیه طول کشید."""
+        if seconds > 0 and sent >= 32768:
+            now = sent / seconds
+            self.rate = now if not self.rate else 0.5 * self.rate + 0.5 * now
         if sent >= self.size:
             self.size = min(CHUNK, self.size * 2)
         if self.size >= CHUNK:
@@ -212,6 +221,7 @@ class Agent:
         self.done = 0
         self._sending = threading.Semaphore(SEND_SLOTS)      # finished tasks whose files are still on the way (see `_send_later`)
         self.pace = Pace()                                   # the piece size the line carries right now, learned from every file sent
+        self.known = packing.Known(Path(data_dir) / "known")   # files this PC made or received: they are not sent to it again
         self.shipper = LogShipper()
         logging.getLogger().addHandler(self.shipper)
         self.control = Control(Path(data_dir), getattr(server, "base", ""), read_version())      # now.json / control.json: the console of this PC sees and holds the worker
@@ -270,7 +280,10 @@ class Agent:
         """فایل‌های ورودیِ کار را از رایانهٔ اصلی می‌گیرد و در `in/` می‌گذارد. قطعیِ وسطِ راه از همان بایت ادامه پیدا می‌کند (`Range`)؛
         تا وقتی چیزی می‌رسد مهلت از نو شمرده می‌شود. / A broken download goes on from the byte it reached."""
         in_dir.mkdir(parents=True, exist_ok=True)
+        known = getattr(self, "known", None)
         for f in task["inputs"]:
+            if known and known.take(f.get("sha256"), in_dir / f["name"]):      # made here, or already sent for an earlier task
+                continue
             tmp = in_dir / (f["name"] + ".part")
             tries, best = self._tries(f"could not download input {f['name']}"), 0
             while True:
@@ -292,6 +305,8 @@ class Agent:
                             tmp.unlink()
                         raise ConnectionError("truncated download")
                     tmp.replace(in_dir / f["name"])
+                    if known and f.get("sha256"):
+                        known.keep(in_dir / f["name"])
                     break
                 except (ConnectionError, requests.RequestException) as e:      # the second: the line broke while the body was read
                     now = tmp.stat().st_size if tmp.exists() else 0
@@ -328,34 +343,44 @@ class Agent:
             with open(f, "rb") as fh:
                 for chunk in iter(lambda: fh.read(1 << 20), b""):
                     h.update(chunk)
-            Agent._send_file(self.server, f"/api/worker/tasks/{task_id}/outputs/{f.name}", f, h.hexdigest(), getattr(self, "pace", None) or Pace())
+            stored = Agent._send_file(self.server, f"/api/worker/tasks/{task_id}/outputs/{f.name}", f, h.hexdigest(), getattr(self, "pace", None) or Pace(),
+                                      small=out_dir.parent / "packed" / (f.name + "." + packing.KIND))
+            if getattr(self, "known", None):
+                self.known.keep(f, stored)                        # the next task may need this very file
             names.append(f.name)
         return names
 
     @staticmethod
-    def _send_file(server, path: str, f: Path, sha: str, pace: Pace) -> None:
+    def _send_file(server, path: str, f: Path, sha: str, pace: Pace, small: Path | None = None) -> str:
         """یک فایل را می‌رساند: روی خطِ سالم فایلِ کوچک یک‌جا می‌رود؛ فایلِ بزرگ یا خطِ ضعیف تکه‌تکه، و بعد از هر قطعی اول می‌پرسد چقدرش رسیده.
 
-        ورودی: مشتریِ سرور، نشانیِ خروجی، فایل، چکیدهٔ کلِ فایل و گامِ خط. هر تکهٔ رسیده مهلت را از نو می‌شمارد؛ نرسید ⇒ RuntimeError.
+        ورودی: مشتریِ سرور، نشانیِ خروجی، فایل، چکیدهٔ کلِ فایل، گامِ خط و جای عکسِ کوچک‌شده. هر تکهٔ رسیده مهلت را از نو می‌شمارد؛ نرسید ⇒ RuntimeError.
+        خروجی: چکیدهٔ فایلی که سایت نگه داشت. روی خطِ تنگ عکسِ PNG کوچک‌شده می‌رود و سایت دوباره PNG ذخیره‌اش می‌کند (``packing``).
         سایتِ قدیمی که «چقدر رسیده؟» را نمی‌شناسد (۴۰۵) مثلِ قبل فایل را یک‌جا می‌گیرد.
 
         Whole when the file is small and the line is healthy, otherwise in pieces that continue where the last one arrived."""
         total, head, what = f.stat().st_size, {"X-Content-SHA256": sha}, f"could not upload {f.name}"
-        tries, old, have = Agent._tries(what), False, None
+        tries, old, have, pack = Agent._tries(what), False, None, ""
         wait = next(tries)
         while True:
             try:
-                if old or (have is None and total <= pace.size and not pace.weak):
+                if old or (have is None and not pack and total <= pace.size and not pace.slow):
+                    t0 = time.monotonic()
                     with open(f, "rb") as fh:
                         r = server.call("PUT", path, data=fh, headers=head, timeout=SEND_TIMEOUT)
                     if r.status_code == 200:
-                        return
+                        pace.good(total, time.monotonic() - t0)
+                        return sha
                 elif have is None:
                     r = server.call("GET", path, headers=head, timeout=30)
                     if r.status_code == 200:
                         got = r.json()
                         if got.get("complete"):                          # only the answer had been lost
-                            return
+                            return got.get("sha256") or sha
+                        if not pack and small and pace.slow and packing.KIND in (got.get("packs") or []) and Agent._pack(f, small):
+                            f, pack, total = small, packing.KIND, small.stat().st_size      # the small twin travels; ask how much of it has arrived
+                            head = {"X-Content-SHA256": packing.digest(small)}
+                            continue
                         have = int(got.get("size") or 0)
                         continue
                     if r.status_code == 405:
@@ -365,12 +390,16 @@ class Agent:
                     with open(f, "rb") as fh:
                         fh.seek(have)
                         piece = fh.read(pace.size)
-                    r = server.call("PUT", f"{path}?offset={have}&total={total}", data=piece, headers=head, timeout=pace.timeout(len(piece)))
+                    t0 = time.monotonic()
+                    r = server.call("PUT", f"{path}?offset={have}&total={total}" + (f"&pack={pack}" if pack else ""), data=piece, headers=head, timeout=pace.timeout(len(piece)))
                     if r.status_code == 200:
-                        pace.good(len(piece))
+                        pace.good(len(piece), time.monotonic() - t0)
                         have += len(piece)
                         if have >= total:
-                            return
+                            try:
+                                return r.json().get("sha256") or sha
+                            except ValueError:
+                                return sha
                         tries = Agent._tries(what)
                         wait = next(tries)
                         continue
@@ -381,6 +410,12 @@ class Agent:
                 have, why = None, str(e)
             wait(why)
             wait = next(tries)
+
+    @staticmethod
+    def _pack(f: Path, small: Path) -> bool:
+        """عکسِ کوچک‌شده را آماده می‌کند. خروجی: False اگر این فایل کوچک نمی‌شود."""
+        small.parent.mkdir(parents=True, exist_ok=True)
+        return small.is_file() or bool(packing.pack(f, small))
 
     def execute(self, task: dict) -> None:
         """یک کار را اجرا می‌کند (ورودی ⇐ executor ⇐ خروجی ⇐ گزارشِ پایان)؛ خطای «سرویس نیست» قابلِ تلاش گزارش می‌شود."""
@@ -413,7 +448,7 @@ class Agent:
             self.set_progress(0.97, "uploading results")
             worked = round(time.time() - t0, 2)
             size_mb = sum(f.stat().st_size for f in out_dir.iterdir() if f.is_file()) / 1e6
-            if (size_mb > SEND_LATER_MB or self.pace.weak) and self._sending.acquire(blocking=False):      # over a weak line even a small file may take minutes
+            if (size_mb > SEND_LATER_MB or self.pace.slow) and self._sending.acquire(blocking=False):      # over a weak line even a small file may take minutes
                 self.control.ended(True)
                 threading.Thread(target=self._send_later, args=(task, work, result, worked, size_mb), daemon=True).start()
                 return

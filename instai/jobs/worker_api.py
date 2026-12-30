@@ -36,6 +36,7 @@ from django.db import OperationalError
 
 from instai.core.dbretry import call_with_retry, is_lock_error
 from instai.gpu.compute import task_dir
+from instai.remote import packing
 
 from . import workers
 from .models import RemoteTask, WorkerNode
@@ -274,8 +275,12 @@ def _output_piece(request, out: Path, name: str):
     part = out / f"{name}.{sha[:16]}.part"
     have = part.stat().st_size if part.exists() else 0
     if request.method == "GET":
-        done = not have and (out / name).is_file() and _sha_of(out / name) == sha
-        return JsonResponse({"size": (out / name).stat().st_size if done else have, "complete": done})
+        now = _sha_of(out / name) if not have and (out / name).is_file() else ""
+        done = bool(now) and (now == sha or _packed_mark(out, name, sha).is_file())
+        return JsonResponse({"size": (out / name).stat().st_size if done else have, "complete": done, "packs": [packing.KIND], **({"sha256": now} if done else {})})
+    pack = request.GET.get("pack") or ""
+    if pack and pack != packing.KIND:
+        return _error("bad_pack", "unknown packing", 400)
     try:
         offset, total = int(request.GET["offset"]), int(request.GET.get("total") or 0)
     except ValueError:
@@ -296,10 +301,27 @@ def _output_piece(request, out: Path, name: str):
     if _sha_of(part) != sha:
         part.unlink(missing_ok=True)
         return _error("checksum_mismatch", "the upload was corrupted; send it again", 422)
-    part.replace(out / name)
+    if pack:                                                   # a picture made small for a slow line: it becomes a PNG again here
+        try:
+            packing.unpack(part, out / name)
+        except ValueError as e:
+            part.unlink(missing_ok=True)
+            return _error("checksum_mismatch", str(e), 422)
+        part.unlink(missing_ok=True)
+        mark = _packed_mark(out, name, sha)
+        mark.parent.mkdir(exist_ok=True)
+        mark.touch()
+        sha = _sha_of(out / name)
+    else:
+        part.replace(out / name)
     for left in out.glob(f"{glob.escape(name)}.*.part"):       # an earlier attempt of the same task
         left.unlink(missing_ok=True)
     return JsonResponse({"ok": True, "size": have, "complete": True, "sha256": sha})
+
+
+def _packed_mark(out: Path, name: str, sha: str) -> Path:
+    """نشانهٔ «این عکس کوچک‌شده رسید و باز شد»، بیرون از پوشهٔ خروجی؛ تا اگر فقط جوابِ سایت گم شد دوباره فرستاده نشود."""
+    return out.parent / "unpacked" / f"{name}.{sha[:16]}"
 
 
 def _sha_of(path: Path) -> str:

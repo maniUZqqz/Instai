@@ -16,6 +16,8 @@ from datetime import timedelta
 from django.db.models import F
 from django.utils import timezone
 
+from instai.remote import packing
+
 from .models import PairingCode, RemoteTask, WorkerNode
 
 PROTOCOL = 1
@@ -257,6 +259,6 @@ def task_payload(t: RemoteTask) -> dict:
     if d.is_dir():
         for f in sorted(d.iterdir()):
             if f.is_file():
-                files.append({"name": f.name, "size": f.stat().st_size})
+                files.append({"name": f.name, "size": f.stat().st_size, "sha256": packing.digest(f)})      # the worker may already have it
     return {"id": t.pk, "kind": t.kind, "payload": t.payload, "inputs": files, "timeout": int((t.payload or {}).get("timeout") or 3600),
             "lease_seconds": LEASE_SECONDS}
