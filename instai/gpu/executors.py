@@ -201,13 +201,13 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
         # speak, listen, and speak again when a word came out wrong (voicetone/hear.py); the best take is left in speech.wav
         heard = ear.hear.speak_checked(say, ear.ear().hear, str(check["want"]), out, texts=[payload["text"], *[str(t) for t in (check.get("alts") or [])[:3]]],
                                        seed=payload.get("seed"), takes=check.get("takes") or 3,
-                                       progress=lambda n, s: io.progress(min(0.9, 0.3 + 0.2 * n), f"take {n} heard {round(100 * s)}%"))
+                                       progress=lambda n, s: io.progress(min(0.9, 0.3 + 0.2 * n), f"take {n} heard {round(100 * s)}%"), clock=getattr(ear.ear(), "clock", None))
     else:
         say(payload["text"], payload.get("seed"), out)
     r = results["last"]
     if heard.get("takes", 1) > 1:                      # the take that stayed may not be the last one: measure the file itself
         r = dataclasses.replace(r, seconds=_wav_seconds(out) or r.seconds)
-    return {**({"heard": {k: heard[k] for k in ("takes", "score", "wrong", "heard")}} if heard.get("score") is not None else {}), "engine": r.engine, "voice": r.voice, "seconds": r.seconds, "sample_rate": r.sample_rate, "render_seconds": r.render_seconds,
+    return {**({"heard": {k: heard[k] for k in ("takes", "score", "wrong", "heard")}} if heard.get("score") is not None else {}), **({"words": heard["words"]} if heard.get("words") else {}), "engine": r.engine, "voice": r.voice, "seconds": r.seconds, "sample_rate": r.sample_rate, "render_seconds": r.render_seconds,
             "tone_native": kw.get("tone") or {}, "files": [{"name": "speech.wav", "kind": "audio"}]}
 
 

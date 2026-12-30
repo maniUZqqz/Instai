@@ -61,9 +61,13 @@ def serve(model, language):
     for line in sys.stdin:
         try:
             row = json.loads(line)
+            timed = {"word_timestamps": True} if row.get("words") else {"without_timestamps": True}
             segments, info = model.transcribe(row["file"], language=row.get("language") or language or None, beam_size=5, vad_filter=False,
-                                              condition_on_previous_text=False, without_timestamps=True)
+                                              condition_on_previous_text=False, **timed)
+            segments = list(segments)
             out = {"text": " ".join(s.text.strip() for s in segments).strip(), "duration": round(info.duration, 2)}
+            if row.get("words"):                       # زمانِ هر واژه، برای زیرنویس (hear.Ear.clock)
+                out["words"] = [{"w": w.word.strip(), "s": round(w.start, 2), "e": round(w.end, 2)} for s in segments for w in s.words or () if w.word.strip()]
         except Exception as e:  # noqa: BLE001 - one bad file must not end the service
             out = {"text": "", "error": str(e)[:200]}
         print("HEARD " + json.dumps(out), flush=True)

@@ -171,6 +171,31 @@ def test_the_clip_guard_knows_a_lost_head_and_a_third_hand():
     assert _clip()[0] == "ACCEPT"
 
 
+def _slides(face, last, turn=False):
+    """گوینده‌ای با چهره‌ای به پهنای ``face`` که ۴۰ فریم وسطِ قاب است و بعد به پهلو می‌لغزد؛ ``last`` وسطِ چهره در پایان، ``turn``: پشتش را می‌کند."""
+    out = []
+    for i in range(81):
+        mid = 240 + min(20, max(0, i - 40)) / 20 * (last - 240)
+        box = [mid - face / 2, 100, min(480, mid + face / 2), 100 + face]
+        seen = mid - face / 2 < 460 and not (turn and i > 60)          # چهره‌ای که کامل بیرون رفت دیگر پیدا نمی‌شود
+        out.append({"people": [], "faces": [{"box": box}] if seen else [], "objects": [], "flow": {"bad": 0.0}})
+    return guard_core.analyze({"fps": 16.0, "width": 480, "height": 832, "frames": out})
+
+
+@pytest.mark.parametrize("face, last, turn, kinds", [
+    (124, 560, False, ["head"]),       # نمای نزدیک، صورت از کنار بیرون می‌لغزد و گم می‌شود («دفترچهٔ سینا»، نمای ۲۰۱)
+    (124, 430, False, ["head"]),       # فقط نیمی از صورت بریده شد
+    (124, 330, False, []),             # همان گوینده کمی جابه‌جا می‌شود
+    (40, 560, False, []),              # نمای باز: آدمی که از قاب می‌گذرد کارِ خودِ صحنه است
+    (124, 300, True, [])])             # پشتش را به دوربین می‌کند
+def test_a_speaker_who_slides_out_of_the_side_is_made_again(face, last, turn, kinds):
+    """نیمی از صورتِ گوینده که از کنارِ قاب بریده شود همان‌قدر خراب است که سرِ بیرون از بالا؛ راه رفتن در نمای باز نه."""
+    report = _slides(face, last, turn)
+    assert [w["kind"] for w in report["windows"] if w["acting"] and w["kind"] == "head"] == kinds
+    if kinds:
+        assert [guard_core.plan_repair(report, need_seconds=s).action for s in (0, 5)] == ["TRIM", "REGENERATE"]      # تهِ اضافه بریده می‌شود؛ اگر حرفِ گوینده به آن می‌رسد کلِ نما از نو
+
+
 @pytest.mark.parametrize("look, kept, gone", [
     ("a woman about 35 years old, with long, wavy dark brown hair, a neat lavender hijab, a light pink sweater, and white sneakers", ["a neat lavender hijab covering all of her hair", "a light pink sweater", "35 years old"], ["wavy", "brown"]),
     ("a woman about 30, long brown hair under a neat cream headscarf, a green coat", ["a neat cream headscarf covering all of her hair", "a green coat"], ["long", "brown"]),
@@ -219,3 +244,26 @@ def test_a_barbell_is_drawn_whole():
     assert "in front of the body" not in framing.scene("Close-up. The woman squats with a barbell on her shoulders.", alone=True)
     for other in ("Waist-up shot. The man points to a barbell with weights on it.", "Close-up of his hands gripping a barbell.", "Waist-up shot. The man curls a dumbbell."):
         assert "unbroken" not in framing.scene(other, alone=True), other
+
+
+def test_training_clothes_do_not_push_a_near_shot_away(tmp_path, monkeypatch):
+    """«training trousers» در دستور «plain trousers» می‌شود؛ جملهٔ ظاهر باید همچنان پیدا و برداشته شود، وگرنه نمای کمر به بالا تمام‌قد می‌آمد (سنجش، ۱۴۰۵/۱۰/۱۰)."""
+    from types import SimpleNamespace
+
+    from instai.gpu import compute
+    from instai.production import same_person
+    from instai.styles.modest import modest_people
+
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: True)
+    pics = [tmp_path / "a.png", tmp_path / "b.png"]
+    for p in pics:
+        p.write_bytes(p.name.encode())
+    shot = SimpleNamespace(pk=1, technique="puppet_2d", image_prompt="Main character: a man about 38 years old, a plain dark green t-shirt, black training trousers and black trainers. Second character: a slim man, "
+                           "a light grey t-shirt, dark blue training trousers. Waist-up shot. The first man smiles at the second man.")
+    looks, order = same_person.cast_of(shot), {"prompt": modest_people(shot.image_prompt), "seed": 1, "width": 576, "height": 1024}
+    said = same_person.by_reference(shot, list(zip(looks, pics)), order)[1]["prompt"]
+    assert "trousers" not in said and "trainers" not in said and "character:" not in said and "a plain dark green t-shirt" in said
+    assert "trousers" not in same_person.from_text(shot, order)[1]["prompt"]
+    far = {**order, "prompt": modest_people(shot.image_prompt.replace("Waist-up", "Wide"))}
+    said = same_person.by_reference(shot, list(zip(looks, pics)), far)[1]["prompt"]
+    assert "plain black trousers" in said and "training" not in said                          # نامِ نشان‌دار از راهِ جملهٔ ظاهر هم برنمی‌گردد

@@ -278,6 +278,24 @@ def estimated_words(text: str, start: float, duration: float) -> list[dict]:
     return out
 
 
+def _key(word: str) -> str:
+    """کلیدِ آواییِ واژه برای جفت کردنِ متن با شنیده («۸» و «هشت»، «می‌خواهم» و «میخواهم» یکی‌اند)؛ واژهٔ بی‌آوا ⇐ `_fold`. The sound of a word, for matching."""
+    from instai.voicetone.hear import sound
+
+    return sound(word) or _fold(word)
+
+
+def _whole(heard: list[dict]) -> list[dict]:
+    """تشخیصِ گفتار گاهی «می خوابید» و «کتاب ها» را دو واژه می‌نویسد؛ تکه‌ها به واژهٔ خود می‌چسبند تا با متن جفت شوند. Rejoin prefixes and suffixes."""
+    out: list[dict] = []
+    for h in heard:
+        if out and (_fold(out[-1]["w"]) in ("می", "نمی") or _fold(h["w"]) in ("ها", "های", "هایی", "ای", "ام", "اند", "تر", "ترین")):
+            out[-1] = {"w": out[-1]["w"] + h["w"], "s": out[-1]["s"], "e": h["e"]}
+        else:
+            out.append(h)
+    return out
+
+
 def align_words(text: str, heard: list[dict], start: float, duration: float) -> tuple[list[dict], int]:
     """واژه‌های ما را روی ساعتِ تشخیص‌دهنده (recogniser) می‌نشاند.
 
@@ -294,7 +312,8 @@ def align_words(text: str, heard: list[dict], start: float, duration: float) -> 
         heard_w.append({"w": str(h.get("w", h.get("word"))).strip(), "s": max(0.0, s), "e": max(s, e)})
     if not known or not heard_w:
         return estimated_words(text, start, duration), 0
-    sm = difflib.SequenceMatcher(None, [_fold(w) for w in known], [_fold(h["w"]) for h in heard_w], autojunk=False)
+    heard_w = _whole(heard_w)
+    sm = difflib.SequenceMatcher(None, [_key(w) for w in known], [_key(h["w"]) for h in heard_w], autojunk=False)
     times: list[tuple[float, float] | None] = [None] * len(known)
     matched = 0
     for a, b, n in sm.get_matching_blocks():

@@ -91,6 +91,40 @@ def match_clip(src: Path, reference: Path, out: Path, *, strength: float = 0.85,
         u = (i - lo) / (hi - lo)
         return ([a + (b - a) * u for a, b in zip(corr[lo][0], corr[hi][0])], [a + (b - a) * u for a, b in zip(corr[lo][1], corr[hi][1])])
 
+    last_fixed = _paint(frames, at, out, w, h, fps, ctx)
+    last_gain, last_off = at(n - 1)
+    return {"gain": [round(x, 3) for x in last_gain], "offset": [round(x, 1) for x in last_off], "before": round(before, 2),
+            "after": round(colour_distance(last_fixed, ref), 2), "frames": n}
+
+
+def match_between(src: Path, first: Path, last: Path, out: Path, *, ctx=None) -> dict:
+    """تکه‌ای که میانِ دو فریمِ سالم ساخته شده: فریمِ اولش با `first` و فریمِ آخرش با `last` هم‌رنگ می‌شود و میانِ این دو نرم می‌رود. فراخوان: `retakes.make_piece`.
+
+    فریمِ اول و آخرِ مدل همان دو عکس‌اند، پس اختلافِ رنگشان فقط لغزشِ مدل است و کامل برداشته می‌شود. پیش‌تر مرجع میانگینِ دو عکس بود: دو تصویرِ روی هم
+    کم‌رنگ‌تر از هر دو است و تکهٔ تازه وسطِ فیلم مات دیده می‌شد (۱۴۰۵/۱۰/۱۰). همتای NM: `regen/stitch.build_piece` (cp_s ⇐ cp_e).
+
+    A piece made between two good frames: its first frame takes the colour of `first`, its last frame the colour of `last`."""
+    info = ffmpeg.probe(src)
+    w, h, fps = int(info["width"]), int(info["height"]), float(info["fps"] or 16)
+    frames = list(read_frames(src, w, h))
+    if not frames:
+        raise ffmpeg.FFmpegError("the clip has no frames")
+    n, a, b = len(frames), Image.open(first).convert("RGB"), Image.open(last).convert("RGB")
+    head, tail = correction(stats(frames[0]), stats(a), 1.0), correction(stats(frames[-1]), stats(b), 1.0)
+
+    def at(i: int) -> tuple[list[float], list[float]]:
+        """تصحیحِ فریمِ شمارهٔ i، خطی میانِ دو سر."""
+        u = i / max(1, n - 1)
+        return tuple([x + (y - x) * u for x, y in zip(p, q)] for p, q in zip(head, tail))
+
+    before = max(colour_distance(frames[0], a), colour_distance(frames[-1], b))
+    last_fixed = _paint(frames, at, out, w, h, fps, ctx)
+    return {"gain": [[round(x, 3) for x in c[0]] for c in (head, tail)], "offset": [[round(x, 1) for x in c[1]] for c in (head, tail)],
+            "before": round(before, 2), "after": round(colour_distance(last_fixed, b), 2), "frames": n}
+
+
+def _paint(frames, at, out: Path, w: int, h: int, fps: float, ctx=None) -> Image.Image:
+    """فریم‌ها را با تصحیحِ `at(i)` در `out` می‌نویسد. خروجی: آخرین فریمِ رنگ‌شده."""
     ff, _ = ffmpeg.binaries()
     out.parent.mkdir(parents=True, exist_ok=True)
     enc = subprocess.Popen([ff, "-y", "-hide_banner", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", f"{fps}", "-i", "-",
@@ -113,6 +147,4 @@ def match_clip(src: Path, reference: Path, out: Path, *, strength: float = 0.85,
     except BaseException:
         enc.kill()
         raise
-    last_gain, last_off = at(n - 1)
-    return {"gain": [round(x, 3) for x in last_gain], "offset": [round(x, 1) for x in last_off], "before": round(before, 2),
-            "after": round(colour_distance(last_fixed, ref), 2), "frames": n}
+    return last_fixed

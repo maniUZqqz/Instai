@@ -64,6 +64,19 @@ def test_every_drawing_comes_after_the_one_it_is_drawn_from():
     assert "demon" in action_shots.prompt_of("foe", scene, "") and "demon" not in action_shots.prompt_of("place", scene, "")
 
 
+def test_the_place_of_the_fight_is_drawn_empty():
+    """آزمون: نقاشیِ جا و «بعد از نبرد» می‌گوید خالی است و هیچ واژه‌ای از ژست، شخصیت یا «بی آدم» ندارد؛ نقاشیِ قهرمان همان سبکِ کامل را دارد."""
+    from instai.styles import empty_place
+
+    scene, style = action_shots.scene_of(_shot()), "shonen action anime, dynamic foreshortened poses, speed lines, saturated colours"
+    for role in ("place", "after"):
+        text = action_shots.prompt_of(role, scene, style)
+        assert scene["place"] in text and empty_place.DESERTED in text and "shonen action anime" in text and "cel shading" in text
+        assert not [w for w in ("pose", "speed lines", "person", "creature", "character") if w in text.lower()], text
+        assert empty_place.applies(text)
+    assert "dynamic foreshortened poses" in action_shots.prompt_of("charge", scene, style)
+
+
 def test_a_drawing_without_a_plain_ground_is_refused(tmp_path):
     """آزمون: زمینهٔ یک‌دست پذیرفته می‌شود؛ زمینهٔ نقاشی‌شده و قابِ خالی نه."""
     from PIL import Image, ImageDraw

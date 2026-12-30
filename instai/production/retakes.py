@@ -60,9 +60,8 @@ def make_piece(ctx, *, page, src_path: Path, plan: rk.Plan, prompt: str, negativ
                             negative_extra=negative_extra)
     if on_fit:
         on_fit()
-    ref = rk.reference_between(b, a, work / "ref.png")
     matched = work / "matched.mp4"
-    colour = colormatch.match_clip(g["video"], ref, matched, ctx=ctx)
+    colour = colormatch.match_between(g["video"], b, a, matched, ctx=ctx)
     return rk.fit_piece(matched, plan, src_path, work / "fitted.mp4", edge=1, ctx=ctx), g, colour
 
 

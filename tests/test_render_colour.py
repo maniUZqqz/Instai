@@ -85,3 +85,50 @@ def test_retake_joins_the_new_piece_in_the_films_own_colour(tmp_path, monkeypatc
     piece = retake.fit_piece(tmp_path / "comfy.mp4", plan, film, tmp_path / "piece.mp4")
     out = retake.stitch(film, piece, plan, tmp_path / "new.mp4")
     assert colour.space(out) == "bt709" and max(_error(out, t) for t in (0.4, 1.7, 3.2)) <= 7
+
+
+def _striped(shift=0, tint=0):
+    """دیواری روشن با خط‌های تیره؛ `shift` جابه‌جایی به راست و `tint` رنگ‌مایهٔ اضافه است."""
+    a = np.full((H, W, 3), 190, np.uint8)
+    a[:, [x for x in range(W) if (x - shift) % 60 < 8]] = 40
+    a[..., 0] = np.clip(a[..., 0].astype(int) + tint, 0, 255)
+    return Image.fromarray(a)
+
+
+def _moving(path, frames):
+    """فریم‌ها را بی‌اتلاف در یک کلیپ می‌نویسد."""
+    folder = path.with_suffix("")
+    folder.mkdir()
+    for i, im in enumerate(frames):
+        im.save(folder / f"f{i:03d}.png")
+    ffmpeg.run(["-framerate", "24", "-i", str(folder / "f%03d.png"), "-c:v", "libx264", "-crf", "4", "-pix_fmt", "yuv420p", str(path)])
+    return path
+
+
+def test_a_seam_is_dissolved_only_when_nothing_moved(tmp_path):
+    """محو کردنِ دو فریمِ جابه‌جاشده خطِ دوتایی می‌سازد؛ آن‌جا تکهٔ تازه بی‌محو می‌آید."""
+    assert retake.same_place(_striped(), _striped(tint=8)) and not retake.same_place(_striped(), _striped(5))
+    film = _moving(tmp_path / "film.mp4", [_striped()] * 40)
+    plan = retake.Plan(fps=24, width=W, height=H, total_frames=40, start=10, end=22, before=9, after=22)
+
+    def dark_columns(name, shift):
+        """چند ستون تیره در اولین فریمِ تکه هست (شبح ستون‌های خاکستریِ اضافه می‌سازد)."""
+        piece = retake.fit_piece(_moving(tmp_path / f"{name}.mp4", [_striped(shift)] * 14), plan, film, tmp_path / f"{name}-fit.mp4", edge=1)
+        frame = np.asarray(retake.extract_frames(piece, 0, 1, tmp_path / f"{name}-first")[0] and Image.open(tmp_path / f"{name}-first" / "f001.png").convert("L"))
+        return int((frame[H // 2] < 170).sum())
+
+    assert abs(dark_columns("same", 0) - 48) <= 12 and abs(dark_columns("moved", 20) - 48) <= 12
+
+
+def test_a_rebuilt_part_starts_and_ends_in_the_colour_of_its_neighbours(tmp_path):
+    """رنگِ تکه در هر سر همان رنگِ فریمِ سالمِ کنارش است، نه میانگینِ دو سر."""
+    from instai.render import colormatch
+
+    first, last = _striped(tint=0), _striped(tint=40)
+    first.save(tmp_path / "b.png")
+    last.save(tmp_path / "a.png")
+    src = _moving(tmp_path / "gen.mp4", [_striped(tint=20)] * 9)
+    said = colormatch.match_between(src, tmp_path / "b.png", tmp_path / "a.png", tmp_path / "out.mp4")
+    made = list(colormatch.read_frames(tmp_path / "out.mp4", W, H))
+    red = [float(np.asarray(im)[..., 0].mean()) for im in (made[0], made[-1], first, last)]
+    assert len(made) == said["frames"] == 9 and abs(red[0] - red[2]) < 4 and abs(red[1] - red[3]) < 4 and said["after"] < said["before"]

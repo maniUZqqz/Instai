@@ -26,9 +26,11 @@ ROOT = Path(__file__).resolve().parents[1]
 
 #: اثرِ انگشتِ فایل‌های مشترک با NM (پایانِ خط یکسان‌شده). تغییر ⇒ اول در NM عوض کنید، کپی کنید، بعد این عدد را
 SHARED = {
+    "instai/voicetone/hear.py": ("processing/hear.py", "9a2d41f0291c721765addfbd363d15487494f316f9ad26987c28781df2569f0b"),
+    "instai/core/pieces.py": ("backend/apps/common/pieces.py", "eb81be5489b49d32bb72be56807f4fc10e4d1f6a30aa1b80cee3c218fe1cead2"),
     "instai/core/resume_range.py": ("backend/apps/common/resume_range.py", "1ad7f2afc5e6abb264df10a8320ed551abda6a88140341b9d29cc06ef11b8e0b"),
     "instai/remote/packing.py": ("processing/packing.py", "85bd169b865b71d36601b19c84edb9a649bd4b61253ada75ca78ba47351d1865"),
-    "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "e770b50745ef9e49a9e013b09c932acfe7bd1fe3b221bdc7feea306f80210d12"),
+    "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "9ae36795a088e586dd9dfc9b3095ded55f4dbdbf18cee12837311a98821cf281"),
     "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "7628cb14f036c46b6d65863eb2ca19c7257a42638a5e1d1e85d7ae59031d211d"),
     "instai/production/framing.py": ("backend/services/video/framing.py", "354ee9bfdee1c08af8234f928839c1543d79e22a82a049c528a95e47377f061d"),
     "instai/agents/spoken.py": ("backend/services/ai/prompts/spoken.py", "3c3a6b39f63fc5d7c537e64e2b6637cd0410b12977a5bab3a1cccd118d8c756d"),
@@ -153,6 +155,19 @@ def test_bad_tail_of_a_shot_that_needs_every_second_is_rebuilt_not_cut(kit, monk
     step = qc["autofix"]["steps"][0]
     assert step["action"] == core.REBUILD and step["kept"] and frames_of(out) == 80
     assert asked[0][:2] == ("before.png", "after.png") and asked[0][2] != kit.shot.seed
+
+
+def test_the_rebuilt_span_is_as_long_as_the_model_can_make(kit, monkeypatch):
+    """مدل ۴k+1 فریم می‌سازد: بازه همان‌قدر پهن می‌شود تا هیچ فریمی تکرار یا جا انداخته نشود."""
+    from instai.production import retakes
+
+    plans = []
+    monkeypatch.setattr(retakes, "make_piece", lambda ctx, *, plan, **kw: plans.append(plan) or (None, {}, {}))
+    monkeypatch.setattr("instai.render.retake.stitch", lambda *a, **kw: None)
+    for start, end in ((38, 74), (39, 72), (1, 5), (60, 79), (2, 3)):
+        autofix.rebuild(kit.ctx, kit.clip, start, end, kit.shot, 7, kit.work)
+        made = plans[-1]
+        assert made.start <= start and made.end >= min(end, 78) + 1 and made.before >= 0 and made.after <= 79 and (made.n + 2) % 4 == 1, (start, end, made)
 
 
 def test_mostly_broken_is_made_again_with_a_new_seed_and_kept_only_if_better(kit):

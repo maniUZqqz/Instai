@@ -126,6 +126,9 @@ def rebuild(ctx, video: Path, start: int, end: int, shot: Shot, seed: int, work:
     end = min(end, total - 2)
     if start < 1 or end < start:
         raise ValueError("the broken part has no good frame on both sides")
+    spare = -(end - start + 2) % 4                       # مدل ۴k+1 فریم می‌سازد؛ بازه همان‌قدر پهن می‌شود تا هیچ فریمی تکرار یا جا انداخته نشود
+    end = min(total - 2, end + spare)
+    start = max(1, start - (-(end - start + 2) % 4))
     plan = rk.Plan(fps=float(info["fps"]), width=int(info["width"]), height=int(info["height"]), total_frames=total, start=start, end=end + 1,
                    before=start - 1, after=end + 1)
     piece, _g, _colour = retakes.make_piece(ctx, page=shot.page, src_path=video, plan=plan, prompt=shot.prompt, negative=shot.negative,

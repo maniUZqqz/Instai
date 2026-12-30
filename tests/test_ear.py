@@ -51,6 +51,14 @@ def task(tmp_path, monkeypatch):
     return run
 
 
+def test_word_times_travel_with_the_task_and_junk_is_dropped(task):
+    """زمانِ واژه‌ها با جوابِ کار می‌آید؛ ردیفِ خراب کنار می‌رود و گرهِ قدیمی چیزی نمی‌فرستد."""
+    result, _voice, _out = task(["کشتی آمد"], check={"want": "کشتی آمد"})
+    assert "words" not in result and ear.clock_of(result) == []
+    rows = [{"w": "کشتی", "s": 0.1, "e": 0.6}, {"w": "", "s": 1, "e": 2}, {"w": "x", "s": 3, "e": 1}, {"w": "y"}, {"w": "آمد", "s": "0.7", "e": 1.2}]
+    assert ear.clock_of({"words": rows}) == [{"w": "کشتی", "s": 0.1, "e": 0.6}, {"w": "آمد", "s": 0.7, "e": 1.2}]
+
+
 def test_the_wanted_text_has_no_marks():
     """متنِ خواسته‌شده بی اعراب است و زبانِ دیگر شنیده نمی‌شود."""
     check = ear.check_for("کُشتی به بَندر رسید")

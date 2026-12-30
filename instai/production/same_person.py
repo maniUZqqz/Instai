@@ -258,19 +258,27 @@ def near(ctx, refs: list[tuple[str, Path]], crowded=()) -> tuple[list[tuple[str,
 _HUMAN = re.compile(r"\b(?:\w*wom[ae]n|\w*m[ae]n|girl|boy|person|child|kid|father|mother|grand\w+)\b", re.I)
 
 
+def _unsaid(text: str, looks) -> str:
+    """دستور بی جملهٔ ظاهرِ این شخصیت‌ها، چه با واژهٔ خودشان مانده باشد چه با واژهٔ ساده‌شدهٔ ``modest.worded``."""
+    from instai.styles.modest import worded
+
+    for said in {x for look in looks for x in (look, worded(look))}:
+        text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(said)}\.?\s*", "", text)
+    return text
+
+
 def by_reference(shot, refs: list[tuple[str, Path]], base_inputs: dict, face: Path | None = None) -> tuple[str, dict, dict, str] | None:
     """ورودی‌های ساختِ نما از روی عکسِ آمادهٔ شخصیت‌هایش (همان شکلِ ``hero.keyframe_inputs``)؛ None اگر عکسی نیست یا مدلش روی هیچ رایانه‌ای نیست."""
     from instai.gpu import compute
+    from instai.styles.modest import worded
 
     from . import framing
 
     if not refs or not compute.workflow_available(BY_REFERENCE):
         return None
     paths = list(dict.fromkeys(p for _look, p in refs))
-    text = base_inputs["prompt"]
-    for look, _p in refs:
-        text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
-    refs = [(framing.look(look, text), p) for look, p in refs]                  # شلوار و کفش در نمای نزدیک گفته نمی‌شود، وگرنه مدل تمام‌قد می‌کشد
+    text = _unsaid(base_inputs["prompt"], [look for look, _p in refs])
+    refs = [(framing.look(worded(look), text), p) for look, p in refs]                  # شلوار و کفش در نمای نزدیک گفته نمی‌شود، وگرنه مدل تمام‌قد می‌کشد
     if len(refs) == 1:
         who = f"The same character as in image 1{'; image 2 shows the head from nearby' if face else ''}: {framing.same(refs[0][0])}. It is {refs[0][0]}{', one person with two arms and two hands' + (': ' + framing.BOTH_HANDS if framing.both_hands(text) else '') if _HUMAN.search(refs[0][0]) and framing.arms(text) else ''}. {framing.ONLY_WHO}"
         paths += [face] if face else []
@@ -315,11 +323,11 @@ def one_body(text: str) -> str:
 
 def from_text(shot, base_inputs: dict) -> tuple[str, dict, dict, str]:
     """ورودی‌های عکسی که مرجع ندارد (عکسِ اولِ شخصیت، یا نمای بی‌شخصیتِ همان فیلم) با همان مدلِ بقیه؛ همان شکلِ ``hero.keyframe_inputs``."""
+    from instai.styles.modest import worded
+
     from . import framing
 
-    text, looks = base_inputs["prompt"], cast_of(shot)
-    for look in looks:
-        text = re.sub(rf"(?:Main|Second|Third) character: {re.escape(look)}\.?\s*", "", text)
+    text, looks = _unsaid(base_inputs["prompt"], cast_of(shot)), [worded(x) for x in cast_of(shot)]
     size_of_shot = framing.sentence(text)
     who = "" if not looks else f"One character is in the picture: {framing.look(looks[0], text)}. " if len(looks) == 1 else "The characters in the picture: " + "; ".join(framing.look(x, text) for x in looks) + ". "
     inputs = {"prompt": f"{size_of_shot + ' ' if size_of_shot else ''}{one_body(' '.join([*looks, text]))}{who}{framing.scene(text.strip(), alone=alone(' '.join([*looks, text])))}", "seed": base_inputs.get("seed"), "width": base_inputs["width"], "height": base_inputs["height"]}

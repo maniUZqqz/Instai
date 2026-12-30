@@ -1,5 +1,18 @@
 [
   {
+    "version": "0.46.0",
+    "date": "2026-12-31",
+    "title": {"fa": "خروجی روی خطِ ضعیف سالم می‌رسد", "en": "Results arrive intact over a weak line"},
+    "items": [
+      {"fa": "وقتی اینترنتِ رایانهٔ پردازش کند است و یک تکهٔ فیلم دوبار می‌رسد، سایت آن را فقط یک بار می‌نویسد؛ پیش‌تر فیلم خراب حساب می‌شد و همه‌اش از اول فرستاده می‌شد.", "en": "When the processing computer's internet is slow and a piece of a film arrives twice, the site writes it only once; the film used to count as broken and was sent again from the start."},
+      {"fa": "در نمای مبارزهٔ انیمه، پشتِ قهرمان دیگر آدمِ بی‌ربط کشیده نمی‌شود؛ خیابان و میدان خالی است.", "en": "In the fight shot of an anime, no stray person is drawn behind the hero any more; the street or the field is empty."},
+      {"fa": "وقتی برنامه تکهٔ خرابِ یک نما را از نو می‌سازد، جای وصل شدنش دیگر دیده نمی‌شود: تصویرِ دوتایی و رنگ‌پریدگی ندارد.", "en": "When the program rebuilds a broken part of a shot, the join can no longer be seen: no double picture and no faded colour."},
+      {"fa": "زیرنویس دقیق روی صدا می‌نشیند: زمانِ هر واژه از خودِ صدا گرفته می‌شود، نه از روی تعدادِ حرف‌ها.", "en": "Captions follow the voice exactly: the time of every word is taken from the voice itself, not guessed from its letters."},
+      {"fa": "اگر دوربین آن‌قدر به پهلو برود که صورتِ گوینده بریده شود، برنامه خودش آن نما را کوتاه می‌کند یا از نو می‌سازد.", "en": "When the camera drifts so far that the speaker's face is cut off, the program shortens that shot or makes it again by itself."},
+      {"fa": "نمای نزدیکِ شخصیتی که لباسِ ورزشی دارد واقعاً نزدیک کشیده می‌شود؛ پیش‌تر گاهی تمام‌قد درمی‌آمد.", "en": "A near shot of a character in sports clothes is really near; it sometimes came out as a full figure."}
+    ]
+  },
+  {
     "version": "0.45.0",
     "date": "2026-12-31",
     "title": {"fa": "دانلودی که از وسط ادامه پیدا می‌کند", "en": "Downloads that go on from the middle"},

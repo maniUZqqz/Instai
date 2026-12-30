@@ -45,8 +45,9 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
         res = speak(ctx, tts, text, out, voice, lang, seed)
         loud.even(out)
         heard = getattr(res, "heard", None)
-        if text != written and getattr(res, "words", None):
-            res = dataclasses.replace(res, words=[])      # the engine's word times spell the numbers out; captions must show the written text
+        clock = getattr(res, "clock", None)               # زمانِ واقعیِ واژه‌ها از گوشِ برنامه؛ زیرنویس متنِ خودمان را رویش می‌نشاند
+        if clock or (text != written and getattr(res, "words", None)):
+            res = dataclasses.replace(res, words=clock or [])      # the engine's own word times spell the numbers out; captions must show the written text
         res.heard = heard
         res.tone = {"emotion": catalog.NEUTRAL, "applied": {}, "skipped": {}, "native": {}, "reference": None}
         return res
@@ -62,12 +63,16 @@ def speak_line(ctx, tts, text: str, out: Path, voice: dict, lang: str, seed, ton
     try:
         raw = work / "raw.wav"
         res = speak(ctx, tts, tone_for_text(text, plan.emotion), raw, v, lang, seed, tone=params or None)
-        device, heard = getattr(res, "device", "local"), getattr(res, "heard", None)
+        device, heard, clock = getattr(res, "device", "local"), getattr(res, "heard", None), getattr(res, "clock", None)
         loud.even(raw)                            # پیش از لحن: بلندیِ خودِ لحن (زمزمه، فریاد) بعد از این می‌آید و می‌ماند
         level = plan_mod.bright_level(tts.id, text)
         info = prosody.process(raw, out, post, bright_level=level) if level else prosody.process(raw, out, post)
         retimed = bool({"tempo", "pause_scale"} & set(info["applied"]))       # the audio was stretched: word times the engine reported would be wrong now (captions then estimate from the real length)
-        res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds), words=[] if retimed or text != written else res.words)
+        if clock:                                 # گوش پیش از لحن شنیده است: زمان‌ها با همان کش آمدنِ صدا جابه‌جا می‌شوند
+            words = [{**w, "s": prosody.moved(w["s"], info), "e": prosody.moved(w["e"], info)} for w in clock]
+        else:
+            words = [] if retimed or text != written else res.words
+        res = dataclasses.replace(res, path=out, seconds=float(info.get("seconds_after") or res.seconds), words=words)
     finally:
         shutil.rmtree(work, ignore_errors=True)
     res.device, res.heard = device, heard

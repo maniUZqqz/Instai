@@ -7,11 +7,13 @@ import hashlib
 import os
 import shutil
 import time
+from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 
 import pytest
 import requests
 
+from instai.core import pieces
 from instai.gpu.compute import task_dir
 from instai.remote import agent
 from tests.test_workers import lan, make_worker  # noqa: F401 - the fixture of the worker gate
@@ -119,6 +121,25 @@ def test_a_broken_piece_and_a_wrong_place_are_refused(job):
     assert put(0, b"abc").status_code == 200 and put(3, b"def").json()["complete"] and requests.get(url, headers=head, timeout=10).json()["complete"]
     assert put(0, b"abcdefgh").status_code == 400 and requests.get(url, headers={"Authorization": f"Worker {token}"}, timeout=10).status_code == 400
     assert requests.get(url.replace(f"/{t.pk}/", "/99999/"), headers=head, timeout=10).status_code == 403
+
+
+def test_a_piece_that_was_sent_twice_is_written_once(job, tmp_path):
+    """فرستنده بعد از مهلت همان تکه را دوباره می‌فرستد و هر دو نسخه با هم می‌رسند: یک بار نوشته می‌شود و فایل سالم می‌ماند؛ نسخهٔ دیررسیده بعد از پایان هم چیزی را عوض نمی‌کند."""
+    base, token, t = job
+    data = bytes(range(256)) * 400
+    url = f"{base}/api/worker/tasks/{t.pk}/outputs/twice.bin"
+    head = {"Authorization": f"Worker {token}", "X-Content-SHA256": hashlib.sha256(data).hexdigest()}
+    put = lambda where, body: requests.put(f"{url}?offset={where}&total={len(data)}", data=body, headers=head, timeout=20)      # noqa: E731
+    assert put(0, data[:50_000]).json()["size"] == 50_000
+    with ThreadPoolExecutor(4) as pool:
+        got = sorted(r.status_code for r in pool.map(lambda _: put(50_000, data[50_000:80_000]), range(4)))
+    assert got == [200, 409, 409, 409] and requests.get(url, headers=head, timeout=10).json()["size"] == 80_000
+    assert put(0, data[:50_000]).status_code == 409 and put(80_000, data[80_000:]).json()["complete"]
+    late = put(0, data[:50_000])
+    assert late.status_code == 200 and late.json()["complete"] and requests.get(url, headers=head, timeout=10).json()["complete"]
+    part = tmp_path / "x.part"
+    assert pieces.add(part, 5, b"late") == (False, 0) and not part.exists()
+    assert pieces.add(part, 0, b"abcdef") == (True, 6) and pieces.late_first(part, b"abc", 9) and not pieces.late_first(part, b"xyz", 9) and not pieces.late_first(part, b"abc", 4)
 
 
 def test_a_broken_download_goes_on(job, tmp_path):

@@ -258,6 +258,19 @@ class StubReferenceEngine:
         return TTSResult(Path(out_path), 2.0, "moss", voice or "x", 24000, 0.0)
 
 
+def test_word_times_move_with_the_stretched_audio(tmp_path, ffmpeg_available):
+    """آزمون: گوش پیش از لحن می‌شنود؛ بعد از کش آمدنِ مکث‌ها و آهسته شدنِ صدا زمانِ هر واژه همان‌جایی است که در فایلِ نهایی شنیده می‌شود."""
+    from instai.render import prosody
+
+    src = speechlike(tmp_path / "a.wav")
+    info = prosody.process(src, tmp_path / "b.wav", {"tempo": 0.85, "pause_scale": 1.6})
+    (a, sr), (b, sr2) = prosody.read_wav(src), prosody.read_wav(tmp_path / "b.wav")
+    loud = lambda data, rate: [end / rate for _s, end in prosody.silent_runs(data, rate) if 0.05 * rate < _s and end < len(data) - 0.05 * rate]
+    before, after = loud(a, sr), loud(b, sr2)
+    assert before and len(before) == len(after) and [prosody.moved(t, info) for t in before] == pytest.approx(after, abs=0.06)
+    assert prosody.moved(1.25, {}) == 1.25 and prosody.moved(info["seconds_before"], info) == pytest.approx(info["seconds_after"], abs=0.05)
+
+
 def test_speak_line_default_tone_is_the_old_path(tmp_path):
     """آزمون: لحنِ پیش‌فرض یعنی هیچ پردازشی؛ موتور پارامترِ لحن نمی‌گیرد."""
     from instai.providers.tts import FakeTTS
