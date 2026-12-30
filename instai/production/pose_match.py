@@ -155,6 +155,25 @@ def _reach(kp, box) -> float:
     return min((math.hypot(p[0] - x, p[1] - y) for p in (_point(kp, 9), _point(kp, 10)) if p), default=math.inf)
 
 
+#: وسطِ دست بیش از این (به نسبتِ تنه) از مچِ خودش دور باشد، آن دستِ دیگری است
+TORN, TORN_SURE = 0.6, 0.4
+
+
+def torn_hands(kp) -> int:
+    """چند دست از مچِ خودش جداست؟ ورودی: ۱۳۳ نقطهٔ یک آدم (۲۱ نقطهٔ دستِ چپ از ۹۱، راست از ۱۱۲).
+
+    چرا (۱۴۰۵/۱۰/۰۸): مردی با هر دو دست زیرِ چانه و یک دستِ سوم روی زانو؛ دست‌های چسبیده یک کادر می‌شوند و شمارنده «دو دست» می‌گوید. ولی مدلِ تن مچ را زیرِ چانه و انگشت‌ها را روی زانو می‌گذارد.
+    سنجیده روی ۱۱۰ عکس: هر سه عکسِ خرابِ این‌جوری ۰٫۶۸ تا ۱٫۱۵، همهٔ سالم‌ها تا ۰٫۴۵."""
+    size, found = _size(kp), 0
+    for wrist, first in ((9, 91), (10, 112)):
+        hand = kp[first:first + 21]
+        if not size or len(hand) < 21 or kp[wrist][2] < TORN_SURE or sum(p[2] for p in hand) / 21 < TORN_SURE:
+            continue
+        sure = [p for p in hand if p[2] >= 0.3]
+        found += math.dist((sum(p[0] for p in sure) / len(sure), sum(p[1] for p in sure) / len(sure)), kp[wrist][:2]) > TORN * size
+    return found
+
+
 def extra_hands(people, hands) -> int | None:
     """چند دست بیشتر از «هر نفر دو دست» در یک عکس هست؟ ۰ یعنی درست؛ None یعنی تنِ کسی آن‌قدر دیده نمی‌شود که بشود شمرد.
 
@@ -170,4 +189,4 @@ def extra_hands(people, hands) -> int | None:
     found = _separate([h for h in hands if h[4] >= HAND_SURE and small <= math.sqrt(max(0, h[2] - h[0]) * max(0, h[3] - h[1])) <= big])
     others = [one["kp"] for one in people if lead is not None and one["kp"] is not lead]
     found = [h for h in found if not any(_reach(kp, h) < min(HAND_NEAR * _size(lead), _reach(lead, h)) for kp in others)]
-    return max(0, len(found) - 2 * len(near))
+    return max(0, len(found) - 2 * len(near), sum(map(torn_hands, near)))

@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import re
 
-from . import motionlib, specs, timeline
+from . import motionlib, said_numbers, specs, timeline
 
 _DIG = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩٫٬", "01234567890123456789.,")
 SENT_END = re.compile(r"(?<=[.!?؟…])\s+|\n+")
@@ -71,17 +71,90 @@ def _is_year(num: str, unit: str) -> bool:
     return not unit and re.fullmatch(r"\d{4}", num) is not None and 1000 <= int(num) <= 2200
 
 
-def _numbers(chunk: str) -> list:
-    """عددها (با واحد) را از یک تکهٔ روایت بیرون می‌کشد."""
+def _value(digits: str) -> str:
+    """«30,000» ⇐ ‎30000‎ و «3,5» ⇐ ‎3.5‎."""
+    return digits.replace(",", "" if re.fullmatch(r"\d{1,3}(,\d{3})+", digits) else ".")
+
+
+#: واحدی که عددِ واژه‌ای را عددِ واقعی می‌کند: «ده ست» بله، «سه دلیل» نه
+_UNITS = "ست تکرار دقیقه ثانیه ساعت روز هفته ماه سال نفر بار درصد کیلو کیلوگرم گرم لیتر لیوان قدم جلسه کالری".split()
+_WORD_NUM = re.compile(r"(?<!\w)(" + "|".join(sorted((w for w, n in said_numbers._FA.items() if n >= 3), key=len, reverse=True)) + r")\s+(?=(?:" + "|".join(_UNITS) + r")(?!\w))")
+_FA_NUM = re.compile(r"(?<!\w)(?:" + "|".join(said_numbers._FA) + r")(?!\w)")
+_THOUSAND = re.compile(r"^\s*(?:هزار|thousand)(?!\w)", re.I)
+_OVER = re.compile(r"(?:^|\s)(?:با\s+|و\s+|with\s+|and\s+)?(?:بیش\s+از|بیشتر\s+از|بالای|more\s+than|over)\s*$", re.I)
+_JOIN = re.compile(r"^(?:با|و|از|with|and|from|of)?\s*$", re.I)
+_RANGE = re.compile(r"\d\s*(?:تا|الی|to|-|–)\s*\d|(?:از\s+هر|out\s+of|of\s+every)\s+\d", re.I)
+_PRONOUN = re.compile(r"^(?:اونا|اون‌ها|آن‌ها|آنها|این|اون|آن|ما|they|it|we|this)$", re.I)
+
+
+def _facts(chunk: str) -> list[dict]:
+    """عددهای یک جمله با آنچه پیش و پس از هر کدام گفته می‌شود: [{value, pct, plus, before, after}].
+
+    The numbers of a sentence in reading order, each with its own words, so the card reads as the sentence: «برای حجم بیشتر، حداقل» / 10 / «ست در هفته».
+    A range («۸ تا ۱۲») or a share («از هر ۱۰ نفر ۸ نفر») is not a big number: []."""
+    text = chunk.translate(_DIG)
+    if _RANGE.search(text):
+        return []
+    found = [(m.start(), m.end(), _value(m.group(1)), bool(m.group(2))) for m in NUM.finditer(text) if not _is_year(_value(m.group(1)), m.group(2) or "")]
+    if not found:
+        words = _WORD_NUM.findall(text)
+        if len(words) != 1 or len(_FA_NUM.findall(text)) != 1:
+            return []
+        m = _WORD_NUM.search(text)
+        found = [(m.start(1), m.end(1), str(said_numbers._FA[m[1]]), False)]
     out = []
-    for m in NUM.finditer(chunk.translate(_DIG)):
-        num = m.group(1).replace(",", "")
-        if m.group(1).count(",") and not re.fullmatch(r"\d{1,3}(,\d{3})+", m.group(1)):
-            num = m.group(1).replace(",", ".")
-        if _is_year(num, m.group(2) or ""):
-            continue
-        out.append((num, bool(m.group(2))))
+    for i, (a, b, value, pct) in enumerate(found):
+        rest = text[b:found[i + 1][0] if i + 1 < len(found) else len(text)]
+        thousand = _THOUSAND.match(rest)
+        if thousand and "." not in value:
+            value, rest = str(int(value) * 1000), rest[thousand.end():]
+        out.append({"value": value, "pct": pct, "plus": False, "before": text[:a] if i == 0 else "", "after": re.sub(r"^\s*(?:تا|عدد)\s+", "", rest)})
+    for i, f in enumerate(out):
+        lead = f["before"]
+        if i:                                                                                 # «… بررسی کردن، با بیش از | ۳۰ هزار نفر»
+            said = re.split(r"[،,؛;:]", out[i - 1]["after"])
+            over = _OVER.search(out[i - 1]["after"])
+            if over:
+                out[i - 1]["after"], lead = out[i - 1]["after"][:over.start()], over[0]
+            elif len(said) > 1 and _JOIN.match(said[-1].strip()):
+                out[i - 1]["after"] = " ".join(said[:-1])
+        if _OVER.search(lead):
+            f["plus"] = True
+            f["before"] = _OVER.sub("", f["before"])
+    for i, f in enumerate(out):
+        f["after"], f["before"] = _clean(re.sub(r"\s+(?:و|and)\s*$", "", f["after"]), 160), "" if i else _clean(f["before"], 160)
     return out
+
+
+def _number_scene(chunk: str, sources) -> dict | None:
+    """کارتِ عددِ یک جمله: یک عدد ⇒ عددِ بزرگ میانِ واژه‌های پیش و پسش؛ دو یا سه عدد ⇒ شمارنده. جمله‌ای که کارتش گنگ می‌شود ⇒ None.
+
+    Before 1405/10/09 the whole sentence stood under its own number, so the viewer read the number twice and heard it once more."""
+    facts = _facts(chunk)
+    if not facts or len(facts) > 3:
+        return None
+    seen = [f["value"] for f in facts]
+    if len(facts) == 1:
+        f = facts[0]
+        before = "" if _PRONOUN.match(f["before"]) else f["before"]
+        if len(before) > 60 or not (f["after"] or before):
+            return {"type": "stat", "value": f["value"][:24], "label": _clean(chunk, 160), **({"suffix": "%"} if f["pct"] else {})}
+        sc = {"type": "stat", "value": f["value"][:24], "label": f["after"] or before}
+        if before and f["after"]:
+            sc["kicker"] = before
+        if f["pct"] or f["plus"]:
+            sc["suffix"] = "%" if f["pct"] else "+"
+    else:
+        labels = [f["after"] for f in facts]
+        if len(set(labels)) < len(labels) or not all(labels) or max(map(len, labels)) > 60 or len(facts[0]["before"]) > 60:
+            return None
+        sc = {"type": "counter", "items": [{"value": f["value"][:24], "label": f["after"], **({"unit": "%" if f["pct"] else "+"} if f["pct"] or f["plus"] else {})} for f in facts]}
+        if facts[0]["before"] and not _PRONOUN.match(facts[0]["before"]):
+            sc["kicker"] = facts[0]["before"]
+    src = {_source_for(v, sources) for v in seen}
+    if len(src) == 1 and "" not in src:
+        sc["source"] = src.pop()
+    return sc
 
 
 def _items(chunk: str):
@@ -134,7 +207,7 @@ def _source_for(num: str, sources) -> str:
 
     The title of a VERIFIED source whose own text contains this number (else ''): the only way a number on screen is not an example."""
     for s in sources or []:
-        body = str(s.get("extract") or "").translate(_DIG)
+        body = re.sub(r"(?<=\d)[, ](?=\d{3}(?!\d))", "", str(s.get("extract") or "").translate(_DIG))
         if num and re.search(rf"(?<![\d.]){re.escape(num)}(?![\d])", body):
             return str(s.get("title") or "")[:160]
     return ""
@@ -142,17 +215,10 @@ def _source_for(num: str, sources) -> str:
 
 def _scene_for(chunk: str, idx: int, count: int, *, lang: str, prev: str, sources) -> dict:
     """برای یک تکهٔ روایت مؤلفهٔ مناسب (عدد، مراحل، فهرست، عنوان ...) را انتخاب و صحنه را می‌سازد."""
-    nums = _numbers(chunk)
     text = _clean(chunk, 140)
-    if nums and len(_words(chunk)) <= 18 and prev != "stat":
-        num, pct = nums[0]
-        sc = {"type": "stat", "value": num[:24], "label": _clean(chunk, 160)}
-        if pct:
-            sc["suffix"] = "%"
-        src = _source_for(num, sources)
-        if src:
-            sc["source"] = src
-        return sc
+    number = _number_scene(chunk, sources) if len(_words(chunk)) <= 18 and prev not in ("stat", "counter") else None
+    if number:
+        return number
     if _is_sequence(chunk, lang):
         st = _steps(chunk, lang)
         if st:

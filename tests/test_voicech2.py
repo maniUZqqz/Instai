@@ -335,6 +335,25 @@ def test_moss_level_pulls_a_take_towards_the_typical_brightness():
     assert plan.bright_level("piper", LEVEL_TEXT) is None and plan.bright_level("moss", "سلام") is None and plan.bright_level("moss", "plain english text here") is None
 
 
+def test_a_low_voice_keeps_its_own_darkness():
+    """آزمون (۰٫۴۲): تیرگیِ ذاتیِ صدای بم جبران نمی‌شود (وگرنه هر لحنِ صدای مرد ۳dB روشن می‌شد)؛ همان تیرگی در صدای زیر جبران می‌شود؛ زیروبمی درست شنیده می‌شود."""
+    import numpy as np
+
+    from instai.render import prosody
+    from instai.voicetone import moss_level, plan
+
+    typical = moss_level.expected_tilt(LEVEL_TEXT)
+    level = plan.bright_level("moss", LEVEL_TEXT)
+    assert [level(typical + own, 130.0) for own in (-1.7, -4.5, -6.5)] == [0.0, 0.0, 0.0]
+    assert level(typical - 6.5, 220.0) > 3.0 and level(typical - 6.5) > 3.0
+    assert abs(level(typical - 9.5, 130.0) - 1.0) < 1e-6 and abs(level(typical + 2.5, 130.0) + 2.0) < 1e-6
+    t = np.arange(24000 * 2) / 24000
+    for hz in (120.0, 220.0):
+        x = sum(np.sin(2 * np.pi * hz * k * t) / k for k in range(1, 9)).astype(np.float32) * 0.2
+        assert abs(prosody.voice_hz(x, 24000) - hz) < 5
+    assert prosody.voice_hz(np.zeros(24000, np.float32), 24000) is None
+
+
 def test_level_brings_bright_and_dark_takes_together(tmp_path, ffmpeg_available):
     """آزمون (۰٫۳۲): دو اجرای یک جمله با چند dB اختلافِ روشنی، پس از لحنِ «گرم» با تراز به هم نزدیک می‌شوند و `level_db` گزارش می‌شود؛ برنامهٔ خنثی دست نمی‌خورد."""
     from instai.render import prosody

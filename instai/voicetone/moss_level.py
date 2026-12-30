@@ -20,6 +20,11 @@ SHARE = 0.5
 #: بیشترین جابه‌جاییِ ترازکننده (dB) و کمترین تعدادِ حرف برای پیش‌بینیِ معنادار
 MAX_DB = 5.0
 MIN_LETTERS = 12
+#: صدای بم (۱۲/۲۹، ۳۶۸ نمونه): فرمولِ بالا روی صدای زیر (۱۹۸ تا ۲۲۶ هرتز) تا ۰٫۷dB درست است، ولی صداهای مرد ۱٫۷ تا ۶٫۵dB تیره‌ترند و هر کدام اندازهٔ
+#: خودش را دارد. بی این سه عدد، هر لحنِ صدای مرد حدودِ ۳dB روشن‌تر از خودش می‌شد. مرز، میانهٔ تیرگیِ صداهای بم، و نیم‌پهنای بازه‌ای که دست نمی‌خورد.
+LOW_VOICE_HZ = 170.0
+LOW_VOICE_TILT = -4.5
+LOW_VOICE_SLACK = 3.0
 
 _SIBILANT = re.compile("[سصثشزذضظژجچ]")
 _LETTER = re.compile("[\u0621-\u063a\u0641-\u064a\u067e\u0686\u0698\u06a9\u06af\u06cc]")
@@ -33,9 +38,15 @@ def expected_tilt(text: str) -> float | None:
     return 10.0 * math.log10(BASE + PER_SIBILANT * len(_SIBILANT.findall(str(text))) / n)
 
 
-def level_db(text: str, raw_tilt: float | None) -> float:
-    """جابه‌جاییِ روشنی (dB) که اجرای خام را به مقدارِ معمولِ همان جمله نزدیک می‌کند. ورودی: متن و شیبِ سنجیده‌شدهٔ اجرا؛ نامعلوم ⇒ ۰."""
+def level_db(text: str, raw_tilt: float | None, f0: float | None = None) -> float:
+    """جابه‌جاییِ روشنی (dB) که اجرای خام را به مقدارِ معمولِ همان جمله نزدیک می‌کند. ورودی: متن، شیبِ سنجیده‌شدهٔ اجرا، و زیروبمیِ صدا (هرتز)؛ نامعلوم ⇒ ۰.
+
+    `f0` (۱۲/۲۹): صدای بم ذاتاً تیره‌تر است؛ تیرگیِ خودش «خطای این اجرا» نیست و دست نمی‌خورد. فقط بخشی که از بازهٔ معمولِ صداهای بم بیرون است جبران می‌شود."""
     want = expected_tilt(text)
     if want is None or raw_tilt is None:
         return 0.0
-    return max(-MAX_DB, min(MAX_DB, SHARE * (want - raw_tilt)))
+    gap = want - raw_tilt
+    if f0 and f0 < LOW_VOICE_HZ:
+        gap += LOW_VOICE_TILT
+        gap = math.copysign(max(0.0, abs(gap) - LOW_VOICE_SLACK), gap)
+    return max(-MAX_DB, min(MAX_DB, SHARE * gap))

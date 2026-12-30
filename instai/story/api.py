@@ -446,7 +446,9 @@ def save_storyboard(request, pk):
         raise bad("استوری‌بورد نامعتبر است.", errors=errs[:10])
     if e.state in (states.ASSET_GENERATION, states.ANIMATION, states.ASSEMBLY, states.QUALITY_REVIEW, states.READY_FOR_APPROVAL):
         services.transition(e, states.STORYBOARDING, reason="rework: storyboard edited", actor="user")
-    allowed = e.series.page.profile("production")["allowed_techniques"]
+    from instai.pages import presets
+
+    allowed = [*presets.techniques_of(e.series.page, e.series), "talking_video", "three_d", "action"]      # آنچه صفحه در فهرستِ «روشِ ساخت» به آدم نشان می‌دهد؛ پیش‌تر انتخابِ «مجری» بی‌صدا عکسِ ثابت می‌شد
     services.save_storyboard(e, normalize_storyboard(sb, allowed), note="edited by hand")
     e.refresh_from_db()
     return Response(episode_dict(e))

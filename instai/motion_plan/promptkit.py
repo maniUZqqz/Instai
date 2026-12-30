@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import re
 
-from . import colors, components, motionlib
+from . import colors, components, motionlib, said_numbers
 
 MAX_PROMPT_CHARS = 9500
 MAX_COMPONENTS = 8
@@ -72,23 +72,24 @@ def _tokens(text: str) -> set:
     return set(w for w in re.findall(r"[\w؀-ۿ]{2,}", t))
 
 
-def pick_components(idea: str, *, limit: int = MAX_COMPONENTS, must=("kinetic_title",)) -> list:
-    """مؤلفه‌هایی که با درخواست می‌خوانند (هم‌پوشانیِ واژه با کلیدواژه‌های `use` هر مؤلفه).
+def pick_components(idea: str, *, limit: int = MAX_COMPONENTS, must=("kinetic_title",), numbers: bool | None = None) -> list:
+    """مؤلفه‌هایی که با درخواست می‌خوانند (هم‌پوشانیِ واژه با کلیدواژه‌های `use` هر مؤلفه). `numbers`: آیا متن عدد دارد؛ ندارد ⇐ نمودار و شمارنده پیشنهاد نمی‌شود (None ⇐ از خودِ `idea`).
 
     The components that fit the request (word overlap with each component's `use` keywords); always one headline; the rest for variety."""
     words = _tokens(idea)
-    has_numbers = bool(re.search(r"[\d۰-۹]", idea or ""))
+    has_numbers = said_numbers.allowed(idea) if numbers is None else numbers
+    offered = {cid: c for cid, c in components.COMPONENTS.items() if has_numbers or cid not in said_numbers.PIECES}
     scored = []
-    for cid, c in components.COMPONENTS.items():
+    for cid, c in offered.items():
         use = _tokens(c["use"])
         score = len(words & use) * 2
         score += sum(1 for w in words if len(w) > 3 and any(u.startswith(w[:4]) for u in use if len(u) > 3)) * 0.5      # a prefix / root (e.g. نمودار)
-        if cid in ("bar_chart", "line_chart", "donut", "counter", "stat") and has_numbers:
+        if cid in said_numbers.PIECES:
             score += 1.5
         scored.append((score, cid))
     scored.sort(key=lambda x: (-x[0], list(components.COMPONENTS).index(x[1])))
     out = list(must)
-    core = [c for c in CORE if c not in out]
+    core = [c for c in CORE if c not in out and c in offered]
     for score, cid in scored:                                   # first the pieces the request asks for (keeping room for the core)
         if score > 0 and cid not in out and len(out) < limit - len(core):
             out.append(cid)
@@ -193,14 +194,15 @@ def patch_schema() -> dict:
 # ───────────────────────────────────────────── the prompt that makes a plan
 
 def build_prompt(narration: str, *, kit: dict, size: str = "vertical", lang: str = "fa", seconds: float = 6.0, series: dict | None = None, platform: str = "",
-                 ids: list | None = None, shows: str = "") -> dict:
-    """⇐ `{system, user, schema, ids, chars}` پرامپتِ کامل. `shows` = آنچه استوری‌بورد گفته این نما نشان بدهد («سه قدم: …»)؛ شکلِ صحنه را تعیین می‌کند، نه متنِ تازه.
+                 ids: list | None = None, shows: str = "", facts: str = "") -> dict:
+    """⇐ `{system, user, schema, ids, chars}` پرامپتِ کامل. `facts` = متنِ منبع‌های راستی‌آزمایی‌شده (عددِ نمودار از آن‌ها هم پذیرفته است). `shows` = آنچه استوری‌بورد گفته این نما نشان بدهد («سه قدم: …»)؛ شکلِ صحنه را تعیین می‌کند، نه متنِ تازه.
 
     => {system, user, schema, ids, chars}. ids = the components allowed (default: pick_components). shows = what the storyboard wants this shot to SHOW: it chooses
     the FORM of the scene (steps, a list, a comparison); without it the model saw only the spoken line and wrote that same line on the screen."""
     narration = (narration or "").strip()[:MAX_IDEA_CHARS]
     shows = " ".join((shows or "").split())[:MAX_SHOWS_CHARS]
-    ids = [i for i in (ids or pick_components(f"{shows}\n{narration}" if shows else narration)) if i in components.COMPONENTS][:MAX_COMPONENTS]
+    numbers = said_numbers.allowed(f"{narration}\n{facts}")                    # نمودار فقط از عددی که گوینده می‌گوید یا منبع دارد، نه چون استوری‌بورد «یک نمودار» خواسته
+    ids = [i for i in (ids or pick_components(f"{shows}\n{narration}" if shows else narration, numbers=numbers)) if i in components.COMPONENTS][:MAX_COMPONENTS]
     ex = _examples_for(ids)
     plat = platform or motionlib.DEFAULT_PLATFORM.get(size, "")
     safe = motionlib.platform_safe(plat)

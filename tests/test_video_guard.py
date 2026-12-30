@@ -27,12 +27,18 @@ ROOT = Path(__file__).resolve().parents[1]
 #: اثرِ انگشتِ فایل‌های مشترک با NM (پایانِ خط یکسان‌شده). تغییر ⇒ اول در NM عوض کنید، کپی کنید، بعد این عدد را
 SHARED = {
     "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "e770b50745ef9e49a9e013b09c932acfe7bd1fe3b221bdc7feea306f80210d12"),
-    "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "7170a467985b4751c007de2b323a34192130f6db1c74c10388b9b3d68e5091b7"),
-    "instai/production/framing.py": ("backend/services/video/framing.py", "818681e2fd458e57902a4b32f8c58e0434968d0240bb1800d11cc7d45b1a7a49"),
+    "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "7628cb14f036c46b6d65863eb2ca19c7257a42638a5e1d1e85d7ae59031d211d"),
+    "instai/production/framing.py": ("backend/services/video/framing.py", "354ee9bfdee1c08af8234f928839c1543d79e22a82a049c528a95e47377f061d"),
     "instai/agents/spoken.py": ("backend/services/ai/prompts/spoken.py", "3c3a6b39f63fc5d7c537e64e2b6637cd0410b12977a5bab3a1cccd118d8c756d"),
-    "instai/core/memory.py": ("backend/apps/common/memory.py", "33b7c3ddf662cc1258f2e3fe257fba9d1b9912ed76abd05b5744744282da6311"),
+    "instai/core/memory.py": ("backend/apps/common/memory.py", "075e1296bd0ef8758173561b78c196151dcf1440301df19b9c023ad11d257148"),
     "instai/voice_servers/voice_pitch.py": ("processing/audio/voice_pitch.py", "efcb174f0a91d100484abd53b7e40ee49e994523b2cbffddc0df924ea01aa9df"),
-    "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "a88a8c07710f960b5f3ff8c8a50baf970e84dd840eaf34bc2549737a8f4d1017"),
+    "instai/motion_plan/said_numbers.py": ("backend/apps/motion/said_numbers.py", "c169b9219e76e063ad9054c079f47d031d31947a1f7120833ad9f02450316894"),
+    "instai/voicetone/revoice_core.py": ("backend/services/audio/revoice_core.py", "e5ce3e2fbeab9b1124796508dd009549415c6e287bf4282e98f39b0034111638"),
+    "instai/voicetone/heard_words.py": ("backend/services/editing/heard_words.py", "3cebb1667099fb5e503ab6c56e8f76e5aba5bf8017aad687514727eba4d58060"),
+    "instai/voicetone/respell.py": ("backend/services/editing/respell.py", "a997d2a70d75efe2bd42e1431a0bb44be6a49c4e8a5e90438f56e8c81a833358"),
+    "instai/voice_servers/asr_pieces.py": ("processing/asr_pieces.py", "76e65a14566fe10e85729c9f81530b8d6ed3de8717bfc174a21ea61f248bb4a8"),
+    "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "14f19c05876e5801099dfa17f3893d510217ee9b2017b0d3c973f2209cf9481c"),
+    "instai/gpu/brandmark.py": ("processing/brandmark.py", "3dbd310f14f58bbf2d7108a7e7957fee57d0730d8f5e6d5dbdfd588586aae568"),
 }
 
 
@@ -244,10 +250,12 @@ def test_capability_only_when_models_and_python_are_there(tmp_path, monkeypatch)
 def test_the_task_runs_the_engine_through_the_router_and_stops_when_cancelled(tmp_path, monkeypatch, ffmpeg_available):
     engine = tmp_path / "engine.py"
     engine.write_text("import argparse, json\np = argparse.ArgumentParser()\n"
-                      "for a in ('--video', '--models', '--out', '--provider'):\n    p.add_argument(a)\n"
+                      "for a in ('--video', '--models', '--out', '--provider', '--ffmpeg', '--clean', '--own'):\n    p.add_argument(a)\n"
                       "a = p.parse_args()\n"
                       "frames = [{'people': [], 'faces': [], 'objects': [], 'flow': {'bad': 0.0}}] * 20\n"
-                      "json.dump({'fps': 16, 'width': 96, 'height': 160, 'frames': frames}, open(a.out, 'w'))\n", encoding="utf-8")
+                      "open(a.clean, 'wb').write(b'without the mark')\n"
+                      "marks = {'count': 1, 'frames': 20, 'cleaned': True, 'ffmpeg': bool(a.ffmpeg)}\n"
+                      "json.dump({'fps': 16, 'width': 96, 'height': 160, 'frames': frames, 'marks': marks}, open(a.out, 'w'))\n", encoding="utf-8")
     monkeypatch.setattr(guard, "ENGINE", engine)
     monkeypatch.setattr(guard, "find", lambda: (sys.executable, tmp_path))
     compute._CAP_CACHE.update(at=0.0, value=None)
@@ -257,6 +265,8 @@ def test_the_task_runs_the_engine_through_the_router_and_stops_when_cancelled(tm
         ctx = Ctx()
         got = autofix.inspect(ctx, clip)
         assert got["frames"] == 20 and got["windows"] == []
+        # «نشانِ برند»: کلیپِ بی‌نشانِ رایانهٔ گرافیک جای همان فایل نشسته و شمرده شده است
+        assert got["marks"] == 1 and clip.read_bytes() == b"without the mark" and not clip.with_suffix(".clean.mp4").exists()
     finally:
         compute._CAP_CACHE.update(at=0.0, value=None)
     engine.write_text("import time\ntime.sleep(60)\n", encoding="utf-8")
@@ -265,6 +275,14 @@ def test_the_task_runs_the_engine_through_the_router_and_stops_when_cancelled(tm
     (tmp_path / "out").mkdir(exist_ok=True)
     with pytest.raises(executors.TaskCancelled):
         executors.run("video.guard", {"video": "c.mp4"}, executors.TaskIO(tmp_path / "in", tmp_path / "out", cancelled=lambda: True))
+
+
+def test_a_painted_over_brand_mark_is_told_in_one_line(kit):
+    """کلیپِ سالمی که فقط نشانِ برندش پاک شد: همان کلیپ می‌ماند، تعمیری نمی‌خواهد و یک جمله گفته می‌شود."""
+    kit.reports.append({**report(), "marks": 1})
+    best, qc = run(kit)
+    assert best == kit.clip and qc["autofix"]["marks"] == 1 and not qc["autofix"]["changed"]
+    assert "نشانِ یک برند" in kit.ctx.said[0][0] and "brand mark" in kit.ctx.said[0][1] and kit.ctx.said[0][2] == "info"
 
 
 def test_quality_row_names_the_shot_in_both_languages():

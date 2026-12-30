@@ -6,6 +6,7 @@ import { api } from '../api/client'
 import { fileToBase64 } from '../lab/shared'
 import { useAction, useQuery } from '../hooks'
 import { useI18n } from '../i18n'
+import { FilePick } from './FilePick'
 import { Badge, Button, SelectField } from './ui'
 
 export interface ClipRow {
@@ -55,7 +56,7 @@ export function EmotionClips({ characterId, baseId, clips, onChanged }: { charac
         <SelectField label={t('vt.clip_emotion')} value={emotion} onChange={setEmotion} options={options} />
         <div className="field">
           <label htmlFor={`clip-file-${baseId}`}>{t('vt.clip_file')}</label>
-          <input id={`clip-file-${baseId}`} type="file" accept="audio/*,.wav,.mp3" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
+          <FilePick key={clips.length} id={`clip-file-${baseId}`} accept="audio/*,.wav,.mp3" onPick={setFile} />
         </div>
         <Button size="sm" icon="plus" busy={act.busy} disabled={!file} onClick={add}>{t('vt.clip_add')}</Button>
       </div>

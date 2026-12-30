@@ -61,3 +61,9 @@ A failed check is a **flag**, not an action: the board lists the shots and "Open
 
 The art style is chosen ONCE (ladder stage "Art style", written to `Series.look`) and every generator reads it through `styles.library.compose_for_episode / compose_for_series / look_of`: keyframes, design sheets, choice-story pictures and,
 since 0.9.0, the character **model sheets and identity anchors** (`identity.service.look_series`: the job's series, else the page's only series that has a look of its own; a page with several different series keeps the page's profile and is never guessed).
+
+## آدمِ خواب (۱۴۰۵/۱۰/۰۹)
+
+نمایی که فقط یک آدمِ خواب دارد (`production/hero.rests` ⇐ `framing.sleeps_alone`) به مدلِ ویدیو نمی‌رود: مدل صورتِ خواب را به حرف و خمیازه می‌اندازد و هر چیزی را که نامش بیاید بزرگ حرکت می‌دهد.
+کلیپش را دوربینِ عمقی از روی همان عکس می‌سازد (`depth_shots.depth_clip(breath=framing.BREATH)`، کارِ `image.move` روی پردازنده) و سینه با نفس چند پیکسل بالا و پایین می‌رود. رایانه‌ای مدلِ عمق ندارد ⇐ نما عکسِ ثابت با حرکتِ دوربین می‌ماند.
+موتور (`instai/gpu/multiangle_core.py`، `multiangle_engine.py`) با NMarketing بایت‌به‌بایت یکی است.

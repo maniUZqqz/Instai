@@ -40,7 +40,7 @@ from instai.styles import modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
-from . import deliveryqc, depth_shots, hero, pose_check, same_person, second_language, shape, studio_plans
+from . import action_shots, deliveryqc, depth_shots, framing, hero, pose_check, same_person, second_language, shape, studio_plans
 
 log = logging.getLogger("instai.pipeline")
 PREVIEW, FINAL = "preview", "final"
@@ -245,9 +245,9 @@ def missing_narration(ep: Episode) -> list[Shot]:
 
 
 def wan_shots(ep: Episode) -> list[Shot]:
-    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، شخصیتِ بی عروسک (`hero.acted`)، «عمق» و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
-    return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES + depth_shots.DEPTH_TECHNIQUES
-            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip()) or hero.acted(s, ep)]
+    """نماهایی که کلیپ می‌خواهند: «قهرمان» (Wan)، شخصیتِ بی عروسک (`hero.acted`)، «عمق»، آدمِ خواب (`hero.rests`) و «مجری» (`depth_shots`)؛ مجریِ بی‌روایت حرفی برای گفتن ندارد و عکس می‌ماند."""
+    return [s for s in services.all_shots(ep) if s.technique in hero.HERO_TECHNIQUES + depth_shots.DEPTH_TECHNIQUES + action_shots.TECHNIQUES
+            or (s.technique in depth_shots.TALK_TECHNIQUES and s.narration.strip()) or hero.acted(s, ep) or hero.rests(s, ep)]
 
 
 def next_keyframe(shot: Shot, ep: Episode) -> Asset | None:
@@ -268,11 +268,16 @@ def clip_hash(shot: Shot, kf: Asset, ep: Episode | None = None) -> str:
         said = nar.sha256 if (nar and shot.technique in depth_shots.TALK_TECHNIQUES) else ""
         return _h(shot.technique, kf.sha256, round(studio_plans.length(shot, ep, nar), 2) if ep is not None else shot.duration_sec, said,
                   shot.camera if shot.technique in depth_shots.DEPTH_TECHNIQUES else shot.seed)
+    if ep is not None and action_shots.is_action(shot):                      # کی‌فریم فقط پیش‌نمایش است؛ نبرد نقاشی‌های خودش را دارد
+        return _h("action", *action_shots.hash_parts(shot, ep, studio_plans.length(shot, ep, current(shot, "narration"))), action_shots.frame_of(ep))
+    if ep is not None and hero.rests(shot, ep):
+        return _h("rest", kf.sha256, round(studio_plans.length(shot, ep, current(shot, "narration")), 2), shot.camera)
     end = next_keyframe(shot, ep) if (ep is not None and shot.technique == "wan_flf") else None
     model = hero.anime_model(ep.series.page) if ep is not None else ""
     motion = style_video(ep) if ep is not None else ("", "")
     return _h("wan", kf.sha256, shot.image_prompt, shot.description, shot.duration_sec, shot.seed, shot.technique, end.sha256 if end else "", model, motion,
-              *([shot.motion] if shot.motion else []))          # added only when set, so the clips made before this field stay current
+              *([shot.motion] if shot.motion else []),          # added only when set, so the clips made before this field stay current
+              *([round(hero.made_seconds(shot, ep), 1)] if ep is not None and hero.made_seconds(shot, ep) > shot.duration_sec + 0.3 else []))      # کلیپی که از صدا کوتاه‌تر بود از نو ساخته می‌شود
 
 
 def missing_clips(ep: Episode) -> list[Shot]:
@@ -356,7 +361,7 @@ def advance(ep: Episode, mode: str) -> list[Job]:
                 services.transition(ep, states.ANIMATION, reason="video shots", actor="system")
                 todo = missing_clips(ep)
                 return [_enqueue_step(ep, "prod.clips", mode, _h([s.pk for s in todo]), "ویدئوی شات‌ها",
-                                      sum(costs.table()[0]["video_5s"] for s in todo if s.technique not in depth_shots.DEPTH_TECHNIQUES))]
+                                      sum(costs.table()[0]["video_5s"] for s in todo if s.technique not in depth_shots.DEPTH_TECHNIQUES + action_shots.TECHNIQUES and not hero.rests(s, ep)))]
             services.transition(ep, states.ASSEMBLY, reason="assets ready", actor="system")
         except DomainError:
             return []  # another worker moved it first
@@ -473,6 +478,10 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
 
         compute.require_workflow(wid)                 # the GPU PC is off / ComfyUI not up: the keyframe job WAITS and resumes by itself (never fails)
 
+    film = services.all_shots(ep)
+    #: آدم‌های داستان پیش از نمای اول یک چهرهٔ مرجعِ آرام می‌گیرند؛ همهٔ نماها از روی همان کشیده می‌شوند
+    faces = same_person.portraits(ctx, ep, shots, film, lambda s: _keyframe_path(s, ep, mode), style_prompt(ep)) if hand else {}
+
     def make(shot: Shot) -> int:
         """کیفریمِ یک نما را می‌سازد (تصویر، عروسک، چوبی یا ComfyUI) و دارایی را ثبت می‌کند؛ ۱ اگر ساخت."""
         _shot_live(ctx, shots, shot)
@@ -503,8 +512,8 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                 again = None
                 if not use_wid and not plate and same_person.cast_of(shot):
                     drawn = {s.pk: _keyframe_path(s, ep, mode) for s in services.all_shots(ep)}
-                    refs, face = same_person.near(ctx, same_person.references(shot, services.all_shots(ep), lambda s: drawn.get(s.pk), ep),
-                                                  [drawn.get(s.pk) for s in services.all_shots(ep) if len(same_person.cast_of(s)) > 1])
+                    refs, face = same_person.near(ctx, same_person.references(shot, services.all_shots(ep), lambda s: drawn.get(s.pk), ep, faces),
+                                                  [*faces.values(), *(drawn.get(s.pk) for s in services.all_shots(ep) if len(same_person.cast_of(s)) > 1)])
                     again = same_person.by_reference(shot, refs, base, face)
                 if not again and not use_wid and not talk and hand:
                     again = same_person.from_text(shot, base)      # عکسِ اولِ شخصیت و نماهای بی‌شخصیتِ همین فیلم هم با همان مدل: یک دستِ نقاشی در کلِ فیلم
@@ -531,8 +540,8 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                         same_person.cut(drawn, w, h)
                     found = pose_check.measure(ctx, guide, drawn) if guide else None
                     more = pose_check.extra_hands(ctx, drawn) if someone else None
-                    if more is not None:
-                        found = {"worst": 60.0 * more}                       # هر دستِ اضافه از هر حالتِ پذیرفتنی بدتر است
+                    if more is not None or (someone and off is not None):      # نشمردنی بعد از عکسِ سه‌دست: از آن بهتر است، ولی باز هم گشته می‌شود
+                        found = {"worst": pose_check.UNSURE if more is None else pose_check.HAND * more}
                     if off is None or (found and found["worst"] < off):
                         shutil.move(str(drawn), pic)
                         off, made_with = (found or {}).get("worst"), ask
@@ -545,7 +554,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
                     shutil.move(str(pic), tmp)
                     left = now
                     prov = {**spec.provenance(inputs), "provider": "comfyui", "job_id": ctx.job.pk, "engine": "comfyui", "device": res.device, "reference": bool(files),
-                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if guide and off is not None else {"extra_hands": round(off / 60)} if off else {}), **({"same_face": True} if face else {})}
+                            "note": note, **({"cover_check": left} if left else {}), **({"pose_off_degrees": off} if guide and off is not None else {"extra_hands": round(off / pose_check.HAND)} if off else {}), **({"same_face": True} if face else {})}
                 if not now:
                     break
         made = asset_storage.register(tmp, rel, kind="image", role="keyframe", page=page_of(ep), episode=ep, shot=shot, input_hash=hsh, provenance=prov)
@@ -573,7 +582,7 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         ctx.progress(counter["n"] / len(shots), f"keyframe {counter['n']}/{len(shots)}")
         return r
     done = 0
-    for wave in same_person.waves(shots, services.all_shots(ep) if any(same_person.look_of(s) or same_person.cast_of(s) for s in shots) else [], lambda s: _keyframe_path(s, ep, mode)):
+    for wave in same_person.waves(shots, services.all_shots(ep) if any(same_person.look_of(s) or same_person.cast_of(s) for s in shots) else [], lambda s: _keyframe_path(s, ep, mode), faces):
         done += sum(compute.fan_out(ctx, wave, tracked, kind="comfy.graph", payload={"workflow": wid}))
     return {"generated": done, "notes": notes}
 
@@ -706,17 +715,22 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         return {"generated": 0}
     wid, _ = hero.i2v_workflow(page_of(ep))
     wan_ok, reasons = compute.workflow_available(wid), []
-    still = [s for s in shots if s.technique in depth_shots.DEPTH_TECHNIQUES]
+    still = [s for s in shots if s.technique in depth_shots.DEPTH_TECHNIQUES or hero.rests(s, ep)]        # آدمِ خواب هم با دوربینِ عمقی
     talk = [s for s in shots if s.technique in depth_shots.TALK_TECHNIQUES]
+    fight = [s for s in shots if action_shots.is_action(s)]
+    if fight and not action_shots.available():
+        reasons.append("no PC has the action engine")
+        shots = [s for s in shots if s not in fight]
+        fight = []
     if still and not depth_shots.available("parallax_25d"):
         reasons.append("no PC has the depth camera (depth model not installed)")
         shots = [s for s in shots if s not in still]
     if talk and wan_ok and not depth_shots.available("talking_video"):
         reasons.append("no PC has lip-sync (LatentSync not installed)")
         shots = [s for s in shots if s not in talk]
-    if not wan_ok and any(s not in still for s in shots):
+    if not wan_ok and any(s not in still + fight for s in shots):
         reasons.append(f"no PC can run the video workflow {wid} (ComfyUI down or model files missing)")
-        shots = [s for s in shots if s in still]
+        shots = [s for s in shots if s in still + fight]
     skipped = len(missing_clips(ep)) - len(shots) if reasons else 0
     for reason in reasons:
         ctx.log_t("clips_skipped", "warning", reason=reason)
@@ -732,8 +746,11 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         try:
             v_pos, v_neg = style_video(ep)
             nar = current(shot, "narration")
-            if shot.technique in depth_shots.DEPTH_TECHNIQUES:
-                r = depth_shots.depth_clip(ctx, shot, kf, studio_plans.length(shot, ep, nar))
+            if shot in still:
+                r = depth_shots.depth_clip(ctx, shot, kf, studio_plans.length(shot, ep, nar), breath=framing.BREATH if hero.rests(shot, ep) else 0.0)
+            elif shot in fight:
+                r = action_shots.make_clip(ctx, shot, ep, studio_plans.length(shot, ep, nar),
+                                           action_shots.face_of(shot, ep, lambda s: _keyframe_path(s, ep, mode), services.all_shots(ep)))
             elif shot.technique in depth_shots.TALK_TECHNIQUES:
                 r = depth_shots.talking_clip(ctx, shot, ep, kf, nar, studio_plans.length(shot, ep, nar), prompt=modest_people(depth_shots.TALKING),
                                              seed=shot.seed or 1, negative_extra=modest_negative(v_neg))
@@ -743,15 +760,18 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
                                    seed=shot.seed or 1, flf=shot.technique == "wan_flf", negative_extra=modest_negative(v_neg))
         except BaseException as e:
             ShotRender.objects.filter(pk=rec.pk).update(status="failed", error=str(e)[:500])
-            if shot.technique in depth_shots.CLIP_TECHNIQUES and isinstance(e, ProviderError) and not e.retryable:
+            if shot.technique in depth_shots.CLIP_TECHNIQUES + action_shots.TECHNIQUES and isinstance(e, ProviderError) and not e.retryable:
                 ctx.log_t("clips_skipped", "warning", reason=str(e)[:200])      # این نما عکسِ ثابت می‌ماند؛ بقیهٔ فیلم ساخته می‌شود
                 return 0
             raise
         chash = clip_hash(shot, kf, ep)
         rel = f"episodes/{ep.pk}/clips/shot{shot.pk}-{chash[:8]}.mp4"
         asset = asset_storage.register(r["path"], rel, kind="video", role="shot_clip", page=page_of(ep), episode=ep, shot=shot, input_hash=chash,
-                                       provenance={"workflow": r["workflow"], "provider": "depth" if r["workflow"] == "depth_camera" else "comfyui", "job_id": ctx.job.pk, "device": r["device"], "segments": r["segments"],
+                                       provenance={"workflow": r["workflow"], "provider": {"depth_camera": "depth", "anime_action": "action"}.get(r["workflow"], "comfyui"), "job_id": ctx.job.pk, "device": r["device"], "segments": r["segments"],
                                                    "colour_match": r["colour"], "consistency": r["qc"], "first_last_frame": r["flf"], "notes": r["notes"]})
+        if r.get("sound"):
+            asset_storage.register(r["sound"], f"episodes/{ep.pk}/clips/shot{shot.pk}-{chash[:8]}.wav", kind="audio", role=action_shots.SOUND, page=page_of(ep), episode=ep, shot=shot, input_hash=chash,
+                                   provenance={"provider": "action", "workflow": r["workflow"], "job_id": ctx.job.pk, "device": r["device"], "note": "synthesized with the action clip"})
         _cleanup(r["path"].parent)
         ShotRender.objects.filter(pk=rec.pk).update(status="done", asset=asset, device=r["device"], seconds=r["seconds"], qc=r["qc"],
                                                     params={"workflow": r["workflow"], "segments": r["segments"], "colour": r["colour"], "notes": r["notes"]})
@@ -759,7 +779,7 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
         ctx.progress(counter["n"] / len(shots), f"video {counter['n']}/{len(shots)}")
         return 1
     done = 0
-    for group, kind, payload in (([s for s in shots if s in still], "image.move", {}), ([s for s in shots if s not in still], "comfy.graph", {"workflow": wid})):
+    for group, kind, payload in (([s for s in shots if s in still], "image.move", {}), (fight, "comfy.graph", {"workflow": action_shots.WORKFLOW}), ([s for s in shots if s not in still + fight], "comfy.graph", {"workflow": wid})):
         done += sum(compute.fan_out(ctx, group, one, kind=kind, payload=payload)) if group else 0
     return {"generated": done, **({"skipped": skipped, "reason": "; ".join(reasons)} if reasons else {})}
 
@@ -814,14 +834,14 @@ def shot_specs_full(ep: Episode, mode: str, lang: str = "") -> tuple[list[asm.Sh
             notes.append(fb["en"])
         last = i == len(shots) - 1
         seconds = studio_plans.seconds(s, ep)
-        if mode == FINAL and clip and (s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES or hero.acted(s, ep)) and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
+        if mode == FINAL and clip and (s.technique in hero.HERO_TECHNIQUES + depth_shots.CLIP_TECHNIQUES + action_shots.TECHNIQUES or hero.acted(s, ep)) and clip.duration_sec and seconds > max(float(s.duration_sec), clip.duration_sec + 0.3):
             notes.append(f"shot {i + 1}: the edit plan asks for {seconds:.1f} s but its video clip is {clip.duration_sec:.1f} s long; it was not stretched into a still")
             seconds = max(float(s.duration_sec), round(clip.duration_sec + 0.3, 2))
         specs.append(asm.ShotSpec(
             key=str(s.pk), duration=seconds, pause=studio_plans.pause(s, ep), grade=studio_plans.grade(s, ep), image=str(asset_storage.storage.path_for(kf.path)) if kf else None,
             video=str(asset_storage.storage.path_for(clip.path)) if (clip and (mode == FINAL or s.technique == "motion_graphics")) else None, layers=layers, camera=s.camera or {},
             technique=s.technique, transition="cut" if last else studio_plans.transition(s, ep),
-            smooth=smooth, audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
+            smooth=smooth and not action_shots.is_action(s), audio=str(asset_storage.storage.path_for(nar.path)) if nar else None, audio_duration=(nar.duration_sec or 0.0) if nar else 0.0,
             subtitle=second_language.text_of(s, ep, lang) if lang else s.narration, puppet=puppet_scene,
             written=bool(clip and not lang and s.technique == "motion_graphics" and _diagram_says_it(s)), words=(nar.provenance or {}).get("words") if nar else None))
     return specs, notes, fallbacks

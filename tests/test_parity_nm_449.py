@@ -182,7 +182,7 @@ def test_a_described_body_does_not_undress_the_athlete():
 
     out = modest.modest_people("A muscular male athlete, torso and arms visible, lifting a barbell. Side light, highlighting his physique and the sheen of the "
                                "weights. Sharp, defined muscles, sweat glistening on his skin.")
-    assert out.startswith("A muscular male athlete wearing a sports t-shirt and long training trousers, lifting a barbell"), out
+    assert out.startswith("A muscular male athlete wearing a plain t-shirt and plain long trousers, lifting a barbell"), out
     assert "torso" not in out and "physique" not in out and "his skin" not in out and "fully clothed" in out
     king = modest.modest_people("An old king on a throne")
     assert king.startswith("An old king on a throne,") and "t-shirt" not in king
@@ -208,3 +208,10 @@ def test_the_model_window_grows_with_a_long_prompt():
     assert room_for(20000, 8192, 4096) == 12288
     assert room_for(90000, 8192, 4096) == CTX_TOP
     assert room_for(1000, 32768, 4096) == 32768
+
+
+def test_sportswear_is_named_plainly():
+    """«sports t-shirt» و «training trousers» نشانِ یک برندِ خارجی روی لباس می‌آورد (کلیپِ خبرِ ورزشی، ۱۴۰۵/۱۰/۰۹). همتای NM: services/tests_modest.py."""
+    out = modest_people("A man in a navy sports t-shirt, dark blue training trousers and grey training shoes on a running track")
+    assert "a plain navy t-shirt, plain dark blue trousers and plain grey shoes on a running track" in out
+    assert modest_people(out) == out

@@ -10,6 +10,7 @@
 - `plan.py`: لایه‌ها ⇐ `TonePlan` ⇐ تقسیمِ کار میانِ موتور و پس‌پردازش (`ENGINE_SUPPORT`، `split_for_engine`، `engine_params`، `hash_part`، `describe`؛ `describe_auto` برای «خودکار» وقتی موتورِ واقعی این‌جا معلوم نیست، مثلاً روی سرورِ سبک).
 - `resolve.py`: خواندنِ لایه‌ها از دیتابیس (کانال، شخصیت، خطِ فیلم‌نامه، نما) و نمونه‌های مرجعِ هر احساس؛ `legacy_speed=False` فقط برای هشِ روایت (سرعتِ قدیمیِ `VoiceCast.speed` هش را عوض نمی‌کند).
 - `speak.py`: `speak_line` یک خط را با لحن می‌سازد و می‌گوید چه چیزی اعمال شد؛ پس‌پردازش در `instai/render/prosody.py`. `speak=` تابعِ گفتارِ دیگری می‌گیرد (انیماتیک مسیرِ مستقیمِ خودش را می‌دهد).
+- `revoice.py` («تغییرِ صدا»): ضبطِ کاربر ⇐ متنِ زمان‌دار ⇐ همان حرف با صدای دیگر؛ API در `production/api_revoice.py`، کارها `voice.listen` و `voice.change` در `jobs/handlers/revoice.py`، کارِ راهِ دور `voice.hear` (Whisper). `revoice_core.py` و `heard_words.py` با NMarketing بایت‌به‌بایت یکی‌اند (`tests/test_video_guard.py::SHARED`).
 - `api.py`: `/api/voice-tones`، `/api/voice-tones/plan`، `/api/pages/<id>/voice-tone`، `/api/episodes/<id>/voice-tones`.
 
 ## اگر خواستید عوض کنید

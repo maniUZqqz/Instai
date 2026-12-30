@@ -6,14 +6,17 @@ from __future__ import annotations
 
 import re
 
-WORDS_PER_SECOND = {"fa": 2.4, "en": 2.6}
+#: واژه در ثانیه با مکث‌ها. فارسی: ۲۲ جملهٔ واقعیِ گویندهٔ خودمان ۲٫۰۳ شد (۱۴۰۵/۱۰/۰۹)؛ با ۲٫۴ ِ قبلی فیلمِ «۴۵ ثانیه‌ای» ۶۸ ثانیه درمی‌آمد و نماها کوتاه‌تر از صدا برنامه می‌شدند
+WORDS_PER_SECOND = {"fa": 2.1, "en": 2.6}
+#: نمایی که بیش از این واژه دارد دو نما می‌شود (حدودِ هفت ثانیه): یک عکس بیش از این زنده نمی‌ماند
+LONG_WORDS = 14
 FORMAT_TECHNIQUES = {
     "anime_whatif": ["still_kenburns", "parallax_25d", "still_kenburns", "wan_i2v"],
     "recurring_character": ["puppet_2d", "puppet_2d", "still_kenburns"],
     "concept_explainer": ["motion_graphics", "still_kenburns", "motion_graphics", "parallax_25d"],
 }
 MOVES = ["zoom_in", "pan_right", "zoom_out", "pan_left", "pan_up", "pan_down"]
-CHEAPEST_FIRST = ["motion_graphics", "still_kenburns", "puppet_2d", "parallax_25d", "three_d", "wan_flf", "wan_i2v", "talking_video"]
+CHEAPEST_FIRST = ["motion_graphics", "still_kenburns", "puppet_2d", "parallax_25d", "three_d", "wan_flf", "wan_i2v", "talking_video", "action"]
 
 
 def words(text: str) -> int:
@@ -93,7 +96,7 @@ _PUPPET = re.compile(r"\b(?:2d |cartoon |paper )?puppet(?: |-)?(?=(?:character|p
 _LEFT_WRITING = re.compile(r",?\s*\b(?:(?:with\s+)?(?:the\s+)?(?:words?|title|letters?)\s+)?(?:written|printed|inscribed|lettered)\s+(?:on|across|over|in|above|below)\b[^,.]*"
                            r"|,\s*(?:and\s+)?(?:the|a|an)\s+(?:signs?|banners?|captions?|posters?|placards?|titles?)\s+(?:[a-z]+ly\s+)?[a-z]+s\b[^,.]*(?=[,.])", re.I)
 #: نامِ فن‌های خودِ برنامه و اثرِ تدوین؛ مدلِ عکس «Ken Burns» را نامِ یک آدم یا نوشته می‌فهمد
-_TECHNIQUE = re.compile(r"^\s*(?:(?:still_kenburns|parallax_25d|puppet_2d|wan_i2v|wan_flf|motion_graphics|talking_head|whiteboard)\b\s*(?:shot|scene)?\s*[:\-–—,.]?\s*"
+_TECHNIQUE = re.compile(r"^\s*(?:(?:still_kenburns|parallax_25d|puppet_2d|wan_i2v|wan_flf|motion_graphics|talking_head|whiteboard|action)\b\s*(?:shot|scene)?\s*[:\-–—,.]?\s*"
                         r"|(?:a\s+)?(?:still\s+|slow\s+|gentle\s+|subtle\s+)*(?:image\s+with\s+(?:a\s+)?)?ken\s*burns(?:\s+(?:effect|style|shot|pan|zoom|still|image))*\s*(?:on|of|over|across|showing|[:\-–—,])?\s*"
                         r"|motion[ -]graphics?(?:\s+(?:scene|shot|animation))?\s*[:\-–—]\s*)+", re.I)
 _TECHNIQUE_IN = re.compile(r"[,;]?\s*(?:with|using|in)\s+(?:a\s+|the\s+)?(?:slow\s+|gentle\s+|subtle\s+)*ken\s*burns(?:\s+(?:effect|style|pan|zoom))*", re.I)
@@ -177,13 +180,28 @@ _WHO = r"(?:character|man|woman|boy|girl|presenter|host|narrator|doctor|pharmaci
 _DOING = (r"(?:point|look|sit|stand|hold|smil|observ|walk|gestur|wink|demonstrat|lean|wav|nod|explain|talk|turn|tak|giv|reappear|drink|read|writ|sleep|lie|lying|breath|work|cook|eat|run)[a-z]*")
 #: آدمی که در وصف کاری می‌کند: «the character points …» یا «… woman with … She holds …»
 _ACTOR = re.compile(rf"\b{_WHO}\s+(?:is\s+|then\s+|[a-z]+ly\s+)?{_DOING}\b|\b{_WHO}\b[^.]*\b{_DOING}\b[^.]*\.\s*(?:she|he|they)\b|(?:^|[.]\s*)(?:she|he)\s+(?:is\s+|[a-z]+ly\s+)?{_DOING}\b", re.I)
+#: همان، برای وصفِ یک عکس: هر فعلِ بعد از آدم کار است («peels»، «opens»، «is washing»)، جز پوشیدن و داشتن. در طرحِ گرافیکی به کار نمی‌آید («person icons»)
+_ACTS = re.compile(rf"\b{_WHO}\s+(?:then\s+|[a-z]+ly\s+)?(?:(?:is|are)\s+(?:[a-z]+ly\s+)?(?!wearing|dressed|having)[a-z]+ing|(?!wears|has|is|was|appears|seems|eyes|hands|does)[a-z]{{2,}}s)\b", re.I)
 #: چیزی که موتورِ موشن‌گرافیک واقعاً می‌کشد: نشانه، نمودار، فهرست، عدد، نوشته
 _GRAPHIC = re.compile(r"\b(?:icons?|charts?|graphs?|diagrams?|infographics?|steps?|lists?|checklists?|bullet|timelines?|percent(?:age)?s?|numbers?|figures|counters?|arrows?|compar\w+|side[- ]by[- ]side|split[- ]screen|before and after|table of|"
                       r"formula|equation|flow ?chart|cycle|text|words?|titles?|typograph\w*|headline|quote|keywords?|bars?|pie|shapes?)\b", re.I)
 
 
+#: نموداری که از عدد ساخته می‌شود؛ فهرست، گام و نشانه نه
+_NUMBERS_DRAWN = re.compile(r"\b(?:(?:line|bar|pie|donut|column)[- ](?:chart|graph)s?|(?<!flow )(?<!flow)charts?|graphs?|percent(?:age)?s?|statistics?|counters?|bars|pie)\b", re.I)
+_LISTED = re.compile(r"\b(?:icons?|steps?|lists?|checklists?|bullet|timelines?|compar\w+|side[- ]by[- ]side|split[- ]screen|before and after|formula|equation|flow ?chart|cycle)\b", re.I)
+
+
+def _empty_chart(shot: dict) -> bool:
+    """آیا این نما نموداری می‌خواهد که گوینده هیچ عددی برایش نمی‌گوید؟ چنین نموداری ساختگی است و به‌جایش فقط یک جملهٔ خشک روی صفحه می‌آمد (۱۴۰۵/۱۰/۰۸)."""
+    from instai.motion_plan import said_numbers
+
+    text, line = shot.get("image_prompt") or "", shot.get("narration") or ""
+    return bool(line.strip() and _NUMBERS_DRAWN.search(text) and not _LISTED.search(text) and not said_numbers.allowed(line))
+
+
 def actors_in_pictures(storyboard: dict, allowed: list[str] | None = None) -> int:
-    """نمای «موشن‌گرافیک» که در آن آدمی کاری می‌کند، یا اصلاً نمودار و نشانه‌ای ندارد، تصویر می‌شود (درجا). خروجی: چند نما.
+    """نمای «موشن‌گرافیک» که در آن آدمی کاری می‌کند، اصلاً نمودار و نشانه‌ای ندارد، یا نمودارش عددی از گوینده ندارد، تصویر می‌شود (درجا). خروجی: چند نما.
 
     چرا: موتورِ موشن‌گرافیک نوشته، نشانه و نمودار می‌کشد، نه آدم؛ مدل نوشته بود «زن پشتِ میز نشسته» یا «نقاشیِ کسی که خوابیده» و به‌جای آن فقط یک جمله روی صفحه می‌آمد (۱۴۰۵/۱۰/۰۸)."""
     shots = [sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])]
@@ -197,7 +215,7 @@ def actors_in_pictures(storyboard: dict, allowed: list[str] | None = None) -> in
         text = s.get("image_prompt") or ""
         if s.get("technique") != "motion_graphics" or not text.strip():
             continue
-        actor, drawn = _ACTOR.search(text), _GRAPHIC.search(text)
+        actor, drawn = _ACTOR.search(text), None if _empty_chart(s) else _GRAPHIC.search(text)
         if actor and drawn and drawn.start() < actor.start():                # «نمودارِ مجرای هوا، و پزشکی که نشانش می‌دهد»: موضوع خودِ نمودار است و در عکس نوشته‌اش درهم می‌شد
             continue
         if actor or not drawn:
@@ -207,7 +225,7 @@ def actors_in_pictures(storyboard: dict, allowed: list[str] | None = None) -> in
 
 
 def let_people_move(storyboard: dict, allowed: list[str] | None = None) -> int:
-    """نمای یک آدمِ در حالِ کار که فقط «عکس با حرکتِ دوربین» است ویدیو می‌شود، تا از هر سه نمای آدم‌دار دو تا زنده باشد (درجا). خروجی: چند نما.
+    """نمای یک آدمِ در حالِ کار که فقط «عکس با حرکتِ دوربین» است ویدیو می‌شود، تا از هر سه نمای آدم‌دار دو تا زنده باشد؛ آخرین نمای آدم‌دار همیشه (درجا). خروجی: چند نما.
 
     چرا: مدلِ متن گاهی یک نما از هشت را ویدیو می‌کرد و بقیهٔ فیلم اسلایدِ آدم‌های خشک بود (۱۴۰۵/۱۰/۰۸). پیش‌نمایش همچنان عکس است و سریع؛ نمای چندنفره عکس می‌ماند، چون بدن‌ها در ویدیو به هم می‌روند."""
     from . import moves
@@ -217,12 +235,12 @@ def let_people_move(storyboard: dict, allowed: list[str] | None = None) -> int:
     if not can:
         return 0
     people = moving = done = 0
-    for s in (sh for sc in storyboard.get("scenes", []) for sh in sc.get("shots", [])):
-        text = s.get("image_prompt") or ""
-        if s.get("technique") == "motion_graphics" or not _ACTOR.search(text) or moves.guide_for(text) is not None:
-            continue
+    busy = [(s, text) for sc in storyboard.get("scenes", []) for s in sc.get("shots", []) for text in [s.get("image_prompt") or ""]
+            if s.get("technique") != "motion_graphics" and (_ACTOR.search(text) or _ACTS.search(text)) and moves.guide_for(text) is None]
+    for s, text in busy:
         people += 1
-        if s.get("technique") in ("still_kenburns", "parallax_25d") and moving < people * 0.67 and not _SEVERAL.search(text):
+        due = moving < people * 0.67 or s is busy[-1][0]                 # خداحافظی بلندترین نماست؛ آدمِ خشکِ هشت‌ثانیه‌ای فیلم را مرده تمام می‌کرد
+        if s.get("technique") in ("still_kenburns", "parallax_25d") and due and not _SEVERAL.search(text):
             s["technique"] = can[0]
             done += 1
         moving += s.get("technique") not in ("still_kenburns", "parallax_25d")
@@ -363,13 +381,46 @@ def share_lines(storyboard: dict, language: str = "fa") -> dict:
     return done
 
 
+def split_long(storyboard: dict) -> int:
+    """نمای پرحرف را (درجا) دو نما می‌کند تا هر جمله تصویرِ خودش را داشته باشد؛ عکسِ نمای تازه را `director.direct` یا `pictures.fill` می‌نویسد. خروجی: چند نما تازه شد.
+
+    چرا: در فیلمِ «خوابیدن با دهان باز» یک عکس چهارده ثانیه ماند و یک کلیپِ سه‌ثانیه‌ای زیرِ ده ثانیه حرف رفت و یخ زد. جای برش: پایانِ جمله، وگرنه ویرگول؛
+    هر دو تکه دستِ‌کم چهار واژه. حرکتِ ورزشیِ فهرست (که باید نگه داشته شود) و موشن‌گرافیک دست نمی‌خورد."""
+    from . import moves
+
+    made = 0
+    for sc in storyboard.get("scenes", []):
+        out = []
+        for shot in sc.get("shots", []):
+            out.append(shot)
+            while words(out[-1].get("narration") or "") > LONG_WORDS and out[-1].get("technique") != "motion_graphics" and moves.guide_for(out[-1].get("image_prompt") or "") is None:
+                said = out[-1]["narration"].strip()
+                for mark in (r"(?<=[.!?؟…])\s+", r"(?<=[،؛,;:])\s+"):
+                    bits = re.split(mark, said)
+                    cuts = [n for n in range(1, len(bits)) if min(words(" ".join(bits[:n])), words(" ".join(bits[n:]))) >= 4]
+                    if cuts:
+                        break
+                else:
+                    break
+                cut = min(cuts, key=lambda n: abs(words(" ".join(bits[:n])) - words(" ".join(bits[n:]))))
+                first, rest = " ".join(bits[:cut]), " ".join(bits[cut:])
+                before = out[-1]
+                before["narration"] = first
+                out.append({"description": rest[:60], "image_prompt": "", "technique": before.get("technique") or "still_kenburns", "camera": {"move": "zoom_in", "intensity": 0.5},
+                            "duration_sec": 4.0, "narration": rest, "speaker": before.get("speaker") or "", "sfx": "", "transition": before.get("transition") or "cut"})
+                before["transition"] = "cut"
+                made += 1
+        sc["shots"] = out
+    return made
+
+
 def rhythm(storyboard: dict, language: str = "fa") -> dict:
-    """ضربِ فیلم (درجا): دو نمای پشتِ سرِ هم یک حرکتِ دوربین ندارند و نما خیلی بیشتر از گفتارش طول نمی‌کشد. خروجی: {"moves": چند حرکت عوض شد، "shorter": چند نما کوتاه شد}.
+    """ضربِ فیلم (درجا): دو نمای پشتِ سرِ هم یک حرکتِ دوربین ندارند و مدتِ نما با گفتارش جور است. خروجی: {"moves": چند حرکت عوض شد، "shorter": چند نما کوتاه شد، "longer": چند نما بلند شد}.
 
     چرا: مدلِ متن برای هر هشت نما «zoom_in» و مدتِ حدسی می‌نوشت؛ فیلم یک‌نواخت بود و آخرش نزدیکِ چهار ثانیه سکوت داشت. نمای بی‌گفتار و حرکتِ ورزشیِ فهرست (که باید نگه داشته شود) کوتاه نمی‌شود."""
     from . import moves
 
-    done, last, turn = {"moves": 0, "shorter": 0}, "", 0
+    done, last, turn = {"moves": 0, "shorter": 0, "longer": 0}, "", 0
     wps = WORDS_PER_SECOND.get((language or "fa")[:2], 2.5)
     for sc in storyboard.get("scenes", []):
         for sh in sc.get("shots", []):
@@ -386,4 +437,7 @@ def rhythm(storyboard: dict, language: str = "fa") -> dict:
             if said and float(sh.get("duration_sec") or 0) > fits + 0.5 and moves.guide_for(sh.get("image_prompt") or "") is None:
                 sh["duration_sec"] = fits
                 done["shorter"] += 1
+            elif said and float(sh.get("duration_sec") or 0) < said / wps:           # مدلِ متن «۳ ثانیه» می‌نوشت برای ده ثانیه حرف
+                sh["duration_sec"] = fits
+                done["longer"] += 1
     return done

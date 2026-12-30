@@ -167,12 +167,12 @@ def split_for_engine(engine: str, plan: TonePlan, *, ref_matched: bool = False) 
 
 
 def bright_level(engine: str, text: str):
-    """تابعِ «شیبِ خامِ اجرا ⇐ dB» برای ترازِ روشنیِ این موتور و متن، یا None (فقط MOSS ناپایدار است و تراز می‌گیرد؛ `moss_level`).
+    """تابعِ «شیبِ خامِ اجرا و زیروبمیِ صدا ⇐ dB» برای ترازِ روشنیِ این موتور و متن، یا None (فقط MOSS ناپایدار است و تراز می‌گیرد؛ `moss_level`).
 
     The per-take brightness leveller of an engine for this text (raw tilt -> dB), or None: only MOSS needs it."""
     if engine != "moss" or moss_level.expected_tilt(text) is None:
         return None
-    return lambda raw_tilt: moss_level.level_db(text, raw_tilt)
+    return lambda raw_tilt, f0=None: moss_level.level_db(text, raw_tilt, f0)
 
 
 def engine_params(engine: str, native: dict) -> dict:

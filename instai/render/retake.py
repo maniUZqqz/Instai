@@ -24,7 +24,7 @@ from pathlib import Path
 
 from PIL import Image, ImageChops, ImageStat
 
-from . import colormatch, ffmpeg
+from . import colormatch, colour, ffmpeg
 
 MIN_SECONDS, MAX_SECONDS = 0.4, 10.0
 BLEND = 3                          # frames cross-blended at each seam
@@ -136,8 +136,9 @@ def fit_piece(piece: Path, plan: Plan, source: Path, out: Path, *, blend: int = 
     tail = extract_frames(source, plan.end - k, k, work / "tail") if k else []
     ff, _ = ffmpeg.binaries()
     out.parent.mkdir(parents=True, exist_ok=True)
+    look, tags = colour.same_as(source)
     enc = subprocess.Popen([ff, "-y", "-hide_banner", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", f"{fps}", "-i", "-", "-an",
-                            "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", str(out)], stdin=subprocess.PIPE, stderr=subprocess.PIPE,
+                            "-vf", look, "-c:v", "libx264", "-preset", "veryfast", "-crf", "12", "-pix_fmt", "yuv420p", *tags, str(out)], stdin=subprocess.PIPE, stderr=subprocess.PIPE,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     written = 0
     try:
@@ -182,16 +183,17 @@ def stitch(source: Path, piece: Path | None, plan: Plan, out: Path, *, audio_mod
     has_audio = info["has_audio"]
     t0, t1 = plan.t_start, plan.t_end
     s, e = plan.start, plan.end
+    look, tags = colour.same_as(source)
     parts = []
     vf = []
     if s > 0:
-        vf.append(f"[0:v]trim=start_frame=0:end_frame={s},setpts=PTS-STARTPTS[a]")
+        vf.append(f"[0:v]trim=start_frame=0:end_frame={s},setpts=PTS-STARTPTS,{look}[a]")
         parts.append("[a]")
     if piece is not None:
-        vf.append("[1:v]setpts=PTS-STARTPTS[b]")
+        vf.append(f"[1:v]setpts=PTS-STARTPTS,{look}[b]")
         parts.append("[b]")
     if e < plan.total_frames:
-        vf.append(f"[0:v]trim=start_frame={e},setpts=PTS-STARTPTS[c]")
+        vf.append(f"[0:v]trim=start_frame={e},setpts=PTS-STARTPTS,{look}[c]")
         parts.append("[c]")
     if not parts:
         raise RetakeError("nothing would be left of the video")
@@ -234,7 +236,7 @@ def stitch(source: Path, piece: Path | None, plan: Plan, out: Path, *, audio_mod
     script = out.parent / (out.stem + ".filter.txt")
     out.parent.mkdir(parents=True, exist_ok=True)
     script.write_text(graph, encoding="utf-8")
-    ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[v]", *amap, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", "-r", f"{plan.fps}",
+    ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[v]", *amap, "-c:v", "libx264", "-preset", "veryfast", "-crf", "16", "-pix_fmt", "yuv420p", *tags, "-r", f"{plan.fps}",
                 "-movflags", "+faststart", str(out)], ctx=ctx, expected_sec=info["duration"])
     script.unlink(missing_ok=True)
     return out

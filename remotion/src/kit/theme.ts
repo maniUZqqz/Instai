@@ -33,6 +33,8 @@ export type StyleKit = {
   palette: Palette
   typography: Typography
   mood: string
+  /** a soft dark picture of the film around a card (instai/motion_plan/film_backdrop.py); it replaces the style's own page. '' = the style's page */
+  backdrop_image?: string
 }
 
 export const DEFAULT_PALETTE: Palette = {
@@ -98,6 +100,7 @@ export function normalizeKit(raw?: Partial<StyleKit> | null): StyleKit {
       subtitle_color: hex(t.subtitle_color, d.typography.subtitle_color),
     },
     mood: String(r.mood || ''),
+    backdrop_image: String(r.backdrop_image || '').startsWith('data:image/') ? String(r.backdrop_image) : '',
   }
 }
 

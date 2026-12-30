@@ -180,7 +180,7 @@ def test_the_face_of_the_first_shot_is_put_on_the_new_one_only_when_the_body_sta
 
 
 def test_the_film_has_a_rhythm():
-    """آزمون: حرکتِ دوربین پشتِ سرِ هم تکرار نمی‌شود، نمای خیلی بلندتر از گفتارش کوتاه می‌شود و نمای بی‌گفتار یا حرکتِ ورزشی نه."""
+    """آزمون: حرکتِ دوربین پشتِ سرِ هم تکرار نمی‌شود، نمای خیلی بلندتر از گفتارش کوتاه و نمای کوتاه‌تر بلند می‌شود و نمای بی‌گفتار یا حرکتِ ورزشی نه."""
     from instai.agents import moves
     from instai.agents.storyboard_builder import CALM_MOVES, rhythm
 
@@ -188,11 +188,11 @@ def test_the_film_has_a_rhythm():
     one = lambda text, sec, prompt="x": {"narration": text, "duration_sec": sec, "image_prompt": prompt, "camera": {"move": "zoom_in", "intensity": 0.5}}      # noqa: E731
     exercise = f"{moves._MAN} {moves.MOVES[7][3]}, {moves._LOOK}."
     sb = {"scenes": [{"shots": [one(said, 7), one("", 6)]}, {"shots": [one(said, 9, exercise), one(said, 4), one(said, 2)]}]}
-    assert rhythm(sb) == {"moves": 4 - [s["camera"]["move"] for sc in sb["scenes"] for s in sc["shots"]][1:].count("zoom_in"), "shorter": 1}
+    assert rhythm(sb) == {"moves": 4 - [s["camera"]["move"] for sc in sb["scenes"] for s in sc["shots"]][1:].count("zoom_in"), "shorter": 1, "longer": 2}
     shots = [s for sc in sb["scenes"] for s in sc["shots"]]
     got = [s["camera"]["move"] for s in shots]
     assert got[0] == "zoom_in" and all(a != b for a, b in zip(got, got[1:])) and set(got) <= set(CALM_MOVES)
-    assert [s["duration_sec"] for s in shots] == [4.8, 6, 9, 4, 2]
+    assert [s["duration_sec"] for s in shots] == [5.3, 6, 9, 5.3, 5.3]             # دو نمای کوتاه‌تر از گفتارشان بلند شد (یخ نمی‌زند)
     still = {"scenes": [{"shots": [{**one(said, 3), "camera": {"move": "static"}} for _ in range(3)]}]}
     assert rhythm(still)["moves"] == 0
 
@@ -351,3 +351,51 @@ def test_the_same_woman_is_one_woman():
     assert all(t.startswith("Main character: a cartoon woman,") for t in (texts[0], texts[1], texts[3])) and "woman" not in texts[2]
     found = [{"name": "Host", "called": [], "short": "the woman", "look": "a cartoon woman, with short brown hair, in a red dress", "shots": [1]}]
     assert cast.add_linked(board(), found, cast.linked(board()), True)[0]["shots"] == [1, 2, 4]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_everybody_of_the_story_gets_a_calm_reference_face_before_the_first_shot(api, worker, monkeypatch, tmp_path):
+    """آزمون: چهرهٔ مرجع یک بار کشیده می‌شود (بی حیوان و بی نمای سه‌بعدی)، در ساختِ دوباره همان می‌ماند، مرجعِ همهٔ نماهاست و همهٔ نماها با هم ساخته می‌شوند."""
+    from PIL import Image
+
+    from instai.gpu import compute
+    from instai.identity.service import ensure_lock
+    from instai.pages.models import Character
+    from instai.production import pose_check
+    from instai.story.models import Episode
+    from instai.styles import modest_check
+    from tests.test_pipeline_e2e import build_episode
+
+    page, _sid, ep_id = build_episode(api, worker)
+    ep = Episode.objects.get(pk=ep_id)
+    cast.remember(ep.series.page, [{"name": "آقا مرتضی", "look": LOOK, "shots": [1, 2]}])
+    c = Character.objects.get(page_id=page["id"], name="آقا مرتضی")
+    a, b = f"Main character: {LOOK}. ", f"Second character: {CAT}. "
+    shots = [shot(1, a + "The man looks worried."), shot(2, a + b + "The man holds the cat."), shot(3, a + "He talks.", "three_d")]
+    asked, hands = [], iter([1, 0, 0, 0, 0])
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: wid == same_person.BY_REFERENCE)
+    monkeypatch.setattr(same_person, "_paint", lambda ctx, inputs, files, target, size=None: asked.append((inputs, files)) or Image.new("RGB", (32, 64), "grey").save(target) or True)
+    monkeypatch.setattr(pose_check, "extra_hands", lambda ctx, p: next(hands))
+    monkeypatch.setattr(pose_check, "people", lambda ctx, pics: None)
+    monkeypatch.setattr(modest_check, "check", lambda p, prompt: [])
+    ctx = NS(check=lambda: None, progress=lambda *a: None, job=NS(pk=0))
+    faces = same_person.portraits(ctx, ep, shots, shots, lambda s: None, "soft pastel")
+    assert set(faces) == {LOOK} and faces[LOOK].is_file() and len(asked) == 2                      # سه دست داشت ⇐ یک بار دیگر
+    text = asked[0][0]["prompt"]
+    assert "calm friendly face" in text and "soft pastel" in text and "Main character" not in text and not asked[0][1] and asked[0][0]["seed"] != asked[1][0]["seed"]
+    assert [r.label for r in c.references.all()] == [same_person.PORTRAIT] and not c.references.get().approved
+    assert same_person.portraits(ctx, ep, shots, shots, lambda s: None, "soft pastel") == faces and len(asked) == 2
+    assert same_person.references(shots[1], shots, lambda s: None, ep, faces) == [(LOOK, faces[LOOK])]
+    assert [[s.pk for s in w] for w in same_person.waves(shots[:2], shots, lambda s: None, faces)] == [[1, 2]]
+    assert same_person.near(ctx, [(LOOK, faces[LOOK])], faces.values()) == ([(LOOK, faces[LOOK])], None)
+    wid, inputs, files, _note = same_person.by_reference(shots[0], [(LOOK, faces[LOOK])], {"prompt": shots[0].image_prompt, "width": 480, "height": 832})
+    assert files == {"ref.png": faces[LOOK]} and "image 2" not in inputs["prompt"] and "are not copied from them" in inputs["prompt"]
+    # سبکِ دیگر ⇐ چهرهٔ دیگر، از روی همان آدم؛ فیلمِ نیمه‌ساخته ⇐ آدمش عوض نمی‌شود
+    other = same_person.portraits(ctx, ep, shots, shots, lambda s: None, "clay film")
+    assert other[LOOK] != faces[LOOK] and asked[-1][1] == {"ref.png": faces[LOOK]} and c.references.count() == 1
+    assert same_person.portraits(ctx, ep, shots[1:2], shots, lambda s: faces[LOOK] if s.pk == 1 else None, "ink") == {}
+    assert ensure_lock(c).anchor == LOOK
+    # عکسی که مدل نداد یا پوششش درست نبود ⇐ راهِ همیشگی
+    monkeypatch.setattr(modest_check, "check", lambda p, prompt: ["bare"])
+    monkeypatch.setattr(pose_check, "extra_hands", lambda ctx, p: 0)
+    assert same_person.portraits(ctx, ep, shots, shots, lambda s: None, "oil") == {}

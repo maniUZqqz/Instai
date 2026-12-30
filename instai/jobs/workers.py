@@ -20,7 +20,9 @@ from .models import PairingCode, RemoteTask, WorkerNode
 
 PROTOCOL = 1
 PAIRING_MINUTES = 15
-LEASE_SECONDS = 120
+#: کارگرِ بی‌خبر این‌قدر فرصت دارد برگردد. تا ۱۴۰۵/۱۰/۰۸ دو دقیقه بود و هر قطعیِ کوتاهِ اینترنت کارِ تمام‌شده را دور می‌ریخت و از نو می‌ساخت؛ حالا مثلِ NM ده دقیقه است.
+#: کارگری که خاموش و روشن شود کارش را همان لحظه پس می‌دهد (`hello(fresh)`)، پس فقط قطعیِ خط این مهلت را مصرف می‌کند.
+LEASE_SECONDS = 600
 CODE_ALPHABET = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"        # no 0/O/1/I: easy to read aloud and type
 MAX_FAILURES = 12                                          # failed pairing / token attempts per client per window
 FAILURE_WINDOW = 300
@@ -105,7 +107,7 @@ def authenticate(token: str) -> WorkerNode | None:
 def hello(w: WorkerNode, data: dict, address: str) -> None:
     """اطلاعاتِ معرفی‌شدهٔ کارگر (GPU، VRAM، توان‌ها، مدل‌ها، آخرین دیدار) را روی ردیفش می‌نویسد."""
     if data.get("fresh"):
-        # برنامهٔ کارگر تازه روشن شده: کاری که پیش از خاموشی دستش بود دیگر جایی اجرا نمی‌شود؛ مهلتش همین حالا تمام می‌شود تا دو دقیقه بی‌دلیل منتظر نماند
+        # برنامهٔ کارگر تازه روشن شده: کاری که پیش از خاموشی دستش بود دیگر جایی اجرا نمی‌شود؛ مهلتش همین حالا تمام می‌شود تا کسی تا آخرِ مهلت بی‌دلیل منتظر نماند
         # a worker that has just started has no task in hand: what it was doing before is given back now, not after the lease
         RemoteTask.objects.filter(worker=w, status=RemoteTask.RUNNING).update(lease_expires=timezone.now() - timedelta(seconds=1))
     gpu = data.get("gpu") or {}

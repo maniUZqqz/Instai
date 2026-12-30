@@ -1412,6 +1412,39 @@ def _rot(yaw, pitch):
     return ry @ rx
 
 
+#: نفسِ آدمِ خواب: هر نفس ۴٫۶ ثانیه؛ دم کوتاه‌تر از بازدم
+BREATH_S = 4.6
+
+
+def breath_curve(t):
+    """بالا آمدنِ سینه در ثانیهٔ t، از ۰ (بازدمِ کامل) تا ۱ (دمِ کامل)؛ نرم و بی گوشه. ورودی: ثانیه؛ خروجی: عدد."""
+    p = (float(t) / BREATH_S) % 1.0
+    return 0.5 - 0.5 * math.cos(math.pi * p / 0.42) if p < 0.42 else 0.5 + 0.5 * math.cos(math.pi * (p - 0.42) / 0.58)
+
+
+def breath_weight(depth, face=None):
+    """سهمِ هر نقطهٔ عکس از نفس (۰ تا ۱): دور از صورت و نزدیک‌تر از بالش، یعنی سینه و پتو؛ خودِ صورت، بالش و دیوار صفرند.
+
+    ورودی: نقشهٔ عمق (نزدیک = ۱)، جعبهٔ صورت به کسرِ عکس (x, y, w, h) یا None (نیمهٔ پایینِ عکس)؛ خروجی: آرایهٔ هم‌اندازه."""
+    h, w = depth.shape[:2]
+    ys, xs = np.mgrid[0:h, 0:w].astype(np.float32)
+
+    def ramp(v, a, b):
+        """گذرِ نرم از ۰ (در a) به ۱ (در b)."""
+        x = np.clip((v - a) / (b - a), 0.0, 1.0)
+        return x * x * (3.0 - 2.0 * x)
+
+    if face:
+        cx, cy, size = (face[0] + face[2] / 2.0) * w, (face[1] + face[3] / 2.0) * h, max(face[2] * w, face[3] * h, 4.0)
+        r = np.hypot(xs - cx, ys - cy) / size
+        x0, x1, y0, y1 = max(0, int(cx - size / 3)), int(cx + size / 3) + 1, max(0, int(cy - size / 3)), int(cy + size / 3) + 1
+        level = float(np.median(depth[y0:y1, x0:x1]))
+        away = ramp(r, 1.0, 2.4) * (1.0 - ramp(r, 5.0, 9.0))
+    else:
+        level, away = float(np.median(depth)), ramp(ys / max(1, h - 1), 0.5, 0.85)
+    return (away * ramp(depth, level - 0.12, level + 0.08)).astype(np.float32)
+
+
 def project_flow(z, pose_c, yaw, pitch, f_px, cx=None, cy=None):
     """Move the camera and see where every pixel goes. `z` (H, W) depth (focus = 1), pose_c = (x, y, z) camera position in the
     ORIGINAL camera frame. -> (dx, dy, z_new): the pixel at (u, v) lands on (u + dx, v + dy) at depth z_new (<= 0 = behind)."""
@@ -1439,7 +1472,8 @@ def project_flow(z, pose_c, yaw, pitch, f_px, cx=None, cy=None):
 def splat_backward(dx, dy, z_new, nearness):
     """Forward-splat every pixel (2x2 footprint, nearest wins) and return, for every NEW pixel, where it came from.
 
-    -> (bx, by, filled): bx, by (H, W) = source - target offsets (so source = target + b), `filled` bool (False = a hole)."""
+    -> (bx, by, filled): bx, by (H, W) = source - target offsets (so source = target + b), `filled` bool (False = a hole).
+    جابه‌جایی همان عددِ اعشاریِ خودِ نقطه است، نه فاصلهٔ دو خانهٔ صحیح: گرد کردن دورِ همهٔ خط‌ها دندانه می‌انداخت (۱۴۰۵/۱۰/۰۹)."""
     h, w = dx.shape
     big = np.float32(1e9)
     xs = np.arange(w, dtype=np.float32)[None, :]
@@ -1452,8 +1486,7 @@ def splat_backward(dx, dy, z_new, nearness):
     srcy = np.zeros(h * w, dtype=np.float32)
     zflat = np.where(valid, z_new, big).ravel()
     order = np.argsort(-zflat, kind="stable")              # far first, near last: the near pixel's write wins
-    sx_all = np.broadcast_to(xs, (h, w)).ravel()
-    sy_all = np.broadcast_to(ys, (h, w)).ravel()
+    back_x, back_y = -dx.ravel(), -dy.ravel()
     tx_f, ty_f = tx.ravel(), ty.ravel()
     ok = valid.ravel()
     order = order[ok[order]]
@@ -1469,11 +1502,11 @@ def splat_backward(dx, dy, z_new, nearness):
         # inside one pass the order is far->near, so for repeated positions the last write is the nearest
         pos_b, sel_b = pos[better], sel[better]
         zbuf[pos_b] = z_new.ravel()[sel_b]
-        srcx[pos_b] = sx_all[sel_b]
-        srcy[pos_b] = sy_all[sel_b]
+        srcx[pos_b] = back_x[sel_b]
+        srcy[pos_b] = back_y[sel_b]
     filled = (zbuf < big).reshape(h, w)
-    bx = np.where(filled, srcx.reshape(h, w) - xs, 0.0).astype(np.float32)
-    by = np.where(filled, srcy.reshape(h, w) - ys, 0.0).astype(np.float32)
+    bx = np.where(filled, srcx.reshape(h, w), 0.0).astype(np.float32)
+    by = np.where(filled, srcy.reshape(h, w), 0.0).astype(np.float32)
     return bx, by, filled, zbuf.reshape(h, w)
 
 

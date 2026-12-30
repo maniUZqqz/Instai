@@ -15,6 +15,7 @@ from __future__ import annotations
 
 # ------------------------------------------------------------------ licences (the exact English text -> Persian)
 LICENCE: dict[str, str] = {
+    "Apache-2.0 (YuNet: MIT)": "Apache-2.0 (YuNet: MIT)",
     "Apache-2.0 (FLUX.2 klein 4B, Qwen3 4B text encoder, FLUX.2 VAE)": "Apache-2.0 (مدلِ FLUX.2 klein 4B، رمزگذارِ متنِ Qwen3 4B و VAEِ FLUX.2)",
     "FLUX.1 [dev] Non-Commercial License": "مجوز غیرتجاریِ FLUX.1 [dev]",
     "Apache-2.0 + additional restrictions (repo LICENSE) when retraining / making derivatives": "Apache-2.0 با محدودیت‌های بیشتر (در متن مجوزِ مخزن) برای آموزشِ دوباره یا ساختنِ مدل مشتق",
@@ -103,7 +104,7 @@ VERIFIED: dict[str, str] = {
 
 # ------------------------------------------------------------------ what a model is for (`role`)
 ROLE: dict[str, str] = {
-    "depth camera": "دوربینِ عمق",
+    "depth camera": "دوربینِ عمق", "action engine": "موتورِ اکشن",
     "reference clips of the speech engine": "نمونهٔ صدا برای موتورِ گویندگی",
     "image": "تصویر", "image + edit": "تصویر و ویرایشِ تصویر", "anime image": "تصویرِ انیمه", "video": "ویدئو", "anime video": "ویدئوی انیمه",
     "loads GGUF models in ComfyUI": "بارگذاریِ مدل‌های GGUF در ComfyUI", "speech, voice cloning": "گویندگی و شبیه‌سازیِ صدا", "ambience / SFX": "صدای محیط و جلوه‌های صوتی",
@@ -164,6 +165,8 @@ NAME: dict[str, str] = {
 
 # ------------------------------------------------------------------ notes of a model / package
 NOTE: dict[str, str] = {
+    "Without it a clip with a third hand or a broken body is not noticed. A PC that has NMarketing's processing kit uses that copy; nothing is downloaded twice.":
+        "بی آن، کلیپی که دستِ سوم یا بدنِ خراب دارد دیده نمی‌شود. رایانه‌ای که بستهٔ پردازشِ NMarketing را دارد از همان استفاده می‌کند و چیزی دو بار دانلود نمی‌شود.",
     "Core nodes only. Measured on the RTX 3060 (2026-12-28): 28-50 s a picture at 768x1344 when the model is loaded; a cartoon character kept its face, hair and clothes in 5 of 5 new scenes. Without a picture it draws from the text alone (the first picture of a character, so the whole film has one hand). Used by instai/production/same_person.py and by locked identities (identity/service.py). NOT for drawing a checked body movement from its guide: it drew a third arm or leg in both squats; there it only changes the head of the finished picture.": "فقط گره\u200cهای اصلی. سنجیده روی RTX 3060 (۱۴۰۵/۱۰/۰۷): وقتی مدل بالا آمده باشد هر عکسِ ۷۶۸ در ۱۳۴۴ بین ۲۸ تا ۵۰ ثانیه؛ شخصیتِ کارتونی در هر ۵ صحنهٔ تازه چهره، مو و لباسش را نگه داشت. بی عکس هم از روی متن می‌کشد (عکسِ اولِ شخصیت، تا همهٔ فیلم یک دست باشد). در فیلم\u200cها و هویت\u200cهای قفل\u200cشده به کار می\u200cرود. برای کشیدنِ حرکتِ ورزشی از روی راهنمای تن مناسب نیست (در هر دو اسکات دست یا پای سوم کشید)؛ آن\u200cجا فقط سرِ عکسِ آماده را عوض می\u200cکند.",
     "Talking presenter shots. Installed by the processing node of NMarketing (models/latentsync-1.5); nothing is downloaded by InstAI. Uses sd-vae-ft-mse (MIT) and Whisper tiny (MIT).": "برای نماهای مجریِ حرف‌زن. همراهِ سیستمِ پردازشِ NMarketing نصب می‌شود و این برنامه خودش چیزی دانلود نمی‌کند. از sd-vae-ft-mse (MIT) و Whisper tiny (MIT) هم استفاده می‌کند.",
     "Camera moves inside a still (parallax shots). Only the Small model is Apache-2.0; Base and Large are non-commercial and are not used.": "حرکتِ دوربین داخلِ یک عکسِ ثابت (نماهای عمق). فقط مدلِ Small مجوزِ آزادِ Apache-2.0 دارد؛ دو مدلِ Base و Large غیرتجاری‌اند و استفاده نمی‌شوند.",
@@ -321,6 +324,11 @@ TITLE: dict[str, str] = {
     "ComfyUI-GGUF custom node (city96), commit 6ea2651 of 2026-01-12": "گرهٔ ComfyUI-GGUF (city96)", "gguf 0.19.0 (Python package the node needs), installed into ComfyUI's own Python with --no-deps": "gguf 0.19.0 (بستهٔ Pythonِ موردِ نیازِ گره، در Pythonِ خودِ ComfyUI نصب می‌شود)",
     "AniSora V3.2 high-noise expert, GGUF Q4_0": "AniSora V3.2 — بخشِ نویزِ بالا (GGUF Q4_0)", "AniSora V3.2 low-noise expert, GGUF Q4_0": "AniSora V3.2 — بخشِ نویزِ پایین (GGUF Q4_0)",
     "AnimeGen I2V high-noise expert, GGUF Q4_K_M": "AnimeGen I2V — بخشِ نویزِ بالا (GGUF Q4_K_M)", "AnimeGen I2V low-noise expert, GGUF Q4_K_M": "AnimeGen I2V — بخشِ نویزِ پایین (GGUF Q4_K_M)",
+    "Video guard: person, body, face and hand finders with their small Python environment (about 0.5 GB, works without a graphics card)": "نگهبانِ ویدیو: پیدا کردنِ آدم، تن، چهره و دست، با محیطِ کوچکِ پایتونش (حدودِ نیم گیگ؛ کارتِ گرافیک نمی‌خواهد)",
+    "Depth camera: Depth-Anything-V2-Small (real parallax inside a still picture)": "دوربینِ عمق: Depth-Anything-V2-Small (حرکتِ واقعیِ دوربین داخلِ یک عکس)",
+    "Person finder YOLOX-s": "پیدا کردنِ آدم (YOLOX-s)", "Whole-body pose finder DWPose": "نقطه‌های کلِ بدن (DWPose)", "Face comparison SFace": "مقایسهٔ چهره (SFace)",
+    "Face finder YuNet": "پیدا کردنِ چهره (YuNet)", "Hand counter Grounding DINO tiny": "شمارندهٔ دست (Grounding DINO tiny)",
+    "Python environment of the video guard (numpy, OpenCV, onnxruntime)": "محیطِ پایتونِ نگهبانِ ویدیو (numpy، OpenCV و onnxruntime)", "Depth-Anything-V2-Small (ONNX)": "Depth-Anything-V2-Small (ONNX)",
     "Piper engine (Windows x64)": "موتورِ Piper (ویندوز ۶۴ بیتی)", "Persian voice gyro (medium)": "صدای فارسیِ gyro (متوسط)", "Persian voice gyro config": "تنظیماتِ صدای فارسیِ gyro",
     "Piper voice fa_IR-amir-medium": "صدای Piper: fa_IR-amir-medium", "Piper voice fa_IR-amir-medium (settings)": "تنظیماتِ صدای Piper: fa_IR-amir-medium",
     "Piper voice fa_IR-ganji-medium": "صدای Piper: fa_IR-ganji-medium", "Piper voice fa_IR-ganji-medium (settings)": "تنظیماتِ صدای Piper: fa_IR-ganji-medium",

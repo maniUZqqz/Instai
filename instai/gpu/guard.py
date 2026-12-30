@@ -2,11 +2,12 @@
 
 `vguard_engine.py` (کنارِ همین فایل) رونوشتِ بی‌تغییرِ `NMarketing:processing/vguard_engine.py` است (**در NM ویرایش شود و اینجا کپی شود**) و مدل‌ها همان‌ها که
 NM در `<پوشهٔ دادهٔ نود>/models/vguard` و `models/multiangle` می‌گذارد. پایتونش هر محیطی است که numpy، OpenCV و onnxruntime دارد (اول `venvs/multiangle` ِ NM).
+اگر NM روی این رایانه نباشد، بسته‌های `video-guard` و `depth-camera` ِ `manifests/guard.json` همین‌ها را در پوشهٔ خودِ InstAI می‌گذارند (`Download-Models.bat` یا صفحهٔ مدل‌ها).
 نبودِ هر کدام ⇒ توانِ `video:guard` گزارش نمی‌شود و ساختِ ویدیو دقیقاً مثلِ پیش است. کارِ `video.guard` در `executors.py` است و تصمیم‌ها در سایت
 (`production/guard_core.py`, `production/autofix.py`). فراخوان: `capabilities.py`، `executors.py`.
 
 Finds what the whole-frame video guard needs on this PC (the engine copied from NMarketing, its models, a Python with numpy + OpenCV + onnxruntime).
-Nothing is ever downloaded; when something is missing the capability is simply absent.
+Nothing is ever downloaded from here (the packages of manifests/guard.json are fetched by the downloader); when something is missing the capability is simply absent.
 """
 from __future__ import annotations
 
@@ -15,6 +16,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+from django.conf import settings
 
 ENGINE = Path(__file__).with_name("vguard_engine.py")
 CAPABILITY = "video:guard"
@@ -50,6 +53,10 @@ def data_dirs() -> list[Path]:
         except (OSError, UnicodeError):
             pass
         out.append(str(Path.home() / "NMarketing-data"))
+    # last: what InstAI itself downloaded (manifests/guard.json): <InstAI>/models/vguard + models/multiangle + venvs/multiangle
+    models = Path(settings.MODELS_DIR)
+    out += [str(models.parent)] if models.name == "models" else []
+    out.append(str(settings.BASE_DIR))
     return [Path(d) for d in dict.fromkeys(x.strip() for x in out if x and x.strip())]
 
 

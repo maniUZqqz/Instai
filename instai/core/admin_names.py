@@ -181,7 +181,7 @@ VALUES = {
     "choice_story": "داستانِ انتخابی", "custom": "دلخواه", "manual": "دستی", "assisted": "نیمه‌خودکار", "automatic": "خودکار", "auto": "خودکار", "ai": "هوش مصنوعی", "human": "آدم",
     "sheet": "برگهٔ شخصیت", "lora": "مدلِ مخصوص", "pose": "حالتِ بدن", "expression": "حالتِ چهره", "style": "سبک", "theme": "تم",
     "still_kenburns": "عکسِ ثابت با حرکتِ نرم", "parallax_25d": "عمق در عکس", "puppet_2d": "عروسکِ دوبعدی", "motion_graphics": "موشن‌گرافیک", "wan_i2v": "ویدیو از عکس",
-    "wan_flf": "ویدیو بینِ دو عکس", "talking_video": "مجریِ حرف‌زن", "three_d": "سه‌بعدی", "procedural": "با کد",
+    "wan_flf": "ویدیو بینِ دو عکس", "talking_video": "مجریِ حرف‌زن", "three_d": "سه‌بعدی", "action": "اکشنِ انیمه", "procedural": "با کد",
     "fact": "واقعیت", "character_state": "وضعیتِ شخصیت", "relationship": "رابطه", "timeline": "خطِ زمان", "open_thread": "گرهِ باز", "episode_summary": "خلاصهٔ قسمت", "future_goal": "هدفِ آینده",
     "established": "ثابت‌شده", "contested": "مورد اختلاف", "speculative": "حدس", "unsupported": "بی پشتوانه", "canon": "داستانِ اصلی", "topic": "موضوع", "character": "شخصیت", "background": "زمینه",
     "prop": "وسیله", "colour_script": "نقشهٔ رنگ", "keyframe": "عکسِ شروع", "all": "همه", "subtitle": "زیرنویس", "subtitles": "زیرنویس", "text": "متن", "package": "بستهٔ تحویل", "other": "دیگر",

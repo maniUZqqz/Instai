@@ -2,18 +2,18 @@
 
 What THIS PC can do for the GPU tasks (used for routing and reported by worker PCs).
 
-Capability names: `gpu`; `comfy:<workflow id>` (the ComfyUI on this PC has the nodes and model files); `voice:moss`, `voice:sfx`,
-`text:ollama` (a text model in Ollama), `text:vision` (one that sees pictures), `remotion` (motion graphics), `voice:music`, `voice:piper`, `voice:pocket`, `video:guard` (whole-frame video guard, CPU), `image:depth_move` (depth camera on a still, CPU), `video:lipsync` (LatentSync). Detected at call time, never hard-coded.
+Capability names: `gpu`; `comfy:<workflow id>` (the ComfyUI on this PC has the nodes and model files); `voice:moss`, `voice:sfx`, `voice:hear` (speech recognition with word times),
+`text:ollama` (a text model in Ollama), `text:vision` (one that sees pictures), `remotion` (motion graphics), `voice:music`, `voice:piper`, `voice:pocket`, `video:guard` (whole-frame video guard, CPU), `image:depth_move` (depth camera on a still, CPU), `image:action` (anime action from drawings, CPU), `video:lipsync` (LatentSync). Detected at call time, never hard-coded.
 """
 from __future__ import annotations
 
 TASK_NEEDS = {"voice.tts": lambda p: [f"voice:{p.get('engine')}"] if p.get("engine") in ("moss", "piper", "pocket") else [],
-              "voice.sfx": lambda p: ["voice:sfx"], "voice.music": lambda p: ["voice:music"],
+              "voice.hear": lambda p: ["voice:hear"], "voice.sfx": lambda p: ["voice:sfx"], "voice.music": lambda p: ["voice:music"],
               "comfy.graph": lambda p: [f"comfy:{p['workflow']}"] if p.get("workflow") else [], "bench.node": lambda p: [], "download.pack": lambda p: ["downloads"],
-              "video.guard": lambda p: ["video:guard"], "image.move": lambda p: ["image:depth_move"], "video.lipsync": lambda p: ["video:lipsync"], "text.chat": lambda p: ["text:ollama"],
+              "video.guard": lambda p: ["video:guard"], "image.move": lambda p: ["image:depth_move"], "image.action": lambda p: ["image:action"], "video.lipsync": lambda p: ["video:lipsync"], "text.chat": lambda p: ["text:ollama"],
                                                       "remotion.run": lambda p: ["remotion"]}
 # free VRAM a task needs before it may start on a PC (MB); 0 = no GPU needed
-VRAM_NEED = {"comfy": 10500, "moss": 9500, "sfx": 8000, "music": 7000, "lipsync": 4000, "piper": 0, "pocket": 0}
+VRAM_NEED = {"comfy": 10500, "moss": 9500, "hear": 2500, "sfx": 8000, "music": 7000, "lipsync": 4000, "piper": 0, "pocket": 0}
 
 
 def local_capabilities(refresh: bool = False) -> dict:
@@ -22,6 +22,7 @@ def local_capabilities(refresh: bool = False) -> dict:
     from instai.gpu import engines, guard
     from instai.providers.audio import services
     from instai.providers.tts import MossTTS, PiperTTS, PocketTTS
+    from instai.voicetone import ear
 
     caps: list[str] = ["downloads"]            # every PC with the downloader can fetch models for itself (scripts/download_models.py)
     gpu = hardware.gpu_status()
@@ -54,11 +55,15 @@ def local_capabilities(refresh: bool = False) -> dict:
         voices[key] = bool(ok)
         if ok:
             caps.append(f"voice:{key}")
+    if gpu and ear.command():
+        caps.append("voice:hear")
     try:
         if guard.find():
             caps.append(guard.CAPABILITY)
         if engines.depth():
             caps.append(engines.DEPTH)
+        if engines.action():
+            caps.append(engines.ACTION)
         if gpu and engines.lips():
             caps.append(engines.LIPS)
     except Exception:  # noqa: BLE001 - detection must never break routing
@@ -112,6 +117,8 @@ def vram_for(kind: str, payload: dict) -> int:
         return VRAM_NEED.get(str(payload.get("engine") or "moss"), VRAM_NEED["moss"])
     if kind == "video.lipsync":
         return VRAM_NEED["lipsync"]
+    if kind == "voice.hear":
+        return VRAM_NEED["hear"]
     if kind == "voice.sfx":
         return VRAM_NEED["sfx"]
     if kind == "voice.music":

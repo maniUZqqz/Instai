@@ -8,7 +8,6 @@ from __future__ import annotations
 import math
 import re
 import shutil
-import subprocess
 import tempfile
 from pathlib import Path
 
@@ -61,6 +60,18 @@ def acted(shot, ep) -> bool:
     from . import puppet
 
     return shot.technique == "puppet_2d" and puppet.rig_for_shot(shot, ep)[0] is None
+
+
+def rests(shot, ep) -> bool:
+    """نمایی که فقط یک آدمِ خواب دارد: کلیپش را دوربینِ عمقی از روی عکس می‌سازد (`depth_shots.depth_clip`)، چون مدلِ ویدیو صورتِ خواب را به حرف و خمیازه می‌اندازد.
+
+    A shot with one sleeping person and nobody else: the depth camera moves inside the picture; the video model is not used."""
+    from . import framing
+
+    if shot.technique not in ("wan_i2v", "still_kenburns") and not acted(shot, ep):      # عکسِ ثابتِ آدمِ خواب هم با همین راه نفس می‌کشد
+        return False
+    whole = shot.image_prompt or shot.description or ""
+    return framing.sleeps_alone(_WHO_IS_WHO.sub("", whole) or whole)
 
 
 def video_ready(page) -> bool:
@@ -183,14 +194,29 @@ def segment_frames(duration: float) -> list[int]:
     return [max(9, min(SEG_MAX_FRAMES, int(round(each * FPS / 4)) * 4 + 1)) for _ in range(n)]
 
 
+def clip_seconds(need: float) -> float:
+    """چند ثانیه کلیپ برای نمایی به این درازا ساخته شود. مونتاژ کلیپ را تا `assemble.MAX_SLOW` برابر آرام می‌کند، پس نمای کمی بلندتر از یک گذر، گذرِ دوم (پنج دقیقهٔ دیگرِ کارتِ گرافیک) نمی‌خواهد."""
+    from instai.render.assemble import MAX_SLOW
+
+    one = SEG_MAX_FRAMES / FPS
+    whole = one * max(0, math.ceil(need / one - 1e-9) - 1)
+    return round(whole, 3) if whole and need <= whole * MAX_SLOW - 0.02 else float(need)
+
+
 def last_frame(video: Path, out_png: Path) -> Path:
-    """آخرین فریمِ یک ویدئو را با ffmpeg در یک PNG می‌گذارد (برای زنجیرهٔ کلیپ‌ها)."""
-    ff, _ = ffmpeg.binaries()
-    subprocess.run([ff, "-y", "-hide_banner", "-loglevel", "error", "-sseof", "-0.15", "-i", str(video), "-update", "1", "-frames:v", "1", str(out_png)],
-                   capture_output=True, timeout=120, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    if not out_png.exists():       # very short clip: take the first frame instead
-        ffmpeg.run(["-i", str(video), "-frames:v", "1", str(out_png)])
-    return out_png
+    """آخرین فریمِ *واقعیِ* یک ویدئو در یک PNG (برای زنجیرهٔ کلیپ‌ها). همتای extract_last_frame در NM.
+
+    ثانیهٔ آخر وارونه می‌شود و اولین فریمش برداشته می‌شود. راهِ کوتاهِ قبلی (`-sseof -0.15 -frames:v 1`) دو فریم پیش از پایان را می‌داد
+    و سرِ هر چسب حرکت کمی به عقب می‌پرید. سقفِ زمانیِ تنگ هم ندارد: رایانهٔ شلوغ نباید کلیپی را که کارتِ گرافیک ساخته از دست بدهد."""
+    for args in (["-sseof", "-1", "-i", str(video), "-vf", "reverse", "-frames:v", "1", "-update", "1", str(out_png)],
+                 ["-i", str(video), "-update", "1", str(out_png)]):                 # کلیپِ کوتاه‌تر از یک ثانیه: همه را بخوان، آخری می‌ماند
+        try:
+            ffmpeg.run(args)
+        except ffmpeg.FFmpegError:
+            continue
+        if out_png.exists() and out_png.stat().st_size:
+            return out_png
+    raise ffmpeg.FFmpegError(f"the last frame of {video.name} was not written")
 
 
 def concat_segments(parts: list[Path], out: Path, fps: int = FPS) -> Path:
@@ -291,14 +317,30 @@ def motion_of(shot) -> str:
 STEADY = "Steady light, the same colours from the first to the last moment"
 
 
+#: جملهٔ ظاهرِ شخصیت‌ها سرِ متنِ نما؛ درازیِ آن نمی‌گذاشت خودِ کارِ صحنه («خوابیده با دهانِ باز») به مدلِ ویدیو برسد، و عکسِ شروع ظاهر را نشان می‌دهد
+_WHO_IS_WHO = re.compile(r"(?:\b(?:Main|Second|Third) character: [^.]*\.\s*)+")
+#: تکه‌های سبک که با «دوربین فقط کمی تکان می‌خورد» نمی‌خوانند
+_LOUD = re.compile(r"\b(?:impact frames?|quick camera|camera shake|strong key poses|speed lines|shockwave|burst of motion)\b", re.I)
+
+
+def quiet(look: str) -> str:
+    """ظاهرِ حرکتیِ سبک برای یک نمای آرامِ آدم‌دار، بی تکه‌های پرهیاهو («quick camera pans»). خروجی: همان جمله، کوتاه‌تر."""
+    return ", ".join(p for p in re.split(r"\s*,\s*", look or "") if p and not _LOUD.search(p))
+
+
 def video_prompt(shot, look: str = "") -> str:
     """دستورِ مدلِ ویدیو: اول حرکت، بعد صحنه (کوتاه؛ عکس خودش نشانش می‌دهد)، بعد ظاهرِ حرکتیِ سبک. ورودی: نما، قطعهٔ ویدیوییِ سبک؛ خروجی: str.
 
     Motion first, then a short scene (the start picture already shows it), then the look's motion fragment. Twin: NMarketing scene_state.compile_prompt."""
-    move = motion_of(shot)
+    from . import framing, speaking
+
     whole = shot.image_prompt or shot.description or ""
-    scene = " ".join(whole.split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
+    told = _WHO_IS_WHO.sub("", whole) or whole
+    move = framing.still(framing.kept(speaking.add(framing.tucked(motion_of(shot), whole), whole, speaking.look_of(shot)), told), told)                                   # آدمِ خواب: به‌جای حرکت، سکون
+    scene = " ".join(framing.unopened(told).split()[:VIDEO_SCENE_WORDS]).rstrip(" ,;.")
     steady = STEADY if _PERSON.search(whole) else ""
+    if framing.KEEP_HEAD in move:                                                 # آدمی در قابِ آرام، نه حرکتِ ورزشیِ فهرست
+        look = quiet(look)
     return ". ".join(x for x in (move[:1].upper() + move[1:], scene, steady, (look or "").strip().rstrip(".")) if x) + "."
 
 
@@ -312,6 +354,13 @@ def _needed_seconds(shot, ep) -> float:
 
     nar = Asset.objects.filter(shot=shot, role="narration", is_current=True).order_by("-version").first()
     return studio_plans.length(shot, ep, nar)
+
+
+def made_seconds(shot, ep) -> float:
+    """طولِ کلیپی که برای این نما ساخته می‌شود: به اندازهٔ صدایش، نه عددِ استوری‌بورد.
+
+    چرا: مدلِ متن برای جملهٔ ده‌ثانیه‌ای «۳ ثانیه» نوشته بود؛ کلیپ سه ثانیه شد و هفت ثانیه یخ زد (۱۴۰۵/۱۰/۰۹)."""
+    return clip_seconds(max(float(shot.duration_sec or 0), _needed_seconds(shot, ep)))
 
 
 def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, flf: bool, on_note=None, negative_extra: str = "") -> dict:
@@ -333,18 +382,20 @@ def make_clip(ctx, shot, ep, keyframe, end_keyframe, *, prompt: str, seed: int, 
         def generate(new_seed: int, folder: Path) -> Path:
             """یک ساختِ کاملِ نما با seed ِ داده‌شده: زنجیرهٔ Wan و هم‌رنگی. حرکتِ «نگه دارید» که بارِ اول رها شد (made پر است): قابِ آخر همان قابِ اول می‌شود تا بدن همان‌جا بماند."""
             end = end_path or (kf_path if made and hold and compute.workflow_available(FLF_WORKFLOW) else None)
-            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end, duration=shot.duration_sec, prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
+            g = generate_chain(ctx, page=page, start_path=kf_path, end_path=end, duration=made_seconds(shot, ep), prompt=prompt, negative=shot.negative_prompt, seed=new_seed,
                                work=folder, negative_extra=negative_extra)
             out = folder / "matched.mp4"
             made.append({**g, "colour": colormatch.match_clip(g["video"], kf_path, out, ctx=ctx), "matched": out})
             return out
+
+        from instai.render.assemble import MAX_SLOW
 
         matched = generate(seed, work)
         g = made[0]
         sheet, _ = reference_sheet(shot, ep)
         qc = consistency.check_clip(matched, kf_path, sheet)
         repair_shot = autofix.Shot(page=page, keyframe=kf_path, prompt=prompt, negative=shot.negative_prompt, negative_extra=negative_extra, seed=seed,
-                                   need_seconds=_needed_seconds(shot, ep), remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
+                                   need_seconds=_needed_seconds(shot, ep) / MAX_SLOW, remake=generate, sheet=sheet, camera=shot.camera, gpu_seconds=g["seconds"],
                                    character=bool(sheet or shot.speaker or _PERSON.search(shot.image_prompt or shot.description or "")),
                                    hold=hold)
         matched, qc = autofix.run(ctx, matched, qc, repair_shot, work / "autofix")

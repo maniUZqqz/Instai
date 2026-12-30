@@ -26,7 +26,7 @@ from instai.jobs import queue
 from instai.jobs.models import Job
 from instai.styles import library as style_library
 
-from . import fallback, motionlib, plans, qa, role, specs, timeline
+from . import fallback, film_backdrop, motionlib, plans, qa, role, specs, timeline
 from .models import MotionPlan, MotionPlanRev
 
 log = logging.getLogger("instai.motion_plan")
@@ -269,7 +269,8 @@ def prepare_plans(ep) -> int:
 def clip_hash(plan: MotionPlan, shot, ep, mode: str) -> str:
     """هشِ ورودی‌های کلیپِ نما (برنامه، نما، قسمت، حالت) برای شناختنِ کهنه شدن."""
     spec = {k: v for k, v in plan.spec.items() if k not in ("total_s",)}
-    return _h("motion", spec, kit_of_episode(ep), render_size(ep), render_scale(ep, mode), target_seconds(shot, ep), RENDERER_REV)
+    kit = kit_of_episode(ep)
+    return _h("motion", spec, kit, render_size(ep), render_scale(ep, mode), target_seconds(shot, ep), RENDERER_REV, *film_backdrop.mark(shot, ep, kit))
 
 
 def current_clip(shot) -> Asset | None:
@@ -302,7 +303,7 @@ def enqueue(ep, mode: str) -> list:
     jobs = []
     for s in missing(ep, mode):
         plan = latest_plan(s)
-        digest = _h(s.pk, narration_of(s), target_seconds(s, ep), plan.pk if plan else 0, plan.cursor if plan else 0, mode, kit_of_episode(ep)["key"])
+        digest = _h(s.pk, narration_of(s), target_seconds(s, ep), plan.pk if plan else 0, plan.cursor if plan else 0, mode, kit_of_episode(ep)["key"], *film_backdrop.mark(s, ep, kit_of_episode(ep)))
         job = queue.enqueue("remotion.render", {"composition": "ScenePlan", "shot_id": s.pk, "episode_id": ep.pk, "mode": mode}, episode=ep, page=page_of(ep),
                             idempotency_key=f"ep{ep.pk}:motion:{s.pk}:{mode}:{digest}", title=f"motion shot {s.scene.index}.{s.index}", max_attempts=2)
         if job.status == Job.SUCCEEDED:     # the same inputs but the clip is missing (files removed?): again

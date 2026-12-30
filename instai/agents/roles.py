@@ -10,10 +10,10 @@ from __future__ import annotations
 import json
 from typing import Any
 
-from . import cast, director, motions, pictures, schemas
+from . import cast, director, fights, motions, pictures, schemas
 from .runner import AgentResult, call_json
 from .spoken import clean_line
-from .storyboard_builder import CHEAPEST_FIRST, actors_in_pictures, let_people_move, natural, plain_picture, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, spell_out, vary_framing, with_ending, without_technique, without_writing, words
+from .storyboard_builder import CHEAPEST_FIRST, WORDS_PER_SECOND, actors_in_pictures, let_people_move, natural, plain_picture, no_puppets, restore_lines, rhythm, share_lines, shots_from_script, split_long, spell_out, vary_framing, with_ending, without_technique, without_writing, words
 
 LANG_NAME = {"fa": "Persian (Farsi, natural spoken style)", "en": "English"}
 
@@ -101,9 +101,13 @@ def story_architect(meta: dict, provider=None) -> AgentResult:
 
 # ------------------------------------------------------------------ scriptwriter
 
+#: فیلم‌نامه‌ای کوتاه‌تر از این سهمِ زمانِ قسمت یک بار با توضیحِ روشن به مدل برمی‌گردد (قسمتِ ۴۵ ثانیه‌ای با ۵۱ واژه ساخته می‌شد؛ ۱۴۰۵/۱۰/۰۹)
+SHORT_SCRIPT = 0.72
+
+
 def reading_stats(script: dict, language: str, target_sec: int) -> dict:
-    """آمارِ خواندن (تعدادِ کلمه، مدتِ تخمینی با ۲٫۴/۲٫۶ کلمه در ثانیه) و تفاوت با مدتِ هدف."""
-    wps = 2.4 if language.startswith("fa") else 2.6
+    """آمارِ خواندن (تعدادِ کلمه، مدتِ تخمینی با `WORDS_PER_SECOND`) و تفاوت با مدتِ هدف."""
+    wps = WORDS_PER_SECOND["fa" if language.startswith("fa") else "en"]
     text = " ".join([b.get("text", "") for b in script.get("blocks", [])] + [script.get("cta", "") or ""])
     n = words(text)
     est = round(n / wps, 1)
@@ -180,7 +184,7 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
 
     target = int(meta.get("duration_sec") or 45)
     lang = (meta.get("language") or "fa")
-    wps = 2.4 if lang.startswith("fa") else 2.6
+    wps = WORDS_PER_SECOND["fa" if lang.startswith("fa") else "en"]
     ep_info = meta.get("episode")
     said = " ".join(str(x) for x in ([ep_info.get(k) or "" for k in ("title", "premise", "topic", "logline", "hook")] if isinstance(ep_info, dict)
                                                          else [ep_info or "", meta.get("premise") or ""]))
@@ -192,6 +196,9 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
         "and the content rules. For explainers use only the given research claims; when experts still disagree about one, say so inside the sentence in plain spoken words; "
         "do not invent facts or sources, and without research claims never say that research, studies or experts have shown something. "
         "'text' holds ONLY the words that are spoken aloud: no notes, no brackets, no stage directions, no speaker name.")
+    if len(meta.get("characters") or []) > 1 and not meta.get("claims"):      # گفت‌وگو: فقط شنیده می‌شود، پس هر جمله باید خودش روشن باشد
+        system += ("\nThis is a scene between people. A listener who sees nothing must understand it: name the concrete thing (what, when, how much was hard) instead of «این» or «اون», every line answers the "
+                   "line before it, each person wants something, and the turn of the story is shown by one clear fact, not by praise. Natural spoken language, whole sentences, no slogans.")
     if promised:                       # «سه عادت» قول است: خودِ عادت‌ها گفته می‌شوند، نه فقط تعریف از صفحه
         system += (f"\nThe episode PROMISES {promised} items. Say every one of them in its own block, by name and with what to do (not «چند نکتهٔ مفید»; advice removes one concrete reason why people fail at exactly this subject, it is never something only good in general), and list "
                    f"exactly those {promised} items in 'points'.")
@@ -211,15 +218,18 @@ def scriptwriter(meta: dict, provider=None) -> AgentResult:
         errs = []
         if st["est_duration_sec"] > target * 1.6:
             errs.append(f"script is far too long ({st['word_count']} words, about {st['est_duration_sec']} s; target {target} s)")
-        if st["est_duration_sec"] < target * 0.4:
-            errs.append(f"script is far too short ({st['word_count']} words; target about {int(target * wps)})")
+        short = st["est_duration_sec"] < target * SHORT_SCRIPT
+        if st["est_duration_sec"] < target * 0.4 or (short and asked["length"] < 1):      # متنِ نصفه یک بار پس فرستاده می‌شود؛ بارِ دوم اگر خیلی کوتاه نباشد پذیرفته است
+            asked["length"] += 1
+            errs.append(f"the script is too short: {st['word_count']} words are about {st['est_duration_sec']} s, the episode is {target} s. Write about {int(target * wps)} words. Keep the story and "
+                        "the good lines, and add what a listener still misses: the concrete situation at the start, what exactly changed, how it is done step by step, and a real ending. No repetition, no filler")
         named = [p for p in d.get("points") or [] if str(p).strip()]
         if promised and len(named) < promised and not asked["points"]:
             asked["points"] = True             # one more try only: a small local model must not fail the whole episode for this
             errs.append(f"the episode promises {promised} items but 'points' names {len(named)}: say each item in its own block and list all {promised} in 'points'")
         return errs
 
-    asked = {"points": False}
+    asked = {"points": False, "length": 0}
     res = call_json("script", schemas.SCRIPT, system=system, user=user, meta=meta, provider=provider, max_tokens=4000, semantic=semantic)
     res.data.setdefault("language", lang[:2])
     _say_moves(res.data, checked)
@@ -319,7 +329,9 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         "(recurring character / cartoon presenter), motion_graphics (diagrams for explainers), wan_i2v (only for a few hero moments), "
         "wan_flf (transitions), talking_video (one real person looks into the camera and SPEAKS this shot's narration with their own mouth: for a greeting, a promise or the "
         "call to action, at most two per episode; image_prompt first says who the person is, then the place), three_d (the same talking presenter as a stylised 3D "
-        f"character). Shots are 2-8 seconds; image_prompt describes ONE {meta.get('frame') or 'vertical 9:16'} frame, "
+        "character), action (a fight, a chase or a hit in a drawn or anime film: the program itself draws the hero and the rival in fighting poses and adds speed lines, impact, lightning and "
+        "camera; image_prompt says who fights whom, what they look like and where; 4 to 10 seconds). "
+        f"The other shots are 2-8 seconds; image_prompt describes ONE {meta.get('frame') or 'vertical 9:16'} frame, "
         "in English, consistent with the visual style and the character appearance. It draws exactly what this line TALKS ABOUT: the person, the thing and the action that the line names, "
         "in the place where that happens in real life, so that somebody who watches without sound understands the line; never scenery, a city sight or a public place that the line does not "
         "talk about. Start it with the framing and change the framing from shot to shot (wide shot, waist-up, "
@@ -357,6 +369,7 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
         info["errors"] = e.errors
     info["spelled_out"] = spell_out(res.data)                            # «Same as above» وصفِ عکس نیست
     info["lines_back"] = restore_lines(res.data, script, meta.get("language") or "fa")      # جمله‌ای که مدل جا انداخته
+    info["split"] = split_long(res.data)                                          # نمای پرحرف دو نما می‌شود؛ هر جمله تصویرِ خودش
     info["lines"] = share_lines(res.data, meta.get("language") or "fa")            # نمای بی‌گفتارِ وسطِ فیلم جملهٔ دومِ نمای پیش را می‌گیرد
     if (meta.get("language") or "fa").startswith("fa"):
         info["pictures_from_narration"] = _show_what_is_said(res.data, str(meta.get("visual_style") or ""))
@@ -375,6 +388,10 @@ def storyboarder(meta: dict, provider=None) -> tuple[AgentResult, dict]:
     info["alive"] = let_people_move(res.data, allowed)             # آدمِ در حالِ کار ویدیو می‌شود، نه عکسِ خشک
     info["framed"] = vary_framing(res.data)                        # تمام‌قد، نیم‌تنه، چهره؛ نه نُه قابِ یک‌شکل
     info["cast"] = cast.fix(res.data, meta, provider) if people is None else director.settle_cast(res.data, people, meta)             # همان شخصیت، همان ظاهر در همهٔ نماها
+    if (meta.get("language") or "fa").startswith("fa"):
+        for sh in (sh for sc in res.data.get("scenes", []) for sh in sc.get("shots", []) if sh.get("technique") != "motion_graphics"):
+            sh["image_prompt"] = cast.extras(sh.get("image_prompt") or "")       # «a doctor» زنِ بی‌روسری کشیده نشود
+    info["action"] = fights.settle(res.data, allowed)            # نبرد با موتورِ اکشن ساخته می‌شود، نه با مدلِ ویدیو
     info["rhythm"] = rhythm(res.data, meta.get("language") or "fa")
     info["motions"] = motions.fill(res.data, meta, provider)      # آنچه در هر نمای ویدیویی تکان می‌خورد
     return res, info

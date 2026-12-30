@@ -17,7 +17,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from instai.production import shape
-from . import camera, captions, enhance, ffmpeg, subtitles
+from . import camera, captions, colour, enhance, ffmpeg, subtitles
 
 log = logging.getLogger("instai.render")
 
@@ -126,6 +126,23 @@ def finishing(spec: ShotSpec, opts: RenderOptions) -> str:
         return ""
 
 
+#: کلیپِ کوتاه‌تر از نما تا این اندازه آرام‌تر پخش می‌شود؛ چشم آن را حرکتِ آرام می‌بیند، ولی قابِ یخ‌زدهٔ آخرِ نما را فوری می‌فهمد
+MAX_SLOW = 1.25
+#: لبِ گوینده، نوشتهٔ موشن‌گرافیک و ضربهٔ اکشن زمانِ خودشان را دارند و کند نمی‌شوند
+OWN_TIME = ("talking_video", "motion_graphics", "action")
+
+
+def slow_down(spec: ShotSpec, duration: float) -> str:
+    """فیلترِ آرام کردنِ کلیپی که از نما کوتاه‌تر است ("setpts=…," یا ""). ورودی: مشخصاتِ نما، مدتِ نما به ثانیه."""
+    if spec.technique in OWN_TIME:
+        return ""
+    try:
+        have = float(ffmpeg.probe(spec.video).get("duration") or 0)
+    except (ffmpeg.FFmpegError, OSError, ValueError):
+        return ""
+    return f"setpts={min(MAX_SLOW, duration / have):.4f}*PTS," if 0.2 < have < duration - 0.1 else ""
+
+
 def render_shot_clip(spec: ShotSpec, opts: RenderOptions, out_path: Path, *, duration: float | None = None, ctx=None) -> Path:
     """یک کلیپِ بی‌صدا؛ تصویرِ ثابت حرکتِ دوربین می‌گیرد (Ken Burns یا پارالاکس وقتی لایه هست).
 
@@ -134,7 +151,7 @@ def render_shot_clip(spec: ShotSpec, opts: RenderOptions, out_path: Path, *, dur
     frames = max(2, int(round(d * opts.fps)))
     w, h, fps = opts.width, opts.height, opts.fps
     enc = ["-c:v", "libx264", "-preset", "veryfast" if opts.mode == "final" else "ultrafast", "-crf", "17" if opts.mode == "final" else "30",
-           "-pix_fmt", "yuv420p", "-r", str(fps), "-an", "-movflags", "+faststart"]
+           "-pix_fmt", "yuv420p", *colour.HOUSE_TAGS, "-r", str(fps), "-an", "-movflags", "+faststart"]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     mv = spec.camera.get("move", "zoom_in")
     inten = float(spec.camera.get("intensity", 0.5))
@@ -148,12 +165,13 @@ def render_shot_clip(spec: ShotSpec, opts: RenderOptions, out_path: Path, *, dur
                                                                preset="veryfast" if opts.mode == "final" else "ultrafast")
         return out_path
     if spec.video and Path(spec.video).is_file():
-        fit = f"scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"
-        end = f"fps={fps},setsar=1,tpad=stop_mode=clone:stop_duration={d:.3f},trim=duration={d:.3f},setpts=PTS-STARTPTS,format=yuv420p"
+        slow = slow_down(spec, d)
+        fit = f"{slow}scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h}"
+        end = f"fps={fps},setsar=1,tpad=stop_mode=clone:stop_duration={d:.3f},trim=duration={d:.3f},setpts=PTS-STARTPTS,{colour.HOUSE}"
         fine = finishing(spec, opts)
         if fine:
             try:
-                ffmpeg.run(["-i", spec.video, "-vf", f"{fine},{end}", *enc, str(out_path)], ctx=ctx, timeout=max(600.0, 60.0 * d))
+                ffmpeg.run(["-i", spec.video, "-vf", f"{slow}{fine},{end}", *enc, str(out_path)], ctx=ctx, timeout=max(600.0, 60.0 * d))
                 return out_path
             except (ffmpeg.FFmpegError, subprocess.TimeoutExpired):      # نرسید یا فیلتر نبود ⇒ همان کلیپِ ساده؛ واضح‌سازی هرگز فیلم را نمی‌خواباند
                 log.warning("finishing pass failed for shot %s; plain clip used", spec.key, exc_info=True)
@@ -231,9 +249,9 @@ def _video_chain(pieces: list[dict], opts: RenderOptions) -> tuple[list[str], st
     parts: list[str] = []
     # video: chain clips with cut (concat) or crossfade (xfade). Every stream gets the same fps/timebase first: ffmpeg 7.1's
     # xfade refuses inputs whose timebases differ (a concat output has 1/1000000, an mp4 clip 1/15360).
-    norm = f"settb=AVTB,setpts=PTS-STARTPTS,fps={opts.fps},setsar=1,format=yuv420p"
+    norm = f"settb=AVTB,setpts=PTS-STARTPTS,fps={opts.fps},setsar=1,format=yuv420p,{colour.IS_HOUSE}"
     for i, p in enumerate(pieces):
-        parts.append(f"[{i}:v]{norm}{f',{grade},format=yuv420p' if (grade := p.get('grade')) else ''}[c{i}]")
+        parts.append(f"[{i}:v]{norm}{f',{grade},{colour.HOUSE}' if (grade := p.get('grade')) else ''}[c{i}]")
     acc, acc_len = "[c0]", pieces[0]["duration"]
     for i in range(1, len(pieces)):
         ov = pieces[i - 1]["overlap_next"]
@@ -270,7 +288,7 @@ def join_in_groups(clips: list[Path], pieces: list[dict], opts: RenderOptions, w
             args = list(first)
             for c in some:
                 args += [*reading, "-i", str(c)]
-            ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[vout]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-threads", "1", "-pix_fmt", "yuv420p",
+            ffmpeg.run([*args, *ffmpeg.filter_complex_args(script), "-map", "[vout]", "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "-threads", "1", "-pix_fmt", "yuv420p", *colour.HOUSE_TAGS,
                         "-r", str(opts.fps), "-t", f"{seconds:.3f}", str(out)], ctx=ctx, cwd=workdir)
             new_clips.append(out)
             new_pieces.append({"duration": seconds, "overlap_next": group[-1]["overlap_next"], "grade": ""})
@@ -282,7 +300,7 @@ def build_filter(shots: list[ShotSpec], timeline: list[dict], opts: RenderOption
                  has_subs: bool, pieces: list[dict] | None = None) -> str:
     """گرافِ `filter_complex` ffmpeg را برای ترکیبِ نماها، گذارها، زیرنویس و صدا می‌سازد. `pieces`: ورودی‌های ویدیو وقتی نماها پیش‌تر به هم چسبیده‌اند."""
     parts, acc = _video_chain(pieces or [{**t, "grade": s.grade} for s, t in zip(shots, timeline)], opts)
-    parts.append(f"{acc}ass=sub.ass:fontsdir=fonts[vout]" if has_subs else f"{acc}null[vout]")
+    parts.append(f"{acc}{'ass=sub.ass:fontsdir=fonts,' if has_subs else ''}{colour.FINISH}[vout]")
     # audio: each narration delayed to its shot start, mixed, optional ducked music, loudness normalised
     total = total_duration(timeline)
     labels = []
@@ -418,7 +436,7 @@ def assemble(shots: list[ShotSpec], clips: list[Path], opts: RenderOptions, out_
         args += ["-i", t["file"]]
     total = total_duration(timeline)
     args += [*ffmpeg.filter_complex_args(script), "-map", "[vout]", "-map", "[aout]", "-c:v", "libx264", "-preset", opts.preset,
-             "-crf", str(opts.crf), *(_lean_encoder(opts) if lean else []), "-pix_fmt", "yuv420p", "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
+             "-crf", str(opts.crf), *(_lean_encoder(opts) if lean else []), "-pix_fmt", "yuv420p", *colour.TAGS, "-r", str(opts.fps), "-c:a", "aac", "-b:a", "160k", "-ar", "48000",
              "-movflags", "+faststart", "-t", f"{total:.3f}", str(out_path)]
     out_path.parent.mkdir(parents=True, exist_ok=True)
     ffmpeg.run(args, ctx=ctx, cwd=workdir, expected_sec=total, on_progress=on_progress)

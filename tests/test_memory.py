@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import pytest
 
@@ -20,6 +21,22 @@ def test_not_more_than_once_a_minute(monkeypatch):
     """آزمون: بارِ اول انجام می‌شود و بلافاصله بعدش نه؛ با force همیشه."""
     monkeypatch.setattr(memory, "_last", 0.0)
     assert memory.trim(force=True) and not memory.trim() and memory.trim(force=True)
+
+
+def test_the_website_gives_memory_back_after_a_page(monkeypatch):
+    """آزمون: پروسهٔ سایت بعد از پاسخ‌ها، چند دقیقه یک بار، حافظه را پس می‌دهد؛ خودِ wsgi روشنش می‌کند."""
+    from django.core.signals import request_finished
+
+    said = []
+    monkeypatch.setattr(memory, "limit_arenas", lambda: said.append("few"))
+    monkeypatch.setattr(memory, "trim", lambda **kw: said.append(kw))
+    memory.web()
+    try:
+        memory._after_request(signal=None)
+    finally:
+        request_finished.disconnect(dispatch_uid="memory.web")
+    assert said == ["few", {"every": memory.WEB_EVERY}]
+    assert "memory.web()" in (Path(__file__).resolve().parents[1] / "instai" / "wsgi.py").read_text(encoding="utf-8")
 
 
 def test_a_lane_gives_memory_back_after_a_job(monkeypatch):

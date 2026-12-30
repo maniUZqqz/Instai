@@ -11,6 +11,7 @@ import type { CharacterVoices, EngineInfo, EnginesPayload, VoicePreviewResult, V
 import { fileToBase64, licenceTone, PageCharacterPicker } from './shared'
 import { TonePicker, type ToneValue } from '../components/TonePicker'
 import { EmotionClips } from '../components/EmotionClips'
+import { FilePick } from '../components/FilePick'
 import { HeardLine } from '../components/HeardLine'
 import { useI18n } from '../i18n'
 import { useL } from './useL'
@@ -354,7 +355,7 @@ function RefsCard({ characterId, refs, templates, onChanged }: { characterId: nu
           <CheckField label={s('vc.ref_consent_check')} hint={s('vc.ref_consent_hint')} checked={consent} onChange={setConsent} />
           <div className="field">
             <label htmlFor="voice-ref-file">{s('vc.ref_file')}<span className="req" aria-hidden="true"> *</span></label>
-            <input id="voice-ref-file" type="file" accept="audio/*,.wav,.mp3" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} aria-describedby="voice-ref-file-h" />
+            <FilePick id="voice-ref-file" accept="audio/*,.wav,.mp3" onPick={pickFile} describedBy="voice-ref-file-h" />
             <div className="field-hint" id="voice-ref-file-h">{s('vc.ref_file_hint', { min: MIN_SECONDS, max: MAX_SECONDS })}{seconds !== null ? ` — ${f.duration(seconds)}` : ''}</div>
             {fileError && <div className="field-error" role="alert">{fileError}</div>}
           </div>

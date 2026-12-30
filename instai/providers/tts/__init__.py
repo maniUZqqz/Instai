@@ -29,7 +29,7 @@ import requests
 from instai.core import runtime, settings_store
 from instai.providers.base import ProviderError
 
-WORDS_PER_SECOND = {"fa": 2.4, "en": 2.6}
+WORDS_PER_SECOND = {"fa": 2.1, "en": 2.6}          # همان عددِ سنجیدهٔ `agents/storyboard_builder.py`
 
 # engine -> licence facts. `commercial`: yes | unknown | no | n/a. `warning` is a key the UI maps to a text in fa/en.
 LICENCE_INFO = {

@@ -413,7 +413,7 @@ def test_a_killed_worker_does_not_lose_the_task(pc_b):
     th.start()
     assert wait_until(lambda: RemoteTask.objects.filter(status="running").exists(), timeout=30)
     agent.proc.kill()
-    RemoteTask.objects.filter(status="running").update(lease_expires=timezone.now() - timedelta(seconds=1))      # (the real lease is 120 s)
+    RemoteTask.objects.filter(status="running").update(lease_expires=timezone.now() - timedelta(seconds=1))      # (the real lease is ten minutes)
     from instai.jobs import workers
 
     workers.reap_expired()
@@ -423,6 +423,37 @@ def test_a_killed_worker_does_not_lose_the_task(pc_b):
 
     assert queue.wait_code_of(err[0]) == err[0].code
     assert RemoteTask.objects.get().status == "failed" and RemoteTask.objects.get().error_code == "worker_lost"
+
+
+def test_a_finished_task_waits_for_the_line_to_come_back(tmp_path, monkeypatch):
+    """آزمون: خط سه دقیقه قطع است ⇐ فایل و نتیجه بعد از وصل شدن می‌رسد؛ «نه»ی سرور چهار بار پرسیده می‌شود و مهلتِ سایت از صبرِ کارگر بلندتر است."""
+    from types import SimpleNamespace
+
+    from instai.jobs import workers
+    from instai.remote import agent
+
+    clock, sent = [0.0], []
+
+    def call(method, path, *, data=None, **_kw):
+        """تا ثانیهٔ ۱۸۰ خط قطع است."""
+        clock[0] += 5
+        if clock[0] < 180:
+            raise ConnectionError("main PC unreachable (ConnectionError)")
+        sent.append(path.rsplit("/", 1)[-1])
+        return SimpleNamespace(status_code=200, text="")
+
+    monkeypatch.setattr(agent, "time", SimpleNamespace(monotonic=lambda: clock[0], sleep=lambda s: clock.__setitem__(0, clock[0] + s), time=lambda: clock[0]))
+    (tmp_path / "a.wav").write_bytes(b"RIFF")
+    me = SimpleNamespace(server=SimpleNamespace(call=call))
+    assert agent.Agent.upload_outputs(me, 7, tmp_path) == ["a.wav"]
+    clock[0] = 0.0
+    agent.Agent.report_finish(me, 7, {"ok": True})
+    assert sent == ["a.wav", "finish"] and agent.PATIENCE < workers.LEASE_SECONDS
+    said_no = []
+    me.server.call = lambda *_a, **_k: said_no.append(1) or SimpleNamespace(status_code=404, text="gone")
+    with pytest.raises(RuntimeError, match="404"):
+        agent.Agent.upload_outputs(me, 7, tmp_path)
+    assert len(said_no) == 4
 
 
 def test_a_lost_answer_does_not_hold_the_worker_for_half_an_hour(tmp_path):

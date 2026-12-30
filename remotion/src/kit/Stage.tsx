@@ -2,7 +2,7 @@
  * «صحنه»: پس‌زمینهٔ مشترکِ هر ترکیب (دنیای سبک: خانوادهٔ پس‌زمینه + `Look`) و آماده‌سازیِ فونتِ Vazirmatn پیش از رندر (delayRender/continueRender) تا متنِ فارسی در هر رندر یکسان باشد.
  */
 import React, { useEffect, useState } from 'react'
-import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
+import { AbsoluteFill, continueRender, delayRender, Img, staticFile, useCurrentFrame, useVideoConfig } from 'remotion'
 import { motionFor, pose, push, rand } from './motion'
 import { lookFor } from './Look'
 import { mix, type StyleKit } from './theme'
@@ -53,8 +53,15 @@ export const Stage: React.FC<Props> = ({ kit, children, backdrop = true, zoom = 
   /** نامِ لایه را همان‌طور به‌عنوانِ کلیدِ React برمی‌گرداند. */
   const key = (n: string) => n
   // the style's own drawn surface (pixel skyline, chalkboard, stained glass ...); a look that is a whole surface replaces the family backdrop
-  const look = backdrop ? lookFor(kit, { kit, p, u, w: width, h: height, frame, f }) : null
-  if (backdrop && !look?.replace) {
+  const film = backdrop ? kit.backdrop_image || '' : ''            // a card inside a film stands in front of the film's own soft picture
+  const look = backdrop && !film ? lookFor(kit, { kit, p, u, w: width, h: height, frame, f }) : null
+  if (film) {
+    const grow = 1.04 + 0.05 * (durationInFrames > 1 ? frame / (durationInFrames - 1) : 0)      // the picture breathes like a slow camera, a still would look frozen
+    layers.push(
+      <Img key={key('film')} src={film} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', transform: `scale(${grow})` }} />,
+      <AbsoluteFill key={key('veil')} style={{ background: `radial-gradient(ellipse at 50% 42%, transparent 30%, ${p.shadow}99 100%)` }} />,
+    )
+  } else if (backdrop && !look?.replace) {
     if (kit.family === 'live_like') {
       layers.push(
         <AbsoluteFill key={key('vig')} style={{ background: `radial-gradient(ellipse at 50% 45%, transparent 35%, ${p.shadow}CC 100%)` }} />,

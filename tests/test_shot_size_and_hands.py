@@ -36,6 +36,14 @@ TWO = [hand(260, 440), hand(20, 150)]
     ("The man waters a pot.", "He tips the can a little further, the water keeps running", "He tips the can a little further, the water keeps running"),
     ("Wide shot of the man smiling in a rooftop garden.", "The man's lips curve into a small smile, a single ray of sunlight catches a red petal", "The man's lips curve into a small smile"),
     ("A quiet garden at dawn.", "The leaves sway softly in the wind, the sunlight glows on the wet grass", "The leaves sway softly in the wind, the sunlight glows on the wet grass"),
+    ("The man sits up in bed. In a bedroom with a bedside table.", "The man rubs his chin, his brow furrows deeper, and a fine layer of dust settles on the bedside table", "The man rubs his chin, his brow furrows deeper"),
+    ("The man sits in front of a doctor's desk.", "The man's head tilts slightly as he listens, his eyes stay on the doctor, and a faint reflection of the doctor appears in his glasses", "The man's head tilts slightly as he listens, his eyes stay on the doctor"),
+    ("The woman smiles beside a potted fern.", "The woman nods slowly and smiles, and a gentle breeze rustles the leaves of the potted fern", "The woman nods slowly and smiles"),      # گلدان توی خانه است؛ باد فقط بیرون می‌وزد
+    ("The woman smiles beside a potted fern in a garden.", "The woman nods slowly and smiles, and a gentle breeze rustles the leaves of the potted fern", "The woman nods slowly and smiles, a gentle breeze rustles the leaves of the potted fern"),
+    ("The woman smiles in an office.", "The woman nods slowly and smiles, leaves drift through the air", "The woman nods slowly and smiles"),
+    ("The man holds a handkerchief to his nose.", "The man presses the handkerchief to his nose, a single thread unravels from the fabric's edge", "The man presses the handkerchief to his nose"),
+    ("A woman plays the guitar.", "Her fingers move slowly over the strings, she nods to the beat", "Her fingers move slowly over the strings, she nods to the beat"),
+    ("A man opens a parcel.", "The man tears the paper slowly, his shoulders lean forward", "The man tears the paper slowly, his shoulders lean forward"),
     ("A woman stands in a kitchen.", "She turns her head slowly to the side, a dog walks past her", "She turns her head slowly to the side")])
 def test_only_things_in_the_picture_move(picture, said, kept):
     """فیلمِ آزمایشیِ ۱۰/۰۸: مدل مثالِ دستور را رونوشت کرد و گلدانِ دومی از هوا آمد و آب ریخت."""
@@ -83,7 +91,8 @@ def test_a_third_hand_is_counted_only_when_the_counter_is_there(tmp_path, monkey
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("counts, kept, extra", [([0], b"pic1", None), ([1, 0], b"pic2", None), ([2, 1, 1], b"pic2", 1), ([None], b"pic1", None)])
+@pytest.mark.parametrize("counts, kept, extra", [([0], b"pic1", None), ([1, 0], b"pic2", None), ([2, 1, 1], b"pic2", 1), ([None], b"pic1", None),
+                                                 ([1, None, 0], b"pic3", None), ([1, None, 2], b"pic2", 1)])
 def test_a_picture_with_a_third_hand_is_drawn_again(monkeypatch, tmp_path, settings, counts, kept, extra):
     """کی‌فریم با دستِ اضافه تا دو بارِ دیگر با دانهٔ تازه کشیده می‌شود؛ اگر هیچ‌کدام پاک نشد کمترین می‌ماند و در شناسنامه‌اش نوشته می‌شود."""
     from instai.gpu import compute
@@ -123,6 +132,23 @@ def test_a_picture_with_a_third_hand_is_drawn_again(monkeypatch, tmp_path, setti
     assert len(seen) == len(counts) == len(set(seen)) and got["data"] == kept and got["prov"].get("extra_hands") == extra
 
 
+def test_the_other_hand_has_a_place_and_the_calm_portrait_has_no_frown(monkeypatch):
+    """«waves» و «rubbing his chin» جای دستِ دیگر را هم می‌گویند؛ چهرهٔ مرجع از روی عکسِ قدیمی اخم و موی بیرون‌زده را نمی‌آورد."""
+    from instai.production import same_person
+
+    assert framing.scene("Wide shot. The woman waves gently, smiling.", alone=True) == "Wide shot. The woman stands with both feet side by side, waves gently with one hand, the other hand is on the hip, smiling."
+    assert framing.feet("Full-body shot of a man standing. The man stands by the window and points at it.") == "Full-body shot of a man standing. The man stands with both feet side by side by the window and points at it."
+    for text in ("Waist-up shot. The woman waves.", "Wide shot. The man walks and waves.", "Wide shot. The woman sits on a chair and waves.", "Wide shot. A fern in a pot."):
+        assert framing.feet(text) == text
+    assert framing.placed("The man sits on the edge of the bed, rubbing his chin.").endswith("rubbing his chin with one hand, the other hand rests on the knee.")
+    for text in ("The man holds a cup and waves.", "He looks at the waves."):
+        assert framing.placed(text) == text
+    assert same_person.alone("a man. He waves.") and not same_person.alone("a man. He waves at two friends.") and not same_person.alone("A fern in a pot.")
+    woman = same_person._calm("a woman about 35, with long brown hair, a lavender hijab, a pink sweater, blue jeans", "soft pastel")
+    assert "no frown" in woman and "no hair can be seen" in woman and "brown" not in woman and "jeans" not in woman and woman.endswith("soft pastel")
+    assert "no hair can be seen" not in same_person._calm("a man with short dark hair, a grey shirt", "")
+
+
 def _clip(head_out=(), more=(), frames=81):
     """کلیپِ ساختگی: head_out فریم‌هایی که سر بیرون است؛ more نمونه‌هایی که سه دست دارند."""
     out = []
@@ -143,3 +169,53 @@ def test_the_clip_guard_knows_a_lost_head_and_a_third_hand():
     assert _clip(head_out=range(30, 60)) == ("REGENERATE", ["head"])
     assert _clip(more=(32, 48)) == ("REBUILD", ["more_hands"])
     assert _clip()[0] == "ACCEPT"
+
+
+@pytest.mark.parametrize("look, kept, gone", [
+    ("a woman about 35 years old, with long, wavy dark brown hair, a neat lavender hijab, a light pink sweater, and white sneakers", ["a neat lavender hijab covering all of her hair", "a light pink sweater", "35 years old"], ["wavy", "brown"]),
+    ("a woman about 30, long brown hair under a neat cream headscarf, a green coat", ["a neat cream headscarf covering all of her hair", "a green coat"], ["long", "brown"]),
+    ("a young woman with dark hair, a neat cream headscarf over the hair, a blue manteau", ["a young woman", "a neat cream headscarf covering all of her hair", "a blue manteau"], ["dark"]),
+    ("a girl about 9 years old, brown braids, a red dress", ["brown braids"], ["covering"]),
+    ("a man with grey hair, a wool scarf, a coat", ["grey hair", "a wool scarf"], ["covering"])])
+def test_hair_under_a_headscarf_is_not_described(look, kept, gone):
+    """«موی بلندِ موج‌دار، روسری» دو حرفِ متناقض است و مدل موی بلند را از زیرِ روسری بیرون می‌ریخت."""
+    said = framing.look(look, "Close-up, head and shoulders. The woman smiles.")
+    assert all(k in said for k in kept) and not any(g in said for g in gone) and framing.veiled(said) == said
+
+
+def test_house_socks_become_shoes_outside_the_home():
+    """جورابِ لباسِ خانه در مطب و خیابان کفش می‌شود؛ در خانه همان می‌ماند (فیلمِ «خوابیدن با دهان باز»: مردِ جوراب‌پوش جلوِ پزشک)."""
+    him = "a man about 35 years old, a grey t-shirt, dark grey sweatpants, and black socks"
+    assert framing.look(him, "Wide shot. The man sits in front of a doctor's desk, listening.") == him.replace("black socks", "white sneakers")
+    assert framing.look(him, "Wide shot. The man sits on the edge of the bed.") == framing.look(him, "The man does yoga in a park.") == him
+
+
+def test_a_near_face_is_not_pushed_away_by_words(tmp_path, monkeypatch):
+    """شلوارِ ورزشی و «دو بازو و دو دست» در نمای سر و شانه دوربین را عقب می‌بُرد؛ و اخمِ عکسِ مرجع نباید به نمای تازه بیاید."""
+    from instai.gpu import compute
+    from instai.production import same_person
+
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: True)
+    pic = tmp_path / "a.png"
+    pic.write_bytes(b"x")
+    man = "a man about 35 years old, with short dark hair, a grey t-shirt, dark grey sweatpants, and black socks"
+
+    def prompt(scene, look=man):
+        """دستورِ این صحنه از روی عکسِ آمادهٔ همان آدم."""
+        return same_person.by_reference(None, [(look, pic)], {"prompt": f"Main character: {look}. {scene}", "seed": 1, "width": 576, "height": 1024})[1]["prompt"]
+
+    near = prompt("Close-up, head and shoulders. The man nods.")
+    assert "sweatpants" not in near and "two hands" not in near and framing.ONLY_WHO in near and "the same hair" in near
+    assert "two arms and two hands" in prompt("Waist-up shot. The man smiles.") and "both hands are at the thing" in prompt("Close-up. The man holds a cup.")
+    assert "the same headscarf" in prompt("Waist-up shot. The woman smiles.", "a woman, long hair, a blue headscarf")
+
+
+def test_a_barbell_is_drawn_whole():
+    """میلهٔ هالتر در نمای نیم‌تنه از وسط بریده می‌شد: نما تمام‌قد می‌شود و دستور می‌گوید میله یک‌تکه است."""
+    text = "Waist-up shot. The man easily lifts the barbell, a slight smile on his face. In a modern gym."
+    assert framing.kind(text) == "wide" and "head to feet" in framing.sentence(text)
+    said = framing.scene(text, alone=True)
+    assert said.startswith("Wide shot. ") and "Waist-up" not in said and "in front of the body, unbroken from end to end" in said
+    assert "in front of the body" not in framing.scene("Close-up. The woman squats with a barbell on her shoulders.", alone=True)
+    for other in ("Waist-up shot. The man points to a barbell with weights on it.", "Close-up of his hands gripping a barbell.", "Waist-up shot. The man curls a dumbbell."):
+        assert "unbroken" not in framing.scene(other, alone=True), other

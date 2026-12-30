@@ -1074,3 +1074,63 @@ def test_the_three_self_test_rows_judge_what_they_see(monkeypatch, tmp_path):
     monkeypatch.setattr(qa_browser, "make_measure", lambda *a, **k: make_measure_fake(None))
     done = st.check_motion_critique(tmp_path)
     assert done["verdict"] == "ok" and done["metrics"]["answer"] == "ok", done
+
+
+# ------------------------------------------------------------------ عددی که کسی نگفته
+
+MYTH = "این باور این است که خوابیدن با دهان باز، سلامتی را به خطر می‌اندازد. اما واقعیت چیست؟"
+
+
+@pytest.mark.parametrize("text, wanted", [
+    ("هشتاد و پنج درصدِ مردم", {85}), ("از هر ده نفر هشت نفر", {8, 10, 80}), ("یک‌سومِ عمر", {33}), ("یک نکته بگویم", set()), ("سه هزار قدم", {3, 3000}), ("1,300 حرکت در ۶۰ ثانیه", {1300, 60}), ("twenty five minutes", {25}), (MYTH, set())])
+def test_the_numbers_a_line_says(text, wanted):
+    """آزمون: عددِ گفته‌شده با رقم یا واژه شناخته می‌شود و «یک نکته» عدد نیست."""
+    from instai.motion_plan import said_numbers
+
+    assert said_numbers.said(text) == wanted
+
+
+def test_no_chart_is_offered_or_accepted_without_a_number():
+    """آزمون: نمودارِ «مضر نیست ۱، مضر است ۰» (فیلمِ آزمایشیِ ۱۴۰۵/۱۰/۰۸) نه پیشنهاد می‌شود نه پذیرفته؛ طرحِ قطعی همان جمله‌ها را می‌آورد. جمله‌ای که عدد دارد نمودارش را نگه می‌دارد."""
+    from instai.motion_plan import promptkit, role, said_numbers, timeline
+    from instai.providers.base import LLMResult
+
+    kit = timeline.kit_of({"style": "", "theme": ""})
+    offered = promptkit.build_prompt(MYTH, kit=kit, shows="یک نمودارِ ساده با رنگ‌های صورتی")["ids"]
+    assert not set(offered) & set(said_numbers.PIECES) and len(offered) >= 5
+    assert "bar_chart" in promptkit.build_prompt("۴۰ درصد با دهان و ۶۰ درصد با بینی نفس می‌کشند", kit=kit, shows="نمودارِ میله‌ای")["ids"]
+    fake = [{"type": "bar_chart", "duration": 7.8, "title": "آیا مضر است؟", "bars": [{"label": "نیست", "value": 1}, {"label": "هست", "value": 0}]}]
+
+    class Model:
+        """مدلی که فقط همان نمودارِ بی‌پشتوانه را بلد است."""
+        name, model, resource = "ollama", "gemma3:12b", "gpu"
+
+        def generate(self, *_a, **_k):
+            """نموداری که عددش گفته نشده."""
+            return LLMResult(text=json.dumps({"title": "x", "scenes": fake}, ensure_ascii=False), provider="ollama", model="gemma3:12b")
+
+    plan, info = role.write_plan(MYTH, seconds=7.8, kit=kit, provider=Model())
+    assert info["origin"] == "fallback" and [s["type"] for s in plan["scenes"]] == ["kinetic_title"] * len(plan["scenes"]) and len(plan["scenes"]) == 2
+    told, changed = said_numbers.true_numbers([{"type": "donut", "slices": [{"label": "آب", "value": 71}, {"label": "خشکی", "value": 29}]}, {"type": "counter", "items": [{"value": "99"}, {"value": "71"}]}], "۷۱ درصدِ زمین آب است")
+    assert changed == 0 and told[0]["type"] == "donut" and told[1]["items"] == [{"value": "71"}]
+
+
+def test_a_number_card_reads_as_the_sentence_and_never_repeats_it():
+    """آزمون: عدد میانِ واژه‌های پیش و پسِ خودش می‌آید، نه بالای کلِ همان جمله؛ دو عدد ⇒ شمارنده؛ بازه و «از هر ده نفر» عددِ بزرگ نمی‌شود."""
+    from instai.motion_plan import fallback
+
+    def card(text, sources=()):
+        """نوعِ کارت و خودِ کارت برای یک جمله."""
+        sc = fallback._scene_for(text, 0, 1, lang="fa", prev="", sources=sources)
+        return sc["type"], sc
+
+    kind, sc = card("اونا ۱۳۷ تا تحقیق رو بررسی کردن، با بیش از ۳۰ هزار نفر!", [{"title": "ACSM", "extract": "137 systematic reviews with more than 30,000 participants"}])
+    assert kind == "counter" and sc["items"] == [{"value": "137", "label": "تحقیق رو بررسی کردن"}, {"value": "30000", "label": "نفر", "unit": "+"}] and sc["source"] == "ACSM" and "kicker" not in sc
+    kind, sc = card("برای حجم بیشتر، حداقل ده ست در هفته برای هر گروه عضلانی.")
+    assert (kind, sc["kicker"], sc["value"], sc["label"]) == ("stat", "برای حجم بیشتر، حداقل", "10", "ست در هفته برای هر گروه عضلانی")
+    kind, sc = card("آب ۷۱ درصد زمین را می‌پوشاند.")
+    assert (kind, sc["kicker"], sc["value"], sc["suffix"], sc["label"]) == ("stat", "آب", "71", "%", "زمین را می‌پوشاند")
+    kind, sc = card("بیش از ۲۰۰ باشگاه عضو شدند")
+    assert (kind, sc["value"], sc["suffix"], sc["label"]) == ("stat", "200", "+", "باشگاه عضو شدند") and "kicker" not in sc
+    for text in ("۸ تا ۱۲ تکرار کافی است", "از هر ۱۰ نفر ۸ نفر کم‌آب‌اند", "دو تا سه ست، حداقل دو بار در هفته", "سه دلیل دارد", "در سال ۱۴۰۴ این‌طور بود"):
+        assert card(text)[0] not in ("stat", "counter"), text

@@ -116,6 +116,9 @@ MOVES: tuple[tuple[str, str, str, str, str], ...] = (
 )
 
 _ASKED = re.compile(r"حرکت|کشش|نرمش|گرم ?کردن|سرد ?کردن|اسکات|پلانک|تمرین\w* (?:های )?(?:خانگی|کششی|قدرتی|بدون|بی)|stretch|warm[- ]?up|exercise", re.I)
+#: سفارشِ بلند وقتی «حرکت می‌خواهد» که یادش بدهد یا چندتا بخواهد؛ داستانی که وسطش «گرم کردن» آمده حرکت نمی‌خواهد (۱۴۰۵/۱۰/۰۹: سه نرمش وسطِ داستان نشسته بود)
+_TEACH = re.compile(r"(?:\d|[۰-۹]|(?<!\w)(?:یک|دو|سه|چهار|پنج|شش|هفت|هشت|ده|چند))\s*(?:تا\s*)?(?:حرکت|تمرین|کشش|نرمش)|آموزش|یاد ?(?:بد|می ?ده)|نشان (?:بد|می ?ده)|چطور|چگونه|بهترین (?:حرکت|تمرین|نرمش)|\b(?:how to|show|teach|\d+ (?:moves|exercises|stretches))\b", re.I)
+STORY_WORDS = 16
 #: این‌ها یا حرکت نمی‌خواهند یا به پزشک و مربی مربوط‌اند
 _NOT = re.compile(r"اشتباه|باور|عادت|درد|آسیب|دیسک|جراحی|باردار|فیزیوتراپی|توان ?بخشی|کودک|نوزاد|\bpain|injur|mistake|habit", re.I)
 _KINDS = (("warmup", re.compile(r"گرم ?کردن|warm[- ]?up", re.I)),
@@ -134,6 +137,8 @@ def _plain(text) -> str:
 def for_objective(objective: str, count: int, field: str = "", seed: int = 0) -> list[Tip]:
     """حرکت‌های آماده برای سفارشی که حرکتِ بدنی می‌خواهد. ورودی: سفارش، چند تا، موضوعِ محصول، عددی که انتخاب را هر بار عوض می‌کند (شمارهٔ کار)؛ خروجی: list[Tip]؛ سفارشِ دیگر ⇒ []."""
     text = _plain(objective)
+    if len(text.split()) > STORY_WORDS and not _TEACH.search(text):
+        return []
     if not _ASKED.search(text) or _NOT.search(text) or not _BODY_FIELD.search(f"{text} {_plain(field)}"):
         return []
     kind = next((k for k, rx in _KINDS if rx.search(text)), "")

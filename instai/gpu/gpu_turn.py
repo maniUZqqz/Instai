@@ -12,6 +12,8 @@
 جا باز کردن: نوبت که دست‌به‌دست می‌شود، صاحبِ تازه فایلِ `room-<نام>` را می‌زند. برنامهٔ دیگر آن را می‌بیند (`others_need_room`) و مدلی را که بی‌کار در حافظهٔ کارت
 نگه داشته (موتورِ صدا) بیرون می‌برد؛ وگرنه صاحبِ نوبت تا یک ربع منتظرِ حافظه‌ای می‌ماند که کسی از آن استفاده نمی‌کند.
 
+دو نصبِ یک برنامه (مثلاً نسخهٔ آزمایشی کنارِ نسخهٔ اصلی) هم‌نام‌اند ولی دو برنامه‌اند: شمارهٔ پروسه داخلِ فایل‌ها جدایشان می‌کند.
+
 این فایل در دو برنامه یکی است: NM `processing/gpu_turn.py`، InstAI `instai/gpu/gpu_turn.py`؛ هر تغییر در هر دو.
 
 One heavy GPU job at a time between two programs of one PC, taking turns. An OS file lock (freed by itself when a program dies) plus a fresh `want-<name>` file."""
@@ -81,11 +83,12 @@ class Turn:
             pass
 
     def _others(self, kind, fresh_s):
-        """نامِ برنامه‌های دیگری که فایلِ تازهٔ `<kind>-<نام>` دارند."""
-        out = []
+        """نامِ برنامه‌های دیگری که فایلِ تازهٔ `<kind>-<نام>` دارند (هم‌نامِ ما با پروسهٔ دیگر هم «دیگری» است)."""
+        out, mine = [], kind + "-" + self.who
         try:
             for n in os.listdir(self.where):
-                if n.startswith(kind + "-") and n != kind + "-" + self.who and time.time() - os.path.getmtime(self._path(n)) < fresh_s:
+                if n.startswith(kind + "-") and time.time() - os.path.getmtime(self._path(n)) < fresh_s \
+                        and (n != mine or self._read(n) not in ("", str(os.getpid()))):
                     out.append(n[len(kind) + 1:])
         except OSError:
             pass

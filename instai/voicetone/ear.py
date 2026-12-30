@@ -34,17 +34,17 @@ def shared_dir() -> Path:
     return Path(settings.BASE_DIR).parent / "node-data"
 
 
-def command() -> list[str] | None:
-    """فرمانِ کارگرِ شنیدن، یا None اگر روی این رایانه نصب نیست. The listening worker's command line, or None when it is not installed here."""
+def command(*job: str) -> list[str] | None:
+    """فرمانِ کارگرِ شنیدن (بی `job`: گوشِ ماندگار)، یا None اگر روی این رایانه نصب نیست. The listening worker's command line, or None when it is not installed here."""
     py = os.environ.get("INSTAI_ASR_PYTHON") or next((str(p) for p in (shared_dir() / "venvs" / "asr" / "Scripts" / "python.exe",
                                                                      shared_dir() / "venvs" / "asr" / "bin" / "python") if p.is_file()), "")
     model = os.environ.get("INSTAI_ASR_MODEL") or next((str(shared_dir() / "models" / m) for m in MODELS if (shared_dir() / "models" / m / "model.bin").is_file()), "")
     if not py or not model or not Path(py).is_file() or not Path(model).is_dir():
         return None
-    return [py, str(WORKER), "--serve", "--model-dir", model]
+    return [py, str(WORKER), *(job or ("--serve",)), "--model-dir", model]
 
 
-def _env() -> dict:
+def environment() -> dict:
     """محیطِ کارگر با کتابخانه‌های CUDA که در همان محیطِ پایتون نصب شده‌اند. The worker's environment with the CUDA libraries of its own venv."""
     e = dict(os.environ, PYTHONUTF8="1")
     cmd = command()
@@ -59,7 +59,7 @@ def ear() -> hear.Ear:
     """گوشِ مشترکِ این فرایند. The one ear of this process."""
     global _EAR
     if _EAR is None:
-        _EAR = hear.Ear(command, env=_env)
+        _EAR = hear.Ear(command, env=environment)
     return _EAR
 
 

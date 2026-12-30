@@ -56,6 +56,23 @@ def test_a_failed_send_leaves_no_task_for_the_worker(tmp_path, monkeypatch):
     assert not RemoteTask.objects.filter(status=RemoteTask.QUEUED).exists()
 
 
+def test_the_files_are_there_before_a_worker_can_see_the_task(tmp_path, monkeypatch):
+    """همان لحظه‌ای که ردیف ساخته می‌شود هنوز هیچ کارگری نمی‌بیندش؛ وقتی دیده شد عکسش هم سرِ جایش است (خطای «image0.bin is not in the task package»)."""
+    from instai.jobs.models import Job
+
+    pic = tmp_path / "a.bin"
+    pic.write_bytes(b"picture")
+    ctx = SimpleNamespace(job=Job.objects.create(kind="voice.preview", resource="gpu"))
+    order = []
+    copy, create = compute.shutil.copyfile, RemoteTask.objects.create
+    monkeypatch.setattr(compute.shutil, "copyfile", lambda *a: (order.append("file"), copy(*a))[1])
+    monkeypatch.setattr(RemoteTask.objects, "create", lambda **k: (order.append("row"), create(**k))[1])
+    t, d = compute._send(ctx, compute.Candidate("pc2", False, False, 0, 0, None, None), "text.chat", {}, {"image0.bin": pic}, [], 0)
+    assert order == ["file", "row"]
+    assert d == compute.task_dir(t.pk) and (d / "in" / "image0.bin").read_bytes() == b"picture" and (d / "out").is_dir()
+    assert not list(compute.tasks_root().glob("send-*"))
+
+
 def test_waiting_for_the_gpu_does_not_use_up_the_time_limit(monkeypatch):
     """انتظار مهلت را جلو می‌برد (تا سقف)، کار کردن نه؛ لغو هنگامِ انتظار هم کار می‌کند."""
     now = [1000.0]

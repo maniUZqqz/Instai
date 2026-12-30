@@ -340,6 +340,39 @@ def _site_packages(python: str) -> list[str]:
     return [os.path.join(base, "Lib", "site-packages"), os.path.join(os.path.dirname(base), "Lib", "site-packages")]
 
 
+def venv_python(folder: str) -> str:
+    """پایتونِ یک محیطِ جدا (ویندوز یا لینوکس)."""
+    win = os.path.join(folder, "Scripts", "python.exe")
+    return win if os.name == "nt" or os.path.isfile(win) else os.path.join(folder, "bin", "python")
+
+
+def venv_ready(folder: str, modules: list[str]) -> bool:
+    """آیا محیط هست و همهٔ بسته‌هایش نشسته‌اند؟ (فقط از روی فایل‌ها، بی اجرا)."""
+    if not os.path.isfile(venv_python(folder)):
+        return False
+    sites = [os.path.join(folder, "Lib", "site-packages")] + glob.glob(os.path.join(folder, "lib", "python3*", "site-packages"))
+    return all(any(os.path.isfile(os.path.join(s, m, "__init__.py")) for s in sites) for m in modules)
+
+
+def install_venv(item: dict, folder: str) -> bool:
+    """محیطِ جدای پایتون می‌سازد و بسته‌هایش را از اولین مخزنی که جواب بدهد می‌گیرد؛ محیطِ سالمِ موجود دوباره ساخته نمی‌شود.
+
+    Make an own Python environment and install its packages from the first index that answers (several mirrors: PyPI is not always reachable)."""
+    import subprocess
+
+    py = venv_python(folder)
+    if not os.path.isfile(py):
+        log("  making the environment %s" % folder)
+        if subprocess.call([sys.executable, "-m", "venv", folder]) != 0 or not os.path.isfile(py):
+            return False
+    for index in item.get("index_urls") or ["https://pypi.org/simple"]:
+        log("  installing %d packages from %s" % (len(item["packages"]), index))
+        rc = subprocess.call([py, "-m", "pip", "install", "--disable-pip-version-check", "--no-input", "--prefer-binary", "--timeout", "40", "--index-url", index, *item["packages"]])
+        if rc == 0 and venv_ready(folder, item["modules"]):
+            return True
+    return False
+
+
 def is_installed(item: dict) -> tuple[bool, str]:
     """آیا مورد نصب است؟ (فایل، پوشه، بستهٔ pip، نودِ ComfyUI)؛ (بله/خیر، توضیح)."""
     kind = item.get("kind", "file")
@@ -364,6 +397,10 @@ def is_installed(item: dict) -> tuple[bool, str]:
         return (False, d) if item.get("marker") else (os.path.isdir(d) and bool(os.listdir(d)), d)
     if kind == "python":
         return (os.path.isfile(os.path.join(d, "python.exe")), d)
+    if kind == "venv":
+        # an own small Python environment; NMarketing's environment of the same name counts too (never installed twice)
+        homes = [os.path.join(h, "venvs", os.path.basename(d)) for h in found().get("nm_homes") or []]
+        return next(((True, v) for v in [d, *homes] if venv_ready(v, item["modules"])), (False, d))
     if os.path.isfile(d):
         size = item.get("size")
         return (size is None or os.path.getsize(d) == size), d
@@ -531,6 +568,8 @@ def install(item: dict, mirror: str | None) -> bool:
     dest = dest_of(item)
     if kind == "pypi_member":
         return install_pypi_member(item, dest)
+    if kind == "venv":
+        return install_venv(item, dest)
     urls = urls_for(item, mirror)
     if kind == "file":
         if adopt_existing(item):

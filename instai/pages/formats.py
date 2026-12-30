@@ -16,7 +16,7 @@ FORMATS: dict[str, dict] = {
         "label_fa": "انیمه «چه می‌شد اگر…»", "label_en": "Anime What-If",
         "description_fa": "یک داستان را با تغییر یک رویداد کلیدی بازروایت می‌کند: تصمیم دیگر، نقش جابه‌جا، پایان متفاوت.",
         "needs": ["premise", "branch_point", "alternative_timeline", "characters", "episode_goals", "cliffhangers"],
-        "default_techniques": ["still_kenburns", "parallax_25d", "wan_i2v"],
+        "default_techniques": ["still_kenburns", "parallax_25d", "wan_i2v", "action"],
         "default_series": {"episodes": 5, "episode_length_sec": 45},
         "policy": {"original_default": True, "fan_notice": True, "sourced": False, "synthetic_presenter_only": False},
         "idea_hint_fa": "مثلاً: اگر قهرمانِ جهانی خیالی در لحظه‌ی نبرد آخر متحدش را نجات نمی‌داد…",

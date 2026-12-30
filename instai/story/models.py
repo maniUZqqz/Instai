@@ -145,7 +145,7 @@ class Shot(models.Model):
     """یک نما: توصیف، پرامپتِ تصویر، روایت، مدت، فنِ تولید (`TECHNIQUES`)، دوربین، seed و ..."""
 
     TECHNIQUES = [(t, t) for t in ["still_kenburns", "parallax_25d", "puppet_2d", "motion_graphics", "wan_i2v", "wan_flf",
-                                   "talking_video", "three_d"]]
+                                   "talking_video", "three_d", "action"]]
     scene = models.ForeignKey(Scene, related_name="shots", on_delete=models.CASCADE)
     index = models.IntegerField(default=1)
     description = models.TextField(blank=True, default="")

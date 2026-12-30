@@ -37,6 +37,11 @@ class ComfyCancelled(Exception):
 class ComfyClient:
     """مشتریِ یک نمونهٔ ComfyUI با شناسهٔ مشتری."""
 
+    #: بی‌جواب ماندن وسطِ یک کار تا این‌قدر ثانیه عادی است: وقتی مدلِ بزرگ از دیسک به حافظه می‌آید ComfyUI پرسش‌ها را جواب نمی‌دهد
+    SILENT_S = 300
+    #: وقتی خودِ برنامه بسته است (اتصال رد می‌شود) این‌قدر برای بالا آمدنش صبر می‌شود
+    GONE_S = 60
+
     def __init__(self, base_url: str, client_id: str | None = None):
         """آدرسِ پایه و شناسهٔ مشتری (تصادفی) را نگه می‌دارد."""
         self.base_url = base_url.rstrip("/")
@@ -112,11 +117,11 @@ class ComfyClient:
         return j.get(prompt_id)
 
     def interrupt(self, prompt_id: str | None = None) -> None:
-        """اجرای جاری (و prompt) را متوقف می‌کند؛ خطا نادیده گرفته می‌شود."""
+        """همین prompt را از صف برمی‌دارد و اگر در حالِ اجراست متوقف می‌کند (ComfyUIِ قدیمی شناسه را نمی‌خواند و کارِ جاری را می‌بندد)؛ خطا نادیده گرفته می‌شود."""
         try:
             if prompt_id:
                 self._post("/queue", json={"delete": [prompt_id]}, timeout=5)
-            self._post("/interrupt", timeout=5)
+            self._post("/interrupt", json={"prompt_id": prompt_id} if prompt_id else None, timeout=5)
         except ProviderError:
             pass
 
@@ -132,6 +137,15 @@ class ComfyClient:
         if not isinstance(q, dict) or ("queue_running" not in q and "queue_pending" not in q):
             return None
         return bool(q.get("queue_running") or q.get("queue_pending"))
+
+    def lost(self, prompt_id: str) -> bool:
+        """آیا ComfyUI این کار را دیگر نمی‌شناسد (وسطِ کار بسته و دوباره باز شده)؟ نه در صف است نه در حالِ اجرا؛ اگر نتوان فهمید ⇐ False."""
+        try:
+            q = self._get("/queue", timeout=10).json()
+            known = {row[1] for k in ("queue_running", "queue_pending") for row in q[k]}
+        except (ProviderError, ValueError, KeyError, IndexError, TypeError):
+            return False
+        return prompt_id not in known and not self.history(prompt_id)
 
     def free(self) -> None:
         """مدل‌ها را خالی و VRAM را آزاد می‌کند (آنچه داورِ GPU پیش از یک کارِ LLM یا صدا صدا می‌زند).
@@ -151,8 +165,12 @@ class ComfyClient:
     def wait(self, prompt_id: str, *, timeout: float = 3600, poll: float = 1.0,
              on_tick: Callable[[float], None] | None = None, cancel: Callable[[], bool] | None = None,
              watcher=None, on_progress: Callable[[dict], None] | None = None) -> list[OutputFile]:
-        """تا پایانِ کار می‌پرسد؛ لغو ⇐ interrupt و ComfyCancelled، خطای اجرا ⇐ ProviderError، موفق ⇐ فهرستِ خروجی‌ها."""
-        t0 = time.time()
+        """تا پایانِ کار می‌پرسد؛ لغو ⇐ interrupt و ComfyCancelled، خطای اجرا ⇐ ProviderError، موفق ⇐ فهرستِ خروجی‌ها.
+
+        یک پرسشِ بی‌جواب کار را شکست‌خورده نمی‌کند (۱۴۰۵/۱۰/۰۹: دو کلیپ وسطِ بار شدنِ مدل «شکست» خوردند، هر دو در ComfyUI ادامه یافتند و کلیپِ سوم ۹ دقیقه پشتشان ماند):
+        تا ``SILENT_S`` ثانیه (برنامهٔ بسته: ``GONE_S``) صبر می‌شود. بعد از آن کار از صف برداشته می‌شود تا دوباره‌کاری پشتِ آن نماند. اگر ComfyUI بسته و باز شده و کار را
+        نمی‌شناسد، همان لحظه خطای «دوباره امتحان» برمی‌گردد."""
+        t0, quiet = time.time(), 0.0
         while True:
             if cancel and cancel():
                 self.interrupt(prompt_id)
@@ -164,7 +182,19 @@ class ComfyClient:
                         on_progress(st)
                     except Exception:  # noqa: BLE001 - progress text must never break the render
                         pass
-            h = self.history(prompt_id)
+            try:
+                h = self.history(prompt_id)
+                if not h and quiet and self.lost(prompt_id):
+                    raise ProviderError("ComfyUI restarted and lost the job", retryable=True)
+                quiet = 0.0
+            except ProviderError as e:
+                if e.__cause__ is None:
+                    raise
+                h, quiet = None, quiet or time.time()
+                gone = isinstance(e.__cause__, requests.ConnectionError) and not isinstance(e.__cause__, requests.Timeout)
+                if time.time() - quiet > (self.GONE_S if gone else self.SILENT_S):
+                    self.interrupt(prompt_id)
+                    raise
             if h:
                 st = (h.get("status") or {})
                 if st.get("status_str") == "error":
@@ -193,7 +223,14 @@ class ComfyClient:
 
     def download(self, f: OutputFile, dest: Path) -> Path:
         """یک خروجی را با `/view` در `dest` می‌گیرد (ابتدا .part و سپس تغییرِ نام)."""
-        r = self._get("/view", timeout=120, params={"filename": f.filename, "subfolder": f.subfolder, "type": f.type}, stream=True)
+        for left in (2, 1, 0):
+            try:
+                r = self._get("/view", timeout=120, params={"filename": f.filename, "subfolder": f.subfolder, "type": f.type}, stream=True)
+                break
+            except ProviderError:  # کار ساخته شده؛ یک قطعیِ لحظه‌ای نباید آن را دور بریزد
+                if not left:
+                    raise
+                time.sleep(3)
         dest.parent.mkdir(parents=True, exist_ok=True)
         tmp = dest.with_suffix(dest.suffix + ".part")
         with open(tmp, "wb") as fh:

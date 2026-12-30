@@ -47,7 +47,7 @@ class Lease:
             self.arbiter.unload_others(occupant)
             if occupant == "llm":
                 self.arbiter.unload_other_llms(model)
-            self.arbiter.wait_until_free(self.ctx)
+            self.arbiter.wait_until_free(self.ctx, occupant=occupant)
         self.occupant, self.model = occupant, model
 
     def start_sampling(self) -> None:
@@ -75,13 +75,14 @@ class GPUArbiter:
     """داور: یک قفلِ کلی، خروجی‌دادنِ مدل‌های دیگر و انتظار تا آزاد شدنِ کارت."""
 
     def __init__(self, probe: Callable[[], dict | None] | None = None, unloaders: dict[str, Callable[[], None]] | None = None,
-                 poll: float = 5.0, ours: Callable[[], int] | None = None, turn=None):
+                 poll: float = 5.0, ours: Callable[[], int] | None = None, turn=None, drawing: Callable[[], bool] | None = None):
         """تابعِ سنجشِ GPU، تابع‌های خارج‌کننده، مدلِ «مالِ خودمان» و فاصلهٔ سرکشی را می‌گیرد (برای آزمون قابلِ تزریق است). `turn`: نوبتِ کارت با برنامه‌های دیگرِ همین رایانه (`gpu_turn.Turn`)."""
         self._lock = threading.Lock()
         self.turn = turn
         self._probe = probe
         self._unloaders = unloaders
         self._ours = ours
+        self._drawing = drawing          # آیا ComfyUI همین حالا کار می‌کند (آزمون‌ها جایش می‌گذارند)
         self.poll = poll
         self.holder: int | None = None   # job id currently holding the GPU
         self.busy_reason = ""
@@ -200,17 +201,33 @@ class GPUArbiter:
         limit = max(BUSY_ABS_MB, int((g.get("total_mb") or 0) * BUSY_FRACTION))
         return other if other > limit else 0
 
-    def wait_until_free(self, ctx, timeout: float = 7200) -> None:
+    def comfy_at_work(self) -> bool:
+        """آیا ComfyUI همین حالا چیزی می‌سازد؟ کارهای خودمان پشتِ `_lock` یکی‌یکی‌اند، پس این مالِ کسی دیگر است: برنامهٔ دیگری یا آدمی که با ComfyUI کار می‌کند."""
+        if self._drawing is not None:
+            return self._drawing()
+        if self._probe is not None:                    # tests inject their own card
+            return False
+        try:
+            from instai.core import runtime
+            from instai.providers.comfy.client import ComfyClient
+
+            return ComfyClient(runtime.comfyui_url()).queue_busy() is True
+        except Exception:  # noqa: BLE001 - it cannot be told: behave as before
+            return False
+
+    def wait_until_free(self, ctx, timeout: float = 7200, occupant: str = "") -> None:
         """تا وقتی برنامهٔ دیگری از کارت استفاده می‌کند منتظر می‌ماند (و دلیل را به کار نشان می‌دهد)؛ بعد از `timeout` خطای قابلِ‌تلاشِ gpu_busy."""
         t0, asked = time.time(), 0.0
         while True:
             used = self.foreign_load_mb()
-            if not used:
+            # مدلِ متن یا صدا کنارِ کلیپِ نیمه‌کارهٔ کسی دیگر: هر دو روی یک کارت قفل می‌شوند و هیچ‌کدام جلو نمی‌رود. کارِ خودِ ComfyUI در صفِ خودش می‌ایستد.
+            drawing = occupant != "comfy" and self.comfy_at_work()
+            if not used and not drawing:
                 if self.busy_reason:
                     self.busy_reason = ""
                     ctx.waiting("")
                 return
-            self.busy_reason = f"GPU busy: another program uses {used / 1024:.1f} GB of VRAM"
+            self.busy_reason = "GPU busy: ComfyUI is making a picture or clip for another program" if drawing else f"GPU busy: another program uses {used / 1024:.1f} GB of VRAM"
             ctx.waiting(self.busy_reason)
             if self.turn is not None:
                 self.turn.need_room()          # the neighbour may hold a model it does not use right now
@@ -238,11 +255,23 @@ class GPUArbiter:
         except Exception as e:  # noqa: BLE001 - best effort
             log.warning("could not free ComfyUI: %s", e)
 
-    @staticmethod
-    def _not_our_turn(ctx, who: str) -> None:
-        """هنگامِ انتظار برای نوبت: دلیل را به کار نشان می‌دهد و اگر کار لغو شده باشد انتظار را می‌شکند."""
+    def _not_our_turn(self, ctx, who: str) -> None:
+        """هنگامِ انتظار برای نوبت: دلیل را به کار نشان می‌دهد، مدلِ صدای بی‌کارِ خودمان را به صاحبِ نوبت می‌دهد و اگر کار لغو شده باشد انتظار را می‌شکند.
+
+        The waiting job of ours holds `_lock`, so make_room() can do nothing now: without the release here the holder waited for memory
+        that only we could free, and we waited for its turn (12/29: a film stood still for 12 minutes)."""
+        if self.turn.others_need_room():
+            self._drop_voice()
         ctx.waiting("GPU busy: " + ({"nm": "NMarketing"}.get(who, who) or "another program") + " is using the card; ours is the next turn")
         ctx.check()
+
+    @staticmethod
+    def _drop_voice() -> None:
+        """سرورهای صدایی را که خودمان روشن کرده‌ایم می‌بندد (فقط وقتی کاری از ما در حالِ اجرا نیست)."""
+        from instai.providers.audio import services
+
+        if services.our_vram_mb():
+            services.unload_voice()
 
     def make_room(self, idle_s: float = 90.0) -> bool:
         """برنامهٔ همسایه جا می‌خواهد، یا موتورِ صدا مدتی بی‌کار مانده: اگر خودمان کاری در دست نداریم سرورهای صدا بسته می‌شوند. True اگر چیزی بسته شد.
