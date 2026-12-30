@@ -712,7 +712,8 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
 
     Wan 2.2 hero shots (image-to-video, first/last-frame transitions, chained for long shots) from the approved keyframes. Every shot is one or
     more ComfyUI tasks on the GPU router (this PC and worker PCs); colour matched to the keyframe and checked against it and the character sheet.
-    No device able to run Wan is not fatal: those shots keep the Ken Burns motion."""
+    No device able to run Wan is not fatal: those shots keep the Ken Burns motion. A PC that can do it and is only away for now is waited for
+    (۱۴۰۵/۱۰/۰۹: خط ده دقیقه قطع بود و هر چهار کلیپِ یک قسمت بی‌صدا عکسِ ثابت شد)."""
     from instai.gpu import compute
 
     from .models import ShotRender
@@ -725,6 +726,16 @@ def step_clips(ctx, ep: Episode, mode: str) -> dict:
     still = [s for s in shots if s.technique in depth_shots.DEPTH_TECHNIQUES or hero.rests(s, ep)]        # آدمِ خواب هم با دوربینِ عمقی
     talk = [s for s in shots if s.technique in depth_shots.TALK_TECHNIQUES]
     fight = [s for s in shots if action_shots.is_action(s)]
+    # رایانه‌ای که بلد است ولی الان نیست: صبر، نه عکسِ ثابت. بعد از این سطرها دوباره پرسیده می‌شود، چون ممکن است همین لحظه برگشته باشد
+    if fight and not action_shots.available():
+        action_shots.wait_if_away()
+    if still and not depth_shots.available("parallax_25d"):
+        depth_shots.wait_if_away("parallax_25d")
+    if not wan_ok and any(s not in still + fight for s in shots):
+        compute.wait_for_absent([f"comfy:{wid}"])
+        wan_ok = compute.workflow_available(wid)
+    if talk and wan_ok and not depth_shots.available("talking_video"):
+        depth_shots.wait_if_away("talking_video")
     if fight and not action_shots.available():
         reasons.append("no PC has the action engine")
         shots = [s for s in shots if s not in fight]

@@ -109,6 +109,11 @@ def available(technique: str) -> bool:
     return bool(compute.candidates("video.lipsync", {}, needs=[engines.LIPS], vram_mb=0))
 
 
+def wait_if_away(technique: str) -> None:
+    """رایانه‌ای که این روش را بلد است فقط الان در دسترس نیست ⇐ کار منتظر می‌ماند (`compute.wait_for_absent`)."""
+    compute.wait_for_absent([engines.DEPTH if technique in DEPTH_TECHNIQUES else engines.LIPS])
+
+
 def _out(res, name: str) -> Path:
     """فایلِ خروجیِ یک کار را به پوشهٔ موقتِ خودِ فراخوان می‌برد."""
     src = res.file(name)

@@ -3,9 +3,13 @@
 A puppet shot whose character has no rig becomes a video clip in the final version, not a still picture with a camera move."""
 from __future__ import annotations
 
+from types import SimpleNamespace as NS
+
 import pytest
 
-from instai.production import fallbacks, hero, pipeline
+from instai.gpu import engines
+from instai.production import action_shots, fallbacks, hero, pipeline
+from instai.providers.base import ProviderError
 from instai.story import costs, services
 from tests.test_core_audit import set_techniques, storyboard_episode
 
@@ -181,3 +185,26 @@ def test_one_sleeping_person_is_filmed_by_the_depth_camera_not_by_the_video_mode
     assert pipeline.step_clips(ctx, ep, "final")["generated"] == 2
     assert [m for m in made if m[0] in ("depth", "wan")] == [("depth", framing.BREATH), ("wan", 0)]
     assert [k for k, _ in made if "." in k] == ["image.move", "comfy.graph"]
+
+
+def test_clips_wait_for_a_computer_that_is_only_away(api, worker, monkeypatch):
+    """آزمون: رایانه‌ای که کلیپ می‌سازد چند دقیقه بی‌ارتباط است ⇐ کار صبر می‌کند، نه این که نماها بی‌صدا عکسِ ثابت شوند؛ هیچ رایانه‌ای بلد نباشد فیلم با عکس ساخته می‌شود."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from instai.jobs.models import WorkerNode
+
+    ep, shots = _episode(api, worker)
+    set_techniques(ep.pk, ["wan_i2v", "action", "parallax_25d"] + ["still_kenburns"] * (len(shots) - 3))
+    said = []
+    ctx = NS(job=NS(pk=1), progress=lambda *a: None, log_t=lambda code, *a, **k: said.append(code), log=lambda *a, **k: None)
+    monkeypatch.setattr(pipeline, "missing_clips", lambda e: [s for s in services.all_shots(e) if s.technique in ("wan_i2v", "action", "parallax_25d")])
+    wid = hero.i2v_workflow(pipeline.page_of(ep))[0]
+    pc = WorkerNode.objects.create(name="far", token_hash="far", capabilities=[f"comfy:{wid}", f"comfy:{action_shots.WORKFLOW}", engines.ACTION, engines.DEPTH],
+                                   last_seen=timezone.now() - timedelta(minutes=10))
+    with pytest.raises(ProviderError) as away:
+        pipeline.step_clips(ctx, ep, "final")
+    assert away.value.retryable and away.value.code == "worker_offline" and not said
+    pc.delete()
+    assert pipeline.step_clips(ctx, ep, "final")["skipped"] == 3 and "clips_skipped" in said
