@@ -114,7 +114,7 @@ def test_a_broken_piece_and_a_wrong_place_are_refused(job):
     head = {"Authorization": f"Worker {token}", "X-Content-SHA256": sha}
     put = lambda where, body, h=head: requests.put(f"{url}?offset={where}&total=6", data=body, headers=h, timeout=10)      # noqa: E731
     assert put(3, b"def").status_code == 409 and put(0, b"abc").json() == {"ok": True, "size": 3, "complete": False}
-    assert put(0, b"abc").status_code == 409 and requests.get(url, headers=head, timeout=10).json() == {"size": 3, "complete": False}
+    assert put(0, b"abc").status_code == 409 and requests.get(url, headers=head, timeout=10).json() == {"size": 3, "complete": False, "packs": ["webp"]}
     assert put(3, b"xyz").status_code == 422 and requests.get(url, headers=head, timeout=10).json()["size"] == 0
     assert put(0, b"abc").status_code == 200 and put(3, b"def").json()["complete"] and requests.get(url, headers=head, timeout=10).json()["complete"]
     assert put(0, b"abcdefgh").status_code == 400 and requests.get(url, headers={"Authorization": f"Worker {token}"}, timeout=10).status_code == 400
@@ -129,3 +129,87 @@ def test_a_broken_download_goes_on(job, tmp_path):
     me = agent.Agent(Weak(base, token, 1 << 30, cut=200_000), tmp_path / "data", "unit")
     me.download_inputs({"id": t.pk, "inputs": [{"name": "photo.png", "size": len(photo)}]}, tmp_path / "in")
     assert (tmp_path / "in" / "photo.png").read_bytes() == photo and len(me.server.log) == 10
+
+
+def _picture(path, size=700):
+    """عکسِ رنگیِ دانه‌دار، شبیهِ خروجیِ مدل. خروجی: بایت‌هایش."""
+    from PIL import Image
+
+    im = Image.effect_mandelbrot((size, size), (-2, -1.5, 1, 1.5), 60).convert("RGB")
+    Image.blend(im, Image.effect_noise((size, size), 30).convert("RGB"), 0.25).save(path)
+    return path.read_bytes()
+
+
+def test_a_picture_travels_small_over_a_slow_line(job, tmp_path):
+    """خطِ کند: عکس کوچک می‌رود و در سایت PNG ِ هم‌اندازه می‌شود؛ نقاب همان‌طور که هست؛ و عکسی که این رایانه ساخته برای کلیپ دوباره دانلود نمی‌شود."""
+    from PIL import Image
+
+    base, token, t = job
+    (tmp_path / "o").mkdir()
+    png = _picture(tmp_path / "o" / "key.png")
+    Image.frombytes("L", (700, 700), os.urandom(490_000)).save(tmp_path / "o" / "mask.png")
+    mask = (tmp_path / "o" / "mask.png").read_bytes()
+    me = agent.Agent(Weak(base, token, 1 << 30), tmp_path / "data", "unit")
+    me.pace.good(100_000, 6.0)                                          # 16 KB/s
+    assert me.pace.slow and not me.pace.weak and me.upload_outputs(t.pk, tmp_path / "o") == ["key.png", "mask.png"]
+    out = task_dir(t.pk) / "out"
+    assert sorted(f.name for f in out.iterdir()) == ["key.png", "mask.png"] and (out / "mask.png").read_bytes() == mask
+    with Image.open(out / "key.png") as im:
+        assert (im.format, im.mode, im.size) == ("PNG", "RGB", (700, 700))
+    assert me.server.sent < 0.6 * len(png) + len(mask)
+    (task_dir(t.pk) / "in" / "start.png").write_bytes((out / "key.png").read_bytes())      # the site gives this picture to the clip
+    from instai.jobs.workers import task_payload
+
+    given = [f for f in task_payload(t)["inputs"] if f["name"] == "start.png"]
+    me.server.log.clear()
+    me.download_inputs({"id": t.pk, "inputs": given}, tmp_path / "in")
+    assert (tmp_path / "in" / "start.png").read_bytes() == png and me.server.log == []
+
+
+def test_a_healthy_line_and_an_old_site_get_the_picture_itself(job, tmp_path, monkeypatch):
+    """خطِ سالم: خودِ PNG یک‌جا. سایتی که «packs» نمی‌گوید: خودِ PNG تکه‌تکه."""
+    from instai.jobs import worker_api
+
+    base, token, t = job
+    (tmp_path / "o").mkdir()
+    png = _picture(tmp_path / "o" / "key.png")
+    me = agent.Agent(Weak(base, token, 1 << 30), tmp_path / "data", "unit")
+    me.upload_outputs(t.pk, tmp_path / "o")
+    stored = task_dir(t.pk) / "out" / "key.png"
+    assert stored.read_bytes() == png and [m for m, _, _ in me.server.log] == ["PUT"]
+    stored.unlink()
+    monkeypatch.setattr(worker_api.packing, "KIND", "other")            # the answer names a packing this agent asks for by another name
+    monkeypatch.setattr(agent.Agent, "_pack", staticmethod(lambda f, small: False))
+    me.pace.bad()
+    me.upload_outputs(t.pk, tmp_path / "o")
+    assert stored.read_bytes() == png
+
+
+def test_a_lost_answer_of_a_packed_picture_is_not_sent_again(job, tmp_path, monkeypatch):
+    """عکسِ کوچک‌شده رسیده و باز شده ولی جواب گم شده: دوباره نمی‌رود. بستهٔ خراب ۴۲۲ و ناشناخته ۴۰۰."""
+    base, token, t = job
+    (tmp_path / "o").mkdir()
+    _picture(tmp_path / "o" / "key.png")
+    me = agent.Agent(Weak(base, token, 1 << 30), tmp_path / "data", "unit")
+    me.pace.good(100_000, 6.0)
+    real, lost = me.server.call, []
+
+    def call(method, path, **kw):
+        """جوابِ اولین تکه گم می‌شود."""
+        r = real(method, path, **kw)
+        if method == "PUT" and not lost:
+            lost.append(1)
+            raise ConnectionError("read timed out")
+        return r
+
+    monkeypatch.setattr(me.server, "call", call)
+    me.upload_outputs(t.pk, tmp_path / "o")
+    assert [m for m, _, _ in me.server.log].count("PUT") == 1
+    stored = (task_dir(t.pk) / "out" / "key.png").read_bytes()
+    assert me.known.take(hashlib.sha256(stored).hexdigest(), tmp_path / "again.png")
+    junk = b"not a picture" * 30
+    url = f"{base}/api/worker/tasks/{t.pk}/outputs/bad.png?offset=0&total={len(junk)}"
+    head = {"Authorization": f"Worker {token}", "X-Content-SHA256": hashlib.sha256(junk).hexdigest()}
+    assert requests.put(url + "&pack=webp", data=junk, headers=head, timeout=10).status_code == 422
+    assert requests.put(url + "&pack=zip", data=junk, headers=head, timeout=10).status_code == 400
+    assert not (task_dir(t.pk) / "out" / "bad.png").exists()

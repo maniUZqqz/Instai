@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.44.0",
+    "date": "2026-12-31",
+    "title": {"fa": "فیلم روی اینترنتِ کند", "en": "Films over a slow line"},
+    "items": [
+      {"fa": "روی اینترنتِ کند عکس‌ها پنج برابر کوچک‌تر از رایانهٔ پردازش می‌آیند و در سایت با همان اندازه ذخیره می‌شوند.", "en": "Over a slow line pictures travel from the processing computer five times smaller and are stored in the site at full size."},
+      {"fa": "عکسی که رایانهٔ پردازش خودش کشیده برای ساختنِ کلیپ دوباره دانلود نمی‌شود.", "en": "A picture the processing computer drew itself is not downloaded again when its clip is made."}
+    ]
+  },
+  {
     "version": "0.43.0",
     "date": "2026-12-30",
     "title": {"fa": "داستانی که در یک جا می‌ماند", "en": "Stories that stay in one place"},
