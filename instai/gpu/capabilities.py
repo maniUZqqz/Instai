@@ -7,6 +7,8 @@ Capability names: `gpu`; `comfy:<workflow id>` (the ComfyUI on this PC has the n
 """
 from __future__ import annotations
 
+import time
+
 TASK_NEEDS = {"voice.tts": lambda p: [f"voice:{p.get('engine')}"] if p.get("engine") in ("moss", "piper", "pocket") else [],
               "voice.hear": lambda p: ["voice:hear"], "voice.sfx": lambda p: ["voice:sfx"], "voice.music": lambda p: ["voice:music"],
               "comfy.graph": lambda p: [f"comfy:{p['workflow']}"] if p.get("workflow") else [], "bench.node": lambda p: [], "download.pack": lambda p: ["downloads"],
@@ -88,14 +90,34 @@ def _remotion_ready() -> bool:
         return False
 
 
+#: آخرین جوابِ درستِ Ollama و وقتش: کارتِ شلوغ (بار شدنِ مدل، ساختِ کلیپ) گاهی جواب را چند ثانیه عقب می‌اندازد
+_TEXT_SEEN: dict = {"at": 0.0, "value": None}
+TEXT_KEEPS = 900
+
+
 def text_models() -> dict:
+    """همان `_ask_text_models`، با این فرق که «دیر جواب داد» را «مدلی نیست» نمی‌فهمد: تا یک ربع آخرین جوابِ درست می‌ماند.
+    برنامه‌ای که واقعاً بسته است (پورت بسته) همان لحظه خالی می‌شود."""
+    got = _ask_text_models()
+    if got["models"]:
+        _TEXT_SEEN.update(at=time.time(), value={k: v for k, v in got.items() if k != "late"})
+    elif got.pop("late", False) and _TEXT_SEEN["value"] and time.time() - _TEXT_SEEN["at"] < TEXT_KEEPS:
+        return dict(_TEXT_SEEN["value"])
+    got.pop("late", None)
+    return got
+
+
+def _ask_text_models() -> dict:
     """مدل‌های متنِ Ollamaِ همین رایانه و آن که برای کارتش مناسب است: `{models, default}`؛ خاموش ⇐ خالی. `vision` = مدلی که عکس می‌بیند. هرگز خطا نمی‌دهد."""
     from instai.core import runtime
     from instai.providers.ollama import OllamaProvider
 
     try:
         p = OllamaProvider(runtime.ollama_url())
-        models = p.health().get("models") or []
+        said = p.health()
+        models = said.get("models") or []
+        if not models and "Timeout" in str(said.get("detail") or ""):
+            return {"models": [], "default": "", "vision": "", "late": True}
         from instai.identity.check import _vision_model
 
         return {"models": models[:40], "default": p.effective_model() if models else "", "vision": _vision_model(runtime.ollama_url()) if models else ""}

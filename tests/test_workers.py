@@ -416,6 +416,8 @@ def test_a_killed_worker_does_not_lose_the_task(pc_b):
     RemoteTask.objects.filter(status="running").update(lease_expires=timezone.now() - timedelta(seconds=1))      # (the real lease is ten minutes)
     from instai.jobs import workers
 
+    assert workers.reap_expired() == 0                    # nobody else has a graphics card: a finished picture may still arrive
+    RemoteTask.objects.filter(status="running").update(lease_expires=timezone.now() - timedelta(seconds=workers.SOLE_WAIT_MAX))
     workers.reap_expired()
     th.join(60)
     assert err and err[0].code in ("worker_offline", "worker_lost"), err          # a wait-class error: the queue keeps the job, it does not fail
@@ -423,6 +425,31 @@ def test_a_killed_worker_does_not_lose_the_task(pc_b):
 
     assert queue.wait_code_of(err[0]) == err[0].code
     assert RemoteTask.objects.get().status == "failed" and RemoteTask.objects.get().error_code == "worker_lost"
+
+
+def test_a_silent_computer_keeps_its_task_when_nobody_else_can_do_it(db, monkeypatch):
+    """آزمون: خط قطع است و فقط همان رایانه این کار را بلد است ⇐ سایت صبر می‌کند؛ رایانهٔ دوم که باشد، یا برنامهٔ آن رایانه قدیمی باشد، کار پس گرفته می‌شود."""
+    from instai.gpu import compute
+    from instai.jobs import workers
+    from instai.jobs.models import RemoteTask, WorkerNode
+
+    monkeypatch.setattr(compute, "local_caps", lambda *_a: {"caps": [], "vram_total_mb": 0, "vram_free_mb": 0})
+    now = timezone.now()
+
+    def silent(minutes: float, **info) -> str:
+        """کاری که مهلتش `minutes` دقیقه پیش تمام شده؛ وضعیتش بعد از وارسی."""
+        w = WorkerNode.objects.create(name=f"pc{WorkerNode.objects.count()}", token_hash=f"h{WorkerNode.objects.count()}", capabilities=["comfy"], info=info,
+                                      last_seen=now - timedelta(minutes=20))
+        t = RemoteTask.objects.create(kind="comfy.graph", needs=["comfy"], status=RemoteTask.RUNNING, worker=w, lease_expires=now - timedelta(minutes=minutes))
+        workers.reap_expired()
+        t.refresh_from_db()
+        return t.status
+
+    assert silent(5, patience=2400) == RemoteTask.RUNNING          # the finished picture may still arrive
+    assert silent(36, patience=2400) == RemoteTask.FAILED          # that computer has given up by now
+    assert silent(5) == RemoteTask.FAILED                          # an older program throws the result away after nine minutes
+    WorkerNode.objects.create(name="other", token_hash="o", capabilities=["comfy"], last_seen=now)
+    assert silent(5, patience=2400) == RemoteTask.FAILED           # someone else can do it now
 
 
 def test_a_finished_task_waits_for_the_line_to_come_back(tmp_path, monkeypatch):
@@ -435,8 +462,10 @@ def test_a_finished_task_waits_for_the_line_to_come_back(tmp_path, monkeypatch):
     clock, sent = [0.0], []
 
     def call(method, path, *, data=None, **_kw):
-        """تا ثانیهٔ ۱۸۰ خط قطع است."""
+        """تا ثانیهٔ ۱۸۰ خط قطع است؛ سایت قدیمی است و «چقدر رسیده؟» را نمی‌شناسد."""
         clock[0] += 5
+        if method == "GET" and clock[0] >= 180:
+            return SimpleNamespace(status_code=405, text="PUT only")
         if clock[0] < 180:
             raise ConnectionError("main PC unreachable (ConnectionError)")
         sent.append(path.rsplit("/", 1)[-1])
@@ -448,7 +477,7 @@ def test_a_finished_task_waits_for_the_line_to_come_back(tmp_path, monkeypatch):
     assert agent.Agent.upload_outputs(me, 7, tmp_path) == ["a.wav"]
     clock[0] = 0.0
     agent.Agent.report_finish(me, 7, {"ok": True})
-    assert sent == ["a.wav", "finish"] and agent.PATIENCE < workers.LEASE_SECONDS
+    assert sent == ["a.wav", "finish"] and agent.PATIENCE < workers.SOLE_WAIT_MAX
     said_no = []
     me.server.call = lambda *_a, **_k: said_no.append(1) or SimpleNamespace(status_code=404, text="gone")
     with pytest.raises(RuntimeError, match="404"):
@@ -465,7 +494,9 @@ def test_a_lost_answer_does_not_hold_the_worker_for_half_an_hour(tmp_path):
     asked = []
 
     def call(method, path, *, data=None, headers=None, timeout=60, **_kw):
-        """بارِ اول جواب گم می‌شود."""
+        """بارِ اول جواب گم می‌شود؛ سایت قدیمی است."""
+        if method == "GET":
+            return SimpleNamespace(status_code=405, text="PUT only")
         asked.append(timeout)
         assert data.read() == b"PNG"
         if len(asked) == 1:

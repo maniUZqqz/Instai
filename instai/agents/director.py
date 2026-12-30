@@ -33,7 +33,7 @@ Step 1, "people": the one to three people of the WHOLE film. {who} Nobody else a
 - id: P1, P2 or P3;
 - {name_key}: the name the lines give this person, otherwise one or two {letters} words for the role;
 - look: ONE English phrase that starts with "a man", "a woman", "a boy" or "a girl" ({beings}) and fixes this individual for the whole film: a concrete age, the face, the natural colour and length of the hair, for a man clean-shaven or the kind of beard, then every piece of clothing with its colour, down to the shoes. {people_rule};
-- home: the ONE real place in which this person is seen through the film, with two ordinary things that stand there.
+- home: {home}.
 
 Step 2, "moments": three English sentences. {moments}
 
@@ -65,6 +65,7 @@ FILM = dict(
 - the third: what it makes this person do right afterwards.
 For a film about snoring: "P2 lies asleep on his back in bed with his mouth wide open", "P2 sleeps on his side with his mouth open, one arm hanging out of the bed", "P2 sits on the edge of the bed in the morning and drinks a glass of water, one hand on his throat".""",
     voice="- a line in which the host greets, asks the viewer something at the end, or says goodbye: the host looks into the camera and makes one simple gesture. The host is seen only in such lines, in at most half of the pictures;",
+    home="the ONE real place in which this person is seen through the film, with two ordinary things that stand there",
     advice="""- a line that asks for something to be done: a person of the film doing exactly this with the right thing in the hands;
 - a line that names a cause, a sign, a danger, a result or a piece of advice: the person of step 2 living through exactly this, so that it can be seen: a blocked nose is a person holding a handkerchief at the nose, a visit to the doctor is this person sitting in front of a doctor's desk;
 """,
@@ -81,7 +82,9 @@ For a story about a lighthouse keeper in a storm: "P2 rises out of the black sea
     voice="""- a line of the voice shows the thing it tells, happening now: a creature that comes is seen coming, big in the picture; a light that stays on is seen shining on the wet street; a town is seen from above without anybody;
 - a line that calls the hero by the name shows the hero in the middle of the danger, doing something;
 - the last line, about what comes next: the hero in the place of the story noticing the next danger, or that danger alone. Nobody ever looks into the camera, greets or explains;""",
-    advice="", apart="T", unreal="")
+    home="the ONE place where the story happens, taken from the lines, with two things that stand there: exactly the same words for everybody, because they all meet in this place, for example \"a dark city street at night with one burning streetlight and wet asphalt\"",
+    advice="""- a line that only hints at somebody (eyes in the dark, a shadow, a step) shows only this hint, for example "many pairs of glowing eyes open in the dark at the far end of the street", with who empty and without a new person;
+""", apart="T", unreal="")
 #: قالب‌هایی که داستان می‌گویند
 TALES = frozenset(("anime_whatif",))
 IRANIAN = "People are Iranians of today in ordinary modern clothes, unless the lines tell of another time, another country or a made-up world; every woman wears a neat headscarf with its colour; a man and a woman never touch each other"
@@ -311,6 +314,10 @@ def _no_wink(p: dict) -> None:
     p["persian"] = re.sub(r"چشمک(?:ی)?\s+می[\u200c ]?زند", "لبخند می‌زند", re.sub(r"\s*(?:و\s+)?با (?:شیطنت|شوخی|لبخند)(?=\s)", "", str(p.get("persian") or ""))).strip()
 
 
+#: خط‌های سرعت و برقِ ضربه را موتورِ اکشن می‌کشد؛ مدل از وصفِ سبک در هر عکسی می‌نوشتشان، و «Speed» را نامِ کسی می‌گرفتیم («The demon lines surround it»)
+_DRAWN_LINES = re.compile(r"(?:(?<=[.!?])\s*|^)[^.!?]*\b(?:speed|motion|action)[- ]lines?\b[^.!?]*[.!?]?", re.I)
+
+
 def _tidy(data: dict) -> dict:
     """جوابِ خام، پیش از وارسی: آدمِ تکراری می‌رود، و «چه کسی» از خودِ وصف کامل می‌شود (مدل گاهی P2 را در متن می‌نویسد و در who نه)."""
     seen, people = set(), []
@@ -319,6 +326,8 @@ def _tidy(data: dict) -> dict:
             seen.add(p.get("id"))
             people.append(p)
     data["people"] = people
+    for p in (p for p in data.get("pictures") or [] if isinstance(p, dict)):
+        p["picture"] = _DRAWN_LINES.sub("", str(p.get("picture") or "")).strip() or str(p.get("picture") or "")
     names = _names([p for p in data.get("pictures") or [] if isinstance(p, dict)], people)
     for i, p in enumerate(data.get("pictures") or []):
         if isinstance(p, dict):
@@ -415,6 +424,18 @@ def _question(meta: dict, lines: list[str], first: int, fixed: list[dict], name_
     return "\n".join([*out, "Lines:", *(f"{asides.get((first + n - 1, 'before'), '')}{n}. {line}{asides.get((first + n - 1, 'after'), '')}" for n, line in enumerate(lines[first:first + CHUNK], 1))])
 
 
+def _fought(meta: dict) -> bool:
+    """آیا این فیلم نمای نبردِ جدا دارد؟"""
+    return any("(a fight is on the screen" in str(note) for note in (meta.get("asides") or {}).values())
+
+
+def _again(p: dict) -> bool:
+    """آیا این عکس دوباره همان نبرد را نشان می‌دهد؟"""
+    from . import fights
+
+    return fights.is_fight(str(p.get("picture") or ""))
+
+
 def _ask(meta: dict, lines: list[str], first: int, fixed: list[dict], provider) -> dict | None:
     """یک تکه از فیلم را می‌پرسد. خروجی: جوابی که ایرادش از همه کمتر است، یا None."""
     persian, tale = (meta.get("language") or "fa").startswith("fa"), meta.get("format") in TALES
@@ -425,10 +446,15 @@ def _ask(meta: dict, lines: list[str], first: int, fixed: list[dict], provider) 
         """ایرادهای این جواب؛ هر جواب با شمارِ ایرادش کنار گذاشته می‌شود تا بهترین بماند."""
         wrong = defects(data["pictures"], data["people"], moments_of(data), len(meta.get("speakers") or ()) > 1, tale)
         wrong += [f"{p['id']} is called {p.get(name_key)}, but the look describes somebody of the other sex; if the voice says this name about itself, it is the name of the host" for p in data["people"] if misnamed(str(p.get(name_key) or ""), str(p.get("look") or ""))]
+        if fought:
+            wrong += [f"picture {p.get('shot') or i + 1} shows the fight again, but the fight is already on the screen in its own shots; show only what this line tells" for i, p in enumerate(data["pictures"]) if _again(p)]
+        if tale and not one_place(data["people"], data["pictures"]):                # دو خانهٔ نایکسان که یکی‌شان به عکس‌ها می‌خورد را خودِ برنامه یکی می‌کند
+            wrong.append("the story happens in one place; write exactly the same home for everybody, the place the lines tell of")
         best.append((len(wrong), len(best), data))
         empty, mended = sum(_NOTHING in w for w in wrong), sum(_UNSEEN in w or _USE in w for w in wrong)
         return [] if len(best) > 1 and empty < 3 and len(wrong) - empty - mended < 2 else wrong      # یک ایرادِ مانده، چیزِ نشان‌داده‌نشده و دو عکسِ بی‌کار را خودِ برنامه درست می‌کند؛ هر پرسش نیم دقیقه است
 
+    fought = tale and _fought(meta)
     system = SYSTEM.format(frame=meta.get("frame") or "vertical 9:16", name_key=name_key, letters="Persian" if persian else "short", people_rule=IRANIAN if persian else ANYWHERE, caption_rule=CAPTION if persian else "", **(TALE if tale else FILM))
     try:
         call_json("director", _schema(count, name_key), system=system, user=_question(meta, lines, first, fixed, name_key), meta={**meta, "director_shots": count}, provider=provider,
@@ -480,7 +506,7 @@ def dressed(look: str, persian: bool = True) -> str:
 
 
 #: واژهٔ بزرگ‌نویسی که نامِ کسی نیست
-_NOT_NAMES = frozenset("The Close Wide Waist Two One Three Persian Iranian His Her Its With While Both Then After Before Outdoors Inside Outside Sunlight Morning Evening Near Very From Under Over There This That These Those Some Several".split())
+_NOT_NAMES = frozenset("The Close Wide Waist Two One Three Persian Iranian His Her Its With While Both Then After Before Outdoors Inside Outside Sunlight Morning Evening Near Very From Under Over There This That These Those Some Several Action Speed Motion Debris Dust Smoke Sparks Shockwave Shockwaves Impact Energy Light Lightning Fire Flames Rain Wind Rubble Glass Shards".split())
 
 
 #: حرفِ فارسی ⇐ صامتِ لاتین؛ بزرگ‌ها دوحرفی‌اند: C چ، S ش، K خ، G ق و غ، Z ژ. واو و ی گاهی صامت و گاهی مصوت‌اند و شمرده نمی‌شوند
@@ -548,11 +574,26 @@ _FLIES = re.compile(r"\b(?:fl(?:y|ies|ying)|soar(?:s|ing)?|glid(?:es|ing))\b", r
 _INSIDE = re.compile(r"\b(?:room|kitchen|bedroom|office|studio|shop|store|clinic|library|hall|classroom|apartment|house)\b", re.I)
 
 
+_NOWHERE = re.compile(r"^(?:empty|none|n/?a|unknown|nowhere|anywhere|-*)$", re.I)
+
+
+def one_place(people: list[dict], pictures: list[dict]) -> str:
+    """جای داستان: همه در همان یک جا دیده می‌شوند. از میانِ «خانه» هایی که مدل نوشته، همانی که عکس‌ها از آن می‌گویند؛ هیچ‌کدام نخواند ⇒ خالی (جایی گفته نمی‌شود).
+
+    چرا: قصه در خیابانِ شب می‌گذشت، ولی قهرمان وسطِ نبرد در «آپارتمان با فرش» بود و چشم‌های تهِ خیابان در «برجِ سنگی» (قسمتِ «آخرین چراغ»، ۱۴۰۵/۱۰/۰۹)."""
+    homes = [h for h in (str(p.get("home") or "").strip(" .").split(". ")[0] for p in people) if not _NOWHERE.match(h)]
+    seen = [_words(str(p.get("picture") or "")) for p in pictures]
+    score = {h: sum(len(_words(h) & w) for w in seen) for h in homes}
+    best = max(homes, key=lambda h: score[h], default="")
+    return best if best and (score[best] >= 2 or len(set(homes)) == 1) else ""
+
+
 def _place(p: dict, people: dict[str, dict]) -> str:
     """جملهٔ جا: خانهٔ آدمِ عکس، مگر جمله جای دیگری بخواهد. «balcony» وقتی خانه‌اش بالکن است همان خانه است، تا اتاق در همهٔ نماها یکی بماند."""
     home = next((people[w]["home"] for w in p.get("who") or [] if w in people), "")
     said = re.sub(r"\bP[1-3](?:['’]s)?\s*", "", str(p.get("place") or "")).strip(" .,")
     said = re.sub(r"^(?:(?:in|on|at|inside)\s+)?(?:the\s+same\s+)?", "", said, flags=re.I)
+    said = "" if _NOWHERE.match(said) else said
     away = _ELSEWHERE.search(str(p.get("picture") or ""))
     if away and not said and away[1].lower() not in home.lower():
         return ""
@@ -571,7 +612,7 @@ def _place(p: dict, people: dict[str, dict]) -> str:
     if (_SKY.search(seen) and _INSIDE.search(said) or said == home and _FLIES.search(seen)) and not _WINDOW.search(seen):
         return "Outdoors under the open sky."                               # آسمان از وسطِ اتاق دیده نمی‌شود، و پرنده در هواست، نه در لانه
     said = re.sub(r"^(?:in|on|at)\s+", "", said.strip(" ."), flags=re.I)
-    said = said if re.match(r"(?:an?|the|his|her|their)\s", said, re.I) else f"a {said}"
+    said = said if re.match(r"(?:an?|the|his|her|their)\s", said, re.I) else f"{'an' if said[:1].lower() in 'aeiou' else 'a'} {said}"
     return f"{'On' if _ON.search(said.split(' with ')[0]) else 'In'} {said[0].lower()}{said[1:]}."
 
 
@@ -688,7 +729,38 @@ def direct(storyboard: dict, meta: dict, provider=None) -> list[dict] | None:
             people = got["people"]
         moments += [m for m in moments_of(got) if all(alike(m, x) < 0.72 for x in moments)]
         pictures += got["pictures"]
-    return _write([shots[i] for i in mine], mine, lines, people, pictures, moments, meta)
+    done = _write([shots[i] for i in mine], mine, lines, people, pictures, moments, meta)
+    if done and meta.get("format") in TALES:
+        _fights_there({i + 1: shots[i] for i in sorted(fight)}, people, str(people[0].get("home") or ""), done)
+    return done
+
+
+#: لقبِ حریف که با حرفِ بزرگ می‌آید («Shadow Demon») نامِ قهرمان نیست
+_CREATURE = re.compile(r"(?:shadow|dark|black|white|great|king|queen|lord|evil|giant|enemy|villain|rival|warrior|knight|d[ie]e?v)", re.I)
+#: گوشهٔ بی‌ربطی که مدل کنارِ نبرد می‌نویسد («near a fountain with a single, wilting rose»)
+_BESIDE = re.compile(r",?\s*\b(?:near|beside|next to|illuminating)\s+(?:an?|the)\s+[^.;]*?(?=[.;]|$)", re.I)
+
+
+def _fights_there(shots: dict[int, dict], people: list[dict], stage: str, cast: list[dict]) -> None:
+    """نماهای نبردِ داستان (درجا) در همان جای داستان‌اند و هر که می‌جنگد همان آدمِ نماهای دیگر است. shots: شمارهٔ نما ⇐ نما. cast: آدم‌های فیلم؛ شمارهٔ این نماها به هر کدام که در نبرد است اضافه می‌شود.
+
+    نامی که مدلِ عکس نمی‌شناسد («Kaave») به «the man» برمی‌گردد؛ نامِ ناشناس نامِ قهرمان است، یعنی نخستین آدم."""
+    from . import fights
+
+    short = {p["id"]: short_of(str(p.get("look") or "")) for p in people}
+    for n, s in shots.items():
+        text = _BESIDE.sub("", str(s.get("image_prompt") or "")).strip(" ,.")
+        names = _names([{"picture": text, "who": [people[0]["id"]]}], people)
+        names.update({w: people[0]["id"] for w in re.findall(r"(?:^|[.!?]\s+)([A-Z][a-z]{2,})(?=\s+[a-z]+ing\b)", text) if w not in names and w not in _NOT_NAMES and not re.search(r"(?:ing|ed|s)$", w)})
+        text = re.sub(r"\bD(?:iv|eev|ev)\b", "the demon", text)                      # «دیو» که مدل به لاتین نوشته
+        for name, pid in names.items():
+            if not (_ANIMAL.fullmatch(name) or _CREATURE.fullmatch(name)):
+                text = re.sub(rf"\b{name}\b", short.get(pid) or name, text)
+        text = text[:1].upper() + text[1:]
+        s["image_prompt"] = f"{text}. The place is {stage}." if stage and not fights.place(text) else f"{text}."
+        for c in cast:
+            if re.search(rf"\b{re.escape(c['short'].removeprefix('the '))}\b", text, re.I):
+                c["shots"] = sorted({*c["shots"], n})
 
 
 def _role_name(host: bool, look: str, known: dict[str, str], taken: set) -> str:
@@ -767,6 +839,18 @@ def _write(shots: list[dict], mine: list[int], lines: list[str], people: list[di
         cast[p["id"]] = {"name": name, "alias": said_as if said_as and said_as != name else "", "alias_is_word": said_as in " ".join(meta.get("said") or lines), "plain": plain if name.startswith(("مجری", ROLE)) else name, "look": look, "home": str(p.get("home") or "").strip(" .").split(". ")[0], "short": short_of(look), "shots": []}
     if not cast:
         return None
+    if tale:
+        stage = one_place(people, pictures)
+        for c in cast.values():
+            c["home"] = stage
+        for p in people:                                                   # نماهای نبرد هم همان‌جا کشیده می‌شوند (``_fights_there``)
+            p["home"] = stage
+        if _fought(meta):                                                  # جملهٔ بعد از نبرد نتیجه‌اش را نشان می‌دهد، نه یک مشتِ دیگر
+            for p in pictures:
+                calm = [m for m in moments if not _again({"picture": m}) and all(alike(m, q["picture"]) < 0.6 for q in pictures)] if _again(p) else []
+                after = moments[-1] if moments and moments[-1] in calm else next(iter(calm), "")      # «آنچه بعد عوض شده»
+                if after:
+                    _give_moment(p, after, [w for w in dict.fromkeys(_ID.findall(after)) if w in cast], "")
     title = str(script.get("title") or meta.get("episode_title") or "").strip()
     if len(meta.get("speakers") or ()) < 2 and not tale:                                 # در گفت‌وگوی دو شخصیت، نگاه و لبخند خودش ماجراست
         _show_the_subject(pictures, lines, moments, title)

@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.43.0",
+    "date": "2026-12-30",
+    "title": {"fa": "داستانی که در یک جا می‌ماند", "en": "Stories that stay in one place"},
+    "items": [
+      {"fa": "در فیلمِ داستانی همهٔ نماها و نبردها در همان یک جای داستان می‌ماند؛ پیش‌تر وسطِ نبرد به آپارتمان یا جای دیگری می‌رفت.", "en": "In a story film every shot and fight stays in the one place of the story; the fight used to jump to a flat or somewhere else."},
+      {"fa": "هر ضربه و یورش نمای «اکشن» می‌گیرد، آخرین ضربه هم؛ پیش‌تر بعضی ضربه‌ها کلیپِ معمولی می‌شد.", "en": "Every blow and charge becomes an action shot, the last one too; some used to become an ordinary clip."},
+      {"fa": "جمله‌ای که فقط به کسی اشاره می‌کند، همان نشانه را نشان می‌دهد و آدمِ تازه‌ای به داستان اضافه نمی‌کند.", "en": "A line that only hints at somebody shows the hint and adds no new person to the story."},
+      {"fa": "نمای خالیِ خیابان یا یک چیزِ تنها، در سبک‌های پرتحرکِ انیمه هم خالی کشیده می‌شود؛ پیش‌تر مدل گاهی آدمِ غریبه‌ای به آن اضافه می‌کرد.", "en": "A shot of an empty street or a single thing stays empty in the lively anime styles too; the model sometimes added a stranger."},
+      {"fa": "اگر مدلِ متن یا صدا روی سیستمِ پردازش چند لحظه جواب ندهد، کار منتظر می‌ماند و خودش ادامه پیدا می‌کند؛ پیش‌تر همان‌جا رد می‌شد.", "en": "If the text or voice model on the processing PC does not answer for a moment, the job waits and goes on by itself; it used to fail on the spot."},
+      {"fa": "روی اینترنتِ ضعیفِ سیستمِ پردازش، فیلم و صدا تکه‌تکه می‌رسد و بعد از هر قطعی از همان‌جا ادامه پیدا می‌کند؛ پیش‌تر هر بار از اول می‌رفت.", "en": "Over a weak internet line of the processing PC, films and voices arrive in pieces and go on after every break; they used to start over each time."},
+      {"fa": "وقتی فقط یک سیستمِ پردازش هست و اینترنتش طولانی قطع می‌شود، سایت برای نتیجهٔ آماده تا چهل دقیقه صبر می‌کند؛ پیش‌تر بعد از ده دقیقه دور ریخته و از نو ساخته می‌شد.", "en": "When there is only one processing PC and its internet is away for long, the site waits up to forty minutes for the finished result; after ten minutes it used to be thrown away and made again."}
+    ]
+  },
+  {
     "version": "0.42.0",
     "date": "2026-12-30",
     "title": {"fa": "فیلمی که موضوعِ خودش را نشان می‌دهد", "en": "Films that show their own subject"},

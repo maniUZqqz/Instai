@@ -36,7 +36,7 @@ from instai.render.placeholders import make_placeholder
 from instai.story import costs, services, states
 from instai.story.models import Episode, Shot
 from instai.styles import library as style_library
-from instai.styles import modest_check
+from instai.styles import empty_place, modest_check
 from instai.styles.modest import modest_negative, modest_people
 
 from . import captions as ep_captions
@@ -99,6 +99,12 @@ def style_prompt(ep: Episode) -> str:
     return ", ".join(x for x in (base, vis.get("style_notes", "")) if x)
 
 
+def shot_style(shot: Shot, ep: Episode) -> str:
+    """پرامپتِ سبک برای همین نما: نمایی که کسی در آن نیست واژه‌های بدن و ژست را نمی‌گیرد (`empty_place`)، وگرنه مدل خودش غریبه‌ای می‌کشد."""
+    words = style_prompt(ep)
+    return empty_place.style(words) if empty_place.applies(shot.image_prompt) and shot.technique not in depth_shots.TALK_TECHNIQUES else words
+
+
 def style_negative(ep: Episode) -> str:
     """پرامپتِ منفیِ سبک."""
     return look(ep)["negative"]
@@ -157,7 +163,7 @@ def is_plate(shot: Shot, ep: Episode) -> bool:
 def keyframe_hash(shot: Shot, ep: Episode, mode: str) -> str:
     """هشِ ورودی‌های ساختِ کیفریمِ یک نما (پرامپت، seed، اندازه، سبک، موتور...)."""
     w, h = kf_size(ep, mode)
-    return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, style_prompt(ep), style_negative(ep), image_engine(),
+    return _h("kf", shot.image_prompt, shot.negative_prompt, shot.seed, w, h, shot_style(shot, ep), style_negative(ep), image_engine(),
               settings_store.effective("image_workflow"), mode if image_engine() != "placeholder" else "", "plate" if is_plate(shot, ep) else "",
               _reference_key(shot, ep), *([depth_shots.picture(shot)] if shot.technique in depth_shots.TALK_TECHNIQUES else []))
 
@@ -501,7 +507,8 @@ def step_keyframes(ctx, ep: Episode, mode: str) -> dict:
         else:
             plate = is_plate(shot, ep)      # the puppet is drawn on top: the keyframe is only the background
             talk = shot.technique in depth_shots.TALK_TECHNIQUES      # مجری: کادرِ نزدیکِ رو به دوربین، نه حالتِ بدنِ نوشته‌شده
-            prompt = ", ".join(x for x in (depth_shots.picture(shot) if talk else shot.image_prompt, "" if shot.technique == "three_d" else style_prompt(ep), PLATE_SUFFIX if plate else "") if x)
+            alone = "" if talk or plate or not empty_place.applies(shot.image_prompt) else empty_place.DESERTED
+            prompt = ", ".join(x for x in (depth_shots.picture(shot) if talk else shot.image_prompt, alone, "" if shot.technique == "three_d" else shot_style(shot, ep), PLATE_SUFFIX if plate else "") if x)
             neg = ", ".join(x for x in (shot.negative_prompt, style_negative(ep), PLATE_NEGATIVE if plate else "") if x)
             left: list[str] = []
             for n in range(2 if modest_check.risky(prompt) else 1):          # بارِ دوم فقط اگر مدلِ بینا آدمِ بی‌لباس دید / the second try only for a refused picture
