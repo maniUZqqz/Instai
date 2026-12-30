@@ -33,7 +33,7 @@ def test_hollow_hook_becomes_concrete(monkeypatch):
 
 def test_instructor_is_a_person_who_gets_clothes():
     out = modest_people("a male fitness instructor lifting a dumbbell in a gym")
-    assert out.startswith("a male fitness instructor wearing a sports t-shirt") and "fully clothed" in out
+    assert out.startswith("a male fitness instructor wearing a plain t-shirt") and "fully clothed" in out
 
 
 def test_one_register_tags_and_contact_endings():

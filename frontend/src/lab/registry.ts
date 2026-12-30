@@ -7,6 +7,7 @@ import Consistency from './Consistency'
 import Mix from './Mix'
 import Notifications from './Notifications'
 import Retake from './Retake'
+import Revoice from './Revoice'
 import Rigs from './Rigs'
 import Voices from './Voices'
 import Workers from './Workers'
@@ -17,7 +18,7 @@ import Workers from './Workers'
  * (its tile then shows as "next step").
  */
 export interface LabScreen {
-  key: 'workers' | 'voices' | 'rigs' | 'compare' | 'retake' | 'mix' | 'automation' | 'consistency' | 'notifications'
+  key: 'workers' | 'voices' | 'revoice' | 'rigs' | 'compare' | 'retake' | 'mix' | 'automation' | 'consistency' | 'notifications'
   path: string
   icon: IconName
   Component: ComponentType | null
@@ -26,6 +27,7 @@ export interface LabScreen {
 export const LAB_SCREENS: LabScreen[] = [
   { key: 'workers', path: 'workers', icon: 'system', Component: Workers },
   { key: 'voices', path: 'voices', icon: 'play', Component: Voices },
+  { key: 'revoice', path: 'revoice', icon: 'refresh', Component: Revoice },
   { key: 'rigs', path: 'rigs', icon: 'users', Component: Rigs },
   { key: 'compare', path: 'compare', icon: 'layers', Component: Compare },
   { key: 'retake', path: 'retake', icon: 'film', Component: Retake },

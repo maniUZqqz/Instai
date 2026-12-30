@@ -490,6 +490,11 @@ a.card-link:hover {
 }
 
 /* ---------- buttons ---------- */
+/* خانهٔ انتخابِ فایل (components/FilePick.tsx) */
+.file-pick { flex-wrap: nowrap; min-width: 0; }
+.file-pick .btn { flex: none; }
+.file-pick-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .btn {
   display: inline-flex;
   align-items: center;

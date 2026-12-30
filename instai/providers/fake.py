@@ -237,7 +237,7 @@ def script(meta: dict) -> dict:
     fa, fmt = _fa(meta), _fmt(meta)
     ep = meta.get("episode") or {}
     dur = int(meta.get("duration_sec") or 45)
-    wps = 2.4 if fa else 2.6
+    wps = 2.1 if fa else 2.6          # همان عددِ `agents/storyboard_builder.WORDS_PER_SECOND`
     target_words = max(30, int(dur * wps * 0.9))
     hero, topic = _hero(meta), _topic(meta)
     pool = (_FA_BLOCKS if fa else _EN_BLOCKS).get(fmt) or (_FA_BLOCKS if fa else _EN_BLOCKS)["anime_whatif"]

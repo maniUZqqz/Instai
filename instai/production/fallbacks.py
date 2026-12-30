@@ -13,17 +13,17 @@ from __future__ import annotations
 
 from instai.story import costs
 
-from . import depth_shots
+from . import action_shots, depth_shots
 
 LAB_RIGS_PATH = "/lab/rigs"          # «آزمایشگاه تولید ← شخصیت‌های پاپت» (frontend/src/lab/registry.ts, key "rigs")
 
 TECH_FA = {
     "still_kenburns": "تصویر ثابت با حرکت دوربین", "parallax_25d": "پارالاکس ۲٫۵بعدی", "puppet_2d": "عروسکی دوبعدی", "motion_graphics": "گرافیک متحرک",
-    "wan_i2v": "ویدئوی Wan", "wan_flf": "Wan اول/آخر فریم", "talking_video": "ویدئوی گویا", "three_d": "سه‌بعدی",
+    "wan_i2v": "ویدئوی Wan", "wan_flf": "Wan اول/آخر فریم", "talking_video": "ویدئوی گویا", "three_d": "سه‌بعدی", "action": "اکشنِ انیمه",
 }
 TECH_EN = {
     "still_kenburns": "still + camera move", "parallax_25d": "2.5D parallax", "puppet_2d": "2D puppet", "motion_graphics": "motion graphics",
-    "wan_i2v": "Wan video", "wan_flf": "Wan first/last frame", "talking_video": "talking video", "three_d": "3D",
+    "wan_i2v": "Wan video", "wan_flf": "Wan first/last frame", "talking_video": "talking video", "three_d": "3D", "action": "anime action",
 }
 _FA_DIGITS = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
 
@@ -82,6 +82,11 @@ def shot_fallback(shot, ep, mode: str = "preview", *, have_clip: bool | None = N
             return _entry(shot, "no_rig", f"{sl_fa}: {who_fa}؛ به‌جای عروسکِ متحرک {still_fa}", f"{sl_en}: {who_en}; {still_en}",
                           character=name)
         return None
+    if t in action_shots.TECHNIQUES:
+        if have_clip or (have_clip is None or mode == "preview") and action_shots.available():     # پیش‌نمایش با عکس است؛ نبرد در نسخهٔ نهایی ساخته می‌شود
+            return None
+        return _entry(shot, "no_action", f"{sl_fa}: نمای اکشن ساخته نشد، چون هیچ سیستمی موتورِ اکشن را آماده ندارد؛ {still_fa}",
+                      f"{sl_en}: the action shot could not be made (no PC has the action engine ready); {still_en}")
     if t in depth_shots.CLIP_TECHNIQUES:
         if have_clip or (mode == "preview" and depth_shots.available(t)):          # پیش‌نمایش همیشه با عکس است؛ کلیپ در نسخهٔ نهایی ساخته می‌شود
             return None

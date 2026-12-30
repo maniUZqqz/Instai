@@ -131,4 +131,53 @@ def test_every_video_shot_gets_its_own_movement(monkeypatch):
     assert said.endswith("the camera pans slowly to the left") and said.startswith("The man tips")
     assert hero.motion_of(NS(motion="he nods, camera still", camera={}, image_prompt="x", description="")) == "he nods, camera still"
     monkeypatch.setattr(motions, "call_json", lambda *a, **k: (_ for _ in ()).throw(AgentError("weak")))
+    for said, picture, want in (
+        ("The man's hand slowly releases the handkerchief from his nose, a blink", "The man holds a handkerchief to his nose", ""),
+        ("The woman's hand completes a slow, graceful wave, her smile softening", "The woman waves gently", ""),
+        ("The man's fingers slowly cease rubbing his chin", "The man rubs his chin", ""),
+        ("The woman waves slowly from side to side, her smile softening as the motion ends", "The woman waves", "The woman waves slowly from side to side"),
+        ("The man slowly lowers the bar to his chest, he blinks", "The man lowers a bar to his chest", "The man slowly lowers the bar to his chest, he blinks"),
+        ("The man's chest rises and falls with each quiet breath", "The man lies asleep", "The man's chest rises and falls with each quiet breath")):
+        assert motions.goes_on(said, picture) == want, said
     assert motions.fill({"scenes": [{"shots": [shot("The man waits.")]}]}, {}) == 0
+
+
+def test_one_sleeping_person_is_filmed_by_the_depth_camera_not_by_the_video_model(api, worker, monkeypatch, tmp_path):
+    """مدلِ ویدیو صورتِ خواب را به حرف و خمیازه می‌انداخت: نمایی که فقط یک آدمِ خواب دارد با دوربینِ عمقی و نفسِ آرام ساخته می‌شود؛ بیدارها مثلِ قبل."""
+    from types import SimpleNamespace as NS
+
+    from instai.gpu import compute
+    from instai.production import depth_shots, framing
+
+    ep, shots = _episode(api, worker)
+    set_techniques(ep.pk, ["wan_i2v", "wan_i2v"] + ["still_kenburns"] * (len(shots) - 2))
+    shots = services.all_shots(ep)
+    for s, text in zip(shots, ("The man lies asleep on his back in bed with his mouth wide open.", "The man sits up in bed and rubs his chin.")):
+        s.image_prompt = text
+        s.save(update_fields=["image_prompt"])
+    shots = services.all_shots(ep)
+    assert hero.rests(shots[0], ep) and not hero.rests(shots[1], ep) and not hero.rests(shots[2], ep)
+    shots[2].image_prompt = shots[0].image_prompt                              # عکسِ ثابتِ آدمِ خواب هم نفس می‌کشد
+    assert hero.rests(shots[2], ep)
+    shots = services.all_shots(ep)
+    kf = NS(sha256="k", path="kf.png")
+    monkeypatch.setattr(pipeline, "current", lambda s, role: kf if role == "keyframe" else None)
+    first = pipeline.clip_hash(shots[0], kf, ep)
+    shots[0].motion = "the man chews"                                        # حرکتِ نوشته‌شده به این نما ربطی ندارد
+    assert pipeline.clip_hash(shots[0], kf, ep) == first
+    made, clip = [], tmp_path / "made"
+    clip.mkdir()
+    (clip / "clip.mp4").write_bytes(b"mp4")
+    result = {"path": clip / "clip.mp4", "device": "PC", "seconds": 1.0, "segments": 1, "colour": {}, "qc": {}, "flf": False, "notes": []}
+    monkeypatch.setattr(compute, "workflow_available", lambda wid: True)
+    monkeypatch.setattr(depth_shots, "available", lambda t: True)
+    monkeypatch.setattr(compute, "fan_out", lambda ctx, group, one, kind, payload: made.append((kind, [s.index for s in group])) or [one(s) for s in group])
+    monkeypatch.setattr(depth_shots, "depth_clip", lambda ctx, s, k, sec, breath=0.0: made.append(("depth", breath)) or {**result, "workflow": "depth_camera"})
+    monkeypatch.setattr(hero, "make_clip", lambda *a, **k: made.append(("wan", 0)) or {**result, "workflow": "wan"})
+    monkeypatch.setattr(pipeline.asset_storage, "register", lambda *a, **k: None)
+    monkeypatch.setattr(pipeline, "_cleanup", lambda *a: None)
+    monkeypatch.setattr(pipeline, "_shot_live", lambda *a: None)
+    ctx = NS(job=NS(pk=1), progress=lambda *a: None, log_t=lambda *a, **k: None, log=lambda *a, **k: None)
+    assert pipeline.step_clips(ctx, ep, "final")["generated"] == 2
+    assert [m for m in made if m[0] in ("depth", "wan")] == [("depth", framing.BREATH), ("wan", 0)]
+    assert [k for k, _ in made if "." in k] == ["image.move", "comfy.graph"]

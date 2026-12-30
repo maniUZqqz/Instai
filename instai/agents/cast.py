@@ -13,6 +13,8 @@ from __future__ import annotations
 import logging
 import re
 
+from instai.production import framing
+
 from . import schemas
 from .runner import AgentError, call_json
 
@@ -200,6 +202,40 @@ def apply(storyboard: dict, people: list[dict], known: dict[str, str] | None = N
         names = [c["name"] for c in cast if any(id(shots[n - 1]) in ids for n in c["shots"])]
         scene["characters"] = list(dict.fromkeys([*(scene.get("characters") or []), *names]))
     return [{k: c[k] for k in ("name", "look", "shots")} for c in cast]
+
+
+#: آدمِ فرعی که وصف نمی‌گوید زن است یا مرد («a doctor examines him»)
+_EXTRA = re.compile(r"\b(an?|another)\s+((?:(?!of\b|and\b|or\b|in\b|on\b)[a-z-]+\s+){0,2}?)(doctor|physician|nurse|dentist|pharmacist|therapist|specialist|expert|scientist|researcher|teacher|coach|trainer|instructor|seller|"
+                    r"salesperson|shopkeeper|cashier|customer|patient|student|colleague|friend|neighbou?r|waiter|driver|engineer|technician|worker|farmer|gardener|chef|cook|barista|presenter|host|guest|person|stranger|passer-by)\b"
+                    r"(?!['’]|[- ](?:desk|office|table|room|chair|coat|uniform|seat|bag|visit|appointment)\b)", re.I)
+_GENDER = re.compile(r"\b(?:(?:fe)?male|m[ae]n|wom[ae]n|boys?|girls?|lad(?:y|ies)|gentlem[ae]n|mother|father|grandmother|grandfather|wife|husband|daughter|son|sister|brother)\b", re.I)
+_HER = re.compile(r"\b(an?|another|the|his)\s+((?:[a-z-]+\s+){0,3}?)(woman|lady|mother|grandmother|wife|female [a-z]+)\b(?!['’])", re.I)
+_SCARFED = re.compile(r"\b(?:head ?scar(?:f|ves)|hijab|veil|chador|maghnaeh)\b", re.I)
+_FOR_WOMEN = re.compile(r"\b(?:pregnan\w*|breast\w*|menopaus\w*|menstru\w*|period pain|midwi\w*|gyn\w*)\b", re.I)
+
+
+def extras(prompt: str) -> str:
+    """آدم‌های فرعیِ یک وصف، روشن: «a doctor» ⇐ «a male doctor» و زنِ فرعی با روسری. شخصیتِ فیلم که جملهٔ ظاهرِ خودش را دارد دست نمی‌خورد.
+
+    چرا (۱۴۰۵/۱۰/۰۹): در فیلمِ فارسیِ «خوابیدن با دهان باز» مدلِ عکس «a doctor» را زنِ بی‌روسری کشید؛ چنین عکسی در صفحهٔ یک کسب‌وکارِ ایرانی منتشر نمی‌شود.
+    ورودی: پرامپتِ انگلیسیِ یک نما (فقط فیلمِ فارسی‌زبان)؛ خروجی: همان، با جنسیت و پوششِ گفته‌شده."""
+    looks = re.match(r"(?:(?:Main|Second|Third) character: [^.]*\.\s*)*", prompt or "")[0]
+    text = (prompt or "")[len(looks):]
+    she = bool(re.search(r"\b(?:she|her|hers|herself)\b", text, re.I)) and not _FEMALE.search(looks) and not _FEMALE.search(text)
+    kind = "female" if she or _FOR_WOMEN.search(text) else "male"
+
+    def named(m: re.Match) -> str:
+        """یک آدمِ بی‌جنسیت با جنسیت؛ «a doctor, a woman in …» و «a young male doctor» همان می‌ماند."""
+        if _GENDER.search(m[2]) or re.match(r"\s*,\s*an?\s+(?:[a-z-]+\s+){0,4}(?:wom[ae]n|m[ae]n)\b", m.string[m.end():], re.I):
+            return m[0]
+        who = {"male": "man", "female": "woman"}[kind] if m[3].lower() == "person" else f"{kind} {m[3]}"
+        article = m[1] if m[1].lower() == "another" else "A" if m[1][0].isupper() else "a"
+        return f"{article} {who if not m[2] else m[2] + who}" if not re.match(r"[aeiou]", m[2] or "", re.I) or article.lower() == "another" else f"{article}n {m[2]}{who}"
+
+    text = _EXTRA.sub(named, text)
+    if not _SCARFED.search(text) and not _FEMALE.search(looks):
+        text = _HER.sub(lambda m: f"{m[0]} in a neat headscarf {framing.COVERED}", text, count=1)
+    return looks + text
 
 
 _NOUN = r"(woman|man|girl|boy|doctor|farmer|gardener|teacher|presenter|host|chef|nurse|mother|father|grandmother|grandfather|character|cat|dog)"

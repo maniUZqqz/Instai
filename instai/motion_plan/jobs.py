@@ -16,7 +16,7 @@ from pathlib import Path
 from instai.jobs.registry import handler
 from instai.providers.base import ProviderError
 
-from . import critique, plans, qa_browser, shots
+from . import critique, film_backdrop, plans, qa_browser, shots
 from .models import MotionPlan
 
 log = logging.getLogger("instai.motion_plan")
@@ -46,13 +46,13 @@ def render_shot(ctx) -> dict:
     plan = shots.ensure_plan(shot, ep, ctx=ctx)                      # fast; a text model when one answers, else the deterministic plan
     ctx.check()
     st = rh.require_toolchain()                                      # not ready => WAIT (the plan stays) and the setup starts by itself
-    kit, size, scale = shots.kit_of_episode(ep), shots.render_size(ep), shots.render_scale(ep, mode)
+    kit, size, scale = film_backdrop.kit_for(shot, ep), shots.render_size(ep), shots.render_scale(ep, mode)
     work = toolchain.work_dir() / "jobs" / str(ctx.job.pk)
     work.mkdir(parents=True, exist_ok=True)
     final = mode == "final"
     ctx.live(phase="checking", provider="remotion", device="cpu", model=f"ScenePlan · {kit['key']}", shot=shot.pk)
     measure = qa_browser.make_measure(ctx, st, kit=kit, size=size, work=work, shot=shot, media_dir=qa_browser.media_dir_for(plan.pk), per_scene=2 if final else 1)
-    plan = shots.quality_check(plan, ep, measure=measure, rounds=3 if final else 1, on_round=lambda rec: ctx.check())
+    plan = shots.quality_check(plan, ep, measure=measure, kit=kit, rounds=3 if final else 1, on_round=lambda rec: ctx.check())
     ctx.progress(0.3, "rendering")
     out = work / f"shot{shot.pk}.mp4"
     spec = {"composition": "ScenePlan", "props": {"kit": kit, "size": size, **shots.render_props(plan, shot, ep)}, "out": str(out), "crf": 18 if final else 28, "scale": scale}
@@ -116,7 +116,7 @@ def qa_job(ctx) -> dict:
 
     plan = MotionPlan.objects.select_related("shot__scene__episode__series__page").get(pk=ctx.payload["plan_id"])
     spec = plan.spec
-    kit = kitmod.style_kit(spec.get("style") or None, spec.get("theme") or None)
+    kit = film_backdrop.kit_for(plan.shot, plan.shot.scene.episode) if plan.shot_id else kitmod.style_kit(spec.get("style") or None, spec.get("theme") or None)
     measure = None
     st = toolchain.status()
     if st["ready"]:

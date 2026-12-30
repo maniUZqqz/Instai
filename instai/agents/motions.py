@@ -14,6 +14,8 @@ from __future__ import annotations
 import logging
 import re
 
+from instai.production import framing
+
 from . import schemas
 from .cast import _SEVERAL, MARK
 from .runner import AgentError, call_json
@@ -28,8 +30,8 @@ MARK_OF = re.compile(r"(?:Main|Second|Third) character: [^.]*\.\s*")
 
 SYSTEM = (
     "You direct the movement of short clips. A video model starts from each numbered picture and turns it into 4 to 6 seconds of video. For EVERY picture write 'motion': 12 to 30 English words that say "
-    "what moves, starting from exactly that picture. First the ONE action of the person or animal: small, slow and complete, the next natural moment of what they are already doing, with the things "
-    "this picture names and nothing else. Then one small living detail (a breath, a blink, cloth, leaves, steam).\n"
+    "what moves, starting from exactly that picture. First the ONE action of the person or animal: the picture shows it going on, and it is STILL going on at the last moment of the clip, small, slow and steady, with the things "
+    "this picture names and nothing else. Never write that it stops, ends, is finished, let go, lowered or put away: the clip would then show something else than the story tells. Then one small living detail (a breath, a blink, cloth, leaves, steam).\n"
     "Rules, because the video model breaks bodies otherwise: nobody walks away, turns around, sits down or stands up; hands keep holding what they hold and never pick up or put down anything new; both feet "
     "stay where they are; nobody talks; nothing appears, disappears or changes shape; with a person in the picture the light and the colours stay as they are. Only what a camera can see: no smells, sounds or feelings, and steam only over something hot; nobody trembles, twitches or sweats, and solid things (walls, floors, furniture, signs) never move. A picture without a person: only light, air, water, leaves or steam move. "
     "Say 'the man', 'the woman' or 'the cat', never a name. Do not describe the picture, the clothes or the place again, and never mention the camera.")
@@ -54,46 +56,27 @@ def clean(text: str) -> str:
     return "" if len(words) < 5 or _PERSIAN.search(said) else " ".join(words[:45]).strip(" .,;")
 
 
-#: چیزهایی که مدلِ متن بی‌دلیل وسطِ حرکت می‌آورد، و واژه‌هایی که اگر در متنِ عکس باشند یعنی آن چیز واقعاً هست
-_THINGS = {
-    r"water|stream|drops?|droplets?|puddle": r"water\w*|pour\w*|drink\w*|rain\w*|fountain|river|sea|lake|pool|stream|sprinkler|hose|tap|wash\w*|flood\w*|wet|spray\w*|drops?|droplets?|bath\w*|shower",
-    r"(?:watering )?can|jug|kettle|saucer": r"water(?:ing|s)|can|jug|kettle|pour\w*|saucer|tea\w*",
-    r"cup|mug|glass|bottle": r"cup|mug|glass|bottle|tea|coffee|drink\w*|juice|milk",
-    r"phone|tablet|laptop|screen": r"\w*phone|mobile|tablet|laptop|computer|screen|monitor|desk",
-    r"door|curtains?": r"door\w*|gate|curtains?|window\w*|entrance",
-    r"dogs?|cats?|birds?|butterfl(?:y|ies)|bees?": r"dogs?|cats?|kittens?|pupp(?:y|ies)|birds?|butterfl(?:y|ies)|bees?|pets?|animals?|garden|park|flower\w*",
-    r"smoke|steam|fire|flames?": r"smoke|steam\w*|fire\w*|flames?|hot|tea|coffee|soup|cook\w*|stove|oven|kettle|grill|boil\w*|candle\w*|kitchen",
-    r"ball|book|pen|knife|spoon|basket|bag": "",
-}
+#: «دستمال را رها می‌کند»، «دیگر چانه نمی‌مالد»: کلیپ از موضوعِ جمله دور می‌شد (۵ نما از ۶ در فیلمِ آزمایشیِ ۱۴۰۵/۱۰/۰۹)
+_ENDS = re.compile(r"\b(?:stops?|stopping|stopped|ceas\w+|ends?|ending|finish\w*|complet\w+|conclud\w*|releas\w+|lets? go|letting go|stills?(?= (?:on|in|at|after|as|for|over|against)\b)|"
+                   r"com(?:es?|ing) to (?:a |an )?(?:rest|stop|halt|end)|lower(?:s|ing)|pull(?:s|ing)? away|mov(?:es?|ing) away|withdraw\w*|puts? (?:it |them )?(?:down|away)|after \w+ing)\b", re.I)
 
 
-#: نوری که روی آدم جابه‌جا شود رنگِ لباس و پوستش را عوض می‌کند (پیراهنِ سبز وسطِ کلیپ قهوه‌ای شد و برگشت)
-_LIGHT = re.compile(r"\b(?:sun(?:light|beams?|rays?|set|rise)?|rays?|light(?:ing)?|shadows?|glow\w*|shin(?:e|es|ing)|bright\w*)\b", re.I)
-_SOMEBODY = re.compile(r"\b(?:\w*wom[ae]n|\w*m[ae]n|person|people|girl|boy|child|he|she)\b", re.I)
+def goes_on(said: str, picture: str) -> str:
+    """جملهٔ حرکت بی «تمام شدنِ کار»: تکه‌ای که کار را به پایان می‌برد کنار می‌رود، مگر خودِ عکس همان را نشان دهد؛ کارِ اصلی تمام شود ⇐ خالی، تا جملهٔ «همین کار را ادامه می‌دهد» بیاید."""
+    seen = (picture or "").lower()
 
+    def over(part: str) -> bool:
+        """آیا این تکه کارِ عکس را تمام می‌کند؟"""
+        return any(m.group(0).lower()[:4] not in seen for m in _ENDS.finditer(part))
 
-def grounded(said: str, picture: str) -> str:
-    """جملهٔ حرکت بی تکه‌هایی که چیزی را می‌آورند که در متنِ عکس نیست، و در نمای آدم‌دار بی تغییرِ نور. کارِ اصلی (تکهٔ اول) چنین باشد ⇐ خالی، تا جملهٔ پیش‌فرض بیاید."""
-    from instai.production import framing
-
-    somebody = bool(_SOMEBODY.search(picture or ""))
-
-    def made_up(part: str) -> bool:
-        """آیا این تکه چیزی را نام می‌برد که عکس ندارد، یا نورِ روی آدم را عوض می‌کند؟"""
-        if framing.restless(part) or (somebody and _LIGHT.search(part)):
-            return True
-        for things, proof in _THINGS.items():
-            for word in re.findall(rf"\b(?:{things})\b", part, re.I):
-                if not re.search(rf"\b(?:{proof or re.escape(word)})\b", picture, re.I):
-                    return True
-        return False
-
-    said = framing.SHAKY.sub("", said)
-    parts = [p for p in re.split(r"\s*[,;]\s*|(?<=[.!?])\s+", said) if p]
-    if not parts or made_up(parts[0]):
+    parts = [p for p in re.split(r"\s*[,;]\s*", said or "") if p]
+    if not parts or over(parts[0]):
         return ""
-    kept = ", ".join(p for p in parts if not made_up(p))
-    return kept if len(kept.split()) >= 5 else ""
+    return ", ".join(p for p in parts if not over(p))
+
+
+#: فقط چیزهایی تکان می‌خورند که در خودِ عکس هستند (قاعده‌اش در فایلِ مشترک با NM است)
+grounded = framing.grounded
 
 
 def fill(storyboard: dict, meta: dict, provider=None) -> int:
@@ -121,7 +104,8 @@ def fill(storyboard: dict, meta: dict, provider=None) -> int:
         return done
     for row in res.data.get("motions") or []:
         n, said = int(row.get("shot") or 0), clean(str(row.get("motion") or ""))
-        said = grounded(said, shots[n - 1].get("image_prompt") or "") if 1 <= n <= len(shots) else ""
+        picture = MARK_OF.sub("", shots[n - 1].get("image_prompt") or "") if 1 <= n <= len(shots) else ""
+        said = goes_on(grounded(said, picture), picture) if picture else ""
         if said and not shots[n - 1].get("motion"):
             shots[n - 1]["motion"] = said
             done += 1

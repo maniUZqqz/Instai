@@ -1,6 +1,7 @@
 """کارگرِ شنیدن (تشخیصِ گفتار) برای «گوشِ گوینده»: مدل را یک بار بار می‌کند و به هر خطِ ورودی یک پاسخ می‌دهد. در محیطِ پایتونِ faster-whisper اجرا می‌شود، نه محیطِ InstAI.
 
 همان کارگرِ `NMarketing:processing/pron_asr_worker.py --serve`. پروتکل: خطِ «READY …»، بعد برای هر `{"file", "language"}` یک خطِ «HEARD {json}».
+`--file ضبط --out words.json`: یک ضبطِ بلند را با زمانِ هر واژه می‌نویسد و تمام می‌شود (کارِ «voice.hear»، صفحهٔ «تغییرِ صدا»).
 The listening worker (speech recognition) of `voicetone/ear.py`; runs in the faster-whisper environment, one JSON line in, one "HEARD {json}" line out."""
 import argparse
 import json
@@ -68,10 +69,24 @@ def serve(model, language):
         print("HEARD " + json.dumps(out), flush=True)
 
 
+def words_of(model, path, language, out):
+    """یک ضبط ⇐ `words.json`: {language, duration, words: [{w, s, e}]}؛ تکه به تکه شنیده می‌شود تا جملهٔ آرام جا نیفتد (`asr_pieces.py`).
+
+    One recording with the time of every word, heard piece by piece, so that no quiet sentence is skipped."""
+    import asr_pieces
+
+    rows, language, _sure, seconds = asr_pieces.listen(model, path, language or None)
+    words = [{"w": w["word"].strip(), "s": w["start"], "e": w["end"]} for row in rows for w in row.get("words", ()) if w["word"].strip()]
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump({"language": language, "duration": seconds, "words": words}, f, ensure_ascii=False)
+
+
 def main(argv=None):
-    """مدل را بار می‌کند، READY می‌گوید و تا پایانِ ورودی گوش می‌دهد. Load, say READY, serve until stdin ends."""
+    """مدل را بار می‌کند، READY می‌گوید و تا پایانِ ورودی گوش می‌دهد؛ با `--file` فقط همان یک ضبط را می‌نویسد. Load, say READY, serve until stdin ends, or one file."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--serve", action="store_true")
+    ap.add_argument("--file", default="")
+    ap.add_argument("--out", default="")
     ap.add_argument("--model-dir", required=True)
     ap.add_argument("--language", default="fa")
     ap.add_argument("--device", default="auto")
@@ -79,7 +94,10 @@ def main(argv=None):
     t0 = time.time()
     model, device, compute, _reason, _used = load(a.model_dir, None, a.device, ctypes=("int8_float16", "float16"))
     print("READY %s %s %.1fs" % (device, compute, time.time() - t0), flush=True)
-    serve(model, a.language)
+    if a.file:
+        words_of(model, a.file, a.language, a.out)
+    else:
+        serve(model, a.language)
     return 0
 
 

@@ -293,6 +293,78 @@ def test_arbiter_does_not_mistake_our_own_loaded_models_for_another_program():
     assert arb3.foreign_load_mb() == 0, "desktop/compositor usage is below the busy threshold"
 
 
+def test_a_text_or_voice_model_waits_for_the_clip_somebody_else_is_making():
+    """مدلِ متن کنارِ کلیپِ نیمه‌کارهٔ برنامهٔ دیگری روی یک کارت قفل می‌شد (۲۵ دقیقه هیچ‌کدام جلو نرفت)؛ حالا تا خالی شدنِ صفِ ComfyUI صبر می‌کند."""
+    busy = {"on": True}
+    arb = GPUArbiter(probe=lambda: {"used_mb": 700, "total_mb": 12288}, unloaders={}, poll=0.05, drawing=lambda: busy["on"])
+    ctx = FakeCtx(4)
+    threading.Timer(0.3, lambda: busy.update(on=False)).start()
+    t0 = time.time()
+    with arb.hold(ctx, "llm"):
+        assert time.time() - t0 >= 0.25
+    assert any("ComfyUI is making" in r for r in ctx.reasons) and ctx.reasons[-1] == ""
+    busy["on"] = True
+    ctx, t0 = FakeCtx(5), time.time()
+    with arb.hold(ctx, "comfy"):                     # کارِ خودِ ComfyUI در صفِ همان می‌ایستد
+        assert time.time() - t0 < 0.25
+    from instai.jobs import progress_text
+    from instai.remote import control
+
+    said = "GPU busy: ComfyUI is making a picture or clip for another program"
+    assert "ComfyUI" in control.text_fa(said) and "نوبتِ این کار" in progress_text.persian(said)
+
+
+def test_a_cancelled_text_task_lets_go_of_the_model(monkeypatch, tmp_path):
+    """لغوِ «نوشتنِ متن» روی سیستمِ پردازش اتصال را می‌بندد؛ رشته‌ای که رها می‌شد مدل را تا آخرِ جواب روی کارت نگه می‌داشت."""
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+    from instai.gpu import executors
+
+    asked, hung_up = threading.Event(), threading.Event()
+
+    class Slow(BaseHTTPRequestHandler):
+        """Ollamaیی که مدلش هنوز بار نشده: جواب نمی‌دهد و فقط می‌بیند که طرفِ مقابل گوشی را گذاشت یا نه."""
+
+        def log_message(self, *a):
+            """بی‌صدا."""
+
+        def do_GET(self):
+            """فهرستِ مدل‌ها."""
+            body = b'{"models": []}'
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            """پرسش را می‌خواند و منتظر می‌ماند."""
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            if self.path != "/api/chat":
+                return self.do_GET()
+            asked.set()
+            self.connection.settimeout(15)
+            try:
+                if self.connection.recv(1) == b"":
+                    hung_up.set()
+            except ConnectionError:
+                hung_up.set()
+            except OSError:
+                pass
+            self.close_connection = True
+
+    srv = ThreadingHTTPServer(("127.0.0.1", 0), Slow)
+    srv.daemon_threads = True
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        monkeypatch.setattr("instai.core.runtime.ollama_url", lambda: f"http://127.0.0.1:{srv.server_address[1]}")
+        io = executors.TaskIO(tmp_path / "in", tmp_path / "out", cancelled=asked.is_set)
+        with pytest.raises(executors.TaskCancelled):
+            executors.run("text.chat", {"model": "gemma3:12b", "messages": [{"role": "user", "content": "x"}]}, io)
+        assert hung_up.wait(5), "the model still thinks somebody waits for its answer"
+    finally:
+        srv.shutdown()
+
+
 def test_arbiter_our_load_reads_ollama_and_comfy(monkeypatch):
     """آزمون: arbiter our load reads ollama and comfy."""
     from instai.core import hardware

@@ -41,6 +41,17 @@ def make_video(path: Path, w=96, h=160, frames=20, fps=16, vf="null") -> Path:
     return path
 
 
+@pytest.mark.parametrize(("frames", "step"), [(81, 2), (9, 20)])
+def test_the_next_pass_starts_from_the_true_last_frame(tmp_path, ffmpeg_available, frames, step):
+    """ادامهٔ کلیپ از قابِ آخرِ واقعی شروع می‌شود، نه یکی دو قاب پیش از آن (پرشِ ریزِ سرِ چسب). روشناییِ هر قاب شمارهٔ آن است."""
+    from instai.production import hero
+
+    clip = make_video(tmp_path / "a.mp4", frames=frames, vf=f"geq=lum='16+{step}*N':cb=128:cr=128")
+    out = hero.last_frame(clip, tmp_path / "last.png")
+    level = Image.open(out).convert("YCbCr").getpixel((40, 40))[0]
+    assert abs(level - step * (frames - 1) * 255 / 219) < step, level
+
+
 def test_colour_match_pulls_a_drifting_clip_back_to_the_reference(tmp_path, ffmpeg_available):
     """آزمون: colour match pulls a drifting clip back to the reference."""
     from instai.render import colormatch
@@ -218,7 +229,7 @@ def test_hero_shots_flow_through_the_router_and_the_whole_pipeline(api, worker, 
     kinds = [[n["class_type"] for n in g.values()] for g in comfy_local.prompts]
     assert any("WanImageToVideo" in k for k in kinds) and any("WanFirstLastFrameToVideo" in k for k in kinds)
     flf_graph = next(g for g in comfy_local.prompts if any(n["class_type"] == "WanFirstLastFrameToVideo" for n in g.values()))
-    assert flf_graph["12"]["inputs"]["end_image"] == ["18", 0] and flf_graph["12"]["inputs"]["length"] in (49,)
+    assert flf_graph["12"]["inputs"]["end_image"] == ["18", 0] and flf_graph["12"]["inputs"]["length"] == 61                 # گفتارِ این نما از سه ثانیهٔ طرح بلندتر است؛ کلیپ هم به همان اندازه
     assert comfy_local.uploads >= 3                                                      # start (+ end) images were uploaded as task inputs
     clip = Asset.objects.get(shot_id=shots[0]["id"], role="shot_clip", is_current=True)
     assert clip.provenance["workflow"] == "wan22_i2v_a14b_fp8" and clip.provenance["colour_match"]["after"] <= clip.provenance["colour_match"]["before"] + 0.5

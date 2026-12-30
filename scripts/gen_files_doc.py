@@ -59,6 +59,7 @@ EXTRA: dict[str, str] = {
     "scripts/run-worker.bat": "پنجرهٔ کارگر: `manage.py run_worker` و راه‌اندازیِ دوباره پس از هر توقف.",
     "scripts/install-python.ps1": "نصبِ Python 3.12 فقط برای همین کاربر در `tools/python312` (بدونِ مدیر سیستم).",
     "manifests/curated.json": "کتابخانهٔ مدل‌های برگزیده (تولیدشده با `scripts/gen_curated_manifest.py`؛ دست نزنید).",
+    "manifests/guard.json": "مانیفستِ نگهبانِ ویدیو (دستِ سوم، بدنِ خراب، چهرهٔ عوض‌شده) و دوربینِ عمق.",
     "manifests/image.json": "مانیفستِ بسته‌های مدلِ تصویر (مسیرِ مقصد، آدرس‌ها، sha256).",
     "manifests/runtime.json": "مانیفستِ زمان‌اجرا: Python و Node قابل‌حمل با sha256.",
     "manifests/tools.json": "مانیفستِ ابزارها (ffmpeg، Piper، Rhubarb، ...).",

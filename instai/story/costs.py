@@ -11,13 +11,13 @@ from __future__ import annotations
 import math
 
 # planning defaults (seconds of GPU time). Replaced by BenchmarkResult medians when available.
-DEFAULTS = {"image": 60.0, "image_preview": 20.0, "video_5s": 540.0, "depth_cpu_per_sec": 12.0, "lipsync_per_sec": 14.0, "puppet_layer": 5.0, "tts_gpu": 10.0,
+DEFAULTS = {"image": 60.0, "image_preview": 20.0, "video_5s": 540.0, "depth_cpu_per_sec": 12.0, "lipsync_per_sec": 14.0, "puppet_layer": 5.0, "tts_gpu": 10.0, "action_drawing": 20.0, "action_cpu_per_sec": 40.0,
             # motion graphics are DRAWN by Remotion on the CPU: seconds of work per second of video (final / preview) + the fixed cost of the checks and the browser start
             "motion_cpu_per_sec": 4.0, "motion_cpu_per_sec_preview": 1.5, "motion_cpu_fixed": 25.0}
 # techniques that need a generated keyframe image
-KEYFRAME = {"still_kenburns", "parallax_25d", "wan_i2v", "wan_flf", "talking_video", "three_d"}
+KEYFRAME = {"still_kenburns", "parallax_25d", "wan_i2v", "wan_flf", "talking_video", "three_d", "action"}
 VIDEO = {"wan_i2v", "wan_flf", "talking_video", "three_d"}
-IMPLEMENTED = {"still_kenburns", "parallax_25d", "wan_i2v", "wan_flf", "puppet_2d", "motion_graphics", "talking_video", "three_d"}  # techniques with a render path today; others fall back to still_kenburns
+IMPLEMENTED = {"still_kenburns", "parallax_25d", "wan_i2v", "wan_flf", "puppet_2d", "motion_graphics", "talking_video", "three_d", "action"}  # techniques with a render path today; others fall back to still_kenburns
 
 
 def measured() -> dict[str, float]:
@@ -67,6 +67,9 @@ def shot_estimate(technique: str, duration_sec: float, mode: str = "final", cost
         cpu += duration_sec * c.get("depth_cpu_per_sec", 12.0)
     if technique in ("talking_video", "three_d") and mode != "preview":
         gpu += duration_sec * c.get("lipsync_per_sec", 14.0)
+    if technique == "action" and mode != "preview":          # چند نقاشی روی کارتِ گرافیک؛ حرکت و جلوه و صدا روی پردازنده
+        gpu += min(10, 5 + int(duration_sec / 2)) * c.get("action_drawing", 20.0)
+        cpu += duration_sec * c.get("action_cpu_per_sec", 40.0)
     if technique == "puppet_2d":
         gpu += c["puppet_layer"]
     if technique in VIDEO and mode != "preview":

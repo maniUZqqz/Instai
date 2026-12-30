@@ -1,0 +1,127 @@
+{
+ "group": "guard",
+ "title": "Video guard (finds the broken part of a clip, a third hand, a changed face) and the depth camera",
+ "licence_note": "All permissive: YOLOX-s, DWPose, SFace, Grounding DINO tiny and Depth-Anything-V2-Small are Apache-2.0, YuNet is MIT. No AGPL detector and no InsightFace model.",
+ "packages": {
+  "video-guard": {
+   "title": "Video guard: person, body, face and hand finders with their small Python environment (about 0.5 GB, works without a graphics card)",
+   "default": true,
+   "licence": "Apache-2.0 (YuNet: MIT)",
+   "licence_verified": true,
+   "note": "Without it a clip with a third hand or a broken body is not noticed. A PC that has NMarketing's processing kit uses that copy; nothing is downloaded twice."
+  },
+  "depth-camera": {
+   "title": "Depth camera: Depth-Anything-V2-Small (real parallax inside a still picture)",
+   "default": true,
+   "licence": "Apache-2.0",
+   "licence_verified": true
+  }
+ },
+ "items": [
+  {
+   "id": "guard:yolox-s",
+   "package": "video-guard",
+   "kind": "file",
+   "title": "Person finder YOLOX-s",
+   "urls": [
+    "{HF}/opencv/object_detection_yolox/resolve/78c368f74ce73ee28fc7a1be418a598c71b58b52/object_detection_yolox_2022nov.onnx"
+   ],
+   "dest": "{MODELS}\\vguard\\object_detection_yolox_2022nov.onnx",
+   "size": 35858002,
+   "sha256": "c5c2d13e59ae883e6af3b45daea64af4833a4951c92d116ec270d9ddbe998063",
+   "source": "NMarketing processing/downloads (same file, same hash)"
+  },
+  {
+   "id": "guard:dwpose",
+   "package": "video-guard",
+   "kind": "file",
+   "title": "Whole-body pose finder DWPose",
+   "urls": [
+    "{HF}/yzd-v/DWPose/resolve/1a7144101628d69ee7a3768d1ee3a094070dc388/dw-ll_ucoco_384.onnx"
+   ],
+   "dest": "{MODELS}\\vguard\\dw-ll_ucoco_384.onnx",
+   "size": 134399116,
+   "sha256": "724f4ff2439ed61afb86fb8a1951ec39c6220682803b4a8bd4f598cd913b1843",
+   "source": "NMarketing processing/downloads (same file, same hash)"
+  },
+  {
+   "id": "guard:sface",
+   "package": "video-guard",
+   "kind": "file",
+   "title": "Face comparison SFace",
+   "urls": [
+    "{HF}/opencv/face_recognition_sface/resolve/3d7082438a6e4551e840c9b2bb60b71e8da4b524/face_recognition_sface_2021dec.onnx"
+   ],
+   "dest": "{MODELS}\\vguard\\face_recognition_sface_2021dec.onnx",
+   "size": 38696353,
+   "sha256": "0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79",
+   "source": "NMarketing processing/downloads (same file, same hash)"
+  },
+  {
+   "id": "guard:yunet",
+   "package": "video-guard",
+   "kind": "file",
+   "title": "Face finder YuNet",
+   "urls": [
+    "{HF}/opencv/face_detection_yunet/resolve/3cc26e7f1014a5ee5d74a42acee58bafc9d0a310/face_detection_yunet_2023mar.onnx",
+    "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
+   ],
+   "dest": "{MODELS}\\multiangle\\face_detection_yunet_2023mar.onnx",
+   "size": 232589,
+   "sha256": "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4",
+   "source": "NMarketing processing/downloads (same file, same hash)"
+  },
+  {
+   "id": "guard:hands",
+   "package": "video-guard",
+   "kind": "file",
+   "title": "Hand counter Grounding DINO tiny",
+   "urls": [
+    "{HF}/onnx-community/grounding-dino-tiny-ONNX/resolve/ff690b0a8050566c290287545bd059350f3e9096/onnx/model_uint8.onnx"
+   ],
+   "dest": "{MODELS}\\vguard\\grounding_dino_tiny_uint8.onnx",
+   "size": 203824675,
+   "sha256": "70bf2d3310d1ae73769c96a71e00cbf2861eb33a1f4d97d84a108a7bf02c03c9",
+   "source": "NMarketing processing/downloads (same file, same hash)"
+  },
+  {
+   "id": "guard:python",
+   "package": "video-guard",
+   "kind": "venv",
+   "title": "Python environment of the video guard (numpy, OpenCV, onnxruntime)",
+   "dest": "{HOME}\\venvs\\multiangle",
+   "packages": [
+    "numpy>=1.26,<2.3",
+    "opencv-python-headless==4.11.0.86",
+    "onnxruntime-directml==1.24.4; sys_platform == 'win32' and python_version >= '3.11' and python_version < '3.13'",
+    "onnxruntime-directml==1.23.0; sys_platform == 'win32' and python_version < '3.11'",
+    "onnxruntime>=1.22,<1.25; sys_platform != 'win32' or python_version >= '3.13'"
+   ],
+   "modules": [
+    "numpy",
+    "cv2",
+    "onnxruntime"
+   ],
+   "index_urls": [
+    "https://mirrors.aliyun.com/pypi/simple",
+    "https://mirror-pypi.runflare.com/simple",
+    "https://pypi.org/simple"
+   ],
+   "size": 125829120,
+   "source": "NMarketing processing/downloads/multiangle.json"
+  },
+  {
+   "id": "depth:anything-v2-small",
+   "package": "depth-camera",
+   "kind": "file",
+   "title": "Depth-Anything-V2-Small (ONNX)",
+   "urls": [
+    "{HF}/onnx-community/depth-anything-v2-small/resolve/4472b7362082ad9968fee890ca0f1e5aca36b93d/onnx/model.onnx"
+   ],
+   "dest": "{MODELS}\\multiangle\\depth-anything-v2-small.onnx",
+   "size": 99060839,
+   "sha256": "afb6a5c28f3b6bf1618c6e43f02073ef9dfdc70e937502d51603e57b0a1df10c",
+   "source": "NMarketing processing/downloads (same file, same hash)"
+  }
+ ]
+}

@@ -71,7 +71,7 @@ BASE_MODELS = ["flux_dev", "sdxl_anime", "any"]
 # Sampler hints are advice shown to the owner (and the step count is used); they never name a file the PC may not have.
 GEN_FIELDS = {"model": "flux_dev", "alt_model": "", "lora": [], "sampler": "euler", "scheduler": "simple", "cfg": 1.0, "guidance": 3.5, "steps": 24, "aspect": "9:16"}
 
-TECHNIQUES = ["still_kenburns", "parallax_25d", "puppet_2d", "motion_graphics", "wan_i2v", "wan_flf", "talking_video", "three_d"]
+TECHNIQUES = ["still_kenburns", "parallax_25d", "puppet_2d", "motion_graphics", "wan_i2v", "wan_flf", "talking_video", "three_d", "action"]
 
 STYLE_FIELDS = {
     "name_fa": "", "name_en": "", "description_fa": "", "description_en": "", "realism": "anime", "family": "anime", "animation": "limited_2d",

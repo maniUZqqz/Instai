@@ -9,9 +9,11 @@ Task kinds
   comfy.graph   run a ComfyUI API graph. Input files are uploaded to ComfyUI; the graph refers to them as the string "@input:<file name>".
                 payload: {graph, timeout, install: [{input, dest: "loras"}]}  ->  output files = what the graph saved (images / video)
   voice.tts     one line of speech. payload: {engine, text, voice, language, seed, reference_input, tone?}  -> speech.wav  (tone = the engine's own tone parameters)
+  voice.hear    the words of a recording with their times (Whisper). payload: {audio, language, timeout?}  -> words.json {language, duration, words: [{w, s, e}]}
   voice.sfx     one sound effect. payload: {prompt, seconds, seed}  -> sfx.wav
   voice.music   one music bed. payload: {prompt, seconds, seed, bpm, format?}  -> music.wav, or music.m4a when format is "m4a"
-  image.move    camera move INSIDE a still picture from its depth map (CPU). payload: {image, move, amount, duration, fps, timeout}  -> move.mp4
+  image.action  a short anime fight from still drawings, with its sound (CPU). payload: {width, height, fps, beats, pics, colour, rival, key, timeout}  -> action.mp4, action.wav
+  image.move    camera move INSIDE a still picture from its depth map (CPU). payload: {image, move, amount, duration, fps, breath, timeout}  -> move.mp4
   video.lipsync redraw the mouth of the speaker to a voice (LatentSync, 3 GB of VRAM). payload: {video, audio, steps, guidance, seed, timeout}  -> lips.mp4
   video.guard   look at every frame of a clip on the CPU. payload: {video, timeout}  -> observations.json (no verdict: production/guard_core.py)
   bench.node    a short benchmark of this machine (image + speech); result = measured seconds
@@ -32,8 +34,8 @@ from typing import Callable
 from instai.core import runtime
 from instai.providers.base import ProviderError
 
-OCCUPANT = {"comfy.graph": "comfy", "voice.tts": "voice", "voice.sfx": "voice", "voice.music": "voice", "bench.node": "comfy", "download.pack": None, "video.guard": None,
-            "image.move": None, "video.lipsync": "lipsync", "text.chat": "llm", "remotion.run": None}   # None: no GPU
+OCCUPANT = {"comfy.graph": "comfy", "voice.tts": "voice", "voice.hear": "voice", "voice.sfx": "voice", "voice.music": "voice", "bench.node": "comfy", "download.pack": None, "video.guard": None,
+            "image.move": None, "image.action": None, "video.lipsync": "lipsync", "text.chat": "llm", "remotion.run": None}   # None: no GPU
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".webp", ".bmp")
 INPUT_REF = re.compile(r"^@input:(.+)$")
 
@@ -209,6 +211,41 @@ def run_voice_tts(payload: dict, io: TaskIO) -> dict:
             "tone_native": kw.get("tone") or {}, "files": [{"name": "speech.wav", "kind": "audio"}]}
 
 
+def run_voice_hear(payload: dict, io: TaskIO) -> dict:
+    """یک ضبط را با زمانِ هر واژه به متن تبدیل می‌کند (`voice_servers/asr_worker.py --file`)؛ خروجی `words.json`؛ لغو یا مهلت فرایند را می‌کشد.
+
+    The words of a recording with their times, in the recogniser's own Python."""
+    import subprocess
+
+    from instai.voicetone import ear
+
+    audio, out = io.input(str(payload.get("audio") or "")), io.out_dir / "words.json"
+    cmd = ear.command("--file", str(audio), "--out", str(out), "--language", str(payload.get("language") or "fa"))
+    if cmd is None:
+        raise ProviderError("speech recognition is not installed on this PC", retryable=False, code="not_ready")
+    ear.rest()                                     # the sentence checker holds the same model: one copy on the card is enough
+    log_file, deadline = io.out_dir.parent / "hear.log", time.time() + float(payload.get("timeout") or 900)
+    io.progress(0.1, "listening")
+    _live(phase="hearing", provider="faster-whisper", model="whisper", device="gpu", step=None, steps=None)
+    with open(log_file, "wb") as log_to:
+        proc = subprocess.Popen(cmd, stdout=log_to, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, env=ear.environment(), cwd=str(io.out_dir.parent),
+                                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        try:
+            while proc.poll() is None:
+                time.sleep(0.3)
+                io.check()
+                if time.time() > deadline:
+                    raise ProviderError("speech recognition ran out of time", retryable=False, code="timeout")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=30)
+    if proc.returncode != 0 or not out.is_file():
+        tail = log_file.read_text(encoding="utf-8", errors="replace")[-300:]
+        raise ProviderError(f"speech recognition failed: {tail}", retryable=True, code="hear_failed")
+    return {"engine": "faster-whisper", "files": [{"name": "words.json", "kind": "file"}]}
+
+
 def _compact(path) -> str:
     """فایلِ WAV را پیش از ارسال به m4a (AAC ۱۹۲) فشرده می‌کند و نامِ فایلی را که می‌ماند می‌دهد. ورودی: Path؛ خروجی: str.
 
@@ -256,21 +293,28 @@ def run_voice_music(payload: dict, io: TaskIO) -> dict:
 def run_video_guard(payload: dict, io: TaskIO) -> dict:
     """نگهبانِ همهٔ فریم‌ها: `vguard_engine.py` را روی کلیپ اجرا می‌کند (CPU) و `observations.json` می‌دهد؛ لغو یا مهلت فرایند را می‌کشد.
 
-    Run the whole-frame guard engine on one clip in its own Python (CPU). It only observes; the site decides."""
+    با ``payload.unbrand`` نشانِ برندی که مدل روی لباس کشیده در ``clean.mp4`` پاک می‌شود (`gpu/brandmark.py`)؛ ``payload.own`` عکسِ کالای خودِ کاربر است.
+
+    Run the whole-frame guard engine on one clip in its own Python (CPU). It only observes; the site decides. With `unbrand` a brand mark the model invented on
+    clothes is painted over in `clean.mp4`, unless the user's own product photo (`own`) carries it."""
     import subprocess
 
     from instai.gpu import guard
+    from instai.render import ffmpeg
 
     found = guard.find()
     if found is None:
         raise ProviderError("the whole-frame video guard is not installed on this PC", retryable=False, code="not_ready")
     python, models = found
     video, out = io.input(str(payload.get("video") or "")), io.out_dir / "observations.json"
+    clean, extra = io.out_dir / "clean.mp4", []
+    if payload.get("unbrand"):
+        extra = ["--ffmpeg", ffmpeg.binaries()[0], "--clean", str(clean), *(["--own", str(io.input(str(payload["own"])))] if payload.get("own") else [])]
     log_file = io.out_dir.parent / "vguard.log"
     deadline = time.time() + float(payload.get("timeout") or 600)
     _live(phase="rendering", provider="vguard", model="video guard", device="cpu", step=None, steps=None)
     with open(log_file, "wb") as log_to:           # a file, not a pipe: nothing can fill up and stall the engine
-        proc = subprocess.Popen([python, "-X", "utf8", str(guard.ENGINE), "--video", str(video), "--models", str(models), "--out", str(out), "--provider", "cpu"],
+        proc = subprocess.Popen([python, "-X", "utf8", str(guard.ENGINE), "--video", str(video), "--models", str(models), "--out", str(out), "--provider", "cpu", *extra],
                                 stdout=log_to, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, cwd=str(io.out_dir.parent),
                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
         try:
@@ -287,7 +331,7 @@ def run_video_guard(payload: dict, io: TaskIO) -> dict:
     if proc.returncode != 0 or not out.is_file():
         tail = log_file.read_text(encoding="utf-8", errors="replace")[-400:]
         raise ProviderError("the video guard failed: " + tail, retryable=False, code="guard_failed")
-    return {"files": [{"name": "observations.json", "kind": "file"}]}
+    return {"files": [{"name": "observations.json", "kind": "file"}, *([{"name": "clean.mp4", "kind": "video"}] if clean.is_file() else [])]}
 
 
 def _run_engine(cmd: list[str], io: TaskIO, *, label: str, code: str, timeout: float) -> object:
@@ -333,13 +377,38 @@ def run_image_move(payload: dict, io: TaskIO) -> dict:
     _live(phase="rendering", provider="depth", model="depth camera", device="cpu", step=None, steps=None)
     got = _run_engine([found[0], "-X", "utf8", str(engines.DEPTH_ENGINE), "move", "--input", str(io.input(str(payload.get("image") or ""))), "--out-dir", str(io.out_dir),
                        "--models", str(found[1]), "--ffmpeg", ffmpeg.binaries()[0], "--provider", "cpu", "--inpaint", "--move", str(payload.get("move") or "push_parallax"),
-                       "--amount", str(float(payload.get("amount") or 0.6)), "--duration", str(float(payload.get("duration") or 4.0)), "--fps", str(float(payload.get("fps") or 30))],
+                       "--amount", str(float(payload.get("amount") or 0.6)), "--duration", str(float(payload.get("duration") or 4.0)), "--fps", str(float(payload.get("fps") or 30)),
+                       "--breath", str(float(payload.get("breath") or 0.0))],
                       io, label="depth camera", code="depth", timeout=float(payload.get("timeout") or 900))
     if not (io.out_dir / "move.mp4").is_file():
         raise ProviderError("the depth camera wrote no video", retryable=False, code="depth_failed")
     for extra in ("preview.jpg", "depth.png"):
         (io.out_dir / extra).unlink(missing_ok=True)
     return {"files": [{"name": "move.mp4", "kind": "video"}], "move": {k: got.get(k) for k in ("width", "height", "frames", "zoom", "seconds") if isinstance(got, dict)}}
+
+
+def run_image_action(payload: dict, io: TaskIO) -> dict:
+    """اکشنِ انیمه: از چند نقاشیِ ثابت فیلم و صدای یک نبردِ کوتاه را با کد می‌سازد (پردازنده؛ کارتِ گرافیک نمی‌خواهد)."""
+    import json
+
+    from instai.gpu import engines
+    from instai.render import ffmpeg
+
+    python = engines.action()
+    if python is None:
+        raise ProviderError("the action engine is not installed on this PC", retryable=False, code="not_ready")
+    _live(phase="rendering", provider="action", model="action engine", device="cpu", step=None, steps=None)
+    pics = {str(k): io.input(str(v)) for k, v in (payload.get("pics") or {}).items()}
+    if not pics:
+        raise ProviderError("the action has no drawings", retryable=False, code="bad_task")
+    spec = {**{k: payload.get(k) for k in ("width", "height", "fps", "beats", "colour", "rival", "key")}, "pics": {k: p.name for k, p in pics.items()}}
+    spec_file = io.out_dir.parent / "action.json"
+    spec_file.write_text(json.dumps(spec), encoding="utf-8")
+    got = _run_engine([python, "-X", "utf8", str(engines.ACTION_ENGINE), "render", "--spec", str(spec_file), "--pics", str(next(iter(pics.values())).parent), "--out-dir", str(io.out_dir),
+                       "--ffmpeg", ffmpeg.binaries()[0]], io, label="action engine", code="action", timeout=float(payload.get("timeout") or 3600))
+    if not (io.out_dir / "action.mp4").is_file() or not (io.out_dir / "action.wav").is_file():
+        raise ProviderError("the action engine wrote no film", retryable=False, code="action_failed")
+    return {"files": [{"name": "action.mp4", "kind": "video"}, {"name": "action.wav", "kind": "audio"}], "action": got}
 
 
 def run_video_lipsync(payload: dict, io: TaskIO) -> dict:
@@ -498,7 +567,7 @@ def run_text_chat(payload: dict, io: TaskIO) -> dict:
     from instai.core import runtime
     from instai.providers.ollama import OllamaProvider
 
-    provider, box = OllamaProvider(runtime.ollama_url(), str(payload.get("model") or "")), {}
+    provider, box, given_up = OllamaProvider(runtime.ollama_url(), str(payload.get("model") or "")), {}, threading.Event()
     messages = [{**m, "images": [base64.b64encode(io.input(n).read_bytes()).decode("ascii") for n in m["images"]]} if m.get("images") else m
                 for m in payload.get("messages") or []]
 
@@ -506,7 +575,7 @@ def run_text_chat(payload: dict, io: TaskIO) -> dict:
         """در رشتهٔ جدا، تا لغو شدن منتظرِ پایانِ جواب نماند."""
         try:
             box["said"] = provider.generate(messages, schema=payload.get("schema"), temperature=float(payload.get("temperature") or 0.4),
-                                            max_tokens=int(payload.get("max_tokens") or 4096))
+                                            max_tokens=int(payload.get("max_tokens") or 4096), stop=given_up.is_set)
         except BaseException as e:  # noqa: BLE001 - در رشتهٔ اصلی بالا می‌رود
             box["error"] = e
 
@@ -516,6 +585,8 @@ def run_text_chat(payload: dict, io: TaskIO) -> dict:
     while t.is_alive():
         t.join(0.5)
         if io.cancelled():
+            given_up.set()          # تا اتصال بسته نشود مدل تا آخرِ جواب روی کارت می‌ماند و کارِ بعدی با آن قفل می‌شود (۱۴۰۵/۱۰/۰۹: ۲۵ دقیقه)
+            t.join(5)
             raise TaskCancelled()
     if "error" in box:
         raise box["error"]
@@ -524,10 +595,10 @@ def run_text_chat(payload: dict, io: TaskIO) -> dict:
             "completion_tokens": said.completion_tokens, "tokens_per_second": said.tokens_per_second}
 
 
-EXECUTORS: dict[str, Callable[[dict, TaskIO], dict]] = {"comfy.graph": run_comfy_graph, "voice.tts": run_voice_tts, "voice.sfx": run_voice_sfx,
+EXECUTORS: dict[str, Callable[[dict, TaskIO], dict]] = {"comfy.graph": run_comfy_graph, "voice.tts": run_voice_tts, "voice.hear": run_voice_hear, "voice.sfx": run_voice_sfx,
                                                          "voice.music": run_voice_music, "bench.node": run_bench_node, "download.pack": run_download,
                                                          "video.guard": run_video_guard,
-                                                         "image.move": run_image_move, "video.lipsync": run_video_lipsync, "text.chat": run_text_chat,
+                                                         "image.move": run_image_move, "image.action": run_image_action, "video.lipsync": run_video_lipsync, "text.chat": run_text_chat,
                                                              "remotion.run": run_remotion}
 
 

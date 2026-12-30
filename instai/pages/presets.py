@@ -8,8 +8,22 @@ from . import formats
 
 DEFAULT = "balanced"
 #: نماهایی که ساختشان روی کارتِ گرافیک بسیار طولانی است (کلیپِ مدلِ ویدیو و مجری)
-HEAVY = ("wan_i2v", "wan_flf", "talking_video", "three_d")
+HEAVY = ("wan_i2v", "wan_flf", "talking_video", "three_d", "action")
 NIGHT = {"days": [], "start": "22:00", "end": "07:00"}
+
+
+#: سبک‌های نقاشی‌شده؛ نبرد در آن‌ها با موتورِ اکشن ساخته می‌شود (``production/action_shots.py``)
+DRAWN = ("anime", "illustration", "western_2d")
+
+
+def techniques_of(page, series=None) -> list[str]:
+    """روش‌هایی که استوری‌بوردِ این صفحه می‌تواند به کار ببرد: فهرستِ خودِ صفحه، به‌علاوهٔ «اکشن» وقتی سبکش نقاشی است و حالتِ تولیدش فقط پیش‌نمایش نیست (صفحه‌های قدیمی این روش را در فهرستشان ندارند)."""
+    from instai.styles import library
+
+    prod = page.profile("production")
+    allowed = list(prod["allowed_techniques"])
+    style = library.get_style(library.look_of(page, series).get("style_key") or "") or {}
+    return allowed + ["action"] if "action" not in allowed and prod["preset"] != "preview" and style.get("family") in DRAWN else allowed
 
 
 def settings_of(preset: str, fmt: str) -> dict:

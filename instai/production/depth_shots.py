@@ -119,20 +119,21 @@ def _out(res, name: str) -> Path:
     return final
 
 
-def depth_clip(ctx, shot, keyframe, seconds: float) -> dict:
-    """کلیپِ «عمق» از روی کی‌فریم؛ مدت = مدتِ واقعیِ نما. خروجی: همان شکلِ `hero.make_clip`."""
+def depth_clip(ctx, shot, keyframe, seconds: float, *, breath: float = 0.0) -> dict:
+    """کلیپِ «عمق» از روی کی‌فریم؛ مدت = مدتِ واقعیِ نما. `breath`: بلندیِ نفسِ آدمِ خواب (`framing.BREATH`). خروجی: همان شکلِ `hero.make_clip`."""
     camera = shot.camera or {}
     move = str(camera.get("move") or "zoom_in")
     least, more = AMOUNT[MOVES.get(move, "push_parallax")]
     amount = round(least + more * (0.0 if move == "static" else max(0.0, min(1.0, float(camera.get("intensity") or 0.5)))), 2)
-    res = compute.run_task(ctx, "image.move", {"image": "still.png", "move": MOVES.get(move, "push_parallax"), "amount": amount, "duration": round(seconds + 0.2, 2), "fps": FPS},
+    res = compute.run_task(ctx, "image.move", {"image": "still.png", "move": MOVES.get(move, "push_parallax"), "amount": amount, "duration": round(seconds + 0.2, 2), "fps": FPS,
+                                           **({"breath": breath} if breath else {})},
                            inputs={"still.png": asset_storage.storage.path_for(keyframe.path)})
     try:
         path = _out(res, "move.mp4")
     finally:
         res.cleanup()
     return {"path": path, "device": res.device, "seconds": round(res.seconds, 2), "segments": 1, "colour": {}, "qc": {}, "workflow": "depth_camera", "flf": False,
-            "notes": [f"depth camera: {MOVES.get(move, 'push_parallax')} {amount}"]}
+            "notes": [f"depth camera: {MOVES.get(move, 'push_parallax')} {amount}" + (", asleep: the camera moves inside the picture" if breath else "")]}
 
 
 def _voice(narration, seconds: float, out: Path) -> Path:

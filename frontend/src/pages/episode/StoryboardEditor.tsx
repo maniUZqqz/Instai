@@ -120,7 +120,7 @@ export function StoryboardEditor({ ep, page, speakers, editable, structureEditab
   // گزینه‌های مجازِ تکنیکِ یک نما (محدود به آنچه سرور اجازه داده؛ مقدارِ فعلی همیشه هست).
   const techOptions = (cur: string) => {
     const base = allowed && allowed.length ? allowed : allTech
-    const talk = ['talking_video', 'three_d'].filter((k) => allTech.includes(k))      // مجری همیشه در دسترس است
+    const talk = ['talking_video', 'three_d', 'action'].filter((k) => allTech.includes(k))      // مجری و اکشن همیشه در دسترس‌اند
     return Array.from(new Set([...base, ...talk, cur])).map((k) => ({ value: k, label: t(('tech.' + k) as 'tech.still_kenburns') }))
   }
   // نقشهٔ نماهای ذخیره‌شده (کلید ← نما) برای مقایسه با پیش‌نویس.
@@ -343,7 +343,7 @@ function ShotCard({ n, sh, server, editable, structureEditable, dirty, techOptio
         )}
         <div className="grid-3">
           <SelectField label={t('sbd.technique')} value={sh.technique} onChange={(v) => onChange({ technique: v })} options={techOptions} disabled={!editable}
-            hint={sh.technique === 'talking_video' || sh.technique === 'three_d' ? t(('tech.' + sh.technique + '.desc') as 'tech.three_d.desc') : t('sbd.presenter_hint')} />
+            hint={['talking_video', 'three_d', 'action'].includes(sh.technique) ? t(('tech.' + sh.technique + '.desc') as 'tech.three_d.desc') : t('sbd.presenter_hint')} />
           <SelectField label={t('sbd.camera')} value={sh.move} onChange={(v) => onChange({ move: v })} options={CAMERA_MOVES.map((m) => ({ value: m, label: tr('cam.' + m, m) }))} disabled={!editable} />
           <NumberField label={t('sbd.intensity')} min={0} max={1} step={0.1} value={sh.intensity} onChange={(v) => onChange({ intensity: v ?? 0.5 })} disabled={!editable} />
         </div>

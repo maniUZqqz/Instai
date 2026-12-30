@@ -139,7 +139,7 @@ def test_the_executors_speak_the_engine_language(tmp_path, monkeypatch):
 def test_the_real_engines_accept_our_arguments():
     """رونوشتِ موتورها همان گزینه‌هایی را می‌شناسد که اینجا فرستاده می‌شود."""
     text = engines.DEPTH_ENGINE.read_text(encoding="utf-8")
-    for flag in ("--input", "--out-dir", "--models", "--ffmpeg", "--provider", "--inpaint", "--move", "--amount", "--duration", "--fps"):
+    for flag in ("--input", "--out-dir", "--models", "--ffmpeg", "--provider", "--inpaint", "--move", "--amount", "--duration", "--fps", "--breath"):
         assert f'"{flag}"' in text
     core = (engines.HERE / "multiangle_core.py").read_text(encoding="utf-8")
     for move in depth_shots.MOVES.values():

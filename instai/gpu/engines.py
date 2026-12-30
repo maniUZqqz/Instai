@@ -14,8 +14,8 @@ from pathlib import Path
 from . import guard
 
 HERE = Path(__file__).parent
-DEPTH_ENGINE, LIPS_ENGINE = HERE / "multiangle_engine.py", HERE / "lipsync_engine.py"
-DEPTH, LIPS = "image:depth_move", "video:lipsync"
+DEPTH_ENGINE, LIPS_ENGINE, ACTION_ENGINE = HERE / "multiangle_engine.py", HERE / "lipsync_engine.py", HERE / "action_engine.py"
+DEPTH, LIPS, ACTION = "image:depth_move", "video:lipsync", "image:action"
 #: (فایل، کمترین اندازه)؛ فایلِ نیمه‌دانلود شمرده نمی‌شود
 DEPTH_FILES = (("depth-anything-v2-small.onnx", 90_000_000),)
 LIPS_FILES = (("latentsync_unet_fp16.safetensors", 2_000_000_000), ("whisper/tiny.pt", 75_000_000), ("vae/diffusion_pytorch_model.safetensors", 334_000_000))
@@ -43,6 +43,11 @@ def depth() -> tuple[str, Path] | None:
     models = None if _off("INSTAI_DEPTH_CAMERA") else _folder("multiangle", DEPTH_FILES)
     python = guard.find_python() if models else None
     return (python, models) if python else None
+
+
+def action() -> str | None:
+    """پایتونی که موتورِ اکشن با آن اجرا می‌شود (numpy و OpenCV) یا None. مدل و کارتِ گرافیک نمی‌خواهد؛ فقط روی سیستمی که پوشهٔ دادهٔ نود دارد، نه روی سرورِ سایت که دو هسته بیشتر ندارد. `INSTAI_ACTION=0` خاموشش می‌کند."""
+    return None if _off("INSTAI_ACTION") or not guard.data_dirs() else guard.find_python()
 
 
 def lips() -> tuple[str, Path] | None:

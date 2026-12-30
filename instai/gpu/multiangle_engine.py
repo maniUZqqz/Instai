@@ -1021,6 +1021,14 @@ class Warper:
         self.np = np
         self.holes_share = []
         self._maps = None
+        self.breath = None                           # (وزنِ هر نقطه، بلندیِ نفس به پیکسل)؛ فقط برای آدمِ خواب
+
+    def set_breath(self, weight, strength):
+        """نفسِ آدمِ خواب را روشن می‌کند. ورودی: وزنِ هر نقطه (`multiangle_core.breath_weight`)، بلندی به کسری از بلندیِ عکس."""
+        import cv2
+
+        w = cv2.GaussianBlur(weight, (0, 0), max(2.0, 0.02 * max(self.gw, self.gh)))
+        self.breath = (cv2.resize(w, (self.ow, self.oh), interpolation=cv2.INTER_CUBIC).clip(0, 1), float(strength) * self.oh)
 
     def depth_z(self, d):
         """عمق را به فاصلهٔ z تبدیل می‌کند (focus_d و relief).
@@ -1063,8 +1071,8 @@ class Warper:
         gy = (midy / self.sy).astype(np.float32)
         self._maps = (midx.astype(np.float32), midy.astype(np.float32), gx, gy)
 
-    def render(self, img_bgr, d_grid, u):
-        """One frame: the picture (output size) seen by the moved camera."""
+    def render(self, img_bgr, d_grid, u, t=0.0):
+        """One frame: the picture (output size) seen by the moved camera. `t`: the second of the clip (only the breathing needs it)."""
         import cv2
 
         np = self.np
@@ -1082,6 +1090,8 @@ class Warper:
         Dy = cv2.remap(by, gx, gy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE)
         mapx = midx + Dx * self.sx
         mapy = midy + Dy * self.sy
+        if self.breath is not None:                  # سینه و پتو چند پیکسل بالا می‌آیند و پایین می‌روند؛ نفسِ نخست از قابِ خودِ عکس شروع می‌شود
+            mapy = mapy + cv2.remap(self.breath[0], mapx, mapy, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) * (self.breath[1] * mc.breath_curve(t))
         out = cv2.remap(img_bgr, mapx, mapy, cv2.INTER_CUBIC, borderMode=cv2.BORDER_REFLECT101)
         if self.hole_inpaint:
             hole = cv2.resize((~filled).astype(np.uint8) * 255, (self.ow, self.oh), interpolation=cv2.INTER_NEAREST)
@@ -1329,13 +1339,15 @@ def run_move(a, progress):
     src_aspect = bw / float(bh)
     out_aspect = mc.out_aspect_for(a.format, src_aspect)
     # the focus: a face if there is one, else the middle
-    if focus_xy is None:
+    breath = 0.0 if is_video else min(max(float(getattr(a, "breath", 0.0) or 0.0), 0.0), 0.01)
+    face_box = None
+    if focus_xy is None or breath:
         faces = models.faces(cv2.resize(base, (min(960, bw), int(bh * min(960, bw) / bw)))) if models.have("yunet") else []
         if faces:
-            f = max(faces, key=lambda r: r["box"][2] * r["box"][3])["box"]
-            focus_xy = (f[0] + f[2] / 2, f[1] + f[3] / 2)
+            f = face_box = max(faces, key=lambda r: r["box"][2] * r["box"][3])["box"]
+            focus_xy = focus_xy or (f[0] + f[2] / 2, f[1] + f[3] / 2)
         else:
-            focus_xy = (0.5, 0.5)
+            focus_xy = focus_xy or (0.5, 0.5)
     crop_img, crop_box = crop_to_aspect(base, out_aspect, focus_xy[0], focus_xy[1])
     ch_px, cw_px = crop_img.shape[:2]
     # the SHORT side goes up to 1080 and the long one up to 1920: a reel is 1080 x 1920 (the height was capped at 1080, so it came out 606 wide)
@@ -1414,6 +1426,10 @@ def run_move(a, progress):
     rw, rh = max(2, gw // 12), max(2, gh // 12)
     warp.focus_d = mc.safe_focus(np.median(d0[max(0, py - rh):py + rh, max(0, px - rw):px + rw]), d0)
     zoom = warp.fit_zoom(d0)
+    if breath:                                       # آدمِ خواب: جعبهٔ صورت از عکسِ کامل به عکسِ بریده برده می‌شود
+        local = face_box and ((face_box[0] * bw - crop_box[0]) / float(crop_box[2]), (face_box[1] * bh - crop_box[1]) / float(crop_box[3]),
+                              face_box[2] * bw / float(crop_box[2]), face_box[3] * bh / float(crop_box[3]))
+        warp.set_breath(mc.breath_weight(d0, local), breath)
     ease_u = mc.move_progress(n_frames, a.ease)
     use_nv = nvenc_ok(ff)
     enc = Encoder(ff, os.path.join(a.out_dir, "move.mp4"), (ow, oh), fps, a.input if is_video else None, 0.0, duration if is_video else None, use_nv)
@@ -1447,7 +1463,7 @@ def run_move(a, progress):
         else:
             small = img0
         d = depth_at(fi, small)
-        out = warp.render(small, d, float(ease_u[fi]))
+        out = warp.render(small, d, float(ease_u[fi]), fi / fps)
         enc.write(out)
         if fi == preview_i:
             preview = out.copy()
@@ -1463,6 +1479,7 @@ def run_move(a, progress):
         "v": 1, "engine": "multiangle", "mode": "move25d", "version": VERSION, "move": a.move, "amount": a.amount,
         "input": "video" if is_video else "image", "output": {"width": ow, "height": oh, "fps": fps, "frames": n_frames, "duration": round(n_frames / fps, 3), "format": a.format},
         "bars_change": mc.rect_segments(rects, fps, (union[2] - union[0], union[3] - union[1])) if bars_vary else [],
+        "breath": {"height": breath, "face": bool(face_box)} if breath else None,
         "focus": {"x": round(focus_xy[0], 3), "y": round(focus_xy[1], 3), "depth": round(warp.focus_d, 3)},
         "safe_zoom": round(zoom, 3), "depth_keys": len(keys), "holes": {"mean": round(float(np.mean(holes)), 4), "max": round(float(np.max(holes)), 4)},
         "file": "move.mp4", "preview": "preview.jpg", "depth": "depth.png",
@@ -1664,6 +1681,7 @@ def build_parser():
     s.add_argument("--format", default="source", choices=sorted(mc.FORMATS))
     s.add_argument("--ease", default="inout", choices=sorted(mc.EASINGS))
     s.add_argument("--relief", type=float, default=1.0)
+    s.add_argument("--breath", type=float, default=0.0, help="a sleeping person breathes: height of one breath as a share of the picture height (0.003); 0: off")
     s.add_argument("--zoom", type=float, default=1.0, help="extra zoom factor on top of the safe zoom")
     s.add_argument("--grid", type=int, default=640, help="long side of the depth / flow grid")
     s.add_argument("--depth-size", type=int, default=392, help="short side the depth network sees on the CPU (518 on a GPU)")

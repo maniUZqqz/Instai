@@ -16,7 +16,7 @@ from instai.agents.runner import AgentError, call_json
 from instai.providers import fake
 from instai.providers.base import ProviderError
 
-from . import contacts, fallback, promptkit, specs, timeline
+from . import contacts, fallback, promptkit, said_numbers, specs, timeline
 from . import patch as patch_mod
 
 log = logging.getLogger("instai.motion_plan")
@@ -68,13 +68,17 @@ def write_plan(narration: str, *, seconds: float, kit: dict, style: str = "", th
     ids = None
     meta = {"narration": narration, "shows": shows, "seconds": seconds, "lang": lang, "style": style, "theme": theme, "size": size, "series": series or {}, "platform": platform,
             "sources": sources, "kit": kit}
+    facts = " ".join(f"{s.get('title') or ''} {s.get('extract') or ''}" for s in sources or () if isinstance(s, dict))
     try:
-        prompt = promptkit.build_prompt(narration, kit=kit, size=size, lang=lang, seconds=seconds, series=series, platform=platform, ids=ids, shows=shows)
+        prompt = promptkit.build_prompt(narration, kit=kit, size=size, lang=lang, seconds=seconds, series=series, platform=platform, ids=ids, shows=shows, facts=facts)
         res = call_json("motion_plan", prompt["schema"], system=prompt["system"], user=prompt["user"], meta=meta, provider=provider, max_tokens=1500, temperature=0.5)
         data = res.data
         scenes = [s for s in (data.get("scenes") or []) if isinstance(s, dict)]
         if not scenes:
             raise AgentError("motion_plan: no scenes", errors=["no scenes"])
+        scenes, invented = said_numbers.true_numbers(scenes, f"{narration}\n{facts}")
+        if invented and invented >= len(scenes):                                 # همهٔ طرح نمودارِ عددِ ساختگی بود: طرحِ قطعی جمله‌ها را یکی‌یکی و هم‌زمان با گوینده می‌آورد
+            raise AgentError("motion_plan: numbers nobody says", errors=["numbers that are not in the narration"])
         scenes = salvage_scenes(scenes, allowed_sources)
         ser = series or {}
         scenes = contacts.true_contacts(scenes, handle=str(ser.get("handle") or ""), channel=str(ser.get("channel") or ""),

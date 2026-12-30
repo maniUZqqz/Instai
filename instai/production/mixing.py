@@ -257,7 +257,7 @@ def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
     ردیف‌های برنامه (`MixTrack.PLANNED_TIME`) زمانشان را از استوری‌بورد دارند و این‌جا به زمانِ واقعیِ فیلم می‌روند؛ موسیقی و فضا در سکوت‌های عمدیِ طراحیِ صدا خاموش می‌شوند (`gaps`).
 
     Ready tracks as absolute positions on the episode timeline: [{file, kind, start, end, gain_db, duck, fade_in, fade_out, loop, gaps?}]."""
-    from . import studio_plans
+    from . import action_shots, studio_plans
 
     by_shot = {s.key: t for s, t in zip(specs, timeline)}
     total = timeline[-1]["end"] if timeline else 0.0
@@ -270,6 +270,8 @@ def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
     for tr in ep.mix_tracks.select_related("asset", "shot").all():
         if tr.status != "ready" or tr.asset_id is None or not asset_storage.storage.exists(tr.asset.path):
             continue
+        if tr.kind == "sfx" and tr.shot_id and tr.origin == "auto" and tr.shot.technique in action_shots.TECHNIQUES:
+            continue                                                         # نمای اکشن صدای خودش را دارد که قاب‌به‌قاب با ضربه جور است
         path = str(asset_storage.storage.path_for(tr.asset.path))
         natural = tr.asset.duration_sec or 0.0
         if tr.kind == "music" or (tr.kind == "ambience" and not tr.shot_id):
@@ -293,7 +295,7 @@ def resolve(ep, specs, timeline: list[dict]) -> list[dict]:
             continue
         out.append({"file": path, "kind": tr.kind, "start": round(start, 3), "end": round(end, 3), "gain_db": tr.gain_db, "duck": tr.duck, "fade_in": tr.fade_in,
                     "fade_out": tr.fade_out, "loop": loop, "id": tr.pk, "label": tr.label, **({"gaps": gaps} if gaps and tr.kind != "sfx" else {})})
-    return out
+    return out + action_shots.sounds(ep, specs, timeline, shots)
 
 
 def mix_hash_parts(ep) -> list:

@@ -44,6 +44,25 @@ def test_the_picture_is_not_described_at_length_again():
     assert len(re.findall(r"\bword\b", p)) == hero.VIDEO_SCENE_WORDS
 
 
+def test_the_video_model_hears_what_happens_not_only_the_clothes():
+    """جملهٔ ظاهرِ شخصیت جای کارِ صحنه را نمی‌گیرد؛ آدمِ خواب دهانش را تکان نمی‌دهد؛ «چرخشِ تندِ دوربین»ِ سبک در نمای آرام نمی‌آید."""
+    who = "Main character: a man about 35 years old, with short, dark hair, a neatly trimmed dark beard, a grey t-shirt, dark grey sweatpants, and black socks. "
+    loud = "limited TV animation on threes, strong key poses, impact frames, quick camera pans, soft pastel palette"
+    p = hero.video_prompt(shot(who + "The man lies asleep on his back in bed with his mouth wide open. In a simple bedroom.", "The man's chest rises and falls"), loud)
+    assert "lies asleep on his back" in p and "sweatpants" not in p and "The man is fast asleep" in p and "mouth" not in p and "blanket" not in p and "The man's chest" not in p and "camera" in p
+    assert "limited TV animation" in p and "soft pastel palette" in p and "quick camera" not in p and "impact" not in p
+    p = hero.video_prompt(shot(who + "The man sits up in bed and rubs his chin.", "The man looks up"), loud)
+    assert "rubs his chin" in p and "asleep" not in p
+    assert "quick camera pans" in hero.video_prompt(shot("a castle above the clouds"), loud)
+
+
+def test_a_thing_in_the_hand_stays_the_same_thing():
+    """دفترچه‌ای که مربی به شاگرد می‌دهد وسطِ کلیپ گوشی شد؛ حالا گفته می‌شود همان می‌ماند. همتای NM: tests_pose_check."""
+    p = hero.video_prompt(shot("The first man reaches out to take a notebook from the second man. In a gym.", "he nods"))
+    assert "the notebook they hold stays the same notebook" in p.split(". ")[0]
+    assert "stays the same" not in hero.video_prompt(shot("A man at a desk with a book on it.", "he nods"))
+
+
 @pytest.mark.django_db
 def test_motion_is_kept_edited_and_only_then_changes_the_clip():
     """ذخیره، ویرایش و هش: کلیپِ نمای بی «حرکت» کهنه نمی‌شود، نمای ویرایش‌شده می‌شود."""

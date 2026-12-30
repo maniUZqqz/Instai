@@ -19,6 +19,7 @@ class Asset(models.Model):
     ROLES = [("keyframe", "keyframe"), ("layer", "layer"), ("narration", "narration"), ("music", "music"), ("sfx", "sfx"),
              ("shot_clip", "shot_clip"), ("render_clip", "render_clip"), ("preview", "preview"), ("final", "final"), ("cover", "cover"), ("subtitles", "subtitles"),
              ("reference", "reference"), ("export", "export"), ("other", "other"),
+             ("action_cel", "action_cel"), ("action_sound", "action_sound"),              # نقاشی‌ها و صدای نمای اکشن (production/action_shots.py)
              # the film in a second language keeps its own slots (production/second_language.py): the original is never replaced
              *[(f"{r}_{l}", f"{r}_{l}") for r in ("narration", "clip", "preview", "final", "subs") for l in ("fa", "en")]]
 

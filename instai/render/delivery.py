@@ -21,7 +21,7 @@ import time
 from functools import lru_cache
 from pathlib import Path
 
-from . import ffmpeg, loudness
+from . import colour, ffmpeg, loudness
 
 log = logging.getLogger("instai.delivery")
 
@@ -253,9 +253,9 @@ def video_args(key: str, *, gpu: bool = False) -> list[str]:
     n = NETWORKS[key]
     crf, preset = QUALITY[n["quality"]]
     if gpu:
-        return ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", str(min(51, crf + 1)), "-b:v", "0", "-pix_fmt", "yuv420p", "-profile:v", "high",
+        return ["-c:v", "h264_nvenc", "-preset", "p5", "-tune", "hq", "-rc", "vbr", "-cq", str(min(51, crf + 1)), "-b:v", "0", "-pix_fmt", "yuv420p", *colour.TAGS, "-profile:v", "high",
                 "-movflags", "+faststart"]
-    return ["-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p", "-profile:v", "high", "-movflags", "+faststart"]
+    return ["-c:v", "libx264", "-preset", preset, "-crf", str(crf), "-pix_fmt", "yuv420p", *colour.TAGS, "-profile:v", "high", "-movflags", "+faststart"]
 
 
 def video_filter(key: str, info: dict, mode: str) -> str:
@@ -265,7 +265,7 @@ def video_filter(key: str, info: dict, mode: str) -> str:
     made small, blurred and enlarged: smooth and cheap); the chain starts with `split`, so the caller prefixes the input label."""
     n = NETWORKS[key]
     w, h = output_size(key, info, mode)
-    tail = f"fps={n['fps']},setsar=1,format=yuv420p"
+    tail = f"fps={n['fps']},setsar=1,{colour.TO_709}"
     if mode == "fit":
         bw, bh = _even(w / 10), _even(h / 10)
         return (f"split[a][b];[a]scale={bw}:{bh}:force_original_aspect_ratio=increase,crop={bw}:{bh},boxblur=3:1,scale={w}:{h}:flags=bilinear[bg];"

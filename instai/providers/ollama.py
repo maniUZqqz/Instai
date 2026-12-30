@@ -90,6 +90,10 @@ class _Silence(Exception):
         self.seconds, self.got_tokens = seconds, got_tokens
 
 
+class Stopped(Exception):
+    """کسی که متن را خواسته بود پشیمان شد (`stop`)؛ اتصال بسته شده و Ollama کارت را رها می‌کند."""
+
+
 def _fa_num(n) -> str:
     """عدد را با ارقامِ فارسی می‌نویسد."""
     return str(n).translate(str.maketrans("0123456789.", "۰۱۲۳۴۵۶۷۸۹٫"))
@@ -298,12 +302,13 @@ class OllamaProvider(TextProvider):
 
     # ---- chat
     def generate(self, messages, *, schema=None, temperature=0.4, max_tokens=4096, task=None, meta=None,
-                 model=None, timeout=None, idle_timeout=None) -> LLMResult:
+                 model=None, timeout=None, idle_timeout=None, stop=None) -> LLMResult:
         """`timeout` = بیشترین ثانیه برای منتظرِ اولین توکن (بارِ مدل + خواندنِ پرامپت)؛ متن را تولید می‌کند.
 
         `timeout` = most seconds to wait for the FIRST token (model loading + reading the prompt); `idle_timeout` = most silence
         between tokens afterwards. There is no limit on the total time: a long answer is fine while tokens keep coming (the job's own
-        timeout and the cancel button still apply)."""
+        timeout and the cancel button still apply). `stop()` -> True closes the connection at once and raises `Stopped`: Ollama then lets go of the
+        card (a caller without a job context, e.g. a processing PC, has no other way to give up)."""
         ctx = _job_context()
         mdl = self._pick_model(model)
         tune = self.tuned(mdl)
@@ -326,7 +331,7 @@ class OllamaProvider(TextProvider):
         connect_tries, server_tries = 0, 0
         while True:
             try:
-                got = self._stream_once(body, mdl, first_t, idle_t, ctx, max_tokens)
+                got = self._stream_once(body, mdl, first_t, idle_t, ctx, max_tokens, stop)
                 break
             except _Http as e:
                 low = e.text.lower()
@@ -338,7 +343,7 @@ class OllamaProvider(TextProvider):
                                         fa=f"مدل «{mdl}» در Ollama نصب نیست. نام مدل‌های نصب‌شده را در صفحهٔ «مدل‌ها» ببینید و یکی را انتخاب کنید.") from None
                 self._raise_server_error(mdl, e.status, e.text, server_tries)
                 server_tries += 1
-                self._sleep(SERVER_RETRY_DELAY, ctx)
+                self._sleep(SERVER_RETRY_DELAY, ctx, stop)
                 continue
             except _Conn as e:
                 if not e.got_tokens and connect_tries < len(CONNECT_RETRY_DELAYS):
@@ -347,7 +352,7 @@ class OllamaProvider(TextProvider):
                     log.warning("Ollama connection problem (%s); retry %d in %.1f s", e, connect_tries, delay)
                     if ctx:
                         ctx.live(phase="retry", retry=connect_tries)
-                    self._sleep(delay, ctx)
+                    self._sleep(delay, ctx, stop)
                     continue
                 if e.got_tokens:
                     raise ProviderError(f"Ollama connection lost while answering: {e}", code="ollama_lost",
@@ -372,7 +377,7 @@ class OllamaProvider(TextProvider):
                          completion_tokens=ev, tokens_per_second=tps, raw=raw)
 
     # ---- one streamed request
-    def _stream_once(self, body: dict, mdl: str, first_t: float, idle_t: float, ctx, max_tokens: int) -> dict:
+    def _stream_once(self, body: dict, mdl: str, first_t: float, idle_t: float, ctx, max_tokens: int, stop=None) -> dict:
         """یک درخواستِ `/api/chat` را جریانی می‌فرستد و پاسخ را در رشته‌ای می‌خواند؛ سکوتِ بیش از حد `_Silence`، قطعِ اتصال `_Conn` و پاسخِ بد `_Http`
         بالا می‌اندازد.
         """
@@ -441,6 +446,8 @@ class OllamaProvider(TextProvider):
         shown_place: dict | None = None
         try:
             while True:
+                if stop is not None and stop():
+                    raise Stopped()                       # `finally` closes the connection
                 try:
                     kind, val = q.get(timeout=0.5)
                 except queue.Empty:
@@ -522,8 +529,10 @@ class OllamaProvider(TextProvider):
                     f"برای سرعت، مدل کوچک‌تری انتخاب کنید (صفحهٔ «مدل‌ها»).", "warning")
 
     @staticmethod
-    def _sleep(seconds: float, ctx) -> None:
-        """با `ctx.sleep` (قابلِ لغو) می‌خوابد، یا `time.sleep` اگر ctx نیست."""
+    def _sleep(seconds: float, ctx, stop=None) -> None:
+        """با `ctx.sleep` (قابلِ لغو) می‌خوابد، یا `time.sleep` اگر ctx نیست؛ پیش از خواب به `stop` نگاه می‌کند."""
+        if stop is not None and stop():
+            raise Stopped()
         if ctx:
             ctx.sleep(seconds)
         else:

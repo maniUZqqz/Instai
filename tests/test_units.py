@@ -147,7 +147,7 @@ def test_filter_graph_structure():
     assert "xfade=transition=fade" in g and "ass=sub.ass:fontsdir=fonts" in g and "loudnorm=I=-16.0" in g and "adelay=150|150" in g
     assert "[aout]" in g and "[vout]" in g and "sidechaincompress" not in g
     g2 = asm.build_filter(shots, tl, asm.RenderOptions.for_mode("final", music="m.mp3"), 2, 2, False)
-    assert "sidechaincompress" in g2 and "null[vout]" in g2
+    assert "sidechaincompress" in g2 and "ass=" not in g2 and "out_color_matrix=bt709" in g2.split("[vout]")[0].rsplit("\n", 1)[-1]      # the last picture step writes the colours people see
 
 
 def test_render_options_preview_is_cheaper_than_final():
@@ -185,7 +185,7 @@ def test_reading_stats_and_coverage():
     """آزمون: reading stats and coverage."""
     blocks = [{"speaker": "n", "text": "کلمه " * 20}] * 4
     st = reading_stats({"hook": "h", "blocks": blocks, "cta": "c"}, "fa", 45)
-    assert st["word_count"] == 81 and st["ok"] and st["est_duration_sec"] == pytest.approx(81 / 2.4, abs=0.1)
+    assert st["word_count"] == 81 and st["ok"] and st["est_duration_sec"] == pytest.approx(81 / 2.1, abs=0.1)
     assert "too_long" in reading_stats({"hook": "h", "blocks": blocks * 3, "cta": "c"}, "fa", 45)["warnings"]
     assert "missing_cta" in reading_stats({"hook": "h", "blocks": blocks}, "fa", 45)["warnings"]
     script = {"blocks": [{"text": "الف ب پ ت"}, {"text": "ث ج چ"}]}

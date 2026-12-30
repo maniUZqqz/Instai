@@ -59,6 +59,7 @@ class Shot:
     character: bool = False
     gpu_seconds: float = 0.0          # what making the clip took: no repair is started that the job's deadline cannot hold
     allow_people: bool = True
+    own: Path | None = None           # the user's own product photo: a brand mark it carries itself is never painted over
     hold: bool = False                # a movement that is said to be HELD must stay to the end (``guard_core.hold_flags``)
 
 
@@ -72,17 +73,33 @@ def available() -> bool:
     return bool(compute.candidates(KIND, {}, needs=[guard.CAPABILITY], vram_mb=0))
 
 
-def inspect(ctx, video: Path, *, allow_people: bool = True, hold: bool = False) -> dict | None:
-    """گزارشِ نگهبان برای یک کلیپ (`guard_core.analyze`)؛ None یعنی «نشد بسنجیم»."""
+def inspect(ctx, video: Path, *, allow_people: bool = True, hold: bool = False, own: Path | None = None) -> dict | None:
+    """گزارشِ نگهبان برای یک کلیپ (`guard_core.analyze`)؛ None یعنی «نشد بسنجیم».
+
+    اگر مدل روی لباس نشانِ یک برند کشیده باشد، رایانهٔ گرافیک همان کلیپ را بی نشان هم می‌دهد و **جای همان فایل می‌نشیند**؛ شمارش در `report["marks"]`.
+    `own`: عکسِ کالای خودِ کاربر؛ اگر خودش آن نشان را دارد چیزی پاک نمی‌شود (`gpu/brandmark.py`).
+
+    The guard's report on one clip. A brand mark the model invented on clothes is gone from the file afterwards (count in `report["marks"]`)."""
     name = "clip" + (Path(video).suffix.lower() or ".mp4")
+    payload, inputs = {"video": name, "timeout": SCAN_TIMEOUT_S, "unbrand": True}, {name: Path(video)}
+    if own and Path(own).is_file():
+        payload["own"] = "own" + (Path(own).suffix.lower() or ".png")
+        inputs[payload["own"]] = Path(own)
     try:
-        res = compute.run_task(ctx, KIND, {"video": name, "timeout": SCAN_TIMEOUT_S}, inputs={name: Path(video)}, needs=[guard.CAPABILITY], vram_mb=0,
+        res = compute.run_task(ctx, KIND, payload, inputs=inputs, needs=[guard.CAPABILITY], vram_mb=0,
                                timeout=SCAN_TIMEOUT_S + 120, wait_timeout=SCAN_WAIT_S)
         try:
             data = json.loads(res.file("observations.json").read_text(encoding="utf-8"))
+            marks = data.get("marks") or {}
+            cleaned = res.file("clean.mp4") if marks.get("cleaned") else None
+            if cleaned is not None:
+                fresh = Path(video).with_suffix(".clean.mp4")
+                shutil.copyfile(cleaned, fresh)
+                os.replace(fresh, video)
         finally:
             res.cleanup()
-        return core.analyze(data, allow_people=allow_people, acting=core.ACTING_KINDS, hold=hold)
+        report = core.analyze(data, allow_people=allow_people, acting=core.ACTING_KINDS, hold=hold)
+        return {**report, "marks": int(marks.get("count") or 1) if cleaned is not None else 0}
     except STOP:
         raise
     except Exception as e:  # noqa: BLE001
@@ -171,7 +188,7 @@ def retry_drift(ctx, clip: Path, qc: dict, shot: Shot, work: Path) -> tuple[Path
 
 def repair(ctx, source: Path, qc: dict, shot: Shot, work: Path) -> tuple[Path, dict, dict | None]:
     """حلقهٔ «بسنج ⇐ کاری بکن ⇐ دوباره بسنج» ⇒ (کلیپِ نهایی، qc ِ آن، سابقه | None)."""
-    report = inspect(ctx, source, allow_people=shot.allow_people, hold=shot.hold)
+    report = inspect(ctx, source, allow_people=shot.allow_people, hold=shot.hold, own=shot.own)
     if report is None:
         return source, qc, None
     record = {"version": core.VERSION, "found": report["windows"], "bad_share": report["bad_share"], "steps": [], "changed": False}
@@ -211,7 +228,7 @@ def repair(ctx, source: Path, qc: dict, shot: Shot, work: Path) -> tuple[Path, d
             log.warning("autofix %s failed: %s", action, e)
             step["error"] = str(e)[:300]
             break
-        after = inspect(ctx, candidate, allow_people=shot.allow_people, hold=shot.hold)
+        after = inspect(ctx, candidate, allow_people=shot.allow_people, hold=shot.hold, own=shot.own)
         if after is None:
             step["error"] = "the new version could not be inspected"
             break
@@ -225,7 +242,7 @@ def repair(ctx, source: Path, qc: dict, shot: Shot, work: Path) -> tuple[Path, d
         if action == core.TRIM:
             break
     record["left"] = [w for w in report["windows"] if w.get("acting")]
-    record["rebuilds"] = tries
+    record["rebuilds"], record["marks"] = tries, report.get("marks") or 0
     return best, qc, record
 
 
@@ -246,6 +263,8 @@ def lines(record: dict) -> tuple[str, str]:
     if drift:
         return ("کلیپ از شخصیت کمی دور است و ساختِ دوباره کاملاً درستش نکرد؛ نگاهی بینداز.",
                 "The clip is still somewhat off the character after a second attempt; have a look.")
+    if record.get("marks"):
+        return "نشانِ یک برند که مدل از خودش روی لباس کشیده بود پاک شد.", "A brand mark the model had invented on the clothes was painted over."
     return "", ""
 
 

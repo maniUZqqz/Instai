@@ -21,6 +21,8 @@
 
 مدل‌ها و پایتون را InstAI دانلود نمی‌کند؛ همان‌ها که NMarketing روی سیستمِ پردازش گذاشته (`<دادهٔ نود>/models/vguard`) خوانده می‌شوند (`gpu/guard.py`؛ برای پوشهٔ دیگر `INSTAI_VGUARD_DATA` و `INSTAI_VGUARD_PYTHON`).
 
+`speaking.py`: آدمی که جملهٔ نما را می‌گوید و دیده می‌شود، در متنِ حرکت «حرف می‌زند»؛ نفرِ دیگر با دهانِ بسته گوش می‌دهد.
+
 `guard_core.py`، `pose_match.py`، `framing.py` و `gpu/vguard_engine.py` بی‌تغییر با NMarketing مشترک‌اند (`tests/test_video_guard.py`).
 
 ## اگر خواستید عوض کنید

@@ -51,6 +51,18 @@ def _people_only(text: str) -> str:
     return _THING.sub(blank, _NO_PERSON.sub(blank, str(text or "")))
 
 
+#: «لباسِ ورزشی» و «شلوارِ تمرین»: مدلِ عکس و ویدیو با این واژه‌ها نشانِ یک برندِ خارجی روی لباس می‌کشد (کلیپِ خبرِ ورزشی، ۱۴۰۵/۱۰/۰۹). «بی نشان» گفتن هم خودِ
+#: نشان را می‌آورد؛ پس فقط «ساده» گفته می‌شود
+_SPORTY = re.compile(
+    r"\b(?:plain )?((?:(?:light|dark|pale|bright|navy)[- ])?(?:black|white|gr[ae]y|navy|blue|green|beige|brown|red|pink|purple|teal|olive|cream|yellow|orange) )?"
+    r"(?:training|sports?|athletic|track|jogging|gym|workout|running)[- ](t-?shirts?|shirts?|tops?|trousers|pants|shorts|shoes|trainers|sneakers|hoodies?|jackets?)\b", re.IGNORECASE)
+
+
+def unbranded(text: str) -> str:
+    """«a navy sports t-shirt» ⇐ «a plain navy t-shirt»: لباسِ ورزشی با نامِ ساده گفته می‌شود تا نشانِ برند کشیده نشود. ورودی/خروجی: متن. / Sportswear is named plainly, so no brand mark is drawn on it."""
+    return _SPORTY.sub(lambda m: f"plain {m.group(1) or ''}{m.group(2)}", str(text or ""))
+
+
 def modest_people(prompt: str) -> str:
     """اگر پرامپت آدم دارد «لباسِ کامل» را می‌افزاید و واژه‌های برهنگی را برمی‌دارد؛ بی‌آدم ⇒ بی‌تغییر. / Dress the people of a prompt."""
     text = str(prompt or "")
@@ -59,11 +71,11 @@ def modest_people(prompt: str) -> str:
     text = _BARE.sub("", text)
     if not _PERSON.search(_people_only(text)):
         return text
-    text = re.sub(r"\s+([,.;])", r"\1", re.sub(r"(?:,\s*){2,}", ", ", _SKIN.sub("", text))).strip()
+    text = unbranded(re.sub(r"\s+([,.;])", r"\1", re.sub(r"(?:,\s*){2,}", ", ", _SKIN.sub("", text))).strip())
     if "fully clothed" in text.lower():
         return text
     if not _DRESSED.search(text) and _ATHLETE.search(text):    # an athlete with no clothes named is drawn bare-chested, so the clothes are said right after the person
-        text = _dress(text, "wearing a sports t-shirt and long training trousers")
+        text = _dress(text, "wearing a plain t-shirt and plain long trousers")
     return f"{text.rstrip(' .,')}, everyone fully clothed in modest clothing that covers the body"
 
 

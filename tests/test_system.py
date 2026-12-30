@@ -98,7 +98,7 @@ def test_formats_registry_has_three_launch_formats_and_notices(api):
     anime = j["formats"][0]
     assert anime["policy"]["original_default"] and anime["policy"]["fan_notice"]
     assert "حق تجاری" in j["notices"]["fan"] and j["profile_defaults"]["publishing"]["auto_publish"] is False
-    assert len(j["techniques"]) == 8 and {"preview", "balanced", "quality", "overnight"} == set(j["presets"])
+    assert len(j["techniques"]) == 9 and {"preview", "balanced", "quality", "overnight"} == set(j["presets"])
 
 
 # ------------------------------------------------------------------ settings / demo mode / dashboard / monitor
@@ -203,7 +203,7 @@ def test_manifests_are_wellformed_and_marked_by_package():
             assert it["id"] not in seen, f"duplicate id {it['id']}"
             seen.add(it["id"])
             assert it["package"] in m["packages"] or it.get("fallback_for") or True
-            assert it["kind"] in ("file", "zip", "python", "pypi_member", "comfy_pip")
+            assert it["kind"] in ("file", "zip", "python", "pypi_member", "comfy_pip", "venv")
             assert "\x0c" not in it["dest"] and "\x08" not in it["dest"], f"control characters in dest of {it['id']}"
             assert it["dest"].split("\\")[0] in ("{MODELS}", "{TOOLS}", "{COMFYUI}", "{HOME}")
             if it["kind"] == "file" and it.get("sha256"):

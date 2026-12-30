@@ -20,11 +20,13 @@ import shutil
 import tempfile
 import threading
 import time
+import uuid
 from dataclasses import dataclass, field
 from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
+from django.db import transaction
 from django.utils import timezone
 
 from instai.core import lightmode, settings_store
@@ -36,9 +38,8 @@ from .arbiter import ARBITER
 
 log = logging.getLogger("instai.compute")
 ONLINE_SECONDS = 45
-LEASE_SECONDS = 120
 LOCAL = "local"
-CPU_ONLY = frozenset({"video.guard", "image.move", "remotion.run"})
+CPU_ONLY = frozenset({"video.guard", "image.move", "image.action", "remotion.run"})
 _CAP_CACHE: dict = {"at": 0.0, "value": None}
 _RESERVED: dict[str, int] = {}          # device name -> tasks that were handed to it and have not finished (set atomically with the choice)
 _RESERVE_LOCK = threading.Lock()
@@ -324,6 +325,34 @@ def _run_local(ctx, kind: str, payload: dict, inputs: dict[str, Path] | None) ->
     return TaskResult(sorted(p for p in out_dir.iterdir() if p.is_file()), res, LOCAL, time.time() - t0, _dir=root)
 
 
+def _send(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str, Path] | None, needs: list[str], vram_mb: int):
+    """ردیفِ کار را همراهِ فایل‌های ورودی‌اش می‌سازد؛ خروجی: `(ردیف، پوشهٔ کار)`.
+
+    اول فایل‌ها کپی می‌شوند و بعد ردیف دیده می‌شود. پیش از این برعکس بود: کارگری که درست در همان چند هزارمِ ثانیه سر می‌زد، کار را بی‌عکس برمی‌داشت و
+    با «input file image0.bin is not in the task package» ردش می‌کرد. اگر کپی نشد، نه ردیفی می‌ماند و نه پوشه‌ای.
+    """
+    from instai.jobs.models import RemoteTask
+
+    staged = tasks_root() / f"send-{uuid.uuid4().hex}"
+    try:
+        (staged / "in").mkdir(parents=True)
+        (staged / "out").mkdir()
+        for name, src in (inputs or {}).items():
+            shutil.copyfile(src, staged / "in" / Path(name).name)
+        with transaction.atomic():              # no worker sees the row before its folder has the final name
+            t = RemoteTask.objects.create(kind=kind, payload=payload, needs=needs, vram_mb=vram_mb, target_worker_id=cand.worker_id,
+                                          job=ctx.job if ctx.job.pk else None, priority=ctx.job.priority)
+            d = task_dir(t.pk)
+            shutil.rmtree(d, ignore_errors=True)            # a leftover of an older database with the same number
+            try:
+                staged.rename(d)
+            except PermissionError:                         # Windows: a virus scanner may still hold a fresh file
+                shutil.copytree(staged, d, dirs_exist_ok=True)
+    finally:
+        shutil.rmtree(staged, ignore_errors=True)
+    return t, d
+
+
 def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str, Path] | None, needs: list[str], vram_mb: int,
                 timeout: float) -> TaskResult:
     """کار را به‌صورت `RemoteTask` برای کارگر می‌گذارد، ورودی‌ها را آماده می‌کند، پیشرفتش را دنبال می‌کند و خروجی‌ها را می‌گیرد؛ قطعِ ضربانِ کارگر ⇐
@@ -331,18 +360,12 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
     """
     from instai.jobs.models import RemoteTask, WorkerNode
 
-    t = RemoteTask.objects.create(kind=kind, payload=payload, needs=needs, vram_mb=vram_mb, target_worker_id=cand.worker_id, job=ctx.job if ctx.job.pk else None,
-                                  priority=ctx.job.priority)
+    t, d = _send(ctx, cand, kind, payload, inputs, needs, vram_mb)
     t0 = time.time()
     queued_since = time.time()
     cancel_sent = False
     try:
-        # inside the try: a failed copy or log line must not leave a row "queued" for a worker to run
-        d = task_dir(t.pk)
-        (d / "in").mkdir(parents=True, exist_ok=True)
-        (d / "out").mkdir(parents=True, exist_ok=True)
-        for name, src in (inputs or {}).items():
-            shutil.copyfile(src, d / "in" / Path(name).name)
+        # inside the try: a failed log line must not leave a row "queued" for a worker to run
         ctx.log_t("task_sent", task=t.pk, kind=kind, worker=cand.name)
         while True:
             t.refresh_from_db()
@@ -365,7 +388,9 @@ def _run_remote(ctx, cand: Candidate, kind: str, payload: dict, inputs: dict[str
 
                     raise JobCancelled()
             if t.status == RemoteTask.RUNNING:
-                ctx.progress(t.progress, f"{cand.name}: {t.progress_text}"[:120])
+                seen = WorkerNode.objects.filter(pk=cand.worker_id).values_list("last_seen", flat=True).first()
+                quiet = seen is not None and (timezone.now() - seen).total_seconds() > ONLINE_SECONDS      # the line is down, the work goes on there
+                ctx.progress(t.progress, f"no connection to {cand.name}, waiting for it" if quiet else f"{cand.name}: {t.progress_text}"[:120])
             else:
                 ctx.waiting(f"waiting for worker {cand.name} to pick the task up")
                 w = WorkerNode.objects.filter(pk=cand.worker_id).first()

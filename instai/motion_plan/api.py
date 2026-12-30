@@ -24,7 +24,7 @@ from instai.jobs import queue
 from instai.jobs.api import job_response
 from instai.remotion import kit as kitmod
 
-from . import components, fallback, motionlib, plans, qa, role, shots, specs, timeline
+from . import components, fallback, film_backdrop, motionlib, plans, qa, role, shots, specs, timeline
 from . import patch as patch_mod
 from .models import MotionPlan
 
@@ -111,7 +111,7 @@ def shot_state(shot) -> dict:
     from instai.production import pipeline
 
     narrated = bool(shots.narration_of(shot)) and pipeline.current(shot, "narration") is not None
-    return {"shot_id": shot.pk, "technique": shot.technique, "plan": plans.plan_dict(plan) if plan else None, "kit": shots.kit_of_episode(ep), "size": shots.render_size(ep),
+    return {"shot_id": shot.pk, "technique": shot.technique, "plan": plans.plan_dict(plan) if plan else None, "kit": film_backdrop.kit_for(shot, ep), "size": shots.render_size(ep),
             "seconds": shots.target_seconds(shot, ep), "narration_ready": narrated or not shots.narration_of(shot), "lang": ep.series.page.language,
             "edited": bool(plan and shots.edited_by_owner(plan)), "stale": bool(plan and plan.source_hash != shots.inputs_hash(shot, ep, shots.target_seconds(shot, ep))),
             "clip": ({"asset_id": clip.pk, "url": clip.url, "duration": clip.duration_sec, "current": bool(plan and clip.input_hash == shots.clip_hash(plan, shot, ep, "final"))} if clip else None)}

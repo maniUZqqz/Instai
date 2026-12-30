@@ -243,6 +243,27 @@ def estimate_f0(data: np.ndarray, sr: int, lo: float = 70.0, hi: float = 400.0) 
     return round(sr / lag, 1) if lag else None
 
 
+def voice_hz(data: np.ndarray, sr: int, seconds: float = 8.0) -> float | None:
+    """زیروبمیِ میانهٔ گفتار (هرتز) از چند ثانیهٔ اول، برای شناختنِ صدای بم (`voicetone.moss_level`)؛ نامعلوم ⇐ None.
+
+    The median pitch (Hz) of the speech in the first seconds: tells a low voice from a high one. None when there is too little voiced sound."""
+    x = data[: int(seconds * sr)]
+    win, hop = int(sr * 0.05), int(sr * 0.02)
+    if len(x) < win * 4:
+        return None
+    top, out = float(np.abs(x).max()), []
+    for s in range(0, len(x) - win, hop):
+        seg = x[s:s + win] - x[s:s + win].mean()
+        if float(np.sqrt((seg ** 2).mean())) < max(top * 0.05, 1e-4):
+            continue
+        ac = np.fft.irfft(np.abs(np.fft.rfft(seg, 2 * win)) ** 2)[:win]
+        lo, hi = int(sr / 400), int(sr / 65)
+        lag = lo + int(np.argmax(ac[lo:hi]))
+        if ac[lag] > 0.5 * ac[0]:
+            out.append(sr / lag)
+    return round(float(np.median(out)), 1) if len(out) >= 10 else None
+
+
 def analyze(path: Path) -> dict:
     """`{seconds, rms_db, peak_db, f0_hz, pause_sec, pauses}` اندازهٔ یک فایلِ wav (برای بررسیِ اثرِ تغییر).
 
@@ -388,7 +409,7 @@ def process(src: Path, dst: Path, plan: dict | None, *, bright_level=None) -> di
 
     ffmpeg نبود یا شکست خورد ⇐ مکث‌ها (numpy) همچنان اعمال می‌شود و بقیه در `skipped` با دلیل می‌آید؛ هرگز استثنا نمی‌دهد و `dst` همیشه ساخته می‌شود.
 
-    `bright_level` (۰٫۳۲، فقط MOSS): تابعی «شیبِ طیفیِ خامِ همین اجرا ⇐ dB» که روشنیِ اجرا را پیش از لحن به مقدارِ معمولِ جمله نزدیک می‌کند (`voicetone.moss_level`)؛
+    `bright_level` (۰٫۳۲، فقط MOSS): تابعی «شیبِ طیفیِ خام و زیروبمیِ همین اجرا ⇐ dB» که روشنیِ اجرا را پیش از لحن به مقدارِ معمولِ جمله نزدیک می‌کند (`voicetone.moss_level`)؛
     نتیجه با کلیدِ `level_db` در `applied` گزارش می‌شود. برنامهٔ بی‌تغییر (خنثی) همچنان دست نمی‌خورد.
 
     Process `src` with `plan` into `dst`. `bright_level` (MOSS only): raw tilt of this take -> dB, levels the take before the tone. When ffmpeg is missing or fails the pauses (numpy) are still applied and the rest is listed in `skipped` with the reason;
@@ -421,7 +442,7 @@ def process(src: Path, dst: Path, plan: dict | None, *, bright_level=None) -> di
                 out["applied"]["pauses_changed"] = n_pauses
             else:
                 out["skipped"]["pause_scale"] = "no pause in this line"
-        level = round(float(bright_level(spectral_tilt(data, sr)) or 0.0), 2) if bright_level else 0.0
+        level = round(float(bright_level(spectral_tilt(data, sr), voice_hz(data, sr)) or 0.0), 2) if bright_level else 0.0
         mid = work / "mid.wav"
         write_wav(mid, stage, sr)
         filters, applied = build_filters(plan, sr)

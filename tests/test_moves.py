@@ -15,6 +15,10 @@ def test_only_a_movement_order_gets_movements():
     assert got != moves.for_objective(TITLE, 3, seed=2)
     for other in ("سه اشتباهِ رایج در اسکات", "یک حرکت برای کمردرد", "سه روش برای گرم کردنِ غذا", "سه رازِ یک شهرِ گمشده"):
         assert moves.for_objective(other, 3) == []
+    story = ("دفترچهٔ سینا سینا بعد از چند هفته تمرین می‌گوید هیچ تغییری نکرده و می‌خواهد ول کند. آرش دفترچهٔ تمرینِ خودِ سینا را باز می‌کند: "
+             "وزنه‌ای که روزِ اول سنگین بود، امروز گرم کردنش است. بنویس تا ببینی.")
+    assert moves.for_objective(story, 3, "باشگاهِ بدن‌سازی") == []                # داستان است، نه آموزشِ حرکت
+    assert moves.for_objective(story + " آخرش سه حرکتِ گرم کردن یاد بده.", 3, "باشگاهِ بدن‌سازی")
 
 
 def test_the_script_says_the_checked_moves_word_for_word():

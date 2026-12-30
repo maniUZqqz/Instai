@@ -3,7 +3,7 @@
 JSON schemas at every agent boundary. Outputs are validated (and repaired / retried) against these."""
 from __future__ import annotations
 
-TECHNIQUES = ["still_kenburns", "parallax_25d", "puppet_2d", "motion_graphics", "wan_i2v", "wan_flf", "talking_video", "three_d"]
+TECHNIQUES = ["still_kenburns", "parallax_25d", "puppet_2d", "motion_graphics", "wan_i2v", "wan_flf", "talking_video", "three_d", "action"]
 CAMERA_MOVES = ["zoom_in", "zoom_out", "pan_left", "pan_right", "pan_up", "pan_down", "static"]
 STANCES = ["established", "contested", "speculative"]
 

@@ -30,7 +30,7 @@ TEXT_FA = (
     (r"^take (\d+) heard (\d+)%", r"گوش دادن به صدای ساخته‌شده؛ بارِ \1، \2 درصد درست"), (r"^ComfyUI (\d+)s", r"در حالِ ساختن، \1 ثانیه"), (r"^queued in ComfyUI", "در صفِ ComfyUI"),
     (r"^(starting|checking) ComfyUI", "روشن کردنِ ComfyUI"), (r"^checking every frame", "دیدنِ تک‌تکِ قاب‌ها"), (r"^uploading results", "فرستادنِ نتیجه به سایت"),
     (r"^loading ", "بار کردنِ مدل"), (r"^waiting for another GPU job", "منتظرِ کارِ قبلیِ خودِ InstAI"), (r"NMarketing is using the card", "منتظرِ نوبتِ کارت؛ NMarketing دارد کار می‌کند"),
-    (r"^GPU busy: another program uses ([\d.]+) GB", r"منتظرِ کارت؛ برنامهٔ دیگری \1 گیگ از حافظه‌اش را گرفته است"), (r"^GPU busy", "منتظرِ کارت"),
+    (r"^GPU busy: another program uses ([\d.]+) GB", r"منتظرِ کارت؛ برنامهٔ دیگری \1 گیگ از حافظه‌اش را گرفته است"), (r"^GPU busy: ComfyUI is making", "منتظرِ کارت؛ ComfyUI دارد کارِ برنامهٔ دیگری را می‌سازد"), (r"^GPU busy", "منتظرِ کارت"),
 )
 
 

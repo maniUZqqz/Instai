@@ -15,7 +15,7 @@ import re
 from instai.core.fa_digits import fa_digits
 
 EXACT: dict[str, str] = {
-    "starting": "در حال شروع", "done": "تمام شد", "rendering": "در حال ساخت", "encoding": "در حال کدگذاریِ ویدئو", "planning": "در حال برنامه‌ریزی",
+    "starting": "در حال شروع", "done": "تمام شد", "rendering": "در حال ساخت", "drawing the action": "در حالِ جان دادن به صحنهٔ اکشن", "encoding": "در حال کدگذاریِ ویدئو", "planning": "در حال برنامه‌ریزی",
     "anchor": "ساختِ تصویرِ مرجع", "loudness": "تنظیمِ بلندیِ صدا", "audio check": "بازرسیِ صدا", "quality checks": "بررسیِ کیفیت",
     "measuring before": "اندازه‌گیریِ پیش از آموزش", "training": "در حال آموزش", "measuring after": "اندازه‌گیریِ پس از آموزش",
     "joining, mixing, subtitles": "چسباندن، میکس و زیرنویس", "joining, subtitles": "چسباندن و زیرنویس",
@@ -25,23 +25,28 @@ EXACT: dict[str, str] = {
     "starting the downloader": "در حال شروعِ دانلود", "asking the model": "در حال پرسیدن از مدل",
     "bundling the compositions": "در حال آماده‌سازیِ قطعه‌ها", "bundle ready": "قطعه‌ها آماده است",
     "strategy": "استراتژی", "series plan": "طرحِ سری", "script": "فیلم‌نامه", "storyboard": "استوری‌بورد", "queries": "پرسش‌های جست‌وجو", "claims": "بررسیِ ادعاها",
-    "ideas": "ایده‌ها", "speaking": "در حال ساختِ صدا", "captions": "کپشن‌ها", "background": "پس‌زمینه", "search": "جست‌وجو", "brainstorm": "ایده‌پردازی",
+    "ideas": "ایده‌ها", "speaking": "در حال ساختِ صدا", "listening": "در حال گوش دادن به ضبط", "checking the spelling": "درست کردنِ املا", "putting the sentences together": "چیدنِ جمله‌ها سرِ زمانشان", "captions": "کپشن‌ها", "background": "پس‌زمینه", "search": "جست‌وجو", "brainstorm": "ایده‌پردازی",
     "collecting canon material": "در حال جمع‌کردنِ مواد دربارهٔ اثر", "analysing the canon": "در حال تحلیلِ اثر", "shot narration": "گفتارِ شات‌ها",
 }
 # (pattern, Persian template): {0}, {1} ... are the groups; a number group is written with Persian digits
 RULES: list[tuple[re.Pattern, str]] = [(re.compile(rx), fa) for rx, fa in [
     (r"^waiting for worker (.+) to pick the task up$", "در انتظارِ اینکه رایانهٔ «{0}» کار را بردارد"),
+    (r"^no connection to (.+), waiting for it$", "خطِ رایانهٔ «{0}» قطع است؛ کار همان‌جا ادامه دارد و با وصل شدن نتیجه می‌رسد"),
     (r"^waiting for a free GPU \((.+) busy\)$", "کارت‌های گرافیک مشغول‌اند ({0})؛ این کار در نوبت است"),
     (r"^GPU busy: another program uses ([\d.]+) GB of VRAM$", "برنامهٔ دیگری {0} گیگابایت از حافظهٔ کارتِ گرافیک را گرفته است؛ بعد از آن نوبتِ این کار است"),
+    (r"^GPU busy: ComfyUI is making .+$", "کارتِ گرافیک دارد عکس یا کلیپِ برنامهٔ دیگری را می‌سازد؛ بعد از آن نوبتِ این کار است"),
     (r"^GPU busy: .+ is using the card.*$", "کارتِ گرافیک در دستِ برنامهٔ دیگری است؛ نوبتِ بعدی مالِ این کار است"),
     (r"^waiting for another GPU job of InstAI$", "منتظرِ تمام شدنِ کارِ دیگری روی کارتِ گرافیک"),
     (r"^loading (.+) \.\.\.$", "در حال بارگذاریِ {0}"),
     (r"^retry scheduled$", "دوباره امتحان می‌شود"),
     (r"^re-queued$", "دوباره در صف"),
     (r"^stick keyframe (\d+)/(\d+)$", "کلیدِ عروسکِ چوبیِ {0} از {1}"),
+    (r"^drawing the reference face$", "کشیدنِ چهرهٔ مرجعِ شخصیت"),
     (r"^keyframe (\d+)/(\d+)$", "تصویرِ کلیدیِ {0} از {1}"),
+    (r"^line (\d+)/(\d+)$", "جملهٔ {0} از {1}"),
     (r"^narration (\d+)/(\d+)$", "گفتارِ شاتِ {0} از {1}"),
     (r"^video (\d+)/(\d+)$", "ویدئوی شاتِ {0} از {1}"),
+    (r"^action drawing (\d+)/(\d+)$", "نقاشیِ {0} از {1} برای صحنهٔ اکشن"),
     (r"^shot clip (\d+)/(\d+)$", "کلیپِ شاتِ {0} از {1}"),
     (r"^clip (\d+)/(\d+)$", "کلیپِ {0} از {1}"),
     (r"^shot (\d+)/(\d+)$", "شاتِ {0} از {1}"),

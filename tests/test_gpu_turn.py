@@ -99,6 +99,44 @@ def test_the_arbiter_takes_and_gives_the_turn(monkeypatch):
     assert arb.turn.holder() == ""
 
 
+def test_two_installs_of_one_app_are_two_programs(folder):
+    """نسخهٔ آزمایشی و اصلی هم‌نام‌اند؛ درخواستِ جای یکی به دیگری می‌رسد، ولی درخواستِ خودش به خودش نه."""
+    t = gpu_turn.Turn("instai")
+    t.need_room()
+    assert t.others_need_room() == []
+    (folder / "room-instai").write_text("999999")
+    assert t.others_need_room() == ["instai"]
+    (folder / "room-instai").write_text("")                     # half-written: nobody
+    assert t.others_need_room() == []
+
+
+def test_waiting_for_a_turn_gives_the_idle_voice_model_back(monkeypatch):
+    """صاحبِ نوبت حافظه می‌خواهد و کارِ بعدیِ ما هم منتظرِ نوبت است ⇐ مدلِ صدای بی‌کارِ ما همان وسطِ انتظار بیرون می‌رود (وگرنه هر دو گیر می‌کنند)."""
+    from instai.providers.audio import services
+    from tests.test_jobs import FakeCtx
+
+    left, nm = [8300], gpu_turn.Turn("nm")
+    monkeypatch.setattr(services, "our_vram_mb", lambda: left[0])
+    monkeypatch.setattr(services, "unload_voice", lambda: left.__setitem__(0, 0))
+    arb = GPUArbiter(probe=lambda: None, unloaders={}, turn=gpu_turn.Turn("instai"))
+    assert nm.take()
+
+    def neighbour():
+        """صاحبِ نوبت: تا مدلِ ما بیرون نرود کارش تمام نمی‌شود."""
+        t0 = time.time()
+        while left[0] and time.time() - t0 < 15:
+            nm.need_room()
+            time.sleep(0.2)
+        nm.give()
+
+    t = threading.Thread(target=neighbour)
+    t.start()
+    t0 = time.time()
+    with arb.hold(FakeCtx(1), "voice"):
+        assert left == [0] and time.time() - t0 < 10
+    t.join(20)
+
+
 def test_the_new_holder_asks_for_room(tmp_path):
     """نوبت که دست‌به‌دست شد، دیگری می‌فهمد باید مدلِ بی‌کارش را بیرون ببرد؛ با پس دادنِ نوبت درخواست هم تمام می‌شود."""
     nm, ia = gpu_turn.Turn("nm", str(tmp_path)), gpu_turn.Turn("instai", str(tmp_path))

@@ -272,6 +272,34 @@ def test_a_drawing_of_people_is_not_motion_graphics():
     assert [s["technique"] for s in shots] == ["puppet_2d", "still_kenburns", "motion_graphics", "motion_graphics", "still_kenburns"]
 
 
+def test_a_chart_without_a_said_number_is_a_picture():
+    """«تحقیقات نشان می‌دهند که مضر نیست» عددی ندارد: نمودارش ساختگی می‌شد، پس تصویر است؛ با عدد، با خواستنِ نمودار و برای فهرست همان موشن‌گرافیک می‌ماند."""
+    from instai.agents.storyboard_builder import actors_in_pictures
+
+    board = _board(*["A line graph that slowly rises and falls."] * 3, "A checklist with three bars.")
+    shots = board["scenes"][0]["shots"]
+    for s, line in zip(shots, ("تحقیقات نشان می‌دهند که خوابیدن با دهان باز مضر نیست.", "هشت نفر از ده نفر شب‌ها با دهان باز می‌خوابند.", "این نمودار را ببینید.", "این سه کار را بکنید.")):
+        s.update(technique="motion_graphics", narration=line)
+    assert actors_in_pictures(board, ["motion_graphics", "still_kenburns", "puppet_2d"]) == 1
+    assert [s["technique"] for s in shots] == ["still_kenburns", "motion_graphics", "motion_graphics", "motion_graphics"]
+
+
+def test_an_extra_is_a_man_or_a_covered_woman():
+    """«a doctor» در فیلمِ فارسی زنِ بی‌روسری کشیده شد؛ حالا جنسیت و پوششِ آدمِ فرعی گفته می‌شود و شخصیتِ فیلم دست نمی‌خورد."""
+    from instai.agents.cast import extras
+
+    him = "Main character: a man about 35 years old, with short dark hair and a grey t-shirt. "
+    her = "Main character: a woman about 35 years old, with a neat lavender hijab. "
+    assert extras(him + "The man sits in front of a doctor's desk as a doctor examines him.") == him + "The man sits in front of a doctor's desk as a male doctor examines him."
+    assert extras("An expert points at a screen, another person nods.") == "A male expert points at a screen, another man nods."
+    assert "a female nurse in a neat headscarf" in extras(him + "The man talks to a nurse while she writes on her pad.")
+    assert "a woman in a neat headscarf" in extras(him + "The man gives a woman a flower.")
+    assert "an old male doctor" in extras("The man listens to an old doctor.")
+    assert "a female doctor" in extras("A pregnant woman talks to a doctor.")
+    for same in (her + "The woman waves gently.", "A young male teacher writes.", "A woman in a green hijab holds a cup.", "A little girl holds a red ball.", "A cat sleeps on the sofa.", "Two hands hold a doctor's bag."):
+        assert extras(same) == same
+
+
 def test_people_have_natural_hair_and_no_fluids():
     """رنگِ صفحه روی مو و پوستِ آدم نمی‌نشیند و مایعِ بینی کشیده نمی‌شود؛ داستانِ موی صورتی همان می‌ماند."""
     from instai.agents.storyboard_builder import natural
@@ -353,3 +381,23 @@ def test_the_wall_has_no_chart():
 
     assert without_writing("A doctor examines a patient's throat in a brightly lit examination room, a chart with medical diagrams on the wall behind them.") == "A doctor examines a patient's throat in a brightly lit examination room."
     assert without_writing("The doctor points to a diagram of a nose. A plant stands against the wall.") == "The doctor points to a drawing of a nose. A plant stands against the wall."
+
+
+def test_the_last_person_of_the_film_is_never_frozen():
+    """آزمون: خداحافظیِ پایانِ فیلم حتی وقتی سهمِ نماهای زنده پر شده ویدیو می‌شود؛ نمای شیءِ بعد از آن همان می‌ماند."""
+    from instai.agents.storyboard_builder import let_people_move
+
+    board = _board("A man sits up in bed.", "A man drinks water.", "A man opens a window.", "The man smiles at the viewer and waves.", "A lamp on a table.")
+    for s in board["scenes"][0]["shots"]:
+        s["technique"] = "still_kenburns"
+    assert let_people_move(board, ["still_kenburns", "puppet_2d"]) == 4
+    assert [s["technique"] for s in board["scenes"][0]["shots"]] == ["puppet_2d"] * 4 + ["still_kenburns"]
+
+
+@pytest.mark.parametrize("text, acts", [("Main character: a man in blue. The man closes the door.", True), ("The man peels an orange.", True), ("The woman is washing the dishes.", True), ("The man snores in bed.", True),
+                                        ("The woman wears a blue scarf.", False), ("A woman with a blue scarf in a garden.", False), ("The man's hands on a table.", False), ("A lamp beside a bed.", False)])
+def test_any_verb_of_a_person_is_an_action(text, acts):
+    """آزمون: کارِ آدم از هر فعلی شناخته می‌شود، نه فقط از یک فهرستِ کوتاه؛ لباس، دست و چیزها کار نیست."""
+    from instai.agents import storyboard_builder as b
+
+    assert bool(b._ACTOR.search(text) or b._ACTS.search(text)) is acts

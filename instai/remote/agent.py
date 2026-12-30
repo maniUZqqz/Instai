@@ -159,6 +159,9 @@ class AgentCtx:
 #: (connect and each piece sent, the answer after the last piece): a half-hour wait kept the card idle whenever Wi-Fi dropped right after the body.
 SEND_TIMEOUT = (30, 150)
 SEND_LATER_MB = 4
+#: خط که قطع شد، فایل و نتیجهٔ کار این‌قدر دوباره فرستاده می‌شود (ثانیه)؛ کمتر از `jobs/workers.LEASE_SECONDS` تا کار هنوز مالِ ما باشد
+#: how long a finished file or answer is offered again while the line is down (shorter than the lease of the main PC)
+PATIENCE = 540
 #: how many finished tasks may be sending at the same time; with more, the line is the bottleneck and new work would only fill the disk
 SEND_SLOTS = 2
 
@@ -235,8 +238,7 @@ class Agent:
         in_dir.mkdir(parents=True, exist_ok=True)
         for f in task["inputs"]:
             tmp = in_dir / (f["name"] + ".part")
-            last = None
-            for attempt in range(4):
+            for wait in self._tries(f"could not download input {f['name']}"):
                 try:
                     r = self.server.call("GET", f"/api/worker/tasks/{task['id']}/inputs/{f['name']}", timeout=120, stream=True)
                     if r.status_code != 200:
@@ -249,10 +251,25 @@ class Agent:
                     tmp.replace(in_dir / f["name"])
                     break
                 except ConnectionError as e:
-                    last = e
-                    time.sleep(2 * (attempt + 1))
-            else:
-                raise RuntimeError(f"could not download input {f['name']}: {last}")
+                    wait(str(e))
+
+    @staticmethod
+    def _tries(what: str):
+        """تلاشِ دوباره: جوابِ «نه» از سرور چهار بار، خطِ قطع تا ``PATIENCE`` ثانیه. هر دور یک تابعِ `wait(دلیل)` می‌دهد که بعد از ناکامی صدا زده می‌شود؛ مهلت که تمام شد RuntimeError.
+
+        Retry rounds: an answer that says no is asked four times, a line that is down until PATIENCE runs out."""
+        start, said_no, rounds = time.monotonic(), 0, 0
+
+        def wait(why: str) -> None:
+            """صبر تا دورِ بعد، یا پایان."""
+            nonlocal said_no, rounds
+            said_no, rounds = said_no + why.startswith(("HTTP ", "truncated")), rounds + 1
+            if said_no >= 4 or time.monotonic() - start > PATIENCE:
+                raise RuntimeError(f"{what}: {why}")
+            time.sleep(min(20, 3 * rounds))
+
+        while True:
+            yield wait
 
     def upload_outputs(self, task_id: int, out_dir: Path) -> list[str]:
         """فایل‌های `out/` را (با checksum) به رایانهٔ اصلی می‌فرستد؛ نام‌ها."""
@@ -264,20 +281,16 @@ class Agent:
             with open(f, "rb") as fh:
                 for chunk in iter(lambda: fh.read(1 << 20), b""):
                     h.update(chunk)
-            last = None
-            for attempt in range(4):
+            for wait in Agent._tries(f"could not upload {f.name}"):
                 try:
                     with open(f, "rb") as fh:
                         r = self.server.call("PUT", f"/api/worker/tasks/{task_id}/outputs/{f.name}", data=fh, headers={"X-Content-SHA256": h.hexdigest()},
                                              timeout=SEND_TIMEOUT)
                     if r.status_code == 200:
                         break
-                    last = f"HTTP {r.status_code} {r.text[:80]}"
+                    wait(f"HTTP {r.status_code} {r.text[:80]}")
                 except ConnectionError as e:
-                    last = str(e)
-                time.sleep(3 * (attempt + 1))
-            else:
-                raise RuntimeError(f"could not upload {f.name}: {last}")
+                    wait(str(e))
             names.append(f.name)
         return names
 
@@ -371,12 +384,10 @@ class Agent:
     def report_finish(self, tid: int, body: dict) -> None:
         """نتیجه را به رایانهٔ اصلی می‌گوید.
 
-        Tell the main PC the result. If it is restarting or busy (connection refused, 5xx) keep trying for about two minutes: the work
-        was done and must not be lost because the answer arrived a few seconds too early."""
-        last = ""
-        for attempt, pause in enumerate((0, 2, 4, 8, 16, 30, 30, 30)):
-            if pause:
-                time.sleep(pause)
+        Tell the main PC the result. If it is restarting or busy (connection refused, 5xx) keep trying for PATIENCE seconds: the work
+        was done and must not be lost because the answer arrived too early or the line was down."""
+        start, pause = time.monotonic(), 2
+        while True:
             try:
                 r = self.server.call("POST", f"/api/worker/tasks/{tid}/finish", json_body=body, timeout=60)
                 if r.status_code < 500:
@@ -384,6 +395,10 @@ class Agent:
                 last = f"HTTP {r.status_code}"
             except ConnectionError as e:
                 last = str(e)
+            if time.monotonic() - start > PATIENCE:
+                break
+            time.sleep(pause)
+            pause = min(30, pause * 2)
         log.warning("could not report task %s: %s", tid, last)
 
     def _room_loop(self) -> None:
