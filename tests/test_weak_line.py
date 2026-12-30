@@ -131,6 +131,27 @@ def test_a_broken_download_goes_on(job, tmp_path):
     assert (tmp_path / "in" / "photo.png").read_bytes() == photo and len(me.server.log) == 10
 
 
+def test_a_broken_download_goes_on_behind_a_caching_web_server(job, tmp_path):
+    """nginx ِ سایت `Range` را دور می‌ریزد؛ دانلود با `X-Resume-Range` باز از همان‌جا ادامه پیدا می‌کند و پاسخِ نیمه در انباره نمی‌ماند."""
+    base, token, t = job
+    photo, seen = os.urandom(900_000), []
+    (task_dir(t.pk) / "in" / "photo.png").write_bytes(photo)
+
+    class Behind(Weak):
+        """همان خطِ ضعیف، پشتِ وب‌سروری که `Range` را نمی‌رساند."""
+
+        def call(self, method, path, **kw):
+            """سرآیندِ `Range` پیش از رسیدن حذف می‌شود."""
+            kw["headers"] = {k: v for k, v in (kw.get("headers") or {}).items() if k != "Range"}
+            r = super().call(method, path, **kw)
+            seen.append((r.status_code, r.headers.get("X-Accel-Expires")))
+            return r
+
+    me = agent.Agent(Behind(base, token, 1 << 30, cut=200_000), tmp_path / "data", "unit")
+    me.download_inputs({"id": t.pk, "inputs": [{"name": "photo.png", "size": len(photo)}]}, tmp_path / "in")
+    assert (tmp_path / "in" / "photo.png").read_bytes() == photo and seen == [(200, None)] + [(206, "0")] * 4
+
+
 def _picture(path, size=700):
     """عکسِ رنگیِ دانه‌دار، شبیهِ خروجیِ مدل. خروجی: بایت‌هایش."""
     from PIL import Image

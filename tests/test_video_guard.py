@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 #: اثرِ انگشتِ فایل‌های مشترک با NM (پایانِ خط یکسان‌شده). تغییر ⇒ اول در NM عوض کنید، کپی کنید، بعد این عدد را
 SHARED = {
+    "instai/core/resume_range.py": ("backend/apps/common/resume_range.py", "1ad7f2afc5e6abb264df10a8320ed551abda6a88140341b9d29cc06ef11b8e0b"),
     "instai/remote/packing.py": ("processing/packing.py", "85bd169b865b71d36601b19c84edb9a649bd4b61253ada75ca78ba47351d1865"),
     "instai/production/guard_core.py": ("backend/services/video/guard_core.py", "e770b50745ef9e49a9e013b09c932acfe7bd1fe3b221bdc7feea306f80210d12"),
     "instai/production/pose_match.py": ("backend/services/video/pose_match.py", "7628cb14f036c46b6d65863eb2ca19c7257a42638a5e1d1e85d7ae59031d211d"),
@@ -37,6 +38,7 @@ SHARED = {
     "instai/voicetone/revoice_core.py": ("backend/services/audio/revoice_core.py", "e5ce3e2fbeab9b1124796508dd009549415c6e287bf4282e98f39b0034111638"),
     "instai/voicetone/heard_words.py": ("backend/services/editing/heard_words.py", "3cebb1667099fb5e503ab6c56e8f76e5aba5bf8017aad687514727eba4d58060"),
     "instai/voicetone/respell.py": ("backend/services/editing/respell.py", "a997d2a70d75efe2bd42e1431a0bb44be6a49c4e8a5e90438f56e8c81a833358"),
+    "instai/gpu/sound_fill.py": ("processing/sound_fill.py", "b85ef918703a87836a80d7397ccc42099c93cad82d85201cf68f33bfe8dc79f5"),
     "instai/voice_servers/asr_pieces.py": ("processing/asr_pieces.py", "76e65a14566fe10e85729c9f81530b8d6ed3de8717bfc174a21ea61f248bb4a8"),
     "instai/gpu/vguard_engine.py": ("processing/vguard_engine.py", "14f19c05876e5801099dfa17f3893d510217ee9b2017b0d3c973f2209cf9481c"),
     "instai/gpu/brandmark.py": ("processing/brandmark.py", "3dbd310f14f58bbf2d7108a7e7957fee57d0730d8f5e6d5dbdfd588586aae568"),

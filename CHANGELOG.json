@@ -1,5 +1,14 @@
 [
   {
+    "version": "0.45.0",
+    "date": "2026-12-31",
+    "title": {"fa": "دانلودی که از وسط ادامه پیدا می‌کند", "en": "Downloads that go on from the middle"},
+    "items": [
+      {"fa": "وقتی اینترنتِ رایانهٔ پردازش وسطِ گرفتنِ یک فایل قطع شود، از همان‌جا ادامه می‌دهد؛ پیش‌تر پشتِ وب‌سرورِ سایت هر بار از اول شروع می‌شد.", "en": "When the processing computer loses the internet in the middle of a file, it goes on from there; behind the site's web server it used to start over each time."},
+      {"fa": "افکتِ صدای پیوسته، مثلِ باران یا آب، اگر بیشترش سکوت باشد خودش دوباره ساخته می‌شود و بلندی‌اش یکدست می‌شود.", "en": "A steady sound effect, such as rain or water, is made again when most of it is silent, and its level is evened out."}
+    ]
+  },
+  {
     "version": "0.44.0",
     "date": "2026-12-31",
     "title": {"fa": "فیلم روی اینترنتِ کند", "en": "Films over a slow line"},
