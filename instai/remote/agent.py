@@ -290,7 +290,7 @@ class Agent:
                 wait = next(tries)
                 have = tmp.stat().st_size if tmp.exists() else 0
                 try:
-                    r = self.server.call("GET", f"/api/worker/tasks/{task['id']}/inputs/{f['name']}", headers={"Range": f"bytes={have}-"} if have else None,
+                    r = self.server.call("GET", f"/api/worker/tasks/{task['id']}/inputs/{f['name']}", headers={"Range": f"bytes={have}-", "X-Resume-Range": f"bytes={have}-"} if have else None,
                                          timeout=(30, 60), stream=True)
                     if r.status_code not in (200, 206):
                         if r.status_code == 416:                         # nothing comes after what we have: start over

@@ -268,13 +268,17 @@ def _compact(path) -> str:
 
 def _run_generator(kind: str, payload: dict, io: TaskIO) -> dict:
     """افکتِ صوتی یا موسیقی را با مولدِ صدای مناسب می‌سازد و فایلِ wav می‌نویسد."""
+    from instai.gpu import sound_fill
     from instai.providers.audio import get_generator
 
     gen = get_generator(kind)
     name = "sfx.wav" if kind == "sfx" else "music.wav"
     io.progress(0.1, f"generating with {gen.id}")
     _live(phase="rendering", provider=gen.id, model=gen.id, device={"net": "net", "cpu": "cpu"}.get(getattr(gen, "resource", "gpu"), "gpu"), step=None, steps=None)
-    r = gen.generate(payload["prompt"], float(payload.get("seconds") or 8), io.out_dir / name, seed=payload.get("seed"), bpm=payload.get("bpm"))
+    prompt, out = payload["prompt"], io.out_dir / name
+    make = lambda seed: gen.generate(sound_fill.caption(prompt) if kind == "sfx" else prompt, float(payload.get("seconds") or 8), out, seed=seed, bpm=payload.get("bpm"))      # noqa: E731
+    # افکت: صدای پیوسته‌ای که بیشترش سکوت است دوباره ساخته می‌شود و بلندی یکدست می‌شود (gpu/sound_fill.py)
+    r = sound_fill.best_take(make, str(out), prompt, seed=int(payload.get("seed") or 0))["result"] if kind == "sfx" else make(payload.get("seed"))
     if payload.get("format") == "m4a":
         name = _compact(io.out_dir / name)
     return {"engine": r.engine, "seconds": r.seconds, "render_seconds": r.render_seconds, "licence": r.licence, "files": [{"name": name, "kind": "audio"}]}

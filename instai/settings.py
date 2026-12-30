@@ -100,6 +100,7 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
+    "instai.core.resume_range.ResumeRangeMiddleware",        # a download goes on from the middle behind a caching nginx
     "django.middleware.common.CommonMiddleware",
     "instai.core.fa_catalog.PersianCatalogMiddleware",       # Persian catalogue texts on the catalogue endpoints (core/fa_catalog.py)
 ]
