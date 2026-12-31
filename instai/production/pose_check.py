@@ -32,6 +32,9 @@ AGAIN = 2
 HAND, UNSURE = 60.0, 50.0
 #: گردشِ کارهایی که از راهنمای تن می‌کشند و مقدارِ تغییرشان (denoise) کم‌شدنی است
 GUIDED = ("flux_dev_fp8_img2img", "flux_dev_fp8_beside")
+#: فشرده‌سازیِ کلیپِ کوتاهِ وارسی: همان کیفیتِ کلیپ‌های واقعی. با «بی‌افت و هر قاب جدا» (crf 8، g 1) یک عکس ۸۵۰ کیلوبایت می‌شد و روی خطِ کند
+#: چند دقیقه در راه بود؛ حالا ۲۳۰ کیلوبایت است و موتور همان را می‌بیند (PSNR ۴۵٫۵، ۱۴۰۵/۱۰/۱۰)
+PACK = ("-c:v", "libx264", "-crf", "16", "-pix_fmt", "yuv420p")
 
 
 def enabled() -> bool:
@@ -61,7 +64,7 @@ def look(ctx, pictures: list[Path]) -> list[dict] | None:
         for n, path in enumerate([*pictures, pictures[-1]]):                   # موتور دست‌کم دو قاب می‌خواهد؛ یک عکسِ تنها هم سنجیده می‌شود
             with Image.open(path) as im:
                 im.convert("RGB").resize(size).save(work / f"f{n}.png")
-        ffmpeg.run(["-framerate", "16", "-i", str(work / "f%d.png"), "-c:v", "libx264", "-crf", "8", "-g", "1", "-pix_fmt", "yuv420p", str(work / "clip.mp4")])
+        ffmpeg.run(["-framerate", "16", "-i", str(work / "f%d.png"), *PACK, str(work / "clip.mp4")])
         res = compute.run_task(ctx, autofix.KIND, {"video": "clip.mp4", "timeout": autofix.SCAN_TIMEOUT_S}, inputs={"clip.mp4": work / "clip.mp4"},
                                needs=[guard.CAPABILITY], vram_mb=0, timeout=autofix.SCAN_TIMEOUT_S + 120, wait_timeout=autofix.SCAN_WAIT_S)
         try:
