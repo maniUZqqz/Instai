@@ -75,3 +75,28 @@ def place(location, light="") -> str:
     words = [w for w in words if re.search("[A-Za-z]{3}", w) and not re.search(f"[{_LETTER}]", w)]
     first = str(location or "").strip(" .,")
     return f"Behind the person, softly out of focus: {', '.join(words)}" if words and words[0] == first else ""
+
+
+#: «رو به دوربین می‌گوید»، «جلوی دوربین حرف می‌زند»؛ «کسی رو به دوربین حرف نزند» نه
+_TALKS = re.compile(r"(?:رو ?به|جلوی|مقابل|روبه[\u200c ]?روی|در برابر) ?(?:دوربین|لنز|بیننده)|\b(?:to|into|at|on) (?:the )?camera\b", re.IGNORECASE)
+_SILENT = re.compile(r"(?:نزند|نگوید|نباشد|نکند|نزنند|نگویند|نباشند|بدون|\b(?:no one|nobody|without|never|not)\b)", re.IGNORECASE)
+_AT_END = re.compile(r"پایان|آخر|انتها|\b(?:at the end|finally|last|ending)\b", re.IGNORECASE)
+_AT_START = re.compile(r"ابتدا|آغاز|شروع|(?<![\u0621-\u06d3])اول(?![\u0621-\u06d3])|\b(?:first|opening|at the start|begins?)\b", re.IGNORECASE)
+
+
+def names_someone(idea) -> bool:
+    """آیا ایده آدمی را می‌خواهد که در فیلم دیده شود («باغداری که …»)؟ مخاطب («برای باغداران»، «برای کارمندی که …») حساب نیست."""
+    text = _clean(idea)
+    return bool(gender_in(idea)) or any(words.search(text) for words, *_look in ROLES)
+
+
+def seats(idea, count: int) -> set[int]:
+    """گوینده در کدام صحنه‌ها رو به دوربین است؟ ورودی: ایده و تعدادِ صحنه‌ها؛ خروجی: شماره‌ها از صفر. «در پایان» ⇐ آخرین، «در ابتدا» ⇐ اولین، نگفته ⇐ اول و آخر."""
+    text = _MARKS.sub("", str(idea or ""))
+    found: set[int] = set()
+    for part in re.split(r"[.؛;!?؟\n]", text):
+        if count < 1 or not _TALKS.search(part) or _SILENT.search(part):
+            continue
+        end, start = bool(_AT_END.search(part)), bool(_AT_START.search(part))
+        found |= ({count - 1} if end or not start else set()) | ({0} if start or not end else set())
+    return found

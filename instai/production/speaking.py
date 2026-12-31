@@ -23,6 +23,9 @@ _HER = re.compile(r"\b(?:woman|girl|lady|mother|grandmother|queen|princess|femal
 _HIM = re.compile(r"\b(?:man|boy|father|grandfather|king|prince|male|guy)\b", re.I)
 _NOBODY_TALKS = re.compile(r"\s*,?\s*(?:and\s+)?(?:one of them nods slowly while the other listens|(?:nobody|no one) talks|(?:his|her|the|their) (?:lips|mouth) (?:stays?|remains?|kept) (?:closed|shut))", re.I)
 
+#: «خیره می‌ماند» با «حرف می‌زند» جور نیست: مدل خیره شدن را می‌کشد و دهان بسته می‌ماند (نمای سومِ همان فیلم، ۱۴۰۵/۱۰/۱۰)
+_STARES = re.compile(r"\b(?:(?:continues?|persists?|keeps?|remains?|goes on)(?: to| in| on)? )?(?:gaz|star|look)(?:e|es|ing|s)?(?: \w+ly)? (?:ahead|(?:in|into|to) the distance|straight ahead)\b", re.I)
+
 
 def called(look: str) -> str:
     """گوینده را کوتاه و قابلِ تشخیص می‌نامد. ورودی: جملهٔ ظاهرِ او؛ خروجی: «the man with short black hair in the plain dark green t-shirt»."""
@@ -58,7 +61,7 @@ def add(move: str, picture: str, look: str) -> str:
         return move
     person = "her" if _HER.search(look) else "his" if _HIM.search(look) else "the"
     lips = f"{person} lips open and close in small speaking movements all the time"
-    rest = _NOBODY_TALKS.sub("", move or "").strip(" ,.")
+    rest = _STARES.sub("nods slightly with the words", _NOBODY_TALKS.sub("", move or "")).strip(" ,.")
     if len(seen) == 1:
         he = {"her": "she", "his": "he"}.get(person, "the speaker")
         before, camera, after = rest.partition(", the camera ")                          # پیش از جملهٔ دوربین: آنچه آخر می‌آید کمتر دیده می‌شود

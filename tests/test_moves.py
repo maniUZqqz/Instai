@@ -149,3 +149,11 @@ def test_foreign_letters_leave_persian_text():
     assert native_letters("این پمپ \u9ad8\u54c1\u8d28 است.") == "این پمپ است."
     assert native_letters("Привет, мир") == "Привет, мир"
     assert runner.extract_json('{"a": "با \u0427غر"}') == {"a": "با چغر"}
+
+
+def test_the_named_body_part_comes_first_and_one_means_one():
+    """«گردن و شانه، پشتِ میز» اول گردن می‌آورد نه لگن؛ «یک حرکت» فقط یکی است / parity with NM `_nearness`."""
+    asked = moves.for_objective("سه حرکتِ کششی برای گردن و شانه، برای کارمندِ پشتِ میز", 3, "ورزش")
+    assert "گوش را آرام به سمتِ شانه" in str(asked[0]) and len(asked) == 3
+    one = moves.for_objective("آموزشِ یک حرکتِ کششیِ ساده برای گردن و شانهٔ کارمندِ پشتِ میز", 3, "ورزش")
+    assert len(one) == 1 and one[0] == asked[0]

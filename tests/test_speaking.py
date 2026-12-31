@@ -41,3 +41,14 @@ def test_a_voice_from_outside_the_picture_changes_nothing():
     assert speaking.add("the man breathes", f"Main character: {SINA}. The man stands.", "") == "the man breathes"
     shot = NS(image_prompt=f"Main character: {SINA}. The man stands.", description="", motion="the man breathes", camera={}, speaker="راوی")
     assert "lips" not in hero.video_prompt(shot)
+
+
+def test_a_speaker_does_not_stare_at_a_mirror():
+    """«به تصویرش در آینه خیره می‌ماند» با حرف زدن جور نیست: آینه می‌رود و به‌جای خیره شدن سر با حرف تکان می‌خورد (نمای سومِ «دفترچهٔ سینا»)."""
+    from instai.production import framing
+
+    assert framing.no_mirror("The man stares intently at his reflection in a gym mirror, a look of disappointment on his face.") == "The man looks ahead, a look of disappointment on his face."
+    move = framing.tucked("The man continues to gaze intently at his reflection", "The man stands.")
+    assert move == "The man continues to look ahead" and framing.no_mirror("She looks at her reflection in the lake.") == "She looks at her reflection in the lake."
+    said = speaking.add(move, f"Main character: {SINA}. Waist-up shot. The man looks ahead.", SINA)
+    assert said.startswith("The man nods slightly with the words, he is talking, his lips open and close") and "look ahead" not in said

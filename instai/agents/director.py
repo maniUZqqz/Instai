@@ -816,6 +816,8 @@ def _write(shots: list[dict], mine: list[int], lines: list[str], people: list[di
     """جوابِ سنجیده را در نماها می‌نویسد (درجا) و فهرستِ آدم‌ها را می‌سازد. shots، lines و pictures هم‌ردیف‌اند (بی نمودارها)؛ mine: جای هر کدام در کلِ فیلم."""
     from .storyboard_builder import no_puppets
 
+    from instai.production import framing
+
     persian = (meta.get("language") or "fa").startswith("fa")
     known, script = meta.get("known_looks") or {}, meta.get("script") or {}
     tale = meta.get("format") in TALES
@@ -860,7 +862,7 @@ def _write(shots: list[dict], mine: list[int], lines: list[str], people: list[di
         if moment:
             _give_moment(pictures[i], moment, [w for w in dict.fromkeys(_ID.findall(moment)) if w in cast], title)
         elif host in cast:
-            pictures[i].update(picture=f"{host} looks into the camera and explains something to the viewer, one open hand raised", who=[host], size="waist", place="", persian="مجری رو به دوربین توضیح می‌دهد")
+            pictures[i].update(picture=f"{host} looks into the camera and explains something to the viewer, both open hands in front of the belly, palms up", who=[host], size="waist", place="", persian="مجری رو به دوربین توضیح می‌دهد")
     sizes = []
     for i, p in enumerate(pictures[:len(shots)]):
         _alone(p)
@@ -873,7 +875,7 @@ def _write(shots: list[dict], mine: list[int], lines: list[str], people: list[di
             text, p["size"] = f"{who[0]} looks straight into the camera and talks to the viewer, both hands relaxed", "waist"
         if len(who) == 1 and re.search(r"\bglasses\b", text, re.I) and "glasses" not in cast[who[0]]["look"]:
             text = re.sub(r"\b(?:adjusts?|adjusting|takes? off|taking off|puts? on|putting on|pushes up)\s+(?:his|her|their)\s+(?:reading\s+)?(?:eye)?glasses\b", "nods slowly", text, flags=re.I)      # عینکی که در نماهای دیگر نیست
-        text, place = _called(text, who, cast).rstrip(" .") + ".", _place({**p, "who": who}, cast)
+        text, place = framing.touching(_called(text, who, cast)).rstrip(" .") + ".", _place({**p, "who": who}, cast)
         animal = bool(who) and any(not (_MALE.search(cast[w]["look"]) or _FEMALE.search(cast[w]["look"])) for w in who)
         text, size = _framed(text, place, p.get("size") if p.get("size") in _FRAME else "waist", len(who), sizes, animal)
         sizes.append(size)

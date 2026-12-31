@@ -292,6 +292,20 @@ def normalize_overlay(ov, idx: int, dur: float, notes=None, allowed_sources=None
     return out
 
 
+def _bars_fit(sc: dict) -> None:
+    """نمودارِ ایستاده‌ای که نوشتهٔ عددهایش از ستون پهن‌تر است خوابیده می‌شود (درجا). ورودی: صحنهٔ پاک‌شده.
+
+    چرا (۱۴۰۵/۱۰/۱۰، موشنِ آب‌پاشِ اباوان): با شش ستون، «۲۶ خانواده»های کنارِ هم روی هم افتاد و خوانده نمی‌شد.
+    اندازه‌ها از ``motion/remotion/src/comp-data.tsx`` (``BarCol``) است: کارت ۹۰۰، حاشیه ۷۰، فاصلهٔ هر ستون ۱۸، هر حرفِ عدد حدودِ ۲۲."""
+    bars = sc.get("bars") or []
+    if sc.get("type") != "bar_chart" or sc.get("horizontal") is not False or not bars or sc.get("show_values") is False:
+        return
+    column = min(230, (900 - 70 - 18 * len(bars)) / len(bars))
+    unit = str(sc.get("unit") or "")
+    if any(22 * len(f"{b.get('value') or 0:,.0f}{' ' + unit if unit else ''}") > column for b in bars):
+        sc["horizontal"] = True
+
+
 def normalize_scene(sc: dict, idx: int = 0, notes=None, allowed_sources=None) -> dict:
     """یک صحنه را پاک و نرمال می‌کند (نوع، فیلدها، گذار، دوربین، نشانه‌ها)."""
     if not isinstance(sc, dict):
@@ -313,6 +327,7 @@ def normalize_scene(sc: dict, idx: int = 0, notes=None, allowed_sources=None) ->
     out.update(_fields(comp, sc, notes))
     _check_need(comp, out, f"صحنهٔ {idx + 1}", f"Scene {idx + 1}")
     _no_echo(out)
+    _bars_fit(out)
     _honesty(typ, out, allowed_sources)
     # shared properties of every scene: the way it enters / leaves, curve, camera, transition, colours, overlays, narration
     for key, table in (("enter", motionlib.ENTER_KINDS), ("exit", motionlib.EXIT_KINDS), ("ease", motionlib.EASES), ("spring", motionlib.SPRINGS)):

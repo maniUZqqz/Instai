@@ -1134,3 +1134,12 @@ def test_a_number_card_reads_as_the_sentence_and_never_repeats_it():
     assert (kind, sc["value"], sc["suffix"], sc["label"]) == ("stat", "200", "+", "باشگاه عضو شدند") and "kicker" not in sc
     for text in ("۸ تا ۱۲ تکرار کافی است", "از هر ۱۰ نفر ۸ نفر کم‌آب‌اند", "دو تا سه ست، حداقل دو بار در هفته", "سه دلیل دارد", "در سال ۱۴۰۴ این‌طور بود"):
         assert card(text)[0] not in ("stat", "counter"), text
+
+
+def test_a_crowded_chart_lies_down():
+    """شش ستون با «۲۶ خانواده» روی هم می‌افتاد؛ نمودار خوابیده می‌شود، سه ستون با «٪» ایستاده می‌ماند / parity with NM `_bars_fit`."""
+    from instai.motion_plan import specs
+
+    chart = lambda n, unit, **kw: specs.normalize_scene({"type": "bar_chart", "duration": 5, "title": "گروه‌ها", "unit": unit, "bars": [{"label": f"گروهِ {i}", "value": 20 + i} for i in range(n)], **kw})      # noqa: E731
+    assert chart(6, "خانواده", horizontal=False)["horizontal"] is True
+    assert chart(3, "٪", horizontal=False)["horizontal"] is False
