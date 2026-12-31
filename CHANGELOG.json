@@ -1,5 +1,15 @@
 [
   {
+    "version": "0.48.0",
+    "date": "2026-12-31",
+    "title": {"fa": "گفت‌وگو در یک جا", "en": "A conversation in one place"},
+    "items": [
+      {"fa": "وقتی چند شخصیت با هم حرف می‌زنند، همه در یک جا دیده می‌شوند؛ پیش‌تر کسی که وسطِ گفت‌وگوی باغ صدا می‌زد خودش در آشپزخانه بود. در گفت‌وگوی تلفنی هر کس جای خودش می‌ماند.", "en": "When several characters talk, they are all seen in one place; before, somebody who called out in the garden stood in a kitchen. On the phone each one keeps their own place."},
+      {"fa": "وصفِ عکس برای مرد و زن قاطی نمی‌شود («لبخندِ او» در متنِ انگلیسیِ عکس با خودِ آدم می‌خواند).", "en": "The words of a picture no longer mix he and she for the same person."},
+      {"fa": "وارسیِ هر عکس روی اینترنتِ ضعیف تا ده دقیقه طول می‌کشید؛ حالا یک‌چهارمِ قبل فایل می‌فرستد و فیلم زودتر آماده می‌شود.", "en": "Checking a picture over a weak line took up to ten minutes; it now sends a quarter of the data, so the film is ready sooner."}
+    ]
+  },
+  {
     "version": "0.47.0",
     "date": "2026-12-31",
     "title": {"fa": "دو نفر در یک تصویر، بی دستِ اضافه", "en": "Two people in one picture, no extra hand"},

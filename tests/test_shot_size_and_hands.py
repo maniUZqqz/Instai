@@ -90,6 +90,29 @@ def test_a_third_hand_is_counted_only_when_the_counter_is_there(tmp_path, monkey
     assert pose_check.extra_hands(None, tmp_path / "x.png") == extra
 
 
+def test_one_picture_travels_as_a_small_clip(tmp_path, monkeypatch):
+    """عکسِ وارسی سبک به رایانهٔ گرافیک می‌رود: دو قاب، کمتر از نصفِ کلیپِ بی‌افتِ قبلی (عکسِ واقعی: یک‌چهارم) (خطِ کند، ۱۴۰۵/۱۰/۱۰)."""
+    from PIL import Image
+
+    from instai.production import autofix
+    from instai.render import ffmpeg
+
+    photo, sent = tmp_path / "a.png", {}
+    Image.effect_noise((832, 1472), 24).convert("RGB").save(photo)
+
+    def run_task(ctx, kind, payload, inputs, **_k):
+        clip = inputs["clip.mp4"]
+        info = ffmpeg.probe(clip)
+        sent.update(size=clip.stat().st_size, frames=round(info["duration"] * info["fps"]))
+        raise RuntimeError("enough")
+
+    monkeypatch.setattr(autofix, "available", lambda: True)
+    monkeypatch.setattr(pose_check.compute, "run_task", run_task)
+    assert pose_check.look(None, [photo]) is None
+    ffmpeg.run(["-loop", "1", "-framerate", "16", "-t", "0.125", "-i", str(photo), "-c:v", "libx264", "-crf", "8", "-g", "1", "-pix_fmt", "yuv420p", str(tmp_path / "old.mp4")])
+    assert sent["frames"] == 2 and sent["size"] * 2 < (tmp_path / "old.mp4").stat().st_size
+
+
 @pytest.mark.django_db
 @pytest.mark.parametrize("counts, kept, extra", [([0], b"pic1", None), ([1, 0], b"pic2", None), ([2, 1, 1], b"pic2", 1), ([None], b"pic1", None),
                                                  ([1, None, 0], b"pic3", None), ([1, None, 2], b"pic2", 1)])
