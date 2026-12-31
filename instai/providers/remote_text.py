@@ -13,6 +13,7 @@ import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 
+from . import glance
 from .base import LLMResult, ProviderError, TextProvider
 
 CAPABILITY, VISION = "text:ollama", "text:vision"
@@ -54,14 +55,14 @@ def chat_json(url: str, model: str, prompt: str, images: list[str]) -> dict:
     return json.loads(r.json()["message"]["content"])
 
 
-def _pack(messages: list, folder: Path) -> tuple[list, dict]:
-    """عکس‌های base64ِ پیام‌ها را فایل می‌کند تا با بستهٔ کار بروند، نه در ردیفِ پایگاه‌داده. خروجی: `(پیام‌ها با نامِ فایل، {نام: مسیر})`."""
+def _pack(messages: list, folder: Path, model: str = "") -> tuple[list, dict]:
+    """عکس‌های base64ِ پیام‌ها را (به اندازه‌ای که مدل می‌بیند: `glance.small`) فایل می‌کند تا با بستهٔ کار بروند، نه در ردیفِ پایگاه‌داده. خروجی: `(پیام‌ها با نامِ فایل، {نام: مسیر})`."""
     out, files = [], {}
     for m in messages:
         names = []
         for b64 in m.get("images") or []:
             name = f"image{len(files)}.bin"
-            (folder / name).write_bytes(base64.b64decode(b64))
+            (folder / name).write_bytes(glance.small(base64.b64decode(b64), model))
             files[name] = folder / name
             names.append(name)
         out.append({**m, "images": names} if names else m)
@@ -111,7 +112,7 @@ class RemoteTextProvider(TextProvider):
         ctx = current()
         folder = Path(tempfile.mkdtemp(prefix="ask-"))
         try:
-            packed, files = _pack(messages, folder)
+            packed, files = _pack(messages, folder, self.model)
             payload = {"model": model or self._model, "messages": packed, "schema": schema, "temperature": temperature, "max_tokens": max_tokens}
             res = compute.run_task(ctx or _WebRequest(), "text.chat", payload, inputs=files, needs=[VISION if files else CAPABILITY],
                                    **({} if ctx else {"timeout": 100, "wait_timeout": 30}))

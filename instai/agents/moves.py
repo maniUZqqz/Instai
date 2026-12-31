@@ -134,6 +134,22 @@ def _plain(text) -> str:
     return re.sub(r"\s+", " ", _MARKS.sub("", str(text or "")).replace("\u200c", " ")).strip()
 
 
+#: این‌ها موقعیت‌اند، نه عضوِ بدن
+_SETTING = ("پشت ?میز", "اداره", "نشستن", "دویدن")
+_THING = r"(?:حرکت|تمرین|کشش|نرمش)"
+_ONE = re.compile(rf"(?<!\w)(?:یک|تک|۱|1)\s*(?:تا\s*)?{_THING}")
+_MANY = re.compile(rf"(?:[2-9]|[۲-۹]|(?<!\w)(?:دو|سه|چهار|پنج|شش|هفت|هشت|ده|چند))\s*(?:تا\s*)?{_THING}")
+
+
+def _nearness(parts: str, text: str) -> tuple[int, int]:
+    """این حرکت چقدر به سفارش می‌خورد؟ کوچک‌تر جلوتر: عضوِ نام‌برده (به ترتیبِ جایش در متن)، موقعیت («پشتِ میز»)، هیچ‌کدام."""
+    words = [w for w in parts.split("|") if w]
+    where = [f.start() for w in words if w not in _SETTING for f in [re.search(rf"(?<!\w)(?:{w})(?!\w)", text)] if f]
+    if where:
+        return 0, min(where)
+    return (1, 0) if any(re.search(rf"(?<!\w)(?:{w})(?!\w)", text) for w in words if w in _SETTING) else (2, 0)
+
+
 def for_objective(objective: str, count: int, field: str = "", seed: int = 0) -> list[Tip]:
     """حرکت‌های آماده برای سفارشی که حرکتِ بدنی می‌خواهد. ورودی: سفارش، چند تا، موضوعِ محصول، عددی که انتخاب را هر بار عوض می‌کند (شمارهٔ کار)؛ خروجی: list[Tip]؛ سفارشِ دیگر ⇒ []."""
     text = _plain(objective)
@@ -147,8 +163,10 @@ def for_objective(objective: str, count: int, field: str = "", seed: int = 0) ->
         return []
     start = int(seed or 0) % len(rows)
     rows = rows[start:] + rows[:start]
-    asked = [m for m in rows if m[1] and re.search(rf"(?<!\w)(?:{m[1]})(?!\w)", text)]            # «برای گردن و شانه» ⇐ اول همان‌ها
-    rows = asked + [m for m in rows if m not in asked]
+    # «گردن و شانه، برای کارمندِ پشتِ میز»: اول عضوِ نام‌برده به ترتیبِ گفته شدن، بعد حرکت‌های «پشتِ میز»، بعد بقیه
+    rows = sorted(rows, key=lambda m: _nearness(m[1], text))
+    if _ONE.search(text) and not _MANY.search(text):
+        count = 1                                                 # «یک حرکتِ ساده»: بقیهٔ فیلم شروع و پایان است، نه حرکتِ دوم
     return [Tip(t, f"{_MAN} {p}, {_LOOK}", _motion_of_row(k, t, guide), True) for k, _parts, t, p, guide in rows[:max(1, count)]]
 
 

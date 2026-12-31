@@ -150,6 +150,7 @@ _ONE_HAND = (
     (r"\bpoint(?:s|ing)\b", True),
     (r"\bthumbs?[- ]up\b", True),
     (r"\b(?:rais|lift)\w*\s+(?:a|one|his|her|their)\s+(?:[a-z]+\s+)?(?:hand|arm|finger)\b", False),
+    (r"\bone\s+(?:[a-z]+\s+)?(?:hand|arm)\s+(?:raised|lifted|up)\b", False),                       # «one open hand raised»: آستینِ سومِ گوینده در نمای ۱۸۵ (۱۴۰۵/۱۰/۱۰)
 )
 _BUSY = re.compile(r"\b(?:both|two|other|second|left|free) (?:hands?|arms?)\b|\b(?:his|her|their) hands\b|\b(?:carr|water|pour|writ|stir|cut|cook|push|pull)\w*", re.IGNORECASE)
 _SEATED = re.compile(r"\b(?:sit|sits|sitting|seated|sofa|couch|armchair|on (?:a|the) (?:chair|bed|bench)|edge of (?:a|the) bed)\b", re.IGNORECASE)
@@ -198,6 +199,30 @@ def placed(text: str) -> str:
     return f"{text[:cut]}{' with one hand' if say else ''}{text[cut:stop.start()]}, the other hand {where}{',' if rest.startswith(' ') else ''}{rest}"
 
 
+#: دستی که روی شانه یا پشتِ آدمِ دیگری می‌نشیند: «The first man puts a hand on the second man’s shoulder»، «pats the woman on the back»
+_PERSON = r"(?:the|an?|his|her|their)\s+(?:[a-z-]+\s+){0,3}?(?:wom[ae]n|m[ae]n|person|boy|girl|child|kid|son|daughter|father|mother|friend|brother|sister|doctor|patient|coach|trainer|worker|student|teacher|colleague|customer|husband|wife)"
+_DOES = rf"\b(?P<who>{_PERSON}|he|she)\s+(?:(?:is|also|then|now|[a-z]+ly)\s+)*"
+_TOUCH = (
+    re.compile(rf"{_DOES}(?:put|plac|rest|lay|has|with|keep|lean)\w*\s+(?:an?|one|his|her|the)\s+(?:[a-z]+\s+)?(?:hand|arm|palm)\s+(?:gently\s+|softly\s+)?(?:up)?(?:on|around|over|across)(?:to)?\s+(?P<whom>{_PERSON})['’]s\s+(?:[a-z]+\s+)?(?:shoulders?|back|arm)\b", re.IGNORECASE),
+    re.compile(rf"{_DOES}(?:pat|tap|clap|slap)\w*\s+(?P<whom>{_PERSON})(?:['’]s\s+(?:[a-z]+\s+)?|\s+on\s+(?:the|his|her)\s+(?:[a-z]+\s+)?)(?:shoulders?|back|arm)\b", re.IGNORECASE),
+)
+_GROWN = (re.compile(r"\b(?:m[ae]n|father|brother|husband)$", re.IGNORECASE), re.compile(r"\b(?:wom[ae]n|mother|sister|wife)$", re.IGNORECASE))
+
+
+def touching(text: str) -> str:
+    """صحنهٔ دو نفره‌ای که یکی دست روی شانه یا پشتِ دیگری می‌گذارد ⇐ همان دو نفر، بی دستِ دراز روی تنِ هم. متنِ دیگر دست نمی‌خورد.
+
+    چرا (۱۴۰۵/۱۰/۱۰، نمای ۲۰۵ِ «دفترچهٔ سینا»، شمارش با چشم): «دست روی شانه» به هر زبانی که گفته شد گاهی دستِ سومی می‌کشید (بهترین متن ۱ از ۴)؛
+    دست دادن ۰ از ۴ و «رو به هم با لبخند، دست‌ها آویزان» ۰ از ۴. دست دادن فقط برای دو مرد یا دو زنِ بزرگسال که ننشسته‌اند؛ بقیه رو به هم لبخند می‌زنند."""
+    act = next((m for p in _TOUCH if (m := p.search(text or ""))), None)
+    if not act:
+        return text
+    who, whom = act["who"], act["whom"]
+    same_kind = any(p.search(who) and p.search(whom) for p in _GROWN)
+    does = "stand face to face, seen from the side, and shake hands" if same_kind and not (_SEATED.search(text) or in_bed(text)) else "turn to each other and smile, their arms relaxed at their sides"
+    return f"{text[:act.start()]}{who} and {whom[:1].lower() + whom[1:]} {does}{text[act.end():]}"
+
+
 def arms(text: str) -> str:
     """جملهٔ شمارِ دست برای نمای یک‌نفره؛ آدمِ خوابیده خالی (دست‌هایش زیرِ پتوست)."""
     if kind(text) == "bed" or (kind(text) == "close" and not _HANDS_ACT.search(text) and not _HOLDS.search(text)):
@@ -214,8 +239,24 @@ def same(person: str) -> str:
     return f"the same face, the same {'headscarf' if _VEIL.search(person or '') else 'hair'}, the same clothes in the same colours"
 
 
+#: آدم جلوی آینه: مدلِ تصویر بازتابِ دیگری می‌کشد و در فیلم دو آدمِ ناهمگام دیده می‌شود
+_SEES_SELF = re.compile(r"\b(?:look|glanc|gaz|star)(s|es|ing|e)?(?: \w+ly)? (?:(?:(?:at|into) )?(?:himself|herself|themselves|(?:his|her|their) (?:own )?reflection)(?: \w+ly)? )?(?:in|into|at) (?:the|a|his|her) (?:[\w-]+ ){0,2}mirror\b"
+                        r"|\b(?:look|glanc|gaz|star)(s|es|ing|e)?(?: \w+ly)? (?:at|into) (?:his|her|their) (?:own )?reflections?\b(?! (?:in|on) )", re.IGNORECASE)
+_MIRROR = re.compile(r",?\s*\b(?:(?:while|and) )?(?:facing|in front of|before|next to|beside|near|with) (?:a|an|the|his|her) (?:[\w-]+ ){0,3}mirrors?\b", re.IGNORECASE)
+
+
+def no_mirror(text: str) -> str:
+    """صحنهٔ آدم بی آینه: «standing, facing a mirror» ⇒ «standing». ورودی/خروجی: متنِ انگلیسی؛ بی آینه همان متن."""
+    if not re.search(r"mirror|reflection", text or "", re.IGNORECASE):
+        return text
+    ahead = {"ing": "looking ahead", "": "look ahead", "e": "look ahead"}                  # «continues to gaze at his reflection» ⇒ «continues to look ahead»
+    out = _MIRROR.sub("", _SEES_SELF.sub(lambda m: ahead.get((m.group(1) or m.group(2) or "").lower(), "looks ahead"), text))
+    return re.sub(r"\s+([,.])", r"\1", re.sub(r"\s{2,}", " ", out)).strip(" ,")
+
+
 def scene(text: str, alone: bool = False) -> str:
     """متنِ صحنه برای دستورِ عکس: آدمِ خوابیده بی «wide shot» (دو اندازه در یک دستور هم‌دیگر را خنثی می‌کنند)؛ ``alone=True`` (یک نفر در قاب) ⇐ جای دستِ دیگر هم داخلِ متن (``placed``)."""
+    text = no_mirror(touching(text))
     if barbell(text):
         said = _NEAR.sub("Wide shot", text)
         return f"{feet(said) if alone and not _BAR_AWAY.search(text) else said} {BAR.format(where='' if _BAR_AWAY.search(text) else ' in front of the body')}"
@@ -256,6 +297,7 @@ def tucked(motion: str, text: str) -> str:
     """حرکتِ کسی که روسری دارد، بی تکان خوردنِ مو. «a strand of hair falls across her cheek» برای زنِ باحجاب مو را از زیرِ روسری بیرون می‌آورد (فیلمِ خبرِ ورزشی، ۱۴۰۵/۱۰/۰۹).
 
     ``text``: وصفِ صحنه. فقط وقتی در صحنه یک نفر است؛ در صحنهٔ دو نفره شاید موی نفرِ دیگر باشد."""
+    motion = no_mirror(motion)
     if not motion or not _VEIL.search(text or "") or len({w.lower() for w in _ONE.findall(text)}) > 1:
         return motion
     said = re.sub(r"\bhair and (?=clothes\b)", "", motion, flags=re.IGNORECASE)

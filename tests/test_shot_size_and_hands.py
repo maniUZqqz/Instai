@@ -267,3 +267,40 @@ def test_training_clothes_do_not_push_a_near_shot_away(tmp_path, monkeypatch):
     far = {**order, "prompt": modest_people(shot.image_prompt.replace("Waist-up", "Wide"))}
     said = same_person.by_reference(shot, list(zip(looks, pics)), far)[1]["prompt"]
     assert "plain black trousers" in said and "training" not in said                          # نامِ نشان‌دار از راهِ جملهٔ ظاهر هم برنمی‌گردد
+
+
+def test_a_hand_on_another_person_is_told_as_two_people_without_a_long_arm():
+    """«دست روی شانهٔ او» دستِ سوم می‌کشید (نمای ۲۰۵): دو مردِ ایستاده دست می‌دهند، بقیه رو به هم لبخند می‌زنند (۱۴۰۵/۱۰/۱۰)."""
+    said = framing.touching("Waist-up shot. The first man puts a hand on the second man’s shoulder, offering a reassuring smile. In a gym.")
+    assert said == "Waist-up shot. The first man and the second man stand face to face, seen from the side, and shake hands, offering a reassuring smile. In a gym."
+    for text in ("The woman gently rests her hand on the man's shoulder.", "The father pats his son on the back.", "The first man sits on the sofa. The man lays a hand on the first man's shoulder."):
+        told = framing.scene(text)
+        assert "turn to each other and smile, their arms relaxed" in told and "shake hands" not in told and "shoulder" not in told and " back" not in told, told
+    for same in ("The man rubs his own shoulder.", "The man puts a hand on his shoulder.", "The coach places one hand on the bar.", ""):
+        assert framing.touching(same) == same
+
+
+def test_one_raised_hand_says_where_the_other_hand_is():
+    """«one open hand raised» جای دستِ دیگر را نمی‌گفت و گوینده آستینِ سومی داشت (نمای ۱۸۵، ۱۴۰۵/۱۰/۱۰)."""
+    said = framing.scene("Waist-up shot. The woman explains something to the viewer, one open hand raised, in a studio.", alone=True)
+    assert "one open hand raised, the other hand is on the hip, in a studio" in said
+    assert "both open hands in front of the belly" in framing.scene("The woman explains, both open hands in front of the belly, palms up.", alone=True)
+
+
+@pytest.mark.parametrize("text,want", [
+    ("He is standing, facing a mirror, holding the stretch.", "He is standing, holding the stretch."),
+    ("A man stands in front of a large mirror in a gym", "A man stands in a gym"),
+    ("She looks at herself in the bathroom mirror, smiling", "She looks ahead, smiling"),
+])
+def test_nobody_stands_before_a_mirror(text, want):
+    """بازتابِ آینه در فیلم آدمِ دومی می‌شود که با اولی هم‌زمان نیست."""
+    assert framing.scene(text) == want
+
+
+def test_the_idea_says_where_the_speaker_sits():
+    """همان قاعده‌ای که NM با آن «گوینده در تصویر» را خودش روشن می‌کند."""
+    from instai.production import presenter_look
+
+    assert presenter_look.seats("در پایان همان باغدار رو به دوربین می‌گوید تماس بگیرید", 3) == {2}
+    assert presenter_look.seats("کسی رو به دوربین حرف نزند", 3) == set()
+    assert presenter_look.names_someone("باغداری که باغش را آبیاری می‌کند") and not presenter_look.names_someone("آبپاش برای کشاورزان")

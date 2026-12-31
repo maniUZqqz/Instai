@@ -1,5 +1,19 @@
 [
   {
+    "version": "0.47.0",
+    "date": "2026-12-31",
+    "title": {"fa": "دو نفر در یک تصویر، بی دستِ اضافه", "en": "Two people in one picture, no extra hand"},
+    "items": [
+      {"fa": "وقتی داستان می‌گوید یکی دست روی شانهٔ دیگری می‌گذارد، دو نفر روبه‌روی هم دست می‌دهند یا کنارِ هم لبخند می‌زنند؛ مدلِ تصویر در حالتِ قبلی گاهی دستِ سوم می‌کشید.", "en": "When the story has someone put a hand on another's shoulder, the two shake hands or smile at each other; the picture model sometimes drew a third hand in the old pose."},
+      {"fa": "مجری وقتی فقط یک دستش بالاست، دستِ دیگرش هم جای معلومی دارد؛ آستینِ سوم دیگر دیده نمی‌شود.", "en": "When a presenter raises one hand, the other hand has a clear place too; no third sleeve is seen any more."},
+      {"fa": "آدمِ داستان جلوی آینه کشیده نمی‌شود، چون بازتابش در فیلم مثلِ آدمِ دوم دیده می‌شد؛ و کسی که حرف می‌زند به‌جای خیره ماندن، با حرفش سر تکان می‌دهد.", "en": "Nobody in the story stands before a mirror, because the reflection looked like a second person in the film; and whoever talks nods with the words instead of staring."},
+      {"fa": "وارسیِ عکس و کلیپ روی اینترنتِ ضعیف حدودِ ده برابر سبک‌تر به سیستمِ پردازش می‌رود و فیلم کمتر منتظر می‌ماند.", "en": "Checking a picture or a clip over a weak line sends about a tenth of the data to the processing PC, so the film waits less."},
+      {"fa": "نمایی که صورتِ گوینده در آن کمی از کنارِ قاب بیرون می‌زند زودتر پیدا و از نو ساخته می‌شود.", "en": "A shot whose speaker slides a little out of the side of the frame is found sooner and made again."},
+      {"fa": "حرکتِ ورزشی اول برای همان عضوی می‌آید که نام برده‌ای: برای «گردن و شانه» دیگر کششِ لگن نمی‌آید، و «یک حرکت» یعنی فقط یکی.", "en": "A body movement first fits the body part you named: \"neck and shoulder\" no longer brings a hip stretch, and \"one move\" means only one."},
+      {"fa": "در موشن، نمودارِ شلوغ خوابیده کشیده می‌شود تا نوشتهٔ عددها روی هم نیفتد.", "en": "In a motion video, a crowded chart is drawn lying down so its numbers no longer overlap."}
+    ]
+  },
+  {
     "version": "0.46.0",
     "date": "2026-12-31",
     "title": {"fa": "خروجی روی خطِ ضعیف سالم می‌رسد", "en": "Results arrive intact over a weak line"},
