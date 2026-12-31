@@ -588,6 +588,43 @@ def one_place(people: list[dict], pictures: list[dict]) -> str:
     return best if best and (score[best] >= 2 or len(set(homes)) == 1) else ""
 
 
+#: دو نفر که از دور حرف می‌زنند هر کدام جای خودشان می‌مانند
+_FROM_AFAR = re.compile(r"تلفن|گوشی|تماس|زنگ (?:می|بز|زد)|ویدیو ?کال|\b(?:phone|video) ?call", re.I)
+#: «خانه»‌ای که خودش چیزِ کوچکی در یک جاست (گلدانِ گل، قفسِ پرنده)
+_HOLDER = re.compile(r"\b(?:pot|vase|bowl|cage|box|basket|tank|aquarium|jar|shelf|nest)\b", re.I)
+
+
+def meet(cast: dict[str, dict], pictures: list[dict], lines: list[str]) -> str:
+    """گفت‌وگوی چند شخصیت در یک جا می‌گذرد: «خانه»ی آدمی که بیشتر از همه دیده می‌شود خانهٔ آدم‌های دیگر هم می‌شود (درجا) و گلدان و قفس هم همان‌جاست.
+    خروجی: آن جا، یا خالی وقتی چیزی عوض نشد (یک آدم، یا حرف زدن از پشتِ تلفن).
+
+    چرا: «خانم سارا» وسطِ گفت‌وگوی انباریِ باغ داد می‌زد «گل‌ناز پژمرده شد!» و خودش در آشپزخانه بود (قسمتِ «گل رز»، ۱۴۰۵/۱۰/۱۰)."""
+    human = [w for w, c in cast.items() if c.get("home") and not _NOWHERE.match(c["home"]) and (_MALE.search(c["look"]) or _FEMALE.search(c["look"]))]
+    if not human or len(cast) < 2 or _FROM_AFAR.search(" ".join(lines)):
+        return ""
+    stage = cast[max(human, key=lambda w: sum(w in (p.get("who") or []) for p in pictures))]["home"]
+    old = [_words(cast[w]["home"]) for w in human if cast[w]["home"] != stage]
+    for p in pictures:                                                     # جایی که مدل در خودِ عکس نوشته و همان خانهٔ کنارگذاشته است
+        if any(_words(str(p.get("place") or "")) and _words(str(p["place"])) <= h for h in old):
+            p["place"] = ""
+    for w, c in cast.items():
+        if w in human:
+            c["home"] = stage
+        elif _HOLDER.search(c.get("home") or "") and not _INSIDE.search(c["home"]):
+            c["home"] = f"{c['home']} in {stage.split(' with ')[0]}"
+    return stage
+
+
+def his_or_her(text: str, who: list[str], cast: dict[str, dict]) -> str:
+    """ضمیرِ عکسِ یک‌نفره با خودِ همان آدم می‌خواند: «The man … a warm smile on her face» نیمی مرد و نیمی زن کشیده می‌شود. دو نفر در عکس ⇒ دست نمی‌خورد."""
+    look = cast[who[0]]["look"] if len(who) == 1 else ""
+    man, woman = bool(_MALE.search(look)), bool(_FEMALE.search(look))
+    if man == woman:
+        return text
+    swap = {"her": "his", "hers": "his", "she": "he", "herself": "himself"} if man else {"his": "her", "he": "she", "him": "her", "himself": "herself"}
+    return re.sub(r"\b(" + "|".join(sorted(swap, key=len, reverse=True)) + r")\b", lambda m: swap[m[1].lower()].capitalize() if m[1][0].isupper() else swap[m[1].lower()], text, flags=re.I)
+
+
 def _place(p: dict, people: dict[str, dict]) -> str:
     """جملهٔ جا: خانهٔ آدمِ عکس، مگر جمله جای دیگری بخواهد. «balcony» وقتی خانه‌اش بالکن است همان خانه است، تا اتاق در همهٔ نماها یکی بماند."""
     home = next((people[w]["home"] for w in p.get("who") or [] if w in people), "")
@@ -853,6 +890,8 @@ def _write(shots: list[dict], mine: list[int], lines: list[str], people: list[di
                 after = moments[-1] if moments and moments[-1] in calm else next(iter(calm), "")      # «آنچه بعد عوض شده»
                 if after:
                     _give_moment(p, after, [w for w in dict.fromkeys(_ID.findall(after)) if w in cast], "")
+    elif len(meta.get("speakers") or ()) > 1:
+        meet(cast, pictures, meta.get("said") or lines)
     title = str(script.get("title") or meta.get("episode_title") or "").strip()
     if len(meta.get("speakers") or ()) < 2 and not tale:                                 # در گفت‌وگوی دو شخصیت، نگاه و لبخند خودش ماجراست
         _show_the_subject(pictures, lines, moments, title)
@@ -875,7 +914,7 @@ def _write(shots: list[dict], mine: list[int], lines: list[str], people: list[di
             text, p["size"] = f"{who[0]} looks straight into the camera and talks to the viewer, both hands relaxed", "waist"
         if len(who) == 1 and re.search(r"\bglasses\b", text, re.I) and "glasses" not in cast[who[0]]["look"]:
             text = re.sub(r"\b(?:adjusts?|adjusting|takes? off|taking off|puts? on|putting on|pushes up)\s+(?:his|her|their)\s+(?:reading\s+)?(?:eye)?glasses\b", "nods slowly", text, flags=re.I)      # عینکی که در نماهای دیگر نیست
-        text, place = framing.touching(_called(text, who, cast)).rstrip(" .") + ".", _place({**p, "who": who}, cast)
+        text, place = framing.touching(his_or_her(_called(text, who, cast), who, cast)).rstrip(" .") + ".", _place({**p, "who": who}, cast)
         animal = bool(who) and any(not (_MALE.search(cast[w]["look"]) or _FEMALE.search(cast[w]["look"])) for w in who)
         text, size = _framed(text, place, p.get("size") if p.get("size") in _FRAME else "waist", len(who), sizes, animal)
         sizes.append(size)

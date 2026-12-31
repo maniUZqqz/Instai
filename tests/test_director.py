@@ -393,3 +393,21 @@ def test_a_story_happens_in_one_place_and_its_fight_too():
     assert shots[3]["technique"] == shots[4]["technique"] == "action" and fights.place(shots[3]["image_prompt"]) == street == fights.place(shots[4]["image_prompt"])
     assert "punch" not in shots[5]["image_prompt"] and shots[5]["technique"] != "action" and "streetlight" in shots[5]["image_prompt"]      # جملهٔ بعد از نبرد نتیجه را نشان می‌دهد
     assert "shows the fight again" in str(said.questions[1]) and "exactly the same words for everybody" in str(said.questions[0])
+
+
+def test_people_who_talk_together_stand_in_one_place():
+    """آزمون: جوابِ واقعیِ مدل برای «گل رز»: باغبان در انباریِ باغ و گل در گلدان بود، ولی کسی که همان‌جا صدایشان می‌زد در آشپزخانه؛ و «لبخندِ او» برای مرد «her» نوشته شده بود."""
+    shed = "a small garden shed with a watering can and a pair of gardening gloves"
+    def three():
+        """شخصیت‌های همان قسمت، هر بار تازه."""
+        return {"P1": {"look": "a middle-aged man with a short mustache and beard, a baseball cap", "home": shed}, "P2": {"look": "a small rose with large eyes", "home": "a flower pot with a layer of pebbles"},
+                "P3": {"look": "a young woman with a neat cream headscarf", "home": "a sunny kitchen with a teapot and a stack of books"}}
+    cast, pictures = three(), [_p("P1 kneels", ["P1", "P2"]), _p("P1 waves", ["P1"]), {**_p("P3 points at P2", ["P3", "P2"]), "place": "sunny kitchen"}]
+    assert director.meet(cast, pictures, ["سلام گل‌ناز!", "گل‌ناز داره پژمرده میشه!"]) == shed
+    assert cast["P3"]["home"] == shed and cast["P2"]["home"] == "a flower pot with a layer of pebbles in a small garden shed" and pictures[2]["place"] == ""
+    assert director._place(pictures[2], cast) == f"In {shed}."
+    far = three()
+    assert director.meet(far, pictures, ["الو، زنگ زدم حالت را بپرسم"]) == "" and "kitchen" in far["P3"]["home"]      # هر کدام خانهٔ خودش
+    assert director.his_or_her("The man waves, a warm smile on her face. She nods.", ["P1"], cast) == "The man waves, a warm smile on his face. He nods."
+    both = "The man looks at the woman and takes her hand"
+    assert director.his_or_her(both, ["P1", "P3"], cast) == both and director.his_or_her("The character tilts her head", ["P2"], cast) == "The character tilts her head"
